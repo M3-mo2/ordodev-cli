@@ -1,0 +1,144 @@
+/**
+ * AES-256-GCM encrypted session store.
+ * File format: magic "ODVS" (4) | version 1 (1) | reserved 0 (1) | nonce (12) | ciphertext | tag (16).
+ */
+
+import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
+import { SessionStoreError } from '../core/errors.js';
+import type { SessionKeyProvider, SessionStore } from '../core/interfaces.js';
+import type { FileSystem, SessionRecord, SessionSummary } from '../core/types.js';
+
+const MAGIC = Buffer.from('ODVS', 'ascii');
+const VERSION = 1;
+const HEADER_LENGTH = 6;
+const NONCE_LENGTH = 12;
+const TAG_LENGTH = 16;
+const AAD = Buffer.concat([MAGIC, Buffer.from([VERSION, 0])]);
+const FILE_SUFFIX = '.enc';
+
+export class EncryptedFileSessionStore implements SessionStore {
+  constructor(
+    private readonly options: {
+      sessionsDir: string;
+      fs: FileSystem;
+      keyProvider: SessionKeyProvider;
+    },
+  ) {}
+
+  async list(): Promise<SessionSummary[]> {
+    if (!(await this.options.fs.access(this.options.sessionsDir))) return [];
+    const entries = await this.options.fs.readDir(this.options.sessionsDir);
+    const summaries: SessionSummary[] = [];
+    for (const entry of entries) {
+      if (!entry.isFile || !entry.name.endsWith(FILE_SUFFIX)) continue;
+      const id = entry.name.slice(0, -FILE_SUFFIX.length);
+      const record = await this.load(id);
+      if (!record) continue;
+      summaries.push({
+        id: record.id,
+        title: record.title,
+        updatedAt: record.updatedAt,
+        messageCount: record.messages.length,
+      });
+    }
+    summaries.sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : a.updatedAt > b.updatedAt ? -1 : 0));
+    return summaries;
+  }
+
+  async load(id: string): Promise<SessionRecord | null> {
+    if (!isSafeId(id)) throw new SessionStoreError(`Invalid session id: ${JSON.stringify(id)}`);
+    const path = this.filePath(id);
+    if (!(await this.options.fs.access(path))) return null;
+    const key = await this.options.keyProvider.getOrCreateDataKey();
+    const raw = await this.options.fs.readFile(path);
+    const plaintext = decrypt(raw, key, path);
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(plaintext.toString('utf8'));
+    } catch (error) {
+      throw new SessionStoreError(`Session file ${path} contains invalid JSON.`, { cause: error });
+    }
+    if (!isSessionRecord(parsed)) {
+      throw new SessionStoreError(`Session file ${path} has an unexpected structure.`);
+    }
+    return parsed;
+  }
+
+  async save(record: SessionRecord): Promise<void> {
+    if (!isSafeId(record.id)) throw new SessionStoreError(`Invalid session id: ${JSON.stringify(record.id)}`);
+    const key = await this.options.keyProvider.getOrCreateDataKey();
+    const dir = this.options.sessionsDir;
+    await this.options.fs.mkdir(dir, { recursive: true, mode: 0o700 });
+    const encrypted = encrypt(Buffer.from(JSON.stringify(record), 'utf8'), key);
+    const target = this.filePath(record.id);
+    const temp = `${target}.tmp-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    await this.options.fs.writeFile(temp, encrypted, { mode: 0o600 });
+    await this.options.fs.rename(temp, target);
+  }
+
+  private filePath(id: string): string {
+    return joinPath(this.options.sessionsDir, `${id}${FILE_SUFFIX}`);
+  }
+}
+
+function encrypt(plaintext: Buffer, key: Buffer): Buffer {
+  const nonce = randomBytes(NONCE_LENGTH);
+  const header = Buffer.concat([MAGIC, Buffer.from([VERSION, 0])]);
+  const cipher = createCipheriv('aes-256-gcm', key, nonce);
+  cipher.setAAD(AAD);
+  const ciphertext = Buffer.concat([cipher.update(plaintext), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  return Buffer.concat([header, nonce, ciphertext, tag]);
+}
+
+function decrypt(raw: Buffer, key: Buffer, path: string): Buffer {
+  const minimum = HEADER_LENGTH + NONCE_LENGTH + TAG_LENGTH;
+  if (raw.length < minimum) {
+    throw new SessionStoreError(`Session file ${path} is corrupt (too short).`);
+  }
+  if (!raw.subarray(0, MAGIC.length).equals(MAGIC)) {
+    throw new SessionStoreError(`Session file ${path} is not an OrdoDev session file.`);
+  }
+  const version = raw[4];
+  if (version !== VERSION) {
+    throw new SessionStoreError(`Session file ${path} uses unsupported version ${version ?? 'unknown'}.`);
+  }
+  const nonce = raw.subarray(HEADER_LENGTH, HEADER_LENGTH + NONCE_LENGTH);
+  const ciphertext = raw.subarray(HEADER_LENGTH + NONCE_LENGTH, raw.length - TAG_LENGTH);
+  const tag = raw.subarray(raw.length - TAG_LENGTH);
+  try {
+    const decipher = createDecipheriv('aes-256-gcm', key, nonce);
+    decipher.setAAD(AAD);
+    decipher.setAuthTag(tag);
+    return Buffer.concat([decipher.update(ciphertext), decipher.final()]);
+  } catch (error) {
+    throw new SessionStoreError(
+      `Session file ${path} is corrupt or was encrypted with a different key (decryption failed).`,
+      { cause: error },
+    );
+  }
+}
+
+function isSafeId(id: string): boolean {
+  return /^[A-Za-z0-9_-]{1,128}$/.test(id);
+}
+
+function joinPath(dir: string, name: string): string {
+  if (dir.endsWith('/')) return `${dir}${name}`;
+  return `${dir}/${name}`;
+}
+
+function isSessionRecord(value: unknown): value is SessionRecord {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return false;
+  const record = value as Record<string, unknown>;
+  return (
+    typeof record.id === 'string' &&
+    typeof record.cwd === 'string' &&
+    typeof record.title === 'string' &&
+    typeof record.createdAt === 'string' &&
+    typeof record.updatedAt === 'string' &&
+    Array.isArray(record.messages) &&
+    record.usage !== null &&
+    typeof record.usage === 'object'
+  );
+}

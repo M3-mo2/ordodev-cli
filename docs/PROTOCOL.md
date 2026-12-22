@@ -1,0 +1,154 @@
+# OrdoDev Server Protocol (v1)
+
+This is the contract between the OrdoDev CLI and the Ordo server. Both sides implement it exactly. All bodies are UTF-8 JSON unless noted. Authentication uses `Authorization: Bearer <token>`.
+
+Base URL resolution order: `ORDODEV_API_BASE` environment variable → `apiBase` in `~/.ordodev/config.json` → default `http://127.0.0.1:8080` (trailing slashes are stripped).
+
+The CLI never sends a system prompt and never stores one. Provider keys, billing and the hidden system prompt live only on the server.
+
+## Device auth
+
+### `POST /dev/v1/auth/device` (no auth)
+
+Request:
+
+```json
+{ "client_version": "0.1.0", "platform": "linux", "hostname": "my-laptop" }
+```
+
+Response `200`:
+
+```json
+{
+  "device_code": "opaque-code",
+  "verification_url": "https://t.me/OrdoBot?start=...",
+  "expires_in": 600
+}
+```
+
+The CLI displays `verification_url` (and the device code) and tells the user to open the link in Telegram and press Start.
+
+### `POST /dev/v1/auth/token` (no auth)
+
+Request:
+
+```json
+{ "device_code": "opaque-code" }
+```
+
+Responses:
+
+| Status | Body | Meaning |
+| --- | --- | --- |
+| `200` | `{ "token": "...", "user": { "telegram_id": 1, "username": "alice", "first_name": "Alice" } }` | Authorized; store token |
+| `202` | `{ "status": "pending" }` | Not approved yet; poll again (CLI polls every 2s) |
+| `410` | `{ "code": "expired" }` | Device code expired |
+| `404` | `{ "code": "unknown_code" }` | Unknown device code |
+
+The CLI stops polling when `expires_in` elapses (default 10 min) and reports that login expired.
+
+### `GET /dev/v1/me` (auth)
+
+Response `200`:
+
+```json
+{
+  "user": { "telegram_id": 1, "username": "alice", "first_name": "Alice" },
+  "balance_cents": 1000,
+  "currency": "USD"
+}
+```
+
+### `POST /dev/v1/auth/logout` (auth)
+
+Revokes the presented device token.
+
+Response `200`: `{ "ok": true }`
+
+## Chat
+
+### `POST /dev/v1/chat` (auth, `Accept: text/event-stream`)
+
+Request body:
+
+```json
+{
+  "session_id": "uuid-or-local-id",
+  "cwd": "/path/to/project",
+  "messages": [
+    { "role": "user", "content": "list files" },
+    {
+      "role": "assistant",
+      "content": "",
+      "tool_calls": [
+        { "id": "call_1", "name": "list_files", "arguments": { "path": ".", "depth": 1 } }
+      ]
+    },
+    {
+      "role": "tool",
+      "tool_call_id": "call_1",
+      "tool_name": "list_files",
+      "content": "ok: src/\nsrc/main.ts"
+    }
+  ],
+  "tools": [
+    {
+      "name": "list_files",
+      "description": "Recursively list files and directories...",
+      "parameters": { "type": "object", "properties": { "path": { "type": "string" } } }
+    }
+  ]
+}
+```
+
+Notes:
+
+- `messages` is the complete local conversation history (roles `user`, `assistant`, `tool` only). No system prompt is ever included.
+- `messages[].tool_calls[].arguments` may be a JSON value or a JSON-encoded string; clients must accept both and servers should preserve the value they receive.
+- `session_id` is the local session id; the server may keep its own copy for the admin panel.
+- `tools` describes the client-side tools available for this turn.
+
+### SSE response
+
+Response headers include `Content-Type: text/event-stream`. Every event is:
+
+```text
+event: NAME
+data: {"...json..."}
+
+```
+
+Comment lines such as `: ping` may appear anywhere as heartbeats and are ignored by the parser. Events may be split across arbitrary network chunk boundaries.
+
+Events:
+
+| Event | Data | Notes |
+| --- | --- | --- |
+| `started` | `{ "session_id": "...", "model": "..." }` | Sent at the start of each streamed request |
+| `delta` | `{ "text": "..." }` | Assistant text chunk |
+| `reasoning` | `{ "text": "..." }` | Optional reasoning chunk (rendered dimmed; may be empty) |
+| `tool_calls` | `{ "calls": [{ "id"?: "...", "name": "...", "arguments": ... }] }` | Complete calls; if `id` is missing the CLI generates one client-side |
+| `usage` | `{ "prompt_tokens": 10, "completion_tokens": 5, "reasoning_tokens"?: 0, "cost_cents": 1, "balance_cents": 999 }` | Accumulated into the session and status bar |
+| `done` | `{ "finish_reason": "stop" \| "tool_calls" \| "length" \| "error" }` | Terminates the streamed request |
+| `error` | `{ "code": "...", "message": "...", "balance_cents"?: 999 }` | Error event; codes below |
+
+Error codes: `unauthorized`, `insufficient_balance`, `rate_limited`, `provider_error`, `invalid_request`.
+
+Errors may also arrive as non-2xx HTTP responses with JSON `{ "code": "...", "message": "...", "balance_cents"?: ... }` before streaming starts:
+
+- `401` / `unauthorized`: CLI says token is invalid and to run `ordo login`.
+- `402` / `insufficient_balance`: CLI shows balance and how to top up in the Telegram bot.
+- `429` / `rate_limited`: CLI asks the user to wait and retry.
+- `5xx`: CLI shows a clear server error message (no stack trace unless `ORDODEV_DEBUG=1`).
+
+### Client turn loop
+
+1. Send the full history plus tool definitions.
+2. Consume SSE events until `done`, `error`, or connection end.
+3. If `done.finish_reason == "tool_calls"`:
+   - Append `{ role: "assistant", content, tool_calls }` to local history.
+   - Execute each call locally in order. `read` tools run automatically; `write`/`exec` tools require approval (unless `--yolo` or auto-approved).
+   - A denied call becomes a tool result with `error: permission denied ...`; execution continues.
+   - Append one `{ role: "tool", tool_call_id, tool_name, content }` per call. Every result is prefixed with `ok:` or `error:` and capped.
+   - POST `/dev/v1/chat` again with the complete updated history.
+4. Stop on `stop`, `length`, or error. The CLI caps tool rounds to avoid infinite loops.

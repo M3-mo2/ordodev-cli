@@ -1,0 +1,254 @@
+/** Core data types shared by every layer. Imports nothing outside core. */
+
+export type Role = 'user' | 'assistant' | 'tool';
+
+export type JsonValue =
+  | string
+  | number
+  | boolean
+  | null
+  | JsonValue[]
+  | { [key: string]: JsonValue };
+
+export interface ToolCall {
+  id: string;
+  name: string;
+  arguments: JsonValue;
+}
+
+export interface Message {
+  role: Role;
+  content: string;
+  tool_calls?: ToolCall[];
+  tool_call_id?: string;
+  tool_name?: string;
+}
+
+export interface ToolDescriptor {
+  name: string;
+  description: string;
+  parameters: Record<string, unknown>;
+}
+
+export type Permission = 'read' | 'write' | 'exec';
+
+export interface ToolResult {
+  content: string;
+  ok: boolean;
+}
+
+export interface Tool {
+  name: string;
+  description: string;
+  parameters: Record<string, unknown>;
+  permission: Permission;
+  execute(args: Record<string, unknown>, ctx: ToolContext): Promise<string>;
+}
+
+export interface ToolContext {
+  cwd: string;
+  signal?: AbortSignal;
+  runtime: ToolRuntime;
+}
+
+export interface DirEntry {
+  name: string;
+  isDirectory: boolean;
+  isFile: boolean;
+  isSymbolicLink: boolean;
+}
+
+export interface FileStat {
+  isFile: boolean;
+  isDirectory: boolean;
+  isSymbolicLink: boolean;
+  size: number;
+}
+
+/** Minimal filesystem side used by tools and session storage. */
+export interface FileSystem {
+  readFile(path: string): Promise<Buffer>;
+  writeFile(path: string, data: Buffer | string, options?: { mode?: number }): Promise<void>;
+  appendFile(path: string, data: string): Promise<void>;
+  mkdir(path: string, options?: { recursive?: boolean; mode?: number }): Promise<void>;
+  readDir(path: string): Promise<DirEntry[]>;
+  stat(path: string): Promise<FileStat>;
+  lstat(path: string): Promise<FileStat>;
+  realpath(path: string): Promise<string>;
+  rename(from: string, to: string): Promise<void>;
+  unlink(path: string): Promise<void>;
+  access(path: string): Promise<boolean>;
+  chmod(path: string, mode: number): Promise<void>;
+}
+
+export interface ProcessOptions {
+  cwd: string;
+  timeoutMs: number;
+  signal?: AbortSignal;
+  maxOutputBytes?: number;
+  onOutput?: (stream: 'stdout' | 'stderr', chunk: string) => void;
+}
+
+export interface ProcessResult {
+  exitCode: number | null;
+  signal: string | null;
+  timedOut: boolean;
+  aborted: boolean;
+  stdout: string;
+  stderr: string;
+  truncated: boolean;
+}
+
+/** Minimal process execution side used by the run_command tool. */
+export interface ProcessRunner {
+  run(command: string, options: ProcessOptions): Promise<ProcessResult>;
+}
+
+/** All external dependencies a tool may touch, injected through ToolContext. */
+export interface ToolRuntime {
+  fs: FileSystem;
+  processes: ProcessRunner;
+}
+
+export interface ToolExecutionContext {
+  cwd: string;
+  signal?: AbortSignal;
+}
+
+export interface ApprovalRequest {
+  id: string;
+  tool: string;
+  permission: Permission;
+  target: string;
+  arguments: JsonValue;
+}
+
+export type ApprovalDecision = 'once' | 'always' | 'deny';
+
+export interface ChatRequest {
+  session_id: string;
+  cwd: string;
+  messages: Message[];
+  tools: ToolDescriptor[];
+}
+
+export interface Usage {
+  prompt_tokens: number;
+  completion_tokens: number;
+  reasoning_tokens?: number;
+  cost_cents?: number;
+  balance_cents?: number;
+}
+
+export interface SessionUsageTotals {
+  promptTokens: number;
+  completionTokens: number;
+  costCents: number;
+}
+
+export interface SessionRecord {
+  id: string;
+  cwd: string;
+  title: string;
+  createdAt: string;
+  updatedAt: string;
+  messages: Message[];
+  usage: SessionUsageTotals;
+}
+
+export interface SessionSummary {
+  id: string;
+  title: string;
+  updatedAt: string;
+  messageCount: number;
+}
+
+export interface DeviceStartRequest {
+  client_version: string;
+  platform: string;
+  hostname: string;
+}
+
+export interface DeviceStartResponse {
+  device_code: string;
+  verification_url: string;
+  expires_in: number;
+}
+
+export interface OrdoUser {
+  telegram_id: number;
+  username?: string;
+  first_name?: string;
+}
+
+export type TokenPollResult =
+  | { status: 'ok'; token: string; user: OrdoUser }
+  | { status: 'pending' }
+  | { status: 'expired' }
+  | { status: 'unknown_code' };
+
+export interface MeResponse {
+  user: OrdoUser;
+  balance_cents: number;
+  currency: 'USD' | string;
+}
+
+export type FinishReason = 'stop' | 'tool_calls' | 'length' | 'error';
+
+export type ServerEvent =
+  | { type: 'started'; session_id: string; model: string }
+  | { type: 'delta'; text: string }
+  | { type: 'reasoning'; text: string }
+  | { type: 'tool_calls'; calls: Array<{ id?: string; name: string; arguments?: JsonValue }> }
+  | {
+      type: 'usage';
+      prompt_tokens: number;
+      completion_tokens: number;
+      reasoning_tokens?: number;
+      cost_cents?: number;
+      balance_cents?: number;
+    }
+  | { type: 'done'; finish_reason: FinishReason }
+  | { type: 'error'; code: string; message: string; balance_cents?: number };
+
+export interface ChatStreamHandlers {
+  onEvent(event: ServerEvent): void;
+}
+
+/** The only surface the UI is allowed to depend on. */
+export type AgentStatus = 'idle' | 'streaming' | 'awaiting_approval' | 'error' | 'exited';
+
+export interface TranscriptEntry {
+  id: string;
+  kind: 'user' | 'assistant' | 'reasoning' | 'tool' | 'error' | 'system';
+  text: string;
+  tool?: {
+    name: string;
+    arguments: JsonValue;
+    status: 'running' | 'awaiting_approval' | 'done' | 'denied' | 'error';
+    result?: string;
+  };
+}
+
+export interface AgentState {
+  status: AgentStatus;
+  sessionId: string;
+  cwd: string;
+  model: string;
+  balanceCents: number | null;
+  promptTokens: number;
+  completionTokens: number;
+  transcript: TranscriptEntry[];
+  pendingApproval: ApprovalRequest | null;
+  error: string | null;
+}
+
+export interface AgentController {
+  getState(): AgentState;
+  subscribe(listener: (state: AgentState) => void): () => void;
+  submit(text: string): Promise<void>;
+  approve(id: string, decision: ApprovalDecision): void;
+  interrupt(): void;
+  newSession(): Promise<void>;
+  quit(): void;
+}
