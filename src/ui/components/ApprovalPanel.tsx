@@ -3,9 +3,8 @@
 import React, { useEffect, useState } from 'react';
 import { Box, Text, useInput } from 'ink';
 import type { ApprovalDecision, ApprovalRequest } from '../../core/types.js';
-import { bidiText } from '../bidi.js';
-import { roleColor, selectionColors, type Theme } from '../theme.js';
-import { truncateDisplay } from '../width.js';
+import { layoutStyledRuns, type StyledGrapheme } from '../textLayout.js';
+import { colorName, roleColor, roleHex, selectionColors, type Theme } from '../theme.js';
 
 export const APPROVAL_OPTIONS: readonly ApprovalDecision[] = ['once', 'always', 'deny'];
 export const APPROVAL_OPTION_LABELS: Record<ApprovalDecision, string> = {
@@ -119,6 +118,31 @@ export function ApprovalPanel({
     request.tool === 'run_command'
       ? `$ ${request.target}`
       : openFileTarget(request);
+  const innerWidth = Math.max(8, width - 4);
+  const renderLine = (line: readonly StyledGrapheme[]) =>
+    line.map((grapheme, index) => (
+      <Text
+        key={index}
+        color={colorName(theme, grapheme.style.color)}
+        backgroundColor={colorName(theme, grapheme.style.bg)}
+        bold={grapheme.style.bold}
+        dimColor={grapheme.style.dim}
+        italic={grapheme.style.italic}
+        inverse={grapheme.style.inverse}
+      >
+        {grapheme.text}
+      </Text>
+    ));
+  const questionLayout = layoutStyledRuns(
+    [{ text: question, style: { bold: true, color: roleHex(theme, 'warning') } }],
+    innerWidth,
+    { align: 'auto' },
+  );
+  const subjectLayout = layoutStyledRuns(
+    [{ text: subject, style: { dim: !isEdit, color: isEdit ? undefined : roleHex(theme, 'muted') } }],
+    innerWidth,
+    { align: 'auto', forceLtr: request.tool === 'run_command', codeContext: true },
+  );
   return (
     <Box
       flexDirection="column"
@@ -127,31 +151,53 @@ export function ApprovalPanel({
       borderStyle={theme.ascii ? 'classic' : 'round'}
       borderColor={roleColor(theme, 'warning')}
     >
-      <Text bold color={roleColor(theme, 'warning')}>
-        {question}
-      </Text>
+      {questionLayout.lines.map((line, index) => (
+        <Text key={`q${index}`} bold color={roleColor(theme, 'warning')}>
+          {renderLine(line)}
+        </Text>
+      ))}
       <Text> </Text>
-      <Text dimColor={isEdit ? false : true} color={isEdit ? undefined : roleColor(theme, 'muted')}>
-        {truncateDisplay(bidiText(subject, { forceLtr: request.tool === 'run_command' }), Math.max(8, width - 4), theme.glyphs.ellipsis)}
-      </Text>
+      {subjectLayout.lines.map((line, index) => (
+        <Text key={`s${index}`} dimColor={!isEdit} color={isEdit ? undefined : roleColor(theme, 'muted')}>
+          {line.map((grapheme) => grapheme.text).join('')}
+        </Text>
+      ))}
       <Text> </Text>
       {APPROVAL_OPTIONS.map((decision, index) => {
         const selected = index === selection;
         const label = `${index + 1}. ${approvalOptionLabel(decision, request)} (${APPROVAL_OPTION_SHORTCUTS[decision]})`;
         const styles = approvalOptionStyle(theme, selected, decision);
+        const runs = [
+          {
+            text: styles.marker,
+            style: {
+              color: styles.markerColor,
+              bg: styles.backgroundColor,
+              bold: styles.bold,
+            },
+          },
+          {
+            text: label,
+            style: {
+              color: styles.labelColor,
+              bg: styles.backgroundColor,
+              bold: styles.bold,
+            },
+          },
+        ];
+        const layout = layoutStyledRuns(runs, innerWidth, { align: 'auto' });
         return (
-          <Text
-            key={decision}
-            bold={styles.bold}
-            backgroundColor={styles.backgroundColor}
-          >
-            <Text color={styles.markerColor} bold={styles.bold}>
-              {styles.marker}
-            </Text>
-            <Text color={styles.labelColor} bold={styles.bold}>
-              {label}
-            </Text>
-          </Text>
+          <Box key={decision} flexDirection="column">
+            {layout.lines.map((line, lineIndex) => (
+              <Text
+                key={lineIndex}
+                bold={styles.bold}
+                backgroundColor={styles.backgroundColor}
+              >
+                {renderLine(line)}
+              </Text>
+            ))}
+          </Box>
         );
       })}
       <Text> </Text>

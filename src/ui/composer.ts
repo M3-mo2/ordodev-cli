@@ -1,6 +1,6 @@
 /** Pure composer layout: logical text -> per-line wrap -> bidi visual rows with caret mapping. */
 
-import { bidiClusters, resolveParagraphDirection, stripBidiMarks } from './bidi.js';
+import { reorderAtomicTexts, resolveParagraphDirection, stripBidiMarks } from './textLayout.js';
 import { findTokenSpans, type InputState } from './inputModel.js';
 import { displayWidth, graphemeWidth, splitGraphemes } from './width.js';
 
@@ -187,7 +187,7 @@ function visualRow(
   const base: 'ltr' | 'rtl' | undefined =
     direction === 'rtl' ? 'rtl' : direction === 'ltr' ? 'ltr' : undefined;
   const placeholders = items.map(placeholderFor);
-  const result = bidiClusters(placeholders, base ? { direction: base } : {});
+  const result = reorderAtomicTexts(placeholders, base ? { direction: base } : {});
   const cells: ComposerCell[] = [];
   for (const index of result.order) {
     const item = items[index]!;
@@ -232,7 +232,7 @@ function caretInRow(
     direction === 'rtl' ? 'rtl' : direction === 'ltr' ? 'ltr' : undefined;
   const placeholders = items.map(placeholderFor);
   const withMarker = [...placeholders.slice(0, insertion), MARKER, ...placeholders.slice(insertion)];
-  const result = bidiClusters(withMarker, base ? { direction: base } : {});
+  const result = reorderAtomicTexts(withMarker, base ? { direction: base } : {});
   const markerIndex = insertion;
   const markerPosition = result.order.indexOf(markerIndex);
   const cell = markerPosition === -1 ? insertion : markerPosition;

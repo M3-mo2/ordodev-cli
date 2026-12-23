@@ -59,7 +59,7 @@ Flags:
 ██║   ██║██╔══██╗██║  ██║██║   ██║██║  ██║██╔══╝  ╚██╗ ██╔╝
 ╚██████╔╝██║  ██║██████╔╝╚██████╔╝██████╔╝███████╗ ╚████╔╝ 
  ╚═════╝ ╚═╝  ╚═╝╚═════╝  ╚═════╝ ╚═════╝ ╚══════╝  ╚═══╝
- OrdoDev 0.6.0 · Ordo
+ OrdoDev 0.7.0 · Ordo
  ╭─ Welcome to OrdoDev ──────────────────────────────────────────────────────╮
  │ Welcome to OrdoDev — your terminal agent for Ordo                         │
  │ • type / for commands · /help lists everything · ? for shortcuts         │
@@ -152,17 +152,35 @@ prompts auto-submit one by one when the turn finishes, errors, or is denied. `Es
 the running turn and sends the first queued prompt once idle. `/quit` or `Ctrl+C` twice clears
 the queue (with a note) and exits.
 
-Typography uses real libraries: `bidi-js` runs the Unicode Bidi Algorithm (UAX #9) on grapheme
-clusters. Paragraph direction is chosen once from the first strong character of the whole
-paragraph (not per physical line), wrapped lines keep that one direction and alignment (RTL
-paragraphs pad-left/right-align as a block, LTR left-align), embedded LTR runs such as paths,
-`npm test`, numbers and inline code stay intact, trailing punctuation lands on the correct
-visual side, and invisible bidi control marks are stripped from rendered output. The same
-visual-order pipeline drives markdown headings/lists/quotes/table cells, tool rows,
-status/palette/approval/session-picker text, banner text, and the composer with logical↔visual
-cursor mapping. `string-width` provides display widths (with `Intl.Segmenter` graphemes, Arabic
-harakat/combining marks, emoji and East-Asian width); `wrap-ansi`/`slice-ansi` handle ANSI-aware
-wrapping and truncation. GFM markdown tables (`| a | b |` + separator row, escaped pipes,
+Typography uses a real bidi library, **`@bidiscope/core`** (full UAX #9, code-context awareness,
+Arabic contextual shaping and LTR fast path), behind one thin adapter module
+(`src/ui/textLayout.ts`). A paragraph is modelled as a flat stream of styled grapheme clusters
+(`{text, width, style}`) assembled from markdown/markup spans *before* bidi, so bold/italic/
+colour/inline-code/mention/link styles travel with their characters. The paragraph's direction
+is resolved once from its first strong character (`codeContext` keeps inline code, paths,
+commands and `@mentions` as LTR runs); the library levels are mapped back to clusters and odd
+runs are reversed at cluster level (never splitting base+harakat or emoji clusters), brackets are
+mirrored, then the logical line is wrapped by display width and aligned as a block:
+
+- **RTL paragraphs** are right-aligned (padded on the left) on **all** wrapped lines, with the
+  row/list/quote/heading marker (`•`, `›`, `│`, numbering) part of the paragraph so it lands on
+  the visual right and continuation indentation mirrors to the right. Embedded LTR tokens such as
+  `npm test`, numbers, `hello.py`, inline code and `@src/code.py` stay intact at the correct
+  visual position, and trailing punctuation lands on the correct visual side. `›` user turns,
+  tool/reasoning rows, approval/palette/session-picker/mention/queue text, errors, `/help` and
+  banner text all use the same pipeline; code blocks stay LTR and un-reordered.
+- **LTR paragraphs** stay left-aligned and unpadded; apostrophes/parentheses and mixed RTL runs
+  still reorder by UAX #9.
+
+Software bidi is applied only on terminals without native bidi (detected from `WT_SESSION`,
+`TERM_PROGRAM`, `platform === 'win32'`, `TERM`/locale hints; macOS Terminal.app and iTerm2 do
+bidi natively and are left un-reordered to avoid a double flip; Windows Terminal shapes but does
+not bidi, so software bidi runs while shaping stays off there). Override with
+`ORDODEV_BIDI=auto|on|off` (default `auto`) and `ORDODEV_SHAPING=auto|on|off` (default `auto`,
+which enables Arabic presentation-form shaping only for software-bidi terminals without native
+shaping, e.g. legacy Windows consoles / `TERM=dumb`). `string-width` provides display widths (with
+`Intl.Segmenter` graphemes, Arabic harakat/combining marks, emoji and East-Asian width);
+`wrap-ansi`/`slice-ansi` handle ANSI-aware wrapping and truncation. GFM markdown tables (`| a | b |` + separator row, escaped pipes,
 alignment colons, empty cells, inline code) render as aligned rounded/ASCII box tables with
 bright bold `tableBorder` frames, a bright header separator, bold accent headers, generous cell
 padding, wrapped cells, numeric and Arabic right-alignment, Latin left-alignment, consistent
@@ -225,7 +243,7 @@ distinct colours); coloured diffs with subtle add/del backgrounds, line numbers 
 scrollbar indicator in transcript mode. Set the theme with `/config set theme minimal` or
 `ordo config set theme vivid`, or override per run with `ORDODEV_THEME`.
 
-Environment variables (state/API reads live in `src/config/`): `ORDODEV_HOME` (state dir, default `~/.ordodev`), `ORDODEV_API_BASE`, `ORDODEV_TOKEN` (overrides stored token), `ORDODEV_DEBUG=1` (show stack traces), `ORDODEV_THEME=vivid|minimal`, `ORDODEV_ASCII=1` (ASCII glyphs/spinner/wordmark), `ORDODEV_NO_ANIMATION=1` (skip banner reveal), `ORDODEV_FULLSCREEN=1` (opt-in alternate-screen viewport), `NO_COLOR=1` (disable colours).
+Environment variables (state/API reads live in `src/config/`): `ORDODEV_HOME` (state dir, default `~/.ordodev`), `ORDODEV_API_BASE`, `ORDODEV_TOKEN` (overrides stored token), `ORDODEV_DEBUG=1` (show stack traces), `ORDODEV_THEME=vivid|minimal`, `ORDODEV_ASCII=1` (ASCII glyphs/spinner/wordmark), `ORDODEV_BIDI=auto|on|off` (software bidi override), `ORDODEV_SHAPING=auto|on|off` (Arabic shaping override), `ORDODEV_NO_ANIMATION=1` (skip banner reveal), `ORDODEV_FULLSCREEN=1` (opt-in alternate-screen viewport), `NO_COLOR=1` (disable colours).
 
 ## Tools
 
@@ -261,7 +279,7 @@ main.ts = composition root (only file wiring concrete implementations)
 - `src/tools/` — single registry `src/tools/index.ts` + one file per tool in `src/tools/impl/`.
 - `src/session/`, `src/credentials/`, `src/server/` — concrete external sides behind core interfaces.
 - `~/.ordodev/history.json` — per-session input history (capped; not secret).
-- `src/ui/` — inline-by-default Ink app (`app.tsx`), components (`components/*`), pure helpers (`width.ts`, `bidi.ts`, `composer.ts`, `entryLines.ts`, `mentions.ts`, `mentionFs.ts`, `viewport.ts`, `transcript.ts`, `queue.ts`, `banner.ts`, `logo.ts`, `gradient.ts`, `layout.ts`, `markdown.ts`, `diff.ts`, `spinner.ts`, `inputModel.ts`, `theme.ts`, `palette.tsx`), cached entry rendering + GFM tables, and opt-in fullscreen handling (`render.tsx`, `terminal.ts`); `src/core/modelLabel.ts` is the single `Ordo` model display/sanitise helper.
+- `src/ui/` — inline-by-default Ink app (`app.tsx`), components (`components/*`), pure helpers (`width.ts`, `textLayout.ts`, `bidi.ts` compatibility facade, `composer.ts`, `entryLines.ts`, `mentions.ts`, `mentionFs.ts`, `viewport.ts`, `transcript.ts`, `queue.ts`, `banner.ts`, `logo.ts`, `gradient.ts`, `layout.ts`, `markdown.ts`, `diff.ts`, `spinner.ts`, `inputModel.ts`, `theme.ts`, `palette.tsx`), cached entry rendering + GFM tables, and opt-in fullscreen handling (`render.tsx`, `terminal.ts`); `src/core/modelLabel.ts` is the single `Ordo` model display/sanitise helper.
 - `src/cli/slashCommands.ts` + `src/cli/commands/` — pure slash registry/parse/match, shared handlers used by subcommands and REPL, and the `CommandDispatcher` implementation.
 - `src/config/` — paths/config/env in one place.
 

@@ -1,12 +1,11 @@
 /** Big OrdoDev startup banner + bordered welcome panel (printed once, scrolls away inline). */
 
 import { displayModel } from '../core/modelLabel.js';
-import { bidiText } from './bidi.js';
 import { renderLogoLines } from './logo.js';
 import { shortenCwd } from './spinner.js';
 import { wrapStyledSegments, type StyledLine, type StyledSegment } from './entryLines.js';
 import { roleColor, type Theme } from './theme.js';
-import { displayWidth, truncateDisplay, truncateMiddleDisplay, wrapText } from './width.js';
+import { displayWidth, truncateDisplay, truncateMiddleDisplay } from './width.js';
 
 export interface BannerInput {
   version: string;
@@ -74,12 +73,6 @@ function panelContent(
   ];
 }
 
-function wrapPanelText(text: string, innerWidth: number): string[] {
-  return wrapText(text, Math.max(8, innerWidth)).map((line) =>
-    bidiText(line, { direction: 'ltr' }),
-  );
-}
-
 export function formatBannerLines(input: BannerInput): StyledLine[] {
   const theme = input.theme;
   const glyphs = theme.glyphs;
@@ -105,9 +98,11 @@ export function formatBannerLines(input: BannerInput): StyledLine[] {
 
   if (maxWidth < 24) {
     const meta = `${shortSession}${sep}${balance}`;
-    for (const line of wrapText(`${shortenCwd(input.cwd, maxWidth)}${sep}${meta}`, maxWidth)) {
-      lines.push(lineFromSegments([segment(line, { dim: true })]));
-    }
+    const narrowLines = wrapStyledSegments(
+      [segment(`${shortenCwd(input.cwd, maxWidth)}${sep}${meta}`, { dim: true })],
+      maxWidth,
+    );
+    lines.push(...narrowLines);
     return lines;
   }
 
@@ -132,24 +127,23 @@ export function formatBannerLines(input: BannerInput): StyledLine[] {
     `Esc interrupts${sep}Tab/Enter queues while running${sep}/quit exits`,
   ];
   for (const tip of tips) {
-    for (const wrapped of wrapPanelText(tip, Math.max(8, innerWidth - 2))) {
-      lines.push(
-        ...panelContent(
-          [segment(glyphs.bullet + ' ', { color: roleColor(theme, 'accentAlt') }), segment(wrapped, { dim: true })],
-          innerWidth,
-          theme,
-        ),
-      );
+    const tipLines = wrapStyledSegments(
+      [segment(glyphs.bullet + ' ', { color: roleColor(theme, 'accentAlt') }), segment(tip, { dim: true })],
+      innerWidth,
+      { continuationIndent: displayWidth(glyphs.bullet + ' ') },
+    );
+    for (const wrappedLine of tipLines) {
+      lines.push(...panelContent(wrappedLine.segments, innerWidth, theme));
     }
   }
 
   const shortCwd = shortenCwd(input.cwd, Math.max(10, innerWidth - 4));
   const meta = `model ${model}${sep}session ${shortSession}${sep}balance ${balance}`;
-  for (const wrapped of wrapPanelText(meta, innerWidth)) {
-    lines.push(...panelContent([segment(wrapped, { dim: true })], innerWidth, theme));
+  for (const wrappedLine of wrapStyledSegments([segment(meta, { dim: true })], innerWidth)) {
+    lines.push(...panelContent(wrappedLine.segments, innerWidth, theme));
   }
-  for (const wrapped of wrapPanelText(`cwd ${shortCwd}`, innerWidth)) {
-    lines.push(...panelContent([segment(wrapped, { dim: true })], innerWidth, theme));
+  for (const wrappedLine of wrapStyledSegments([segment(`cwd ${shortCwd}`, { dim: true })], innerWidth)) {
+    lines.push(...panelContent(wrappedLine.segments, innerWidth, theme));
   }
 
   lines.push(panelBottom(panelWidth, theme));

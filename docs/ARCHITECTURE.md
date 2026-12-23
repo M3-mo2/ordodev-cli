@@ -47,7 +47,7 @@ Rules enforced by convention and code review:
 | `src/tools/` | Tool registry, executor, path safety, and `impl/<tool>.ts` files |
 | `src/engine/` | Turn loop, approval policy, `OrdoAgentController` |
 | `src/system/` | Node implementations of filesystem, process runner, clock, logger |
-| `src/ui/` | Ink/React inline-by-default app, components, pure helpers (`width`, `bidi`, `entryLines` with per-entry render cache + GFM tables, `viewport`, `transcript`, `queue`, `banner`, `logo`, `gradient`, `layout`, `markdown`, `diff`, `spinner`, `inputModel`, `theme`), opt-in fullscreen handling |
+| `src/ui/` | Ink/React inline-by-default app, components, pure helpers (`width`, `textLayout`, `bidi` facade, `entryLines` with per-entry render cache + GFM tables, `viewport`, `transcript`, `queue`, `banner`, `logo`, `gradient`, `layout`, `markdown`, `diff`, `spinner`, `inputModel`, `theme`), opt-in fullscreen handling |
 | `src/cli/` | Commander program, subcommands, slash registry (`slashCommands.ts`), command dispatcher/handlers (`commands/*`), history store, one-shot mode |
 | `src/main.ts` | Composition root |
 | `scripts/` | Dependency-free mock server implementing `docs/PROTOCOL.md` |
@@ -83,11 +83,14 @@ src/ui/
   useTerminalSize.ts  stdout resize-aware columns/rows
   width.ts            pure grapheme segmentation (Intl.Segmenter), display width (string-width),
                       word wrap, ANSI-aware wrap/slice (wrap-ansi/slice-ansi), truncation
-  bidi.ts             Unicode Bidi Algorithm (bidi-js) on grapheme clusters: paragraph direction
-                      from first strong char over the whole paragraph, logical -> visual order,
-                      bracket mirroring, control-mark stripping, RTL alignment helpers
-  composer.ts         pure composer layout: logical text + tokens -> wrapped visual rows,
-                      logical<->visual caret mapping, max-row windowing for the input box
+  textLayout.ts       the ONLY module importing @bidiscope/core: terminal bidi/shaping policy
+                      (ORDODEV_BIDI / ORDODEV_SHAPING + env/platform detection), styled-grapheme
+                      paragraph layout (levels -> cluster reorder -> bracket mirroring -> width
+                      wrap -> RTL/LTR block alignment), LTR atomic-text reorder for the composer
+  bidi.ts             thin compatibility facade re-exporting textLayout helpers (bidiText,
+                      bidiClusters, direction/strip helpers); no bidi algorithm of its own
+  composer.ts         pure composer layout: logical text + tokens -> wrapped visual rows via the
+                      textLayout adapter, logical<->visual caret mapping, max-row windowing
   mentions.ts         pure @-mention query parsing, fuzzy/prefix path matching, attachment
                       formatting/caps (20 KB / 400 lines per file, 200 folder entries)
   mentionFs.ts        Node fs path source for mention completion + confinement-safe expansion
@@ -188,64 +191,100 @@ history is taller than the page; `PgUp`/`PgDn` and `Ctrl+U`/`Ctrl+D` also enter/
   message is submitted when the controller becomes idle. `/quit` or `Ctrl+C` twice clears the
   queue (writes a short cleared note) and exits.
 
-### Typography: display width and bidi
+### Typography: display width and styled-cluster bidi
 
-All width math lives in `src/ui/width.ts` (no code-point counting). The terminal is LTR-only, so
-the UI computes visual order itself with **`bidi-js`** (UAX #9) and emits visual strings; it does
-not rely on RLM/LRM isolation marks.
+All width math lives in `src/ui/width.ts` (no code-point counting). Bidi goes through a single
+adapter module, **`src/ui/textLayout.ts`**, which wraps **`@bidiscope/core`** (npm 0.1.0, zero
+dependencies): full UAX #9 (embeddings, isolates, bracket pairing), code-context awareness
+(strings/comments/paths/URLs), Arabic contextual shaping, ANSI preservation and an LTR fast
+path. The library was chosen over `bidi-shaper` because of its code-context awareness (inline
+code, paths, commands and `@mentions` stay LTR inside Arabic sentences) plus optional shaping;
+we use its per-codepoint embedding levels and `paragraphDirection` and perform the final
+reordering ourselves at **grapheme-cluster** level so styles and combining marks stay attached.
+No component imports the bidi library directly — only `textLayout.ts` does.
 
-Typography pipeline (logical paragraph → paragraph direction → wrap → visual reorder → align):
+**Pipeline** (one styled-cluster stream per paragraph):
 
-1. **Graphemes** — `splitGraphemes` uses `Intl.Segmenter` so combining marks, Arabic
-   harakat/tanwin, emoji ZWJ clusters and variation selectors stay attached.
-2. **Paragraph direction** — `resolveParagraphDirection` applies the first-strong-character rule
-   once over the **whole paragraph** (soft-wrapped lines inherit it; direction never flips per
-   physical line). `forceLtr`/base `ltr` keeps code blocks, paths and commands LTR.
-3. **Bidi** — `src/ui/bidi.ts` uses **`bidi-js`** to compute embedding levels per grapheme
-   cluster. `bidiClusters` applies L2 reordering on whole clusters (never splitting base+harakat)
-   and mirrors brackets/parentheses at odd levels. `bidiText` returns terminal visual order for
-   a paragraph with one base direction; `stripBidiMarks` removes invisible control characters
-   from final output.
-4. **Width** — `displayWidth`/`graphemeWidth` delegate to **`string-width`** (wcwidth-aware,
-   ANSI-stripping, East-Asian/emoji/combining-mark correct), with a fast ASCII path.
-5. **Wrap/truncate** — `wrapText` wraps on word boundaries by display columns (long words split
-   only by graphemes, closing punctuation stays attached, explicit newlines preserved);
-   **`wrap-ansi`** and **`slice-ansi`** provide ANSI-aware wrapping and column truncation
-   (`wrapAnsiText`, `sliceAnsiText`, `truncateDisplay` preserves SGR sequences).
-6. **Render** — `wrapStyledSegments` wraps logical segments and reorders each wrapped line with
-   the paragraph's fixed base direction, preserving styles; RTL paragraphs are right-aligned as
-   a block (`alignRtl`) across every wrapped line, LTR paragraphs left-aligned. `renderEntryLines`
-   emits `StyledLine`s; ANSI serialization respects `NO_COLOR`/colour depth. Markdown headings,
-   paragraphs, lists, quotes, table cells, tool rows (LTR), status line, palette descriptions,
-   approval panel, session picker titles and banner text all route through this pipeline.
+1. **Styled clusters** — a paragraph is built as a flat `StyledGrapheme[]`
+   (`{text, width, style}`) from markdown/markup spans (bold, italic, inline code, link, colour,
+   mention token) *before* bidi. `splitGraphemes` uses `Intl.Segmenter` so combining marks,
+   Arabic harakat/tanwin, emoji ZWJ clusters and variation selectors stay attached.
+2. **Paragraph direction** — resolved once from the first strong character of the whole
+   paragraph (`auto`, `ltr`, `rtl`, or `forceLtr` for code blocks/commands); wrapped lines and
+   continuation lines inherit that one direction. There is no per-line direction detection.
+3. **Library bidi** — `layoutParagraph` calls `@bidiscope/core.resolveBidi(plain, {
+   baseDirection, codeContext: true, shaping: false })` to get embedding levels per codepoint
+   and the paragraph direction. If shaping is enabled by policy, `shapeArabic` is applied first
+   (1:1 presentation forms, merging lam-alef ligatures) so shaping does not double-apply.
+   `@mention` prefixes are promoted to the LTR run so `@src/code.py` stays intact.
+4. **Cluster reorder + mirroring** — levels are mapped to clusters (max over the cluster's
+   codepoints), L2 run reversal is applied at cluster level (never splitting base+harakat or
+   emoji), and brackets/parentheses at odd levels are mirrored. `softwareBidi: false` skips
+   reordering/mirroring (terminals with native bidi) but keeps direction/alignment.
+5. **Wrap** — logical clusters are wrapped by display width on word boundaries (no word split;
+   overlong tokens split by grapheme only when unavoidable). Continuation lines receive the
+   continuation indent in logical order, so LTR indents on the left and RTL indents on the right.
+6. **Align** — RTL paragraphs are right-aligned by padding left to the block width on every
+   wrapped line; LTR paragraphs stay left-aligned and unpadded. Markers (list `•`/numbering,
+   blockquote `│`, assistant/tool/reasoning bullets, user `›`, table cells, queue/mention chips)
+   are part of the paragraph stream, so in RTL they land on the visual right with the text
+   flowing right-to-left, and in LTR they stay on the left.
+7. **Render** — `layoutParagraph` returns `{lines, direction, align}`; `entryLines.ts` converts
+   clusters back to `StyledLine`s preserving styles, and ANSI serialization respects
+   `NO_COLOR`/colour depth. Code blocks are LTR and never reordered. Markdown headings,
+   paragraphs, lists (incl. nested/continuation), quotes, inline code, tables (RTL cells
+   right-aligned), user turns, reasoning, tool rows/result previews, approval panel,
+   status/footer/activity lines, palette rows, session picker, queue preview, mention popup,
+   paste chips, errors, `/help` and the banner all route through this pipeline.
 
-**Composer** — `src/ui/composer.ts` is a pure visual layout for `InputBox`: it splits explicit
-lines, treats `@mention` and paste-chip tokens as atomic LTR cells, wraps by display width, runs
-the bidi reorder with one paragraph direction per line, and maps the logical cursor boundary to a
-visual row/cell/column via a bidi marker probe. `InputBox` renders the visible row window (max
-`MAX_INPUT_ROWS`, overflow `… +N lines`), keeps the prompt glyph in the left gutter, highlights
-the visually correct grapheme/space, and right-aligns RTL rows. Left/right/Home/End/Backspace/
-Delete remain logical operations; Backspace/Delete remove whole `@mention`/paste-chip units when
-at their boundary while still allowing normal grapheme editing inside a mention.
+**Terminal bidi / shaping detection** (`resolveTextRenderPolicy(env, platform)`, overridable via
+`ORDODEV_BIDI=auto|on|off` and `ORDODEV_SHAPING=auto|on|off`, defaults `auto`):
+
+| Environment / platform | Software bidi | Arabic shaping (auto) | Reason |
+| --- | --- | --- | --- |
+| `ORDODEV_BIDI=on` / `off` | forced on / off | `ORDODEV_SHAPING` decides | explicit override |
+| `platform === 'win32'` (no `WT_SESSION`) | on | on | legacy Windows console: no bidi/shaping |
+| `WT_SESSION` (Windows Terminal) | on | off | shapes natively, no bidi |
+| `TERM_PROGRAM=vscode` | on | off | VS Code terminal: no native bidi |
+| `TERM_PROGRAM=Apple_Terminal` / `iTerm.app` / `iTerm2` (macOS) | off | off | native bidi + shaping (no double flip) |
+| `TERM` containing `iterm`/`apple` | off | off | native bidi terminal |
+| `LC_ALL`/`LC_CTYPE`/`LANG` RTL locale (`ar`, `he`, `fa`, `ur`, …) | on | off | RTL locale hint |
+| `TERM=dumb` | on | on | no shaping |
+| other Linux/Unix terminals (default) | on | off | assume no native bidi, modern shaping |
+
+`ORDODEV_SHAPING=auto` only enables presentation-form shaping when software bidi is on **and**
+the terminal does not shape natively; `on`/`off` force it. Code blocks and tool diffs stay LTR
+and un-reordered regardless.
+
+**Composer** — `src/ui/composer.ts` is a pure visual layout for `InputBox` that uses the same
+`textLayout` adapter: it splits explicit lines, treats `@mention` and paste-chip tokens as
+atomic LTR cells, wraps by display width, reorders cells with the paragraph's base direction
+from the shared engine, and maps the logical cursor boundary to a visual row/cell/column via a
+bidi marker probe. `InputBox` renders the visible row window (max `MAX_INPUT_ROWS`, overflow
+`… +N lines`), keeps the prompt glyph in the left gutter, highlights the visually correct
+grapheme/space, and right-aligns RTL rows. Left/right/Home/End/Backspace/Delete remain logical
+operations; Backspace/Delete remove whole `@mention`/paste-chip units at their boundary while
+still allowing normal grapheme editing inside a mention.
 
 **@ mentions and paste** — `src/ui/mentions.ts` parses the `@` token at the cursor, filters
 cwd paths with prefix/fuzzy matching (skipping `.git`, `node_modules`, `dist`, `.next`,
 `__pycache__`, `.venv`), formats capped attachments and expands mentions on submit.
 `mentionFs.ts` performs confinement-safe (lexical + `realpath`) directory listing/reading;
-`MentionPopup.tsx` renders the popup and never opens alongside the `/` command palette.
-`useTerminalInput.ts` enables bracketed paste (`\x1b[?2004h`) and buffers split paste chunks;
-`inputModel.ts` normalizes CRLF, caps pastes at 200 KB with a notice, collapses large pastes to
-`[Pasted text #N +L lines]` chips (full text stored and expanded on submit; Backspace deletes the
-whole unit; `Ctrl+E` toggles a compact preview).
+`MentionPopup.tsx` renders the popup through the shared layout and never opens alongside the
+`/` command palette. `useTerminalInput.ts` enables bracketed paste (`\x1b[?2004h`) and buffers
+split paste chunks; `inputModel.ts` normalizes CRLF, caps pastes at 200 KB with a notice,
+collapses large pastes to `[Pasted text #N +L lines]` chips (full text stored and expanded on
+submit; Backspace deletes the whole unit; `Ctrl+E` toggles a compact preview).
 
 GFM tables: `parseMarkdown` parses header + separator rows into a `table` block (alignment
 colons `:---`/`---:`/`:---:`, escaped `\|` pipes, empty cells, pipes inside inline code).
 `renderMarkdownTableLines` in `entryLines.ts` computes column widths with display width, wraps
-cells, right-aligns numeric columns and Arabic cells, left-aligns Latin cells, keeps header
-alignment consistent with its column, emphasises headers (bold accent), draws bright bold
-`tableBorder` frames with generous 2-space cell padding and a bright separator under the header
-(`theme.glyphs.table`, ASCII `+ - |` fallback), and falls back to a compact `key: value` layout
-on narrow terminals. All colour roles degrade under `NO_COLOR`; `minimal` uses brighter borders.
+cells through `textLayout`, right-aligns numeric columns and Arabic cells, left-aligns Latin
+cells, keeps header alignment consistent with its column, emphasises headers (bold accent),
+draws bright bold `tableBorder` frames with generous 2-space cell padding and a bright separator
+under the header (`theme.glyphs.table`, ASCII `+ - |` fallback), and falls back to a compact
+`key: value` layout on narrow terminals. All colour roles degrade under `NO_COLOR`; `minimal`
+uses brighter borders.
 
 `renderEntryLines`, `InputBox`, palette/status/approval all use display width; composer cursor
 movement and Backspace/Delete operate on grapheme boundaries, so Arabic editing never splits a
