@@ -7,6 +7,7 @@ import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 import { SessionStoreError } from '../core/errors.js';
 import type { SessionKeyProvider, SessionStore } from '../core/interfaces.js';
 import type { FileSystem, SessionRecord, SessionSummary } from '../core/types.js';
+import { normalizeSessionRecord } from '../core/transcript.js';
 import { traceEnd, traceStart } from '../system/perfTrace.js';
 
 const MAGIC = Buffer.from('ODVS', 'ascii');
@@ -71,12 +72,19 @@ export class EncryptedFileSessionStore implements SessionStore {
     if (!isSessionRecord(parsed)) {
       throw new SessionStoreError(`Session file ${path} has an unexpected structure.`);
     }
+    const normalized = normalizeSessionRecord(parsed);
+    const record = normalized.record;
+    if (normalized.changed) {
+      try {
+        await this.save(record);
+      } catch {}
+    }
     traceEnd(trace, 'session.load.decryptParse', {
       ids: id.length,
       bytes: raw.length,
-      messages: parsed.messages.length,
+      messages: record.messages.length,
     });
-    return parsed;
+    return record;
   }
 
   async save(record: SessionRecord): Promise<void> {

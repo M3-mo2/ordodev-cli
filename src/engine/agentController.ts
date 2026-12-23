@@ -8,7 +8,14 @@ import {
   OrdoError,
 } from '../core/errors.js';
 import { sanitizeModelText } from '../core/modelLabel.js';
-import { noticeKeyForText } from '../core/transcript.js';
+import {
+  appendNoticeToRecord,
+  collapseAdjacentNoticeEntries,
+  nextNoticeKey,
+  normalizeSessionRecord,
+  noticeKeyForText,
+  sameNoticeText,
+} from '../core/transcript.js';
 import type { ApiClient, Clock, SessionStore, ToolExecutor } from '../core/interfaces.js';
 import { deriveSessionTitle } from '../core/title.js';
 import type {
@@ -94,23 +101,16 @@ export class OrdoAgentController implements AgentController {
       prompt: (request) => this.promptApproval(request),
     });
 
+    const normalized = this.record ? normalizeSessionRecord(this.record) : null;
+    if (normalized) this.record = normalized.record;
     const id = this.record?.id ?? this.generateId();
     const cwd = this.record?.cwd ?? options.cwd;
-    const transcript = this.record ? this.reconstructTranscript(this.record.messages) : [];
-    if (this.record?.notices) {
-      const seen = new Set<string>();
-      for (const notice of this.record.notices) {
-        const noticeKey = noticeKeyForText(notice);
-        if (seen.has(noticeKey)) continue;
-        seen.add(noticeKey);
-        transcript.push({
-          id: `notice:${noticeKey}`,
-          kind: 'system',
-          text: notice,
-          noticeKey,
-        });
-      }
+    if (this.record?.notices?.length && !this.record.noticeAnchors) {
+      this.record.noticeAnchors = this.record.notices.map(() => this.record!.messages.length);
     }
+    const transcript = this.record
+      ? this.reconstructTranscript(this.record.messages, this.record.notices, this.record.noticeAnchors)
+      : [];
     this.state = {
       status: 'idle',
       sessionId: id,
@@ -127,6 +127,9 @@ export class OrdoAgentController implements AgentController {
       balanceCents:
         typeof this.record?.balanceCents === 'number' ? this.record.balanceCents : null,
     };
+    if (this.record && normalized?.changed) {
+      void this.queueSave(this.record).catch(() => undefined);
+    }
     if (
       this.record &&
       this.record.messages.length > 0 &&
@@ -572,15 +575,20 @@ export class OrdoAgentController implements AgentController {
     if (active && this.record) {
       const notice = options.notice === undefined ? CLIENT_EXIT_NOTICE : options.notice;
       if (notice !== null && notice !== '') {
-        const noticeKey = noticeKeyForText(notice);
-        const notices = this.record.notices ?? [];
-        if (!notices.some((existing) => noticeKeyForText(existing) === noticeKey)) {
-          this.record.notices = [...notices, notice];
-        }
+        const last = this.state.transcript[this.state.transcript.length - 1];
+        appendNoticeToRecord(this.record, notice, {
+          ...(last ? { lastTranscriptEntry: last } : {}),
+        });
         this.record.updatedAt = this.clock.now().toISOString();
-        if (!this.state.transcript.some((entry) => entry.noticeKey === noticeKey)) {
+        const lastIsNotice =
+          last !== undefined &&
+          (last.kind === 'system' || last.kind === 'error') &&
+          (sameNoticeText(last.text, notice) ||
+            (last.noticeKey !== undefined && last.noticeKey === noticeKeyForText(notice)));
+        if (!lastIsNotice) {
+          const noticeKey = nextNoticeKey(notice, this.state.transcript);
           this.appendEntry({
-            id: this.makeId('system'),
+            id: `notice:${noticeKey}`,
             kind: 'system',
             text: notice,
             noticeKey,
@@ -871,10 +879,44 @@ export class OrdoAgentController implements AgentController {
     return `${prefix}-${this.entryCounter}`;
   }
 
-  private reconstructTranscript(messages: Message[]): TranscriptEntry[] {
+  private reconstructTranscript(
+    messages: Message[],
+    notices?: readonly string[],
+    anchors?: readonly number[],
+  ): TranscriptEntry[] {
     const entries: TranscriptEntry[] = [];
     const toolEntryByCallId = new Map<string, string>();
-    for (const message of messages) {
+    const noticesByAnchor = new Map<number, string[]>();
+    if (notices) {
+      notices.forEach((notice, index) => {
+        const rawAnchor =
+          anchors && anchors.length === notices.length ? anchors[index] : messages.length;
+        const anchor = Math.max(
+          0,
+          Math.min(messages.length, typeof rawAnchor === 'number' ? Math.floor(rawAnchor) : messages.length),
+        );
+        const bucket = noticesByAnchor.get(anchor) ?? [];
+        bucket.push(notice);
+        noticesByAnchor.set(anchor, bucket);
+      });
+    }
+    const pushNoticesAt = (anchor: number): void => {
+      const bucket = noticesByAnchor.get(anchor);
+      if (!bucket) return;
+      noticesByAnchor.delete(anchor);
+      for (const notice of bucket) {
+        const noticeKey = nextNoticeKey(notice, entries);
+        entries.push({
+          id: `notice:${noticeKey}`,
+          kind: 'system',
+          text: notice,
+          noticeKey,
+        });
+      }
+    };
+    for (let messageIndex = 0; messageIndex < messages.length; messageIndex += 1) {
+      pushNoticesAt(messageIndex);
+      const message = messages[messageIndex]!;
       if (message.role === 'system') {
         entries.push({ id: this.makeId('system'), kind: 'system', text: message.content });
       } else if (message.role === 'user') {
@@ -924,7 +966,10 @@ export class OrdoAgentController implements AgentController {
         }
       }
     }
-    return entries;
+    for (const anchor of [...noticesByAnchor.keys()].sort((a, b) => a - b)) {
+      pushNoticesAt(anchor);
+    }
+    return collapseAdjacentNoticeEntries(entries);
   }
 }
 

@@ -201,6 +201,15 @@ tokens/context/balance, updatedAt) with persisted idle sessions.
   `sessions-list-error`, `send-error`, `balance-notice`, and `network-<userId>`.
   Each event appends/updates exactly one entry with its key; replay/reconnect and
   duplicate recovery never append a second copy.
+- Notice writes are idempotent: daemon stop/recovery, client-exit `stopSessionTurn`
+  and controller `quit` all append through `appendNoticeToRecord`, which skips a
+  notice when the last transcript/notice already is the same normalized notice
+  (message anchors let a later interruption after new activity add one new notice).
+  On load, `EncryptedFileSessionStore.load` and controller construction collapse
+  adjacent duplicate system notices (same kind and normalized text, regardless of
+  id/`noticeKey`) and persist the cleaned record back atomically, healing old
+  records without `noticeKey`. Attach/replay renders the stored transcript only
+  and never synthesizes a second text copy.
 - `/new` and session attach/switch clear scrollback and static committed state
   (`resetForSessionSwitch`), reset flushed keys/optimistic entries, and replay the
   new transcript from a clean generation.
