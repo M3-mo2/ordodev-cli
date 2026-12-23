@@ -1,0 +1,428 @@
+/** UI-agnostic AgentController implementation: owns state, history, approval and turn loop. */
+
+import { AbortedError, OrdoError } from '../core/errors.js';
+import type { ApiClient, Clock, SessionStore, ToolExecutor } from '../core/interfaces.js';
+import { deriveSessionTitle } from '../core/title.js';
+import type {
+  AgentController,
+  AgentState,
+  ApprovalDecision,
+  ApprovalRequest,
+  Message,
+  Permission,
+  ServerEvent,
+  SessionRecord,
+  TranscriptEntry,
+  Usage,
+} from '../core/types.js';
+import { SessionApprover, type ApprovalMode } from './approval.js';
+import { runTurn, type ToolUpdate } from './turnLoop.js';
+
+export interface AgentControllerOptions {
+  api: ApiClient;
+  tools: ToolExecutor;
+  sessions: SessionStore;
+  clock: Clock;
+  cwd: string;
+  approvalMode: ApprovalMode;
+  yolo?: boolean;
+  autoApprove?: Permission[];
+  record?: SessionRecord | null;
+  generateId?: () => string;
+}
+
+export class OrdoAgentController implements AgentController {
+  private readonly api: ApiClient;
+  private readonly tools: ToolExecutor;
+  private readonly sessions: SessionStore;
+  private readonly clock: Clock;
+  private readonly approver: SessionApprover;
+  private readonly generateId: () => string;
+  private readonly listeners = new Set<(state: AgentState) => void>();
+  private record: SessionRecord | null;
+  private entryCounter = 0;
+  private activeAssistantId: string | null = null;
+  private activeAssistantText = '';
+  private activeReasoningId: string | null = null;
+  private currentAbort: AbortController | null = null;
+  private pendingResolve: ((decision: ApprovalDecision) => void) | null = null;
+  private state: AgentState;
+
+  constructor(options: AgentControllerOptions) {
+    this.api = options.api;
+    this.tools = options.tools;
+    this.sessions = options.sessions;
+    this.clock = options.clock;
+    this.generateId = options.generateId ?? (() => globalThis.crypto.randomUUID());
+    this.record = options.record ?? null;
+    this.approver = new SessionApprover({
+      mode: options.approvalMode,
+      yolo: options.yolo,
+      autoApprove: options.autoApprove,
+      prompt: (request) => this.promptApproval(request),
+    });
+
+    const id = this.record?.id ?? this.generateId();
+    const cwd = this.record?.cwd ?? options.cwd;
+    const transcript = this.record ? this.reconstructTranscript(this.record.messages) : [];
+    this.state = {
+      status: 'idle',
+      sessionId: id,
+      cwd,
+      model: '',
+      balanceCents: null,
+      promptTokens: this.record?.usage.promptTokens ?? 0,
+      completionTokens: this.record?.usage.completionTokens ?? 0,
+      transcript,
+      pendingApproval: null,
+      error: null,
+    };
+  }
+
+  getState(): AgentState {
+    return this.state;
+  }
+
+  subscribe(listener: (state: AgentState) => void): () => void {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  }
+
+  async submit(text: string): Promise<void> {
+    if (text.trim() === '') return;
+    if (this.state.status === 'streaming' || this.state.status === 'awaiting_approval') return;
+
+    const now = this.clock.now().toISOString();
+    if (!this.record) {
+      this.record = {
+        id: this.state.sessionId,
+        cwd: this.state.cwd,
+        title: deriveSessionTitle(text),
+        createdAt: now,
+        updatedAt: now,
+        messages: [],
+        usage: { promptTokens: 0, completionTokens: 0, costCents: 0 },
+      };
+    } else if (!this.record.messages.some((message) => message.role === 'user')) {
+      this.record.title = deriveSessionTitle(text);
+    }
+    const record = this.record;
+    record.messages.push({ role: 'user', content: text });
+    record.updatedAt = now;
+
+    this.activeAssistantId = null;
+    this.activeAssistantText = '';
+    this.activeReasoningId = null;
+
+    const userEntry: TranscriptEntry = { id: this.makeId('user'), kind: 'user', text };
+    this.setState({
+      status: 'streaming',
+      error: null,
+      pendingApproval: null,
+      sessionId: record.id,
+      cwd: record.cwd,
+      transcript: [...this.state.transcript, userEntry],
+    });
+
+    const abort = new AbortController();
+    this.currentAbort = abort;
+    try {
+      await runTurn(
+        {
+          api: this.api,
+          tools: this.tools,
+          approver: this.approver,
+          messages: record.messages,
+          sessionId: record.id,
+          cwd: record.cwd,
+          signal: abort.signal,
+        },
+        {
+          onEvent: (event) => this.handleEvent(event),
+          onAssistantMessage: (message) => this.handleAssistantMessage(message),
+          onToolUpdate: (update) => this.handleToolUpdate(update),
+          onUsage: (usage) => this.handleUsage(usage, record),
+        },
+      );
+      record.updatedAt = this.clock.now().toISOString();
+      const saveError = await this.trySave(record);
+      if (saveError) {
+        this.appendEntry({ id: this.makeId('error'), kind: 'error', text: saveError });
+        this.setState({ status: 'error', error: saveError, pendingApproval: null });
+      } else {
+        this.setState({ status: 'idle', pendingApproval: null });
+      }
+    } catch (error) {
+      if (this.state.status === 'exited') return;
+      if (error instanceof AbortedError) {
+        this.appendEntry({ id: this.makeId('system'), kind: 'system', text: 'Interrupted.' });
+        record.updatedAt = this.clock.now().toISOString();
+        await this.trySave(record);
+        this.setState({ status: 'idle', pendingApproval: null });
+      } else {
+        const message = errorMessage(error);
+        const balanceCents =
+          error instanceof OrdoError && error.balanceCents !== undefined ? error.balanceCents : this.state.balanceCents;
+        this.appendEntry({ id: this.makeId('error'), kind: 'error', text: message });
+        record.updatedAt = this.clock.now().toISOString();
+        await this.trySave(record);
+        this.setState({
+          status: 'error',
+          pendingApproval: null,
+          error: message,
+          balanceCents,
+        });
+      }
+    } finally {
+      if (this.currentAbort === abort) this.currentAbort = null;
+      this.pendingResolve = null;
+    }
+  }
+
+  approve(id: string, decision: ApprovalDecision): void {
+    if (!this.state.pendingApproval || this.state.pendingApproval.id !== id) return;
+    const resolve = this.pendingResolve;
+    this.pendingResolve = null;
+    this.setState({ status: 'streaming', pendingApproval: null });
+    resolve?.(decision);
+  }
+
+  interrupt(): void {
+    this.currentAbort?.abort();
+    if (this.pendingResolve) {
+      const resolve = this.pendingResolve;
+      this.pendingResolve = null;
+      this.setState({ status: 'streaming', pendingApproval: null });
+      resolve('deny');
+    }
+  }
+
+  async newSession(): Promise<void> {
+    this.interrupt();
+    this.record = null;
+    this.activeAssistantId = null;
+    this.activeAssistantText = '';
+    this.activeReasoningId = null;
+    this.entryCounter = 0;
+    const cwd = this.state.cwd;
+    const sessionId = this.generateId();
+    this.setState({
+      status: 'idle',
+      sessionId,
+      cwd,
+      model: '',
+      promptTokens: 0,
+      completionTokens: 0,
+      transcript: [],
+      pendingApproval: null,
+      error: null,
+    });
+  }
+
+  quit(): void {
+    this.currentAbort?.abort();
+    this.setState({ status: 'exited' });
+  }
+
+  private setState(patch: Partial<AgentState>): void {
+    this.state = { ...this.state, ...patch };
+    for (const listener of this.listeners) listener(this.state);
+  }
+
+  private appendEntry(entry: TranscriptEntry): void {
+    this.setState({ transcript: [...this.state.transcript, entry] });
+  }
+
+  private handleEvent(event: ServerEvent): void {
+    switch (event.type) {
+      case 'started':
+        this.activeAssistantId = null;
+        this.activeAssistantText = '';
+        this.activeReasoningId = null;
+        if (event.model) this.setState({ model: event.model });
+        break;
+      case 'delta':
+        this.appendAssistantDelta(event.text);
+        break;
+      case 'reasoning':
+        if (event.text) this.appendReasoningDelta(event.text);
+        break;
+      default:
+        break;
+    }
+  }
+
+  private handleAssistantMessage(message: Message): void {
+    if (message.role !== 'assistant' || !message.content) return;
+    if (this.activeAssistantText.length > 0) return;
+    if (this.activeAssistantId) return;
+    const id = this.makeId('assistant');
+    this.activeAssistantId = id;
+    this.activeAssistantText = message.content;
+    this.appendEntry({ id, kind: 'assistant', text: message.content });
+  }
+
+  private handleToolUpdate(update: ToolUpdate): void {
+    const entryId = `tool:${update.id}`;
+    const existingIndex = this.state.transcript.findIndex((entry) => entry.id === entryId);
+    if (existingIndex === -1) {
+      const entry: TranscriptEntry = {
+        id: entryId,
+        kind: 'tool',
+        text: update.call.name,
+        tool: {
+          name: update.call.name,
+          arguments: update.call.arguments,
+          status: update.status,
+          result: update.result,
+        },
+      };
+      this.setState({ transcript: [...this.state.transcript, entry] });
+      return;
+    }
+    const transcript = this.state.transcript.map((entry, index) => {
+      if (index !== existingIndex || !entry.tool) return entry;
+      return {
+        ...entry,
+        text: update.call.name,
+        tool: {
+          name: update.call.name,
+          arguments: update.call.arguments,
+          status: update.status,
+          result: update.result ?? entry.tool.result,
+        },
+      };
+    });
+    this.setState({ transcript });
+  }
+
+  private handleUsage(usage: Usage, record: SessionRecord): void {
+    record.usage.promptTokens += usage.prompt_tokens ?? 0;
+    record.usage.completionTokens += usage.completion_tokens ?? 0;
+    record.usage.costCents += usage.cost_cents ?? 0;
+    this.setState({
+      promptTokens: record.usage.promptTokens,
+      completionTokens: record.usage.completionTokens,
+      balanceCents:
+        typeof usage.balance_cents === 'number' ? usage.balance_cents : this.state.balanceCents,
+    });
+  }
+
+  private appendAssistantDelta(text: string): void {
+    if (!text) return;
+    this.activeAssistantText += text;
+    if (!this.activeAssistantId) {
+      const id = this.makeId('assistant');
+      this.activeAssistantId = id;
+      this.setState({
+        transcript: [...this.state.transcript, { id, kind: 'assistant', text }],
+      });
+      return;
+    }
+    const activeId = this.activeAssistantId;
+    this.setState({
+      transcript: this.state.transcript.map((entry) =>
+        entry.id === activeId ? { ...entry, text: entry.text + text } : entry,
+      ),
+    });
+  }
+
+  private appendReasoningDelta(text: string): void {
+    if (!this.activeReasoningId) {
+      const id = this.makeId('reasoning');
+      this.activeReasoningId = id;
+      this.setState({
+        transcript: [...this.state.transcript, { id, kind: 'reasoning', text }],
+      });
+      return;
+    }
+    const activeId = this.activeReasoningId;
+    this.setState({
+      transcript: this.state.transcript.map((entry) =>
+        entry.id === activeId ? { ...entry, text: entry.text + text } : entry,
+      ),
+    });
+  }
+
+  private promptApproval(request: ApprovalRequest): Promise<ApprovalDecision> {
+    return new Promise<ApprovalDecision>((resolve) => {
+      this.pendingResolve = resolve;
+      this.setState({ status: 'awaiting_approval', pendingApproval: request });
+    });
+  }
+
+  private async trySave(record: SessionRecord): Promise<string | null> {
+    try {
+      await this.sessions.save(record);
+      return null;
+    } catch (error) {
+      return `Could not save session: ${errorMessage(error)}`;
+    }
+  }
+
+  private makeId(prefix: string): string {
+    this.entryCounter += 1;
+    return `${prefix}-${this.entryCounter}`;
+  }
+
+  private reconstructTranscript(messages: Message[]): TranscriptEntry[] {
+    const entries: TranscriptEntry[] = [];
+    const toolEntryByCallId = new Map<string, string>();
+    for (const message of messages) {
+      if (message.role === 'user') {
+        entries.push({ id: this.makeId('user'), kind: 'user', text: message.content });
+      } else if (message.role === 'assistant') {
+        if (message.content) {
+          entries.push({ id: this.makeId('assistant'), kind: 'assistant', text: message.content });
+        }
+        for (const call of message.tool_calls ?? []) {
+          const id = `tool:${call.id}`;
+          toolEntryByCallId.set(call.id, id);
+          entries.push({
+            id,
+            kind: 'tool',
+            text: call.name,
+            tool: { name: call.name, arguments: call.arguments, status: 'done' },
+          });
+        }
+      } else if (message.role === 'tool') {
+        const entryId = message.tool_call_id ? toolEntryByCallId.get(message.tool_call_id) : undefined;
+        const isError = message.content.startsWith('error:');
+        if (entryId) {
+          const index = entries.findIndex((entry) => entry.id === entryId);
+          const existing = index === -1 ? undefined : entries[index];
+          if (existing?.tool) {
+            entries[index] = {
+              ...existing,
+              tool: {
+                ...existing.tool,
+                status: isError ? 'error' : 'done',
+                result: message.content,
+              },
+            };
+          }
+        } else {
+          entries.push({
+            id: `tool:${message.tool_call_id ?? this.makeId('call')}`,
+            kind: 'tool',
+            text: message.tool_name ?? 'tool',
+            tool: {
+              name: message.tool_name ?? 'tool',
+              arguments: {},
+              status: isError ? 'error' : 'done',
+              result: message.content,
+            },
+          });
+        }
+      }
+    }
+    return entries;
+  }
+}
+
+function errorMessage(error: unknown): string {
+  if (error instanceof Error) return error.message;
+  return String(error);
+}
