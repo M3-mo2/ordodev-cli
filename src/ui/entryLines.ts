@@ -11,6 +11,7 @@ import { colorName, roleColor, roleHex, type Theme } from './theme.js';
 import { asArgsRecord, formatToolSummary, summarizeToolResult, toolStatusColor } from './toolFormat.js';
 import { displayWidth, graphemeWidth, splitGraphemes, truncateDisplay } from './width.js';
 
+import { traceEnd, traceStart } from '../system/perfTrace.js';
 export interface StyledSegment extends TextStyle {
   text: string;
 }
@@ -89,8 +90,26 @@ function styleOf(seg: StyledSegment): TextStyle {
 }
 
 function graphemesToLine(graphemes: readonly { text: string; style: TextStyle }[]): StyledLine {
-  const segments = graphemes.map((grapheme) => ({ text: grapheme.text, ...grapheme.style }));
-  return { segments: mergeSegments(segments.length > 0 ? segments : [segment('')]) };
+  const segments: StyledSegment[] = [];
+  for (const grapheme of graphemes) {
+    if (grapheme.text === '') continue;
+    const previous = segments[segments.length - 1];
+    const style = grapheme.style;
+    if (
+      previous &&
+      previous.color === style.color &&
+      previous.bg === style.bg &&
+      previous.dim === style.dim &&
+      previous.bold === style.bold &&
+      previous.italic === style.italic &&
+      previous.inverse === style.inverse
+    ) {
+      previous.text += grapheme.text;
+    } else {
+      segments.push({ text: grapheme.text, ...style });
+    }
+  }
+  return { segments: segments.length > 0 ? segments : [segment('')] };
 }
 
 export interface WrapStyledOptions {
@@ -959,7 +978,27 @@ function renderEntryLinesUncached(
   theme: Theme,
   options: EntryRenderOptions = {},
 ): StyledLine[] {
-  const safeWidth = Math.max(8, width);
+  const trace = traceStart();
+  const normalizedEntry = entry.text.includes('\r')
+    ? { ...entry, text: entry.text.replace(/\r\n?/g, '\n') }
+    : entry;
+  const lines = renderEntryLinesByKind(normalizedEntry, Math.max(8, width), theme, options);
+  traceEnd(trace, 'entry.render', {
+    kind: entry.kind,
+    width,
+    chars: entry.text.length,
+    lines: lines.length,
+    live: options.live === true,
+  });
+  return lines;
+}
+
+function renderEntryLinesByKind(
+  entry: TranscriptEntry,
+  safeWidth: number,
+  theme: Theme,
+  options: EntryRenderOptions,
+): StyledLine[] {
   switch (entry.kind) {
     case 'user':
       return renderUser(entry, safeWidth, theme);

@@ -1,5 +1,6 @@
 /** UI-agnostic AgentController implementation: owns state, history, approval and turn loop. */
 
+import { traceEnd, traceStart } from '../system/perfTrace.js';
 import {
   AbortedError,
   isTransientNetworkError,
@@ -555,19 +556,19 @@ export class OrdoAgentController implements AgentController {
       this.setState({ transcript: [...this.state.transcript, entry] });
       return;
     }
-    const transcript = this.state.transcript.map((entry, index) => {
-      if (index !== existingIndex || !entry.tool) return entry;
-      return {
-        ...entry,
-        text: update.call.name,
-        tool: {
-          name: update.call.name,
-          arguments: update.call.arguments,
-          status: update.status,
-          result: update.result ?? entry.tool.result,
-        },
-      };
-    });
+    const existing = this.state.transcript[existingIndex]!;
+    if (!existing.tool) return;
+    const transcript = this.state.transcript.slice();
+    transcript[existingIndex] = {
+      ...existing,
+      text: update.call.name,
+      tool: {
+        name: update.call.name,
+        arguments: update.call.arguments,
+        status: update.status,
+        result: update.result ?? existing.tool.result,
+      },
+    };
     this.setState({ transcript });
   }
 
@@ -652,6 +653,7 @@ export class OrdoAgentController implements AgentController {
 
   private flushLivePending(): void {
     if (this.pendingLiveId === null || this.pendingChunks.length === 0) return;
+    const trace = traceStart();
     const id = this.pendingLiveId;
     const kind = this.pendingLiveKind ?? 'assistant';
     const appended = this.pendingChunks.join('');
@@ -662,12 +664,23 @@ export class OrdoAgentController implements AgentController {
       this.setState({
         transcript: [...this.state.transcript, { id, kind, text: appended }],
       });
+      traceEnd(trace, 'controller.flushDelta', {
+        kind,
+        appended: appended.length,
+        transcript: this.state.transcript.length,
+      });
       return;
     }
     const transcript = this.state.transcript.slice();
     const existing = transcript[index]!;
     transcript[index] = { ...existing, text: existing.text + appended };
     this.setState({ transcript });
+    traceEnd(trace, 'controller.flushDelta', {
+      kind,
+      appended: appended.length,
+      transcript: this.state.transcript.length,
+      chars: transcript[index]!.text.length,
+    });
   }
 
   private scheduleBackgroundSave(): void {
@@ -678,7 +691,7 @@ export class OrdoAgentController implements AgentController {
       if (this.state.status !== 'streaming' && this.state.status !== 'awaiting_approval') return;
       const snapshot: SessionRecord = {
         ...record,
-        messages: record.messages.map((message) => ({ ...message })),
+        messages: [...record.messages],
         usage: { ...record.usage },
       };
       void this.queueSave(snapshot).catch(() => undefined);
@@ -708,7 +721,7 @@ export class OrdoAgentController implements AgentController {
   private queueSave(record: SessionRecord): Promise<void> {
     const snapshot: SessionRecord = {
       ...record,
-      messages: record.messages.map((message) => ({ ...message })),
+      messages: [...record.messages],
       usage: { ...record.usage },
     };
     const task = this.saveChain.then(() => this.sessions.save(snapshot));

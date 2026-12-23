@@ -50,6 +50,10 @@ describe('bundle has server-owned tool definitions', () => {
       stdio: 'pipe',
     });
     expect(existsSync(join(dist, 'main.js'))).toBe(true);
+    const mainBundle = readFileSync(join(dist, 'main.js'), 'utf8');
+    expect(mainBundle).not.toContain('from "ink"');
+    expect(mainBundle).not.toContain('from "react');
+    expect(collect(dist).some((file) => file.endsWith('.js') && readFileSync(file, 'utf8').includes('from "ink"'))).toBe(true);
     expect(hitsIn(dist)).toEqual([]);
     expect(() =>
       execFileSync(process.execPath, [join(root, 'scripts/check-dist.mjs')], {

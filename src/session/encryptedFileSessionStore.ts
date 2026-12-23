@@ -7,6 +7,7 @@ import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 import { SessionStoreError } from '../core/errors.js';
 import type { SessionKeyProvider, SessionStore } from '../core/interfaces.js';
 import type { FileSystem, SessionRecord, SessionSummary } from '../core/types.js';
+import { traceEnd, traceStart } from '../system/perfTrace.js';
 
 const MAGIC = Buffer.from('ODVS', 'ascii');
 const VERSION = 1;
@@ -26,23 +27,31 @@ export class EncryptedFileSessionStore implements SessionStore {
   ) {}
 
   async list(): Promise<SessionSummary[]> {
+    const trace = traceStart();
+    const records = await this.listRecords();
+    const summaries: SessionSummary[] = records.map((record) => ({
+      id: record.id,
+      title: record.title,
+      updatedAt: record.updatedAt,
+      messageCount: record.messages.length,
+    }));
+    summaries.sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : a.updatedAt > b.updatedAt ? -1 : 0));
+    traceEnd(trace, 'session.list', { sessions: summaries.length });
+    return summaries;
+  }
+
+  async listRecords(): Promise<SessionRecord[]> {
     if (!(await this.options.fs.access(this.options.sessionsDir))) return [];
     const entries = await this.options.fs.readDir(this.options.sessionsDir);
-    const summaries: SessionSummary[] = [];
+    const records: SessionRecord[] = [];
     for (const entry of entries) {
       if (!entry.isFile || !entry.name.endsWith(FILE_SUFFIX)) continue;
       const id = entry.name.slice(0, -FILE_SUFFIX.length);
       const record = await this.load(id);
       if (!record) continue;
-      summaries.push({
-        id: record.id,
-        title: record.title,
-        updatedAt: record.updatedAt,
-        messageCount: record.messages.length,
-      });
+      records.push(record);
     }
-    summaries.sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : a.updatedAt > b.updatedAt ? -1 : 0));
-    return summaries;
+    return records;
   }
 
   async load(id: string): Promise<SessionRecord | null> {
@@ -51,6 +60,7 @@ export class EncryptedFileSessionStore implements SessionStore {
     if (!(await this.options.fs.access(path))) return null;
     const key = await this.options.keyProvider.getOrCreateDataKey();
     const raw = await this.options.fs.readFile(path);
+    const trace = traceStart();
     const plaintext = decrypt(raw, key, path);
     let parsed: unknown;
     try {
@@ -61,6 +71,11 @@ export class EncryptedFileSessionStore implements SessionStore {
     if (!isSessionRecord(parsed)) {
       throw new SessionStoreError(`Session file ${path} has an unexpected structure.`);
     }
+    traceEnd(trace, 'session.load.decryptParse', {
+      ids: id.length,
+      bytes: raw.length,
+      messages: parsed.messages.length,
+    });
     return parsed;
   }
 
@@ -69,7 +84,12 @@ export class EncryptedFileSessionStore implements SessionStore {
     const key = await this.options.keyProvider.getOrCreateDataKey();
     const dir = this.options.sessionsDir;
     await this.options.fs.mkdir(dir, { recursive: true, mode: 0o700 });
+    const trace = traceStart();
     const encrypted = encrypt(Buffer.from(JSON.stringify(record), 'utf8'), key);
+    traceEnd(trace, 'session.save.serializeEncrypt', {
+      messages: record.messages.length,
+      bytes: encrypted.length,
+    });
     const target = this.filePath(record.id);
     const temp = `${target}.tmp-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2)}`;
     await this.options.fs.writeFile(temp, encrypted, { mode: 0o600 });
