@@ -251,6 +251,10 @@ export interface AgentState {
   transcript: TranscriptEntry[];
   pendingApproval: ApprovalRequest | null;
   error: string | null;
+  /** Transient connection/retry activity shown in the live area or status bar. */
+  activity?: string | null;
+  /** True while a session switch/replay is still loading. */
+  loading?: boolean;
 }
 
 export interface AgentController {

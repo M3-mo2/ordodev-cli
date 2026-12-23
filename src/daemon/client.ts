@@ -26,6 +26,8 @@ export interface DaemonClientLike {
   request<T = unknown>(method: string, params?: Record<string, unknown>): Promise<T>;
   onPush(listener: (push: DaemonPush) => void): () => void;
   onOpen?(listener: () => void): () => void;
+  onDisconnect?(listener: () => void): () => void;
+  onReconnectAttempt?(listener: (attempt: number) => void): () => void;
   close(): void;
 }
 
@@ -44,9 +46,12 @@ export class DaemonClient implements DaemonClientLike {
   >();
   private readonly pushListeners = new Set<(push: DaemonPush) => void>();
   private readonly openListeners = new Set<() => void>();
+  private readonly disconnectListeners = new Set<() => void>();
+  private readonly reconnectAttemptListeners = new Set<(attempt: number) => void>();
   private closedByUser = false;
   private reconnecting = false;
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+  private reconnectAttempts = 0;
   private readonly autoReconnect: boolean;
   private readonly requestTimeoutMs: number;
   private everOpened = false;
@@ -72,6 +77,8 @@ export class DaemonClient implements DaemonClientLike {
       const onConnect = () => {
         if (settled) return;
         settled = true;
+        this.everOpened = true;
+        this.reconnectAttempts = 0;
         socket.off('error', onError);
         resolve();
       };
@@ -93,9 +100,13 @@ export class DaemonClient implements DaemonClientLike {
         for (const message of messages) this.handleMessage(message);
       });
       socket.on('close', () => {
+        if (this.socket !== socket) return;
         this.socket = undefined;
         this.rejectPending(new DaemonRpcError('disconnected', 'Lost connection to the OrdoDev daemon.'));
-        if (!this.closedByUser && this.autoReconnect) this.scheduleReconnect();
+        if (!this.closedByUser && this.autoReconnect) {
+          this.emitDisconnect();
+          this.scheduleReconnect();
+        }
       });
     });
   }
@@ -172,22 +183,57 @@ export class DaemonClient implements DaemonClientLike {
     };
   }
 
+  onDisconnect(listener: () => void): () => void {
+    this.disconnectListeners.add(listener);
+    return () => {
+      this.disconnectListeners.delete(listener);
+    };
+  }
+
+  onReconnectAttempt(listener: (attempt: number) => void): () => void {
+    this.reconnectAttemptListeners.add(listener);
+    return () => {
+      this.reconnectAttemptListeners.delete(listener);
+    };
+  }
+
+  private emitDisconnect(): void {
+    for (const listener of this.disconnectListeners) listener();
+  }
+
+  private emitReconnectAttempt(attempt: number): void {
+    for (const listener of this.reconnectAttemptListeners) listener(attempt);
+  }
+
   private scheduleReconnect(): void {
     if (this.reconnecting || this.closedByUser) return;
     this.reconnecting = true;
     const attempt = () => {
-      if (this.closedByUser) return;
+      if (this.closedByUser) {
+        this.reconnecting = false;
+        return;
+      }
+      this.reconnectAttempts += 1;
+      const attemptNo = this.reconnectAttempts;
+      this.emitReconnectAttempt(attemptNo);
       const socket = net.createConnection(this.socketPath);
       let failed = false;
       socket.once('error', () => {
         failed = true;
         socket.destroy();
-        this.reconnectTimer = setTimeout(attempt, 250);
+        if (this.closedByUser) return;
+        const delay = Math.min(2000, 100 * 2 ** Math.min(4, attemptNo - 1));
+        this.reconnectTimer = setTimeout(attempt, delay);
         if (typeof this.reconnectTimer.unref === 'function') this.reconnectTimer.unref();
       });
       socket.once('connect', () => {
         if (failed) return;
+        if (this.closedByUser) {
+          socket.destroy();
+          return;
+        }
         this.reconnecting = false;
+        this.reconnectAttempts = 0;
         this.socket = socket;
         this.decoder = new JsonLineDecoder<unknown>();
         socket.on('data', (chunk: Buffer | string) => {
@@ -200,11 +246,16 @@ export class DaemonClient implements DaemonClientLike {
           }
           for (const message of messages) this.handleMessage(message);
         });
+        socket.on('error', () => {
+          socket.destroy();
+        });
         socket.on('close', () => {
+          if (this.socket !== socket) return;
           this.socket = undefined;
           this.rejectPending(new DaemonRpcError('disconnected', 'Lost connection to the OrdoDev daemon.'));
           if (!this.closedByUser && this.autoReconnect) {
             this.reconnecting = false;
+            this.emitDisconnect();
             this.scheduleReconnect();
           }
         });
@@ -226,6 +277,7 @@ export class DaemonClient implements DaemonClientLike {
       clearTimeout(this.reconnectTimer);
       this.reconnectTimer = null;
     }
+    this.reconnecting = false;
     this.rejectPending(new DaemonRpcError('disconnected', 'Daemon client closed.'));
     this.socket?.destroy();
     this.socket = undefined;
@@ -290,7 +342,10 @@ export class DaemonSessionController implements MultiSessionController {
   private watched = false;
   private readonly offPush: () => void;
   private readonly offOpen: (() => void) | undefined;
+  private readonly offDisconnect: (() => void) | undefined;
+  private readonly offReconnectAttempt: (() => void) | undefined;
   private resubscribeChain: Promise<void> = Promise.resolve();
+  private disconnectNoticeShown = false;
 
   private constructor(
     private readonly client: DaemonClientLike,
@@ -302,6 +357,8 @@ export class DaemonSessionController implements MultiSessionController {
       if (this.detached) return;
       void this.handleReconnect();
     });
+    this.offDisconnect = client.onDisconnect?.(() => this.handleDisconnect());
+    this.offReconnectAttempt = client.onReconnectAttempt?.((attempt) => this.handleReconnectAttempt(attempt));
   }
 
   static async attach(
@@ -357,18 +414,75 @@ export class DaemonSessionController implements MultiSessionController {
   }
 
   async listSessions(): Promise<LiveSessionSummary[]> {
-    return this.refreshSessions();
+    try {
+      return await this.fetchSessions();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      const hint = message.includes('ordo daemon status') ? '' : ' Run `ordo daemon status` to check the daemon.';
+      const text = `Could not list sessions: ${message}.${hint}`;
+      this.appendNotice(`sessions-list-error`, text);
+      throw new DaemonRpcError('list_failed', text);
+    }
+  }
+
+  private async fetchSessions(): Promise<LiveSessionSummary[]> {
+    const result = await this.client.request<{ sessions: LiveSessionSummary[] }>('list');
+    this.sessionsCache = result.sessions;
+    for (const listener of this.sessionListeners) listener(result.sessions);
+    return result.sessions;
   }
 
   private async refreshSessions(): Promise<LiveSessionSummary[]> {
     try {
-      const result = await this.client.request<{ sessions: LiveSessionSummary[] }>('list');
-      this.sessionsCache = result.sessions;
-      for (const listener of this.sessionListeners) listener(result.sessions);
-      return result.sessions;
+      return await this.fetchSessions();
     } catch {
       return this.sessionsCache;
     }
+  }
+
+  private appendNotice(idSeed: string, text: string): void {
+    const id = `daemon-notice-${idSeed}`;
+    if (this.state.transcript.some((entry) => entry.id === id)) {
+      const transcript = this.state.transcript.map((entry) =>
+        entry.id === id ? { ...entry, text } : entry,
+      );
+      this.state = { ...this.state, transcript };
+      this.notify();
+      return;
+    }
+    const entry: TranscriptEntry = {
+      id,
+      kind: 'error',
+      text,
+    };
+    this.state = { ...this.state, transcript: [...this.state.transcript, entry] };
+    this.notify();
+  }
+
+  private handleDisconnect(): void {
+    if (this.detached) return;
+    this.disconnectNoticeShown = false;
+    this.state = { ...this.state, activity: 'daemon unreachable — retrying…' };
+    this.notify();
+  }
+
+  private handleReconnectAttempt(attempt: number): void {
+    if (this.detached) return;
+    this.state = { ...this.state, activity: `daemon unreachable — retrying… (attempt ${attempt})` };
+    if (attempt >= 3 && !this.disconnectNoticeShown) {
+      this.disconnectNoticeShown = true;
+      const id = 'daemon-unreachable';
+      if (!this.state.transcript.some((entry) => entry.id === id)) {
+        const entry: TranscriptEntry = {
+          id,
+          kind: 'error',
+          text:
+            'Daemon unreachable — could not reconnect. Your last transcript is kept. Run `ordo daemon status` or restart the daemon, then retry.',
+        };
+        this.state = { ...this.state, transcript: [...this.state.transcript, entry] };
+      }
+    }
+    this.notify();
   }
 
   private async ensureWatch(): Promise<void> {
@@ -394,15 +508,38 @@ export class DaemonSessionController implements MultiSessionController {
     }
     this.sessionId = sessionId;
     this.lastSeq = 0;
-    this.state = baseAgentState(this.createOptions.cwd ?? process.cwd(), sessionId);
+    this.disconnectNoticeShown = false;
+    this.state = {
+      ...baseAgentState(this.createOptions.cwd ?? process.cwd(), sessionId),
+      loading: true,
+      activity: 'Loading session…',
+    };
     this.notify();
-    const result = await this.client.request<SubscribeResult>('subscribe', {
-      sessionId,
-      sinceSeq: 0,
-    });
+    let result: SubscribeResult;
+    try {
+      result = await this.client.request<SubscribeResult>('subscribe', {
+        sessionId,
+        sinceSeq: 0,
+      });
+    } catch (error) {
+      if (this.sessionId !== sessionId) return;
+      const message = error instanceof Error ? error.message : String(error);
+      const text = `Could not load session ${sessionId}: ${message}${message.includes('ordo daemon status') ? '' : ' Run `ordo daemon status` to check the daemon.'}`;
+      this.state = {
+        ...this.state,
+        loading: false,
+        activity: null,
+        status: 'error',
+        error: text,
+        transcript: [...this.state.transcript, { id: `daemon-attach-error-${Date.now()}`, kind: 'error', text }],
+      };
+      this.notify();
+      throw error;
+    }
     if (this.sessionId !== sessionId) return;
     this.subscriptionId = result.subscriptionId;
     this.applyEvents(result.events, false);
+    this.state = { ...this.state, loading: false, activity: null };
     this.notify();
   }
 
@@ -424,7 +561,38 @@ export class DaemonSessionController implements MultiSessionController {
 
   private handleReconnect(): void {
     this.resubscribeChain = this.resubscribeChain
-      .then(() => this.resubscribeCurrent())
+      .then(async () => {
+        if (this.detached) return;
+        this.state = { ...this.state, activity: 'Connecting…' };
+        this.notify();
+        try {
+          await this.resubscribeCurrent();
+          if (this.detached) return;
+          this.disconnectNoticeShown = false;
+          this.state = { ...this.state, activity: null, loading: false };
+          this.notify();
+        } catch (error) {
+          if (this.detached) return;
+          const message = error instanceof Error ? error.message : String(error);
+          this.state = { ...this.state, activity: 'daemon unreachable — retrying…' };
+          this.notify();
+          const id = 'daemon-unreachable';
+          if (!this.state.transcript.some((entry) => entry.id === id)) {
+            this.state = {
+              ...this.state,
+              transcript: [
+                ...this.state.transcript,
+                {
+                  id,
+                  kind: 'error',
+                  text: `Daemon unreachable — ${message} Run \`ordo daemon status\` to check the daemon.`,
+                },
+              ],
+            };
+            this.notify();
+          }
+        }
+      })
       .catch(() => undefined);
   }
 
@@ -444,13 +612,22 @@ export class DaemonSessionController implements MultiSessionController {
     try {
       await this.client.request('send', { sessionId: this.sessionId, text });
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
+      const raw = error instanceof Error ? error.message : String(error);
+      const message = raw.includes('ordo daemon status')
+        ? raw
+        : `${raw} Run \`ordo daemon status\` if the daemon is unreachable, or press Enter on an empty composer to retry.`;
       const entry: TranscriptEntry = {
         id: `daemon-local-error-${Date.now()}`,
         kind: 'error',
         text: message,
       };
-      this.state = { ...this.state, status: 'error', error: message, transcript: [...this.state.transcript, entry] };
+      this.state = {
+        ...this.state,
+        status: 'error',
+        error: message,
+        activity: null,
+        transcript: [...this.state.transcript, entry],
+      };
       this.notify();
     }
   }
@@ -487,6 +664,8 @@ export class DaemonSessionController implements MultiSessionController {
   dispose(): void {
     this.offPush();
     this.offOpen?.();
+    this.offDisconnect?.();
+    this.offReconnectAttempt?.();
   }
 
   private handlePush(push: DaemonPush): void {

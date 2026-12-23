@@ -150,11 +150,33 @@ See `docs/ARCHITECTURE.md` for the full daemon/IPC/session state-machine design.
 ```
 
 The interactive UI owns the whole screen by default in an alternate-screen viewport
-(`\x1b[?1049h`) so every transcript line reflows instantly on resize. It paints only changed
-rows per frame, wrapped in synchronized-update markers (`\x1b[?2026h`/`l`), never clears the
-screen between frames, and recomputes the layout in the same tick as `SIGWINCH` (leading-edge,
-then coalesced to at most one paint per ~16 ms frame with a trailing paint at the final size).
-Leaving the TUI restores the screen (`\x1b[?1049l`) and prints a one-line session summary.
+(`\x1b[?1049h`) so every transcript line reflows instantly on resize. The frame is laid out in
+three pinned bands: a **top header** (compact `OrdoDev <version> · Ordo` line, plus the
+bordered welcome panel only on an empty new session, drawn at the same width as the composer),
+a **middle transcript viewport** (virtualized, scrollable; shows the welcome/calm empty state,
+transcript, live streaming text, or `Loading session…` while a switch replays), and a
+**bottom footer** (activity/overlay/queue rows when space allows, the composer, and the
+status/shortcuts lines) anchored to the bottom rows at every size. The welcome panel hides
+first at tiny heights, then the composer shrinks to one line, but the composer stays visible
+while the terminal has at least 4 rows. `/new`, session attach/replay and daemon reconnects
+never clear the alternate screen, so transitions keep chrome on screen with no blank frames.
+It paints only changed rows per frame, wrapped in synchronized-update markers
+(`\x1b[?2026h`/`l`), never clears the screen between frames, and recomputes the layout in the
+same tick as `SIGWINCH` (leading-edge, then coalesced to at most one paint per ~16 ms frame
+with a trailing paint at the final size). Leaving the TUI restores the screen (`\x1b[?1049l`)
+and prints a one-line session summary.
+
+Weak or flaky connections never blank the UI: the last transcript and chrome stay rendered
+while connecting/retrying. Before any tokens of a turn arrive, transient network failures
+(`fetch failed`, `ECONNRESET`, socket hang up, timeout, DNS, dropped SSE stream) auto-retry up
+to 3 times with 1s / 2s / 4s backoff (activity shows `Connecting…` / `Reconnecting… (attempt
+2/3)`, `Esc` cancels) and show a short inline error entry. If the stream drops after partial
+text, the partial reply is kept and marked `interrupted (connection lost)` and is not
+auto-resent; `Enter` on an empty composer re-sends the last prompt. In daemon mode a dropped
+TUI socket shows `daemon unreachable — retrying…`, reconnects, re-subscribes and replays
+automatically (or shows an error with the `ordo daemon status` hint if the daemon is gone),
+always keeping the last transcript visible. Balance-refresh and session-list failures render
+inline notices instead of clearing the screen.
 Set **`ORDODEV_INLINE=1`** (or use a non-TTY / CI environment) to fall back to the inline
 scrollback renderer (`ORDODEV_FULLSCREEN=0` also forces inline); one-shot `-p` is unchanged.
 `ORDODEV_FPS` tunes the frame-coalescing cadence (default 60). Scroll with `PgUp`/`PgDn`,

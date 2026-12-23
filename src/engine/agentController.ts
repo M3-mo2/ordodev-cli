@@ -1,6 +1,11 @@
 /** UI-agnostic AgentController implementation: owns state, history, approval and turn loop. */
 
-import { AbortedError, OrdoError } from '../core/errors.js';
+import {
+  AbortedError,
+  isTransientNetworkError,
+  networkFailureMessage,
+  OrdoError,
+} from '../core/errors.js';
 import { sanitizeModelText } from '../core/modelLabel.js';
 import type { ApiClient, Clock, SessionStore, ToolExecutor } from '../core/interfaces.js';
 import { deriveSessionTitle } from '../core/title.js';
@@ -21,6 +26,8 @@ import { runTurn, type ToolUpdate } from './turnLoop.js';
 
 const DELTA_FLUSH_MS = 30;
 const BACKGROUND_SAVE_MS = 1500;
+const MAX_NETWORK_RETRIES = 3;
+const NETWORK_RETRY_DELAYS_MS = [1000, 2000, 4000] as const;
 
 export interface AgentControllerOptions {
   api: ApiClient;
@@ -118,8 +125,15 @@ export class OrdoAgentController implements AgentController {
         this.setState({ balanceCents: me.balance_cents });
         if (this.record) this.record.balanceCents = me.balance_cents;
       }
-    } catch {
-      // Best-effort: keep the stored/unknown balance when the refresh fails.
+    } catch (error) {
+      if (this.state.status === 'exited') return;
+      if (this.state.transcript.some((entry) => entry.id === 'balance-notice')) return;
+      const detail = sanitizeModelText(networkFailureMessage(error), [this.state.model]);
+      this.appendEntry({
+        id: 'balance-notice',
+        kind: 'system',
+        text: `${detail} Balance could not be refreshed — keep using the last known balance. Check your connection and run \`ordo whoami\` to retry.`,
+      });
     }
   }
 
@@ -166,10 +180,13 @@ export class OrdoAgentController implements AgentController {
     this.pendingChunks = [];
 
     const userEntry: TranscriptEntry = { id: this.makeId('user'), kind: 'user', text };
+    const retryEntryId = `network-${userEntry.id}`;
+    let turnHadOutput = false;
     this.setState({
       status: 'streaming',
       error: null,
       pendingApproval: null,
+      activity: 'Connecting…',
       sessionId: record.id,
       cwd: record.cwd,
       lastPromptTokens: 0,
@@ -183,34 +200,88 @@ export class OrdoAgentController implements AgentController {
 
     const abort = new AbortController();
     this.currentAbort = abort;
+    const markOutput = () => {
+      turnHadOutput = true;
+      this.clearActivity();
+    };
     try {
-      await runTurn(
-        {
-          api: this.api,
-          tools: this.tools,
-          approver: this.approver,
-          messages: record.messages,
-          sessionId: record.id,
-          cwd: record.cwd,
-          signal: abort.signal,
-          maxToolRounds: this.maxToolRounds,
-        },
-        {
-          onEvent: (event) => this.handleEvent(event),
-          onAssistantMessage: (message) => this.handleAssistantMessage(message),
-          onToolUpdate: (update) => this.handleToolUpdate(update),
-          onUsage: (usage) => this.handleUsage(usage, record),
-        },
-      );
+      for (let attempt = 0; ; attempt += 1) {
+        try {
+          await runTurn(
+            {
+              api: this.api,
+              tools: this.tools,
+              approver: this.approver,
+              messages: record.messages,
+              sessionId: record.id,
+              cwd: record.cwd,
+              signal: abort.signal,
+              maxToolRounds: this.maxToolRounds,
+            },
+            {
+              onEvent: (event) => {
+                if (
+                  event.type === 'delta' ||
+                  event.type === 'reasoning' ||
+                  event.type === 'tool_calls' ||
+                  event.type === 'usage'
+                ) {
+                  markOutput();
+                }
+                this.handleEvent(event);
+              },
+              onAssistantMessage: (message) => {
+                markOutput();
+                this.handleAssistantMessage(message);
+              },
+              onToolUpdate: (update) => {
+                markOutput();
+                this.handleToolUpdate(update);
+              },
+              onUsage: (usage) => {
+                markOutput();
+                this.handleUsage(usage, record);
+              },
+            },
+          );
+          break;
+        } catch (error) {
+          if (abort.signal.aborted && !(error instanceof AbortedError)) {
+            throw new AbortedError();
+          }
+          if (
+            isTransientNetworkError(error) &&
+            !turnHadOutput &&
+            attempt < MAX_NETWORK_RETRIES &&
+            !abort.signal.aborted
+          ) {
+            this.flushLivePending();
+            const retryNumber = attempt + 1;
+            const delay = NETWORK_RETRY_DELAYS_MS[Math.min(attempt, NETWORK_RETRY_DELAYS_MS.length - 1)]!;
+            const detail = networkFailureMessage(error);
+            this.setActivity(`Reconnecting… (attempt ${retryNumber}/${MAX_NETWORK_RETRIES})`);
+            this.upsertRetryNotice(
+              retryEntryId,
+              `${detail} Retrying (attempt ${retryNumber}/${MAX_NETWORK_RETRIES})… Press Esc to cancel.`,
+            );
+            await this.sleepUnlessAborted(delay, abort.signal);
+            if (abort.signal.aborted) throw new AbortedError();
+            this.setActivity('Connecting…');
+            continue;
+          }
+          throw error;
+        }
+      }
+      this.removeEntry(retryEntryId);
       this.flushLivePending();
       this.clearDeltaTimer();
       record.updatedAt = this.clock.now().toISOString();
       const saveError = await this.trySave(record);
       if (saveError) {
         this.appendEntry({ id: this.makeId('error'), kind: 'error', text: saveError });
-        this.setState({ status: 'error', error: saveError, pendingApproval: null });
+        this.setState({ status: 'error', error: saveError, pendingApproval: null, activity: null });
       } else {
-        this.setState({ status: 'idle', pendingApproval: null });
+        this.setState({ status: 'idle', pendingApproval: null, activity: null });
       }
     } catch (error) {
       if (this.state.status === 'exited') return;
@@ -219,9 +290,30 @@ export class OrdoAgentController implements AgentController {
         this.appendEntry({ id: this.makeId('system'), kind: 'system', text: 'Interrupted.' });
         record.updatedAt = this.clock.now().toISOString();
         await this.trySave(record);
-        this.setState({ status: 'idle', pendingApproval: null });
+        this.setState({ status: 'idle', pendingApproval: null, activity: null });
+      } else if (isTransientNetworkError(error)) {
+        this.flushLivePending();
+        const detail = networkFailureMessage(error);
+        let message: string;
+        if (turnHadOutput) {
+          this.markPartialInterrupted();
+          message = `${detail} The partial reply was kept and marked interrupted (connection lost). Press Enter on an empty composer to resend, or type a new prompt.`;
+          this.upsertRetryNotice(retryEntryId, message);
+        } else {
+          message = `${detail} Could not complete the request after ${MAX_NETWORK_RETRIES} retries. Check your network connection and press Enter on an empty composer to retry, or run \`ordo daemon status\` if using the daemon.`;
+          this.upsertRetryNotice(retryEntryId, message);
+        }
+        record.updatedAt = this.clock.now().toISOString();
+        await this.trySave(record);
+        this.setState({
+          status: 'error',
+          pendingApproval: null,
+          error: message,
+          activity: null,
+        });
       } else {
         this.flushLivePending();
+        this.removeEntry(retryEntryId);
         const message = sanitizeModelText(errorMessage(error), [this.state.model]);
         const balanceCents =
           error instanceof OrdoError && error.balanceCents !== undefined ? error.balanceCents : this.state.balanceCents;
@@ -234,6 +326,7 @@ export class OrdoAgentController implements AgentController {
           pendingApproval: null,
           error: message,
           balanceCents,
+          activity: null,
         });
       }
     } finally {
@@ -242,6 +335,83 @@ export class OrdoAgentController implements AgentController {
       if (this.currentAbort === abort) this.currentAbort = null;
       this.pendingResolve = null;
     }
+  }
+
+  private setActivity(activity: string | null): void {
+    if ((this.state.activity ?? null) === activity) return;
+    this.setState({ activity });
+  }
+
+  private clearActivity(): void {
+    if (this.state.activity !== undefined && this.state.activity !== null) {
+      this.setState({ activity: null });
+    }
+  }
+
+  private upsertRetryNotice(id: string, text: string): void {
+    const safeText = sanitizeModelText(text, [this.state.model]);
+    const transcript = this.state.transcript.slice();
+    const index = transcript.findIndex((entry) => entry.id === id);
+    if (index === -1) {
+      this.setState({
+        transcript: [...transcript, { id, kind: 'error', text: safeText }],
+      });
+      return;
+    }
+    transcript[index] = { ...transcript[index]!, kind: 'error', text: safeText };
+    this.setState({ transcript });
+  }
+
+  private removeEntry(id: string): void {
+    if (!this.state.transcript.some((entry) => entry.id === id)) return;
+    this.setState({ transcript: this.state.transcript.filter((entry) => entry.id !== id) });
+  }
+
+  private markPartialInterrupted(): void {
+    const transcript = this.state.transcript.slice();
+    for (let index = transcript.length - 1; index >= 0; index -= 1) {
+      const entry = transcript[index]!;
+      if (
+        (entry.kind === 'assistant' || entry.kind === 'reasoning') &&
+        entry.text !== '' &&
+        !entry.text.includes('interrupted (connection lost)')
+      ) {
+        transcript[index] = {
+          ...entry,
+          text: `${entry.text}\n\ninterrupted (connection lost)`,
+        };
+        this.setState({ transcript });
+        return;
+      }
+    }
+  }
+
+  private sleepUnlessAborted(ms: number, signal: AbortSignal): Promise<void> {
+    if (signal.aborted) return Promise.reject(new AbortedError());
+    return new Promise<void>((resolve, reject) => {
+      let settled = false;
+      const onAbort = () => {
+        if (settled) return;
+        settled = true;
+        signal.removeEventListener('abort', onAbort);
+        reject(new AbortedError());
+      };
+      signal.addEventListener('abort', onAbort, { once: true });
+      this.clock.sleep(ms).then(
+        () => {
+          if (settled) return;
+          settled = true;
+          signal.removeEventListener('abort', onAbort);
+          resolve();
+        },
+        (error: unknown) => {
+          if (settled) return;
+          settled = true;
+          signal.removeEventListener('abort', onAbort);
+          reject(error);
+        },
+      );
+    });
   }
 
   approve(id: string, decision: ApprovalDecision): void {
@@ -294,6 +464,8 @@ export class OrdoAgentController implements AgentController {
       transcript: [],
       pendingApproval: null,
       error: null,
+      activity: null,
+      loading: false,
     });
   }
 
@@ -316,6 +488,7 @@ export class OrdoAgentController implements AgentController {
   private handleEvent(event: ServerEvent): void {
     switch (event.type) {
       case 'started':
+        this.clearActivity();
         this.flushLivePending();
         this.clearDeltaTimer();
         this.pendingLiveId = null;
@@ -338,9 +511,11 @@ export class OrdoAgentController implements AgentController {
         if (this.record && contextWindow !== null) this.record.contextWindow = contextWindow;
         break;
       case 'delta':
+        this.clearActivity();
         this.appendAssistantDelta(event.text);
         break;
       case 'reasoning':
+        this.clearActivity();
         if (event.text) this.appendReasoningDelta(event.text);
         break;
       default:
@@ -349,6 +524,7 @@ export class OrdoAgentController implements AgentController {
   }
 
   private handleAssistantMessage(message: Message): void {
+    this.clearActivity();
     this.flushLivePending();
     if (message.role !== 'assistant' || !message.content) return;
     if (this.activeAssistantLength > 0) return;
@@ -360,6 +536,7 @@ export class OrdoAgentController implements AgentController {
   }
 
   private handleToolUpdate(update: ToolUpdate): void {
+    this.clearActivity();
     this.flushLivePending();
     const entryId = `tool:${update.id}`;
     const existingIndex = this.state.transcript.findIndex((entry) => entry.id === entryId);

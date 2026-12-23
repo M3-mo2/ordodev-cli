@@ -307,13 +307,33 @@ autowrap, hides the cursor, and on exit restores autowrap/cursor/alternate scree
 
 Renderer design (`src/ui/fullscreen.ts` + `fullscreenHost.tsx`):
 
-- **Owned viewport** — each frame is a pure `StyledLine[]` screen: banner/header (compact
-  single-line header below 14 rows or narrow widths), scrollable virtualized transcript
-  viewport, activity/live rows, overlays (approval, session picker, palette, mention popup,
-  logout confirm), queued follow-ups, composer, and a 2-row status/footer (meta/context meter +
-  hints). Scroll position is our viewport state (`PgUp`/`PgDn`, `Ctrl+U`/`Ctrl+D`, arrows,
-  `Home`/`End`, SGR mouse wheel); `follow` sticks to the tail, and scrolling up shows
-  `Lx-y/total` plus an `N new lines` hint when new output arrives without yanking the view.
+- **Fixed three-band layout** — every frame is a pure `StyledLine[]` screen with:
+  1. **Top header** — a compact `OrdoDev <version> · Ordo …` line on every ordinary size;
+     on an empty new session it expands to the welcome panel (tagline + bordered box) when it
+     fits. The welcome panel is drawn with the same content width as the composer: all border
+     rows have the same display width, right corners align, content is padded/wrapped/truncated
+     to the inner width, and long content never widens or clips the right border.
+  2. **Middle transcript** — a scrollable, virtualized viewport that grows to fill the rows
+     between header and footer. It shows the welcome panel/calm empty area on a new session,
+     the transcript on an existing session, live streaming text while running, a subtle
+     `Loading session…` placeholder while an attach/replay is in flight, and a calm empty-state
+     placeholder when there is nothing else to show. Offscreen entries contribute cheap height
+     estimates; only visible entries are laid out and cached.
+  3. **Pinned bottom footer** — `activity`/overlay/queue rows when space allows, then the
+     composer box (or a 1-line borderless fallback at tiny sizes) and the status/footer rows
+     (`auto · cwd · ctx · balance` + shortcuts), anchored to the last rows of the screen at
+     every size. The transcript scrolls only in the band above it; the footer never moves with
+     transcript length. At tiny sizes the welcome panel is hidden first, then the composer
+     shrinks, but the composer stays visible while `H >= 4`.
+  Frame invariants: chrome (header when space allows, composer, status) is always painted,
+  the footer is always the bottom band, every row is fitted to exact terminal width, and a
+  frame builder that would otherwise have no body rows fills with the empty-state placeholder
+  instead of blank cells. `/new`, session attach/replay, errors and daemon reconnects never
+  clear the alternate screen (`resetForSessionSwitch` only writes a clear in inline mode), so
+  there are no blank/black transition frames. Scroll position is our viewport state
+  (`PgUp`/`PgDn`, `Ctrl+U`/`Ctrl+D`, arrows, `Home`/`End`, SGR mouse wheel); `follow` sticks to
+  the tail, and scrolling up shows `Lx-y/total` plus an `N new lines` hint when new output
+  arrives without yanking the view.
 - **Instant resize + frame loop** — `useTerminalSize` subscribes to stdout `resize` and
   `SIGWINCH` with no debounce. `FullscreenHost` paints leading-edge in the same tick as the
   event, while `FrameScheduler` coalesces later requests to at most one paint per frame window
@@ -339,6 +359,34 @@ Renderer design (`src/ui/fullscreen.ts` + `fullscreenHost.tsx`):
   are only touched in inline mode. The alternate screen is never entered on the inline path, so
   terminal scrollback, mouse-wheel scrolling, selection/copy, and the terminal scrollbar keep
   working.
+
+### Weak-network retry policy and daemon reconnect
+
+Transport failures are retried only when it is safe (the server charges per completed reply):
+
+- `HttpApiClient` wraps fetch rejections and mid-stream reader errors in `NetworkError`;
+  `turnLoop` also treats an SSE stream that ends without a `done` event as an interrupted
+  stream. `isTransientNetworkError()` covers `fetch failed`, `ECONNRESET`, socket hang up,
+  timeouts, DNS errors, dropped SSE streams and connection resets.
+- **Before any tokens of a turn arrive** (`started` alone does not count; deltas/reasoning/tool
+  calls do), `OrdoAgentController` retries up to **3 times** with backoff **1s / 2s / 4s**
+  using the injected `Clock` (so tests advance instantly). While in flight the state carries
+  `Connecting…`, then `Reconnecting… (attempt n/3)`; a single inline error entry shows the
+  human message and retry attempt. `Esc` interrupts the abort signal, cancels the backoff and
+  stops retrying. On success the retry notice is removed. After all retries fail, the inline
+  error entry explains the retry path; `Enter` on an empty composer re-sends the last prompt.
+- **After partial text arrives**, the controller never auto-retries (no double charge). It
+  keeps the partial transcript entry visible, appends `interrupted (connection lost)`, adds an
+  inline notice with the resend hint, and leaves the previous content and chrome on screen.
+- **Daemon mode** — the daemon owns the turn. A dropped TUI socket keeps the last transcript
+  and chrome, sets `daemon unreachable — retrying…` (with reconnect attempt count), and the
+  IPC client reconnects, re-subscribes and replays `snapshot` + events automatically without
+  clearing the screen. If reconnects keep failing, an inline error with the hint
+  `ordo daemon status` is added while the last transcript stays visible.
+- **Balance and `/sessions`** — a rejected `/me` refresh appends a visible inline notice while
+  keeping the last known balance/transcript; a failed session list appends an inline notice
+  with the `ordo daemon status` hint and rejects the command so the UI shows the failure
+  instead of offering an empty picker.
 
 ### Inline rendering, static flushing and bounded live region
 

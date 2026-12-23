@@ -5,6 +5,7 @@ import {
   AuthError,
   InsufficientBalanceError,
   InvalidRequestError,
+  NetworkError,
   OrdoError,
   RateLimitError,
 } from '../core/errors.js';
@@ -120,7 +121,14 @@ export async function runTurn(options: RunTurnOptions, callbacks: RunTurnCallbac
     );
 
     if (options.signal?.aborted) throw new AbortedError();
-    const reason: FinishReason = finishReason ?? (rawCalls.length > 0 ? 'tool_calls' : 'stop');
+    if (finishReason === undefined) {
+      throw new NetworkError(
+        assistantText || rawCalls.length > 0
+          ? 'The reply stream ended before the server marked it complete.'
+          : 'The connection closed before the Ordo server responded.',
+      );
+    }
+    const reason: FinishReason = rawCalls.length > 0 && finishReason === undefined ? 'tool_calls' : finishReason;
 
     if (reason === 'tool_calls') {
       const calls = rawCalls.map((raw, index) => normalizeCall(raw, round, index));

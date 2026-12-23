@@ -113,7 +113,8 @@ export class HttpApiClient implements ApiClient {
       emit(parser.finish());
     } catch (error) {
       if (isAbortError(error, signal)) throw new AbortedError();
-      throw error;
+      if (error instanceof OrdoError) throw error;
+      throw new NetworkError(undefined, { cause: error });
     } finally {
       reader.releaseLock();
     }

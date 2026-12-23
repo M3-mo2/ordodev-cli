@@ -15,6 +15,8 @@ export interface BannerInput {
   balanceCents: number | null;
   width: number;
   theme: Theme;
+  /** Set false to omit the figlet wordmark (full-screen header uses the tagline + panel only). */
+  logo?: boolean;
 }
 
 function segment(text: string, style: Omit<StyledSegment, 'text'> = {}): StyledSegment {
@@ -76,7 +78,7 @@ function panelContent(
 export function formatBannerLines(input: BannerInput): StyledLine[] {
   const theme = input.theme;
   const glyphs = theme.glyphs;
-  const maxWidth = Math.max(16, Math.floor(input.width) - 2);
+  const maxWidth = Math.max(8, Math.floor(input.width) - 2);
   const model = displayModel(input.model);
   const shortSession = input.sessionId.slice(0, 8) || (theme.ascii ? '-' : '—');
   const sep = theme.ascii ? ' | ' : ' · ';
@@ -84,7 +86,9 @@ export function formatBannerLines(input: BannerInput): StyledLine[] {
     input.balanceCents === null ? (theme.ascii ? '-' : '—') : `$${(input.balanceCents / 100).toFixed(2)}`;
 
   const lines: StyledLine[] = [];
-  lines.push(...renderLogoLines(Math.max(16, Math.floor(input.width)), theme));
+  if (input.logo !== false) {
+    lines.push(...renderLogoLines(Math.max(16, Math.floor(input.width)), theme));
+  }
 
   const tagline = wrapStyledSegments(
     [
@@ -106,8 +110,8 @@ export function formatBannerLines(input: BannerInput): StyledLine[] {
     return lines;
   }
 
-  const panelWidth = Math.min(maxWidth, 76);
-  const innerWidth = Math.max(8, panelWidth - 4);
+  const panelWidth = maxWidth;
+  const innerWidth = Math.max(4, panelWidth - 4);
   const title = panelWidth >= 26 ? 'Welcome to OrdoDev' : 'OrdoDev';
   lines.push(panelTop(title, panelWidth, theme));
 

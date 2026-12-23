@@ -161,6 +161,7 @@ export function App({
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [staticEntries, setStaticEntries] = useState<TranscriptEntry[]>([]);
   const [staticGeneration, setStaticGeneration] = useState(0);
+  const [sessionSwitching, setSessionSwitching] = useState<'new' | 'attach' | null>(null);
   const [transcriptState, setTranscriptState] = useState<TranscriptState>(() => createTranscriptState());
   const [queue, setQueue] = useState<QueueState>(() => createQueue());
   const [clockTick, setClockTick] = useState(0);
@@ -173,6 +174,7 @@ export function App({
   const inputRef = useRef(input);
   inputRef.current = input;
   const localIdRef = useRef(0);
+  const lastPromptRef = useRef<string | null>(null);
   const finishedRef = useRef(false);
   const flushingRef = useRef(false);
   const flushedKeysRef = useRef(new Set<string>());
@@ -214,7 +216,8 @@ export function App({
   }, [liveSessions, state.sessionId]);
   const lastTranscriptEntry = state.transcript[state.transcript.length - 1];
   const activityLabel =
-    state.status === 'streaming' && lastTranscriptEntry?.kind === 'reasoning' ? 'Thinking' : undefined;
+    state.activity ??
+    (state.status === 'streaming' && lastTranscriptEntry?.kind === 'reasoning' ? 'Thinking' : undefined);
   const transcriptEntries = useMemo(
     () => state.transcript.slice(hiddenBefore),
     [state.transcript, hiddenBefore],
@@ -552,6 +555,11 @@ export function App({
       kind,
       text: sanitizeModelText(lines.join('\n'), [stateRef.current.model]),
     };
+    if (mode === 'inline') {
+      flushedKeysRef.current.add(`${stateRef.current.sessionId}:${entry.id}`);
+      setStaticEntries((current) => [...current, entry]);
+      return;
+    }
     setExtras((current) => [...current, entry]);
   };
 
@@ -581,8 +589,10 @@ export function App({
   };
 
   const resetForSessionSwitch = () => {
-    writeAbove?.(CLEAR_SCREEN_AND_SCROLLBACK);
-    resetInkStaticOutput(stdout);
+    if (mode === 'inline') {
+      writeAbove?.(CLEAR_SCREEN_AND_SCROLLBACK);
+      resetInkStaticOutput(stdout);
+    }
     setExtras([]);
     setHiddenBefore(0);
     setTranscriptState(createTranscriptState());
@@ -607,12 +617,24 @@ export function App({
       return;
     }
     if (effect?.type === 'new') {
-      await controller.newSession();
-      resetForSessionSwitch();
+      setSessionSwitching('new');
+      if (mode !== 'inline') resetForSessionSwitch();
+      try {
+        await controller.newSession();
+        if (mode === 'inline') resetForSessionSwitch();
+      } finally {
+        setSessionSwitching(null);
+      }
     } else if (effect?.type === 'attach') {
       if (isMultiSessionController(controller)) {
-        await controller.attachSession(effect.sessionId);
-        resetForSessionSwitch();
+        setSessionSwitching('attach');
+        if (mode !== 'inline') resetForSessionSwitch();
+        try {
+          await controller.attachSession(effect.sessionId);
+          if (mode === 'inline') resetForSessionSwitch();
+        } finally {
+          setSessionSwitching(null);
+        }
       } else {
         appendLocal([`Cannot attach to session ${effect.sessionId}: daemon sessions are unavailable.`], 'error');
       }
@@ -743,6 +765,7 @@ export function App({
       const prepared = await prepareOutgoing(current);
       if (prepared.errors.length > 0) appendLocal(prepared.errors, 'error');
       recordHistory(prepared.visibleText);
+      lastPromptRef.current = prepared.outgoing;
       void controller.submit(prepared.outgoing);
     })();
   };
@@ -1084,6 +1107,18 @@ export function App({
         leavesTranscript();
         return;
       }
+      if (
+        inputRef.current.text.trim() === '' &&
+        !active &&
+        stateRef.current.status === 'error' &&
+        lastPromptRef.current
+      ) {
+        setCtrlCArmed(false);
+        setHistoryNav(createHistoryNav());
+        leavesTranscript();
+        void controller.submit(lastPromptRef.current);
+        return;
+      }
       submitCurrentInput();
       return;
     }
@@ -1266,7 +1301,7 @@ export function App({
     </Box>
   );
 
-  const activityBar = active ? (
+  const activityBar = active || Boolean(state.activity) ? (
     <ActivityBar
       state={state}
       startedAt={startedAt}
@@ -1344,7 +1379,7 @@ export function App({
       input={input}
       queue={queue}
       transcriptState={transcriptState}
-      entries={allEntries}
+      entries={sessionSwitching === 'new' ? [] : allEntries}
       liveFromIndex={liveFromIndex}
       expanded={expanded}
       expandedPastes={expandedPastes}
@@ -1353,6 +1388,7 @@ export function App({
       clockTick={clockTick}
       ctrlCArmed={ctrlCArmed}
       activityLabel={activityLabel}
+      loadingSession={sessionSwitching === 'attach' || state.loading === true}
       reasoningTimes={reasoningTimes.current}
       onScrollTop={(scrollTop) =>
         setTranscriptState((prev) =>

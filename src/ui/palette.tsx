@@ -38,7 +38,7 @@ export function paletteRowStyle(theme: Theme, selected: boolean): PaletteRowStyl
   const selection = selectionColors(theme, selected);
   return {
     marker: selected ? `${theme.glyphs.user} ` : '  ',
-    markerColor: selected ? selection.foreground : roleColor(theme, 'accentAlt'),
+    markerColor: selected ? roleColor(theme, 'accent') : roleColor(theme, 'accentAlt'),
     nameColor: selected ? selection.foreground : roleColor(theme, 'accent'),
     descriptionColor: selected ? selection.foreground : roleColor(theme, 'description'),
     backgroundColor: selection.background,
@@ -127,7 +127,7 @@ function PaletteRow({
   const available = Math.max(8, width - displayWidth(prefix) - nameColumn - 2);
   const description = truncateDisplay(spec.description, available, theme.glyphs.ellipsis);
   const runs = [
-    { text: prefix, style: { color: styles.markerColor, bg: styles.backgroundColor, bold: styles.bold } },
+    { text: prefix, style: { color: styles.markerColor, bold: styles.bold } },
     { text: usage, style: { color: styles.nameColor, bg: styles.backgroundColor, bold: styles.bold } },
     { text: pad, style: { bg: styles.backgroundColor } },
     {
@@ -146,7 +146,6 @@ function PaletteRow({
         <Text
           key={lineIndex}
           bold={styles.bold}
-          backgroundColor={styles.backgroundColor}
           color={styles.foregroundColor}
         >
           {line.map((grapheme, index) => (

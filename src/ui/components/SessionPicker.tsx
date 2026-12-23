@@ -94,9 +94,8 @@ export function SessionPicker({
           {
             text: isSelected ? `${theme.glyphs.user} ` : '  ',
             style: {
-              color: selection.foreground ?? roleHex(theme, 'accent'),
-              bg: selection.background,
-              bold: selection.bold,
+              color: roleHex(theme, 'accent'),
+              bold: isSelected,
             },
           },
           {
@@ -127,15 +126,12 @@ export function SessionPicker({
         return (
           <Box key={session.id} flexDirection="column">
             {layout.lines.map((line, lineIndex) => (
-              <Text
-                key={lineIndex}
-                color={selection.foreground}
-                backgroundColor={selection.background}
-              >
+              <Text key={lineIndex}>
                 {line.map((grapheme, index) => (
                   <Text
                     key={index}
                     color={colorName(theme, grapheme.style.color)}
+                    backgroundColor={colorName(theme, grapheme.style.bg)}
                     bold={grapheme.style.bold}
                     dimColor={grapheme.style.dim}
                   >
