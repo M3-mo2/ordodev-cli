@@ -7,9 +7,9 @@ import { colorName, type Theme } from '../theme.js';
 
 export const APPROVAL_OPTIONS: readonly ApprovalDecision[] = ['once', 'always', 'deny'];
 export const APPROVAL_OPTION_LABELS: Record<ApprovalDecision, string> = {
-  once: 'allow once',
-  always: 'always this session',
-  deny: 'deny',
+  once: 'Yes',
+  always: 'Yes, always for this session',
+  deny: 'No',
 };
 export const APPROVAL_OVERLAY_ROWS = 5;
 
@@ -76,29 +76,29 @@ export function ApprovalPanel({
     { isActive: autoInput && Boolean(onDecision) },
   );
 
+  const question =
+    request.tool === 'run_command'
+      ? `Allow OrdoDev to run: ${request.target}?`
+      : `Allow OrdoDev to use ${request.tool} on ${request.target}?`;
   return (
-    <Box
-      flexDirection="column"
-      width={width}
-      borderStyle="single"
-      borderColor={colorName(theme, 'yellow')}
-      paddingX={1}
-    >
+    <Box flexDirection="column" width={width} paddingX={1}>
       <Text bold color={colorName(theme, 'yellow')}>
-        Permission required · {request.tool} ({request.permission})
+        {question}
       </Text>
-      <Text>{request.target}</Text>
       <Text>
+        <Text color={colorName(theme, 'cyan')}>{theme.glyphs.prompt} </Text>
         {APPROVAL_OPTIONS.map((decision, index) => (
           <React.Fragment key={decision}>
-            {index > 0 ? ' · ' : ''}
+            {index > 0 ? '  ' : ''}
             <Text inverse={index === selection} bold={index === selection}>
-              {APPROVAL_OPTION_LABELS[decision]}
+              {`${index + 1}. ${APPROVAL_OPTION_LABELS[decision]}`}
             </Text>
           </React.Fragment>
         ))}
       </Text>
-      <Text dimColor>[y] allow once · [a] always this session · [n] deny</Text>
+      <Text dimColor>
+        {request.tool} · {request.permission} · [y] allow once · [a] always this session · [n] deny
+      </Text>
     </Box>
   );
 }

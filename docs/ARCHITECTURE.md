@@ -47,7 +47,7 @@ Rules enforced by convention and code review:
 | `src/tools/` | Tool registry, executor, path safety, and `impl/<tool>.ts` files |
 | `src/engine/` | Turn loop, approval policy, `OrdoAgentController` |
 | `src/system/` | Node implementations of filesystem, process runner, clock, logger |
-| `src/ui/` | Ink/React full-screen app, components, pure helpers (`layout`, `markdown`, `diff`, `spinner`, `inputModel`, `theme`), terminal/alt-screen handling |
+| `src/ui/` | Ink/React inline-by-default app, components, pure helpers (`width`, `bidi`, `entryLines`, `viewport`, `transcript`, `queue`, `banner`, `layout`, `markdown`, `diff`, `spinner`, `inputModel`, `theme`), opt-in fullscreen handling |
 | `src/cli/` | Commander program, subcommands, slash registry (`slashCommands.ts`), command dispatcher/handlers (`commands/*`), history store, one-shot mode |
 | `src/main.ts` | Composition root |
 | `scripts/` | Dependency-free mock server implementing `docs/PROTOCOL.md` |
@@ -65,33 +65,137 @@ No engine or UI change is required. The executor prefixes results with `ok:`/`er
 
 ## UI structure (`src/ui/`)
 
+See `docs/CODEX-STUDY.md` for the Codex CLI TUI study that drives the visual language
+(`•` rows, `›` composer, inline approval question, transcript mode, status/footer, etc.).
+
 ```text
 src/ui/
-  render.tsx          Ink render + alt-screen enter/restore on exit/SIGINT/SIGTERM/process exit
-  terminal.ts         ANSI sequences ([?1049h, cursor show/hide) + restore helper
-  app.tsx             full-screen frame: header / scrollable transcript / overlay / input / status
+  render.tsx          Ink render entry: inline by default; ORDODEV_FULLSCREEN=1 opts into alt screen
+  terminal.ts         opt-in fullscreen ANSI sequences + restore helper (not used in default path)
+  app.tsx             inline frame: one-time <Static> banner/transcript + bounded live region + overlays
+                      + queue + rule + composer + status; transcript mode; queue auto-submit
+  banner.ts           pure one-time dim startup banner formatting
   useAgentState.ts    subscribe to AgentController, coalesce streaming deltas (~40ms)
-  useTerminalInput.ts raw key parser (escape sequences, paste normalization, Ctrl keys)
+  useTerminalInput.ts raw key parser (escape sequences, paste normalization, Ctrl/Alt keys)
   useTerminalSize.ts  stdout resize-aware columns/rows
-  layout.ts           pure truncation, header fit, viewport slice, resize layout math
-  inputModel.ts       pure cursor editing, multiline, continuation, history navigation
+  width.ts            pure grapheme segmentation, wcwidth-style display width, word wrap, truncation
+  bidi.ts             pure paragraph direction + RLM/LRM run isolation for mixed Arabic/English lines
+  entryLines.ts       pure transcript entry -> styled display lines + ANSI serializer for static flush
+  viewport.ts         pure line-based transcript viewport: flatten/wrap, slice, resize clamp, split
+  transcript.ts       pure transcript scroll-mode state machine (enter/step/exit/reset/resize)
+  queue.ts            pure queued-message state machine (enqueue/dequeue/interrupt/clear)
+  layout.ts           pure truncation, header fit, viewport slice, fixed layout constants
+  inputModel.ts       pure grapheme-aware cursor editing, multiline, continuation, history navigation
   markdown.ts         pure markdown block/inline tokenizer + code tokenizer
   diff.ts             pure mini-diff builder for write_file/edit_file
-  spinner.ts          braille spinner + elapsed/token formatting
+  spinner.ts          braille spinner + elapsed/token/usage/status/footer formatting + ASCII fallback
   toolFormat.ts       compact tool argument/result formatting
   palette.tsx         slash-command palette popup + selection helpers
-  theme.ts            NO_COLOR / ORDODEV_ASCII glyphs and colour gating
-  components/         Header, EntryView, Markdown, DiffView, InputBox, ApprovalPanel,
-                      SessionPicker, StatusBar/ConfirmLogoutPanel
+  theme.ts            deliberate roles/colours + NO_COLOR / ORDODEV_ASCII glyphs
+  components/         EntryView/StyledLinesView, Markdown, DiffView, InputBox, ApprovalPanel,
+                      SessionPicker, StatusBar/ConfirmLogoutPanel, Header (legacy helper)
 ```
 
-Flicker/jump prevention: the full-screen app owns a fixed height frame (`rows`), the transcript
-viewport gets the remaining height (`computeLayout`), and overlay panels shrink the viewport rather
-than moving the pinned input. Finalized entries are memoized (`React.memo`) and never re-render per
-token; only the live tail changes, and deltas are coalesced by `useAgentState` before reaching React
-(Ink also throttles its own render at ~32ms). In inline mode (`ORDODEV_NO_ALT_SCREEN=1` or no TTY)
-finalized entries are written once through Ink `<Static>`; in full-screen mode the viewport gives
-PgUp/PgDn/Ctrl+U/D scrolling with follow-at-bottom. Non-TTY/`-p` output remains plain.
+### Inline rendering, static flushing and bounded live region
+
+Default mode is **inline** (`resolveUiMode` returns `inline` unless `ORDODEV_FULLSCREEN=1`
+and stdout is a TTY). The alternate screen is never entered on the default path, so terminal
+scrollback, mouse-wheel scrolling, selection/copy, and the terminal scrollbar all keep working.
+
+Rendering split:
+
+1. **One-time banner** — `formatBannerLines` produces a dim 1–2 line startup banner
+   (`OrdoDev <version> · <model>` / `<cwd> · session <short-id> · <balance>`). It is the first
+   item in Ink `<Static>` and is emitted once; it scrolls away naturally.
+2. **Static transcript** — `splitFinalizedEntries(entries, active)` keeps the last transcript
+   entry live only while the controller is `streaming`/`awaiting_approval`. Everything else
+   (plus local command/system entries) is appended to an append-only `staticEntries` list and
+   rendered once through Ink `<Static>` using `renderEntryLines` / `EntryView`. Ink writes
+   finalized items above the live area and never re-renders them. `App` tracks flushed keys
+   (`sessionId:entryId`) so duplicate renders/state updates cannot emit an entry twice.
+3. **Bounded live tail** — only the active tail entry is rendered live via `StyledLinesView`
+   after `clipStyledLines(..., MAX_LIVE_ENTRY_LINES, theme)` (max 8 lines; overflow becomes
+   `… +N lines`). The composer, overlays, queue lines, and 2-row status/footer are the only
+   other re-rendering parts. Spinner/live elapsed updates tick via a small timer; finalized
+   entries are untouched. Status/footer strings are width-truncated so length changes do not
+   shift the composer.
+
+`/clear` and `/new` bump `staticGeneration` so the `<Static>` list restarts for the live view;
+already-printed terminal scrollback above stays (inline scrollback is sacred). `/new` also
+clears the transcript; `/clear` continues the session.
+
+### Transcript scroll mode
+
+Inline wheel scrolling needs no mode. `PgUp`/`PgDn` and `Ctrl+U`/`Ctrl+D` enter/step a
+line-based transcript view when history is taller than the page:
+
+- `src/ui/viewport.ts` flattens entries through `renderEntryLines` (display-width wrapped,
+  blank line between entries) and `sliceLines` returns the visible slice plus
+  `hiddenAbove`/`hiddenBelow`/`maxScrollTop`; `resetViewportOnResize` / `clampLinesScrollTop`
+  clamp scroll offsets on resize or narrow widths.
+- `src/ui/transcript.ts` is the pure state machine: `enterTranscript`, `scrollTranscript`,
+  `pageUpTranscript`, `pageDownTranscript`, `exitTranscript`, `resetOnMessage`,
+  `resizeTranscript`. It only enters when `totalLines > height`.
+- `App` shows the slice with a dim `↑ scrollback  End to return` hint; `End`, `Esc`, or
+  typing/sending a message returns to live view. `↑`/`↓` step one line in this mode.
+- The composer remains pinned at the bottom and always editable; Enter while a turn is active
+  queues instead of dropping text.
+
+### Queue while streaming
+
+`src/ui/queue.ts` implements `createQueue`, `enqueue`, `dequeue`, `interruptAndTakeFirst`,
+`clearQueue`, `peekQueue`, `queueLength`. While `streaming` or `awaiting_approval`:
+
+- typing edits the composer normally; `Enter` queues the trimmed prompt (unless it is a slash
+  command, which runs immediately) and shows a compact dim `⏳ queued: <text>` list above the
+  composer (capped at 3 lines + `+N queued`).
+- During approval, `y`/`a`/`n`, arrows, and Enter on an empty composer belong to the approval;
+  other typing goes into the composer; Enter with text queues it.
+- When the controller transitions from active (`streaming`/`awaiting_approval`) to inactive
+  (`idle`/`error`), an effect dequeues the first message and submits it; the next active→idle
+  transition submits the next, until empty. `Esc`/`Ctrl+C` once interrupts; the queued first
+  message is submitted when the controller becomes idle. `/quit` or `Ctrl+C` twice clears the
+  queue (writes a short cleared note) and exits.
+
+### Typography: display width and bidi
+
+All width math lives in `src/ui/width.ts` (no code-point counting):
+
+- `splitGraphemes` uses `Intl.Segmenter` (grapheme clusters) so combining marks, Arabic
+  harakat/tanwin, emoji ZWJ clusters, and variation selectors stay attached.
+- `displayWidth`/`graphemeWidth` implement a compact wcwidth-style table: combining/format
+  marks (including Arabic diacritics, ZWNJ/ZWJ, RLM/LRM/isolates) are width 0, CJK/emoji are
+  width 2, Arabic/Latin letters width 1.
+- `wrapText` wraps on word boundaries by display columns; long words split only by graphemes,
+  closing punctuation stays attached to its word, explicit newlines preserved.
+- `truncateDisplay` / `truncateMiddleDisplay` / `padEndDisplay` slice by display width and use
+  the provided ellipsis (`…` or `...` in ASCII mode).
+
+`src/ui/bidi.ts` exposes pure direction helpers:
+
+- `getParagraphDirection` picks the first strong character (`rtl`/`ltr`/`neutral`);
+  `isStrongRtlCodePoint`/`isStrongLtrCodePoint` classify Arabic/Hebrew vs Latin/etc.
+- `bidiText(text, { direction, forceLtr })` isolates runs: in an RTL paragraph LTR runs are
+  wrapped with LRM (`\u200E`); in an LTR paragraph RTL runs are wrapped with RLM (`\u200F`);
+  RTL lines ending in neutral punctuation get a trailing RLM. `forceLtr` is used for code
+  blocks, file paths, and tool commands. `stripBidiMarks` is available for tests.
+- `renderEntryLines`, `InputBox`, palette/status/approval all use display width; composer
+  cursor movement and Backspace/Delete operate on grapheme boundaries, so Arabic editing never
+  splits a letter from its harakat or deletes half a cluster.
+
+### Theme, colour and ASCII fallback
+
+`src/ui/theme.ts` defines glyphs, role colours (`user`, `assistant`, `tool`, `error`, `warning`,
+`success`, `accent`, `muted`), and gates colour on TTY + `NO_COLOR` (16-colour-safe SGR only;
+no truecolor). `ORDODEV_ASCII=1` switches glyphs to `>`, `*`, `-`, `...`, `[queued]`, `^`/`v`,
+and ASCII spinner/status text; reasoner labels use `Thinking...`. Non-TTY plain output (`-p`)
+stays untouched.
+
+### Legacy fullscreen opt-in
+
+`ORDODEV_FULLSCREEN=1` (TTY only) restores the alternate-screen viewport path in `render.tsx`
+via `terminal.ts`; it is off by default and not recommended on Windows PowerShell. All the
+above pure modules are shared by both modes.
 
 ## Command dispatcher
 
@@ -108,6 +212,8 @@ Tests can inject a fake dispatcher.
 1. Add `{ name: 'mycmd', args: '[x]', description: 'What it does' }` to `SLASH_COMMANDS` in `src/cli/slashCommands.ts`.
 2. Add a `case 'mycmd'` in `CliCommandDispatcher.dispatch` (`src/cli/commands/dispatcher.ts`) that calls or returns its `CommandResult` (reuse a handler in `src/cli/commands/handlers.ts` for shared CLI logic).
 3. Add `{ type: ... }` effect handling in `src/ui/app.tsx` only if the command changes UI state; add a test in `tests/slashCommands.test.ts` / `tests/dispatcher.test.ts`.
+
+UI tests live in `tests/ui.components.test.tsx`, `tests/ui.codex.test.tsx`, `tests/typography.test.ts`, and `tests/transcript.test.ts` (no real TTY; ink-testing-library).
 
 The palette, `/help`, unknown-command handling, and "never send `/` to the model" rule pick it up automatically.
 

@@ -1,4 +1,4 @@
-/** Ink render entry point with alternate screen, clean restore on every exit path. */
+/** Ink render entry point: inline by default, opt-in fullscreen (ORDODEV_FULLSCREEN=1), clean restore. */
 
 import React from 'react';
 import { render } from 'ink';
@@ -14,15 +14,22 @@ export interface RunInkAppOptions {
   history?: HistoryStore;
 }
 
+export function resolveUiMode(
+  env: NodeJS.ProcessEnv = process.env,
+  isTTY: boolean = Boolean(process.stdout.isTTY),
+): 'inline' | 'fullscreen' {
+  return isTTY && env.ORDODEV_FULLSCREEN === '1' ? 'fullscreen' : 'inline';
+}
+
 export async function runInkApp(
   controller: AgentController,
   options: RunInkAppOptions,
 ): Promise<InkOutcome> {
   const stdout = process.stdout;
-  const useAltScreen =
-    Boolean(stdout.isTTY) && process.env.ORDODEV_NO_ALT_SCREEN !== '1';
+  const mode = resolveUiMode(process.env, Boolean(stdout.isTTY));
+  const useAltScreen = mode === 'fullscreen';
 
-  const terminal = createTerminalSession((data) => stdout.write(data), Boolean(stdout.isTTY));
+  const terminal = createTerminalSession((data) => stdout.write(data), useAltScreen);
   let outcome: InkOutcome = { type: 'quit' };
   let restored = false;
   const restore = () => {
@@ -54,7 +61,7 @@ export async function runInkApp(
         dispatcher: options.dispatcher,
         version: options.version,
         history: options.history,
-        mode: useAltScreen ? 'fullscreen' : 'inline',
+        mode,
         onOutcome: (next: InkOutcome) => {
           outcome = next;
         },

@@ -15,11 +15,11 @@ export interface HandlerResult {
 }
 
 export const KEYBINDINGS_HELP: readonly string[] = [
-  'Enter send · \\ + Enter or Ctrl+J newline · Tab complete',
+  'Enter send (queues while running) · \\ + Enter / Ctrl+J / Alt+Enter newline · Tab complete',
   '↑/↓ history (or move lines) · ←/→/Home/End cursor · Backspace/Delete edit',
-  'PgUp/PgDn or Ctrl+U/D scroll transcript · Ctrl+O expand reasoning/tools',
-  'Esc interrupt (or close palette) · Ctrl+C once interrupts / twice quits',
-  'Approval: y allow once · a always this session · n deny · arrows + Enter',
+  'PgUp/PgDn or Ctrl+U/D transcript scroll mode · End/Esc return · Ctrl+O or Ctrl+R expand',
+  'Esc interrupts and sends next queued prompt · Ctrl+C once interrupts / twice quits (clears queue)',
+  'Approval: y allow once · a always this session · n deny · arrows + Enter; typing still queues',
 ];
 
 export function helpHandler(): HandlerResult {

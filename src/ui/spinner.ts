@@ -1,6 +1,7 @@
 /** Spinner / activity-line formatting with elapsed time and token counters. */
 
 import type { AgentState } from '../core/types.js';
+import { displayWidth, truncateDisplay, truncateMiddleDisplay } from './width.js';
 
 export function spinnerFrame(tick: number, ascii = false): string {
   const frames = ascii ? ['|', '/', '-', '\\'] : ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'];
@@ -39,18 +40,79 @@ export function formatActivityLine(
   state: Pick<AgentState, 'status' | 'promptTokens' | 'completionTokens'>,
   options: ActivityOptions,
 ): string {
+  const ellipsis = options.ascii ? '...' : '…';
+  const up = options.ascii ? '^' : '↑';
+  const down = options.ascii ? 'v' : '↓';
   if (state.status === 'streaming') {
     const elapsedMs = options.startedAt === null ? 0 : options.now - options.startedAt;
     const frame = spinnerFrame(options.tick, options.ascii);
     const prompt = formatTokenCount(state.promptTokens);
     const completion = formatTokenCount(state.completionTokens);
-    return `${frame} Thinking… (${formatElapsed(elapsedMs)} · ↑ ${prompt} ↓ ${completion})`;
+    return `${frame} Thinking${ellipsis} (${formatElapsed(elapsedMs)} · ${up} ${prompt} ${down} ${completion})`;
   }
   if (state.status === 'awaiting_approval') {
-    return 'Waiting for approval…';
+    return `Waiting for approval${ellipsis}`;
   }
   if (options.ctrlCArmed) {
     return 'Press Ctrl+C again to quit';
   }
-  return `Ready · ↑ ${formatTokenCount(state.promptTokens)} ↓ ${formatTokenCount(state.completionTokens)}`;
+  return `Ready · ${up} ${formatTokenCount(state.promptTokens)} ${down} ${formatTokenCount(state.completionTokens)}`;
+}
+
+export const DEFAULT_CONTEXT_WINDOW_TOKENS = 128_000;
+
+export function formatUsageSummary(
+  state: Pick<AgentState, 'promptTokens' | 'completionTokens'>,
+  contextWindowTokens: number = DEFAULT_CONTEXT_WINDOW_TOKENS,
+  ascii = false,
+): string {
+  const total = Math.max(0, state.promptTokens) + Math.max(0, state.completionTokens);
+  const safeLimit = Math.max(1, contextWindowTokens);
+  const percent = Math.max(0, Math.min(100, Math.round((total / safeLimit) * 100)));
+  const separators = ascii ? ' | ' : ' · ';
+  return `${formatTokenCount(total)} tok${separators}${percent}% ctx`;
+}
+
+export function formatBalance(balanceCents: number | null, ascii = false): string {
+  if (balanceCents === null || !Number.isFinite(balanceCents)) return ascii ? 'balance -' : 'balance —';
+  return `$${(balanceCents / 100).toFixed(2)}`;
+}
+
+export function shortenCwd(cwd: string, maxWidth = 28): string {
+  if (!cwd) return '.';
+  const trimmed = cwd.replace(/[\\/]+$/u, '') || cwd;
+  const separator = trimmed.includes('\\') ? '\\' : '/';
+  const parts = trimmed.split(/[\\/]+/u).filter((part) => part.length > 0);
+  let shortened: string;
+  if (parts.length <= 2) {
+    shortened = trimmed;
+  } else {
+    shortened = `…${separator}${parts.slice(-2).join(separator)}`;
+  }
+  if (maxWidth <= 0) return '';
+  return displayWidth(shortened) <= maxWidth ? shortened : truncateMiddleDisplay(shortened, maxWidth);
+}
+
+export function formatStatusMeta(
+  state: Pick<AgentState, 'model' | 'cwd' | 'balanceCents' | 'promptTokens' | 'completionTokens'>,
+  options: { width?: number; ascii?: boolean } = {},
+): string {
+  const model = state.model || 'auto';
+  const ascii = options.ascii === true;
+  let cwd = shortenCwd(state.cwd, Math.max(10, Math.min(28, Math.floor((options.width ?? 80) * 0.3))));
+  if (ascii) cwd = cwd.replace(/…/g, '...');
+  const usage = formatUsageSummary(state, DEFAULT_CONTEXT_WINDOW_TOKENS, ascii);
+  const balance = formatBalance(state.balanceCents, ascii);
+  const separator = ascii ? ' | ' : ' · ';
+  return `${model}${separator}${cwd}${separator}${usage}${separator}${balance}`;
+}
+
+export function formatStatusLine(
+  state: Pick<AgentState, 'status' | 'promptTokens' | 'completionTokens' | 'model' | 'cwd' | 'balanceCents'>,
+  options: ActivityOptions & { width?: number },
+): string {
+  const activity = formatActivityLine(state, options);
+  const meta = formatStatusMeta(state, { width: options.width, ascii: options.ascii });
+  const combined = `${activity} · ${meta}`;
+  return options.width ? truncateDisplay(combined, options.width) : combined;
 }

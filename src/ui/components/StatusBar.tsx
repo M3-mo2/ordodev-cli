@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { Box, Text } from 'ink';
 import type { AgentState } from '../../core/types.js';
 import { formatFooterHint, truncateEnd } from '../layout.js';
-import { formatActivityLine } from '../spinner.js';
+import { formatStatusLine } from '../spinner.js';
 import { colorName, type Theme } from '../theme.js';
 
 export const CONFIRM_LOGOUT_ROWS = 2;
@@ -43,12 +43,13 @@ export function StatusBar({
 
   const effectiveNow = now ?? localNow;
   const effectiveTick = tick ?? localTick;
-  const activity = formatActivityLine(state, {
+  const activity = formatStatusLine(state, {
     startedAt,
     now: effectiveNow,
     tick: effectiveTick,
     ascii: theme.ascii,
     ctrlCArmed,
+    width,
   });
   const color = ctrlCArmed
     ? colorName(theme, 'yellow')

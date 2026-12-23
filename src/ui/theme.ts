@@ -2,6 +2,7 @@
 
 export interface Glyphs {
   user: string;
+  prompt: string;
   assistant: string;
   toolRunning: string;
   toolDone: string;
@@ -11,13 +12,28 @@ export interface Glyphs {
   thinking: string;
   bullet: string;
   ellipsis: string;
+  queue: string;
+  scrollUp: string;
+  scrollDown: string;
   spinner: readonly string[];
+}
+
+export interface ThemeRoles {
+  user: string;
+  assistant: string;
+  tool: string;
+  error: string;
+  warning: string;
+  success: string;
+  accent: string;
+  muted: string;
 }
 
 export interface Theme {
   color: boolean;
   ascii: boolean;
   glyphs: Glyphs;
+  roles: ThemeRoles;
 }
 
 export function resolveTheme(
@@ -30,6 +46,20 @@ export function resolveTheme(
     color: isTTY && !noColor,
     ascii,
     glyphs: getGlyphs(ascii),
+    roles: getRoles(),
+  };
+}
+
+export function getRoles(): ThemeRoles {
+  return {
+    user: 'cyan',
+    assistant: 'cyan',
+    tool: 'cyan',
+    error: 'red',
+    warning: 'yellow',
+    success: 'green',
+    accent: 'cyan',
+    muted: 'gray',
   };
 }
 
@@ -37,6 +67,7 @@ export function getGlyphs(ascii: boolean): Glyphs {
   if (ascii) {
     return {
       user: '>',
+      prompt: '>',
       assistant: '*',
       toolRunning: '-',
       toolDone: '+',
@@ -46,12 +77,16 @@ export function getGlyphs(ascii: boolean): Glyphs {
       thinking: '~',
       bullet: '-',
       ellipsis: '...',
+      queue: '[queued]',
+      scrollUp: '^',
+      scrollDown: 'v',
       spinner: ['|', '/', '-', '\\'],
     };
   }
   return {
     user: '❯',
-    assistant: '⏺',
+    prompt: '›',
+    assistant: '•',
     toolRunning: '⏺',
     toolDone: '✓',
     toolError: '✗',
@@ -60,10 +95,17 @@ export function getGlyphs(ascii: boolean): Glyphs {
     thinking: '✻',
     bullet: '•',
     ellipsis: '…',
+    queue: '⏳',
+    scrollUp: '↑',
+    scrollDown: '↓',
     spinner: ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'],
   };
 }
 
 export function colorName(theme: Theme, name: string | undefined): string | undefined {
   return theme.color ? name : undefined;
+}
+
+export function roleColor(theme: Theme, role: keyof ThemeRoles): string | undefined {
+  return colorName(theme, theme.roles[role]);
 }

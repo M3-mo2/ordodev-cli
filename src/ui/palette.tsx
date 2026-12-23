@@ -4,6 +4,7 @@ import React from 'react';
 import { Box, Text } from 'ink';
 import { commandUsage, matchCommands, type SlashCommandSpec } from '../cli/slashCommands.js';
 import { clamp, truncateEnd } from './layout.js';
+import { displayWidth } from './width.js';
 import { colorName, type Theme } from './theme.js';
 
 export const MAX_PALETTE_ROWS = 8;
@@ -74,7 +75,7 @@ function PaletteRow({
   theme: Theme;
 }) {
   const usage = commandUsage(spec);
-  const available = Math.max(8, width - usage.length - 3);
+  const available = Math.max(8, width - displayWidth(usage) - 3);
   const description = truncateEnd(spec.description, available, theme.glyphs.ellipsis);
   return (
     <Text>

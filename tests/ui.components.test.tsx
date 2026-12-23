@@ -361,8 +361,9 @@ describe('App slash commands and input history', () => {
     await wait();
     view.stdin.write('\r');
     await wait();
-    expect(view.lastFrame()).not.toContain('old message');
     expect(view.lastFrame()).toContain('Transcript cleared');
+    // Inline mode keeps already-printed lines in terminal scrollback; the live view is cleared.
+    expect(view.lastFrame()).toContain('old message');
 
     dispatcher.result = { lines: [], effect: { type: 'new' } };
     view.stdin.write('/new');

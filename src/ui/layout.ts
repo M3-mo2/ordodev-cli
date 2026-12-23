@@ -1,22 +1,14 @@
 /** Pure layout/viewport helpers: truncation, header fit, viewport slicing, resize math. */
 
 import type { TranscriptEntry } from '../core/types.js';
+import { displayWidth, truncateDisplay, truncateMiddleDisplay, wrapText } from './width.js';
 
 export function truncateEnd(text: string, width: number, ellipsis = '…'): string {
-  if (width <= 0) return '';
-  if (text.length <= width) return text;
-  if (width <= ellipsis.length) return ellipsis.slice(0, width);
-  return `${text.slice(0, width - ellipsis.length)}${ellipsis}`;
+  return truncateDisplay(text, width, ellipsis);
 }
 
 export function truncateMiddle(text: string, width: number, ellipsis = '…'): string {
-  if (width <= 0) return '';
-  if (text.length <= width) return text;
-  if (width <= ellipsis.length + 1) return truncateEnd(text, width, ellipsis);
-  const available = width - ellipsis.length;
-  const left = Math.ceil(available / 2);
-  const right = Math.floor(available / 2);
-  return `${text.slice(0, left)}${ellipsis}${text.slice(text.length - right)}`;
+  return truncateMiddleDisplay(text, width, ellipsis);
 }
 
 export interface HeaderPartsInput {
@@ -42,7 +34,7 @@ export function buildHeaderParts(input: HeaderPartsInput): HeaderParts {
   const narrow = input.width < 60;
   const pieces = [`OrdoDev ${input.version}`, model, shortSession];
   if (!narrow) pieces.splice(1, 0, truncateMiddle(input.cwd, Math.max(8, Math.floor(input.width * 0.28)), ellipsis));
-  const maxLeft = Math.max(0, input.width - right.length - 1);
+  const maxLeft = Math.max(0, input.width - displayWidth(right) - 1);
   let left = pieces.join(' · ');
   if (narrow) left = `OrdoDev ${input.version} · ${model} · ${shortSession}`;
   return { left: truncateEnd(left, maxLeft, ellipsis), right };
@@ -50,7 +42,7 @@ export function buildHeaderParts(input: HeaderPartsInput): HeaderParts {
 
 export function formatHeaderLine(input: HeaderPartsInput): string {
   const { left, right } = buildHeaderParts(input);
-  const gap = Math.max(1, input.width - left.length - right.length);
+  const gap = Math.max(1, input.width - displayWidth(left) - displayWidth(right));
   return `${left}${' '.repeat(gap)}${right}`;
 }
 
@@ -196,6 +188,9 @@ export interface LayoutResult {
 export const MAX_INPUT_ROWS = 5;
 export const HEADER_ROWS = 1;
 export const STATUS_ROWS = 2;
+export const MAX_LIVE_ENTRY_LINES = 8;
+export const MAX_LIVE_REGION_LINES = 10;
+export const MAX_QUEUE_LINES = 3;
 
 export function computeLayout(input: LayoutInput): LayoutResult {
   const width = Math.max(20, Math.floor(input.columns) || 80);
@@ -217,8 +212,8 @@ export function computeLayout(input: LayoutInput): LayoutResult {
 }
 
 export function formatFooterHint(width: number): string {
-  if (width < 60) return '? help · / cmds · Esc stop · ^C x2 quit';
-  return '? help · / commands · Esc interrupt · Ctrl+C twice to quit';
+  if (width < 60) return '? shortcuts · / cmds · Esc stop · ^C x2 quit';
+  return '? for shortcuts · / commands · Esc interrupt · Ctrl+C twice to quit';
 }
 
 export function estimateEntryHeight(
@@ -231,7 +226,7 @@ export function estimateEntryHeight(
     const lines = text.split('\n');
     let total = 0;
     for (const line of lines) {
-      total += Math.max(1, Math.ceil(Math.max(1, line.length) / effectiveWidth));
+      total += Math.max(1, wrapText(line, effectiveWidth).length);
     }
     return total;
   };

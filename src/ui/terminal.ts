@@ -1,4 +1,4 @@
-/** Alternate-screen and cursor escape sequences with clean restore helpers. */
+/** Opt-in fullscreen alternate-screen sequences with clean restore helpers (default UI is inline). */
 
 export const ENTER_ALT_SCREEN = '\x1b[?1049h';
 export const EXIT_ALT_SCREEN = '\x1b[?1049l';

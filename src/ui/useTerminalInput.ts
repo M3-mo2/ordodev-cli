@@ -22,6 +22,8 @@ export type ParsedKey =
   | { type: 'ctrl'; key: string };
 
 const SPECIAL_SEQUENCES: Array<[string, ParsedKey]> = [
+  ['\x1b\r', { type: 'newline' }],
+  ['\x1b\n', { type: 'newline' }],
   ['\x1b[200~', { type: 'text', text: '' }],
   ['\x1b[201~', { type: 'text', text: '' }],
   ['\x1b[5~', { type: 'pageup' }],
@@ -52,6 +54,7 @@ const CTRL_CHARS: Record<string, string> = {
   '\x05': 'e',
   '\x0c': 'l',
   '\x0f': 'o',
+  '\x12': 'r',
   '\x15': 'u',
 };
 
