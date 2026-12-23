@@ -11,6 +11,7 @@ export interface RawEnv {
   noDaemon?: boolean;
   maxSessions?: number;
   keepSessions?: boolean;
+  tlsPins?: string[];
 }
 
 export function readEnv(): RawEnv {
@@ -26,6 +27,7 @@ export function readEnv(): RawEnv {
     maxSessions: parsePositiveInt(process.env.ORDODEV_MAX_SESSIONS),
     keepSessions:
       process.env.ORDODEV_KEEP_SESSIONS === '1' || process.env.ORDODEV_KEEP_SESSIONS === 'true',
+    tlsPins: parseList(process.env.ORDODEV_TLS_PINS),
   };
 }
 
@@ -33,6 +35,14 @@ function parseNonNegativeInt(value: string | undefined): number {
   if (!value) return 0;
   const parsed = Number.parseInt(value.trim(), 10);
   return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+}
+
+function parseList(value: string | undefined): string[] {
+  if (!value) return [];
+  return value
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter((entry) => entry.length > 0);
 }
 
 function parsePositiveInt(value: string | undefined): number | undefined {

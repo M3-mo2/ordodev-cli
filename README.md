@@ -13,7 +13,18 @@ Interactive terminal agent for [Ordo](https://t.me/OrdoBot) — Claude-Code/Code
 npm i -g ordodev
 ```
 
-Requires Node.js >= 20. `@napi-rs/keyring` is an optional dependency: if the native OS keychain is unavailable the CLI falls back to `~/.ordodev/credentials.json` (mode `600`) automatically.
+Requires Node.js >= 20. `@napi-rs/keyring` is an optional dependency: if the native OS keychain is unavailable the CLI falls back to `~/.ordodev/credentials.json` (AES-256-GCM encrypted, mode `600`) automatically.
+
+### Termux (Android)
+
+```bash
+pkg update && pkg install nodejs-lts git
+npm i -g ordodev
+ordo login
+ordo doctor
+```
+
+Termux gets the inline scrollback + sticky-footer UI, `$PREFIX/bin/sh`/`$PREFIX/bin` PATH integration, `$TMPDIR`/`$PREFIX/tmp` temp files, and the encrypted file credential fallback (no libsecret required). See [`docs/TERMUX.md`](docs/TERMUX.md) for same-device login, troubleshooting and what was tested vs. needs a real phone.
 
 ## Quick start
 
@@ -45,6 +56,7 @@ First run without credentials prints a friendly message asking you to run `ordo 
 | `ordo daemon [status\|stop\|restart]` | Inspect/control the background session daemon (`ordo daemon` starts it) |
 | `ordo new` | Starts a fresh interactive session while older daemon sessions keep running until you exit |
 | `ordo config [get <key> \| set <key> <value>]` | Reads/writes `~/.ordodev/config.json` |
+| `ordo doctor` | Cheap local environment probe (Termux, shell candidates, temp dir, keychain, sticky footer, API base, TLS pins) |
 | `ordo --version` | Prints version |
 | `ordo --help` | Prints help |
 
@@ -379,7 +391,7 @@ distinct colours); coloured diffs with subtle add/del backgrounds, line numbers 
 scrollbar indicator in transcript mode. Set the theme with `/config set theme minimal` or
 `ordo config set theme vivid`, or override per run with `ORDODEV_THEME`.
 
-Environment variables (state/API reads live in `src/config/`): `ORDODEV_HOME` (state dir, default `~/.ordodev`), `ORDODEV_API_BASE`, `ORDODEV_TOKEN` (overrides stored token), `ORDODEV_DEBUG=1` (show stack traces), `ORDODEV_THEME=vivid|minimal`, `ORDODEV_ASCII=1` (ASCII glyphs/spinner/wordmark), `ORDODEV_BIDI=auto|on|off` (software bidi override), `ORDODEV_SHAPING=auto|on|off` (Arabic shaping override), `ORDODEV_NO_ANIMATION=1` (skip banner reveal), `ORDODEV_INLINE=1` (force inline; default is inline scrollback + sticky footer), `ORDODEV_FULLSCREEN=1` (opt into the alternate-screen full-screen renderer), `ORDODEV_STICKY=0` (disable the scroll-region sticky footer and fall back to plain inline output), `ORDODEV_FPS=N` (full-screen frame coalescing cadence, default `60`), `ORDODEV_NO_SYNC_UPDATE=1` (disable synchronized-update markers), `ORDODEV_MAX_TOOL_ROUNDS=N` (optional tool-round cap; `0`/default = unlimited), `ORDODEV_SHELL=path` (explicit shell; on Windows PowerShell only when set here), `NO_COLOR=1` (disable colours).
+Environment variables (state/API reads live in `src/config/`): `ORDODEV_HOME` (state dir, default `~/.ordodev`), `ORDODEV_API_BASE`, `ORDODEV_TOKEN` (overrides stored token), `ORDODEV_DEBUG=1` (show stack traces), `ORDODEV_THEME=vivid|minimal`, `ORDODEV_ASCII=1` (ASCII glyphs/spinner/wordmark), `ORDODEV_BIDI=auto|on|off` (software bidi override), `ORDODEV_SHAPING=auto|on|off` (Arabic shaping override), `ORDODEV_NO_ANIMATION=1` (skip banner reveal), `ORDODEV_INLINE=1` (force inline; default is inline scrollback + sticky footer), `ORDODEV_FULLSCREEN=1` (opt into the alternate-screen full-screen renderer), `ORDODEV_STICKY=0` (disable the scroll-region sticky footer and fall back to plain inline output), `ORDODEV_FPS=N` (full-screen frame coalescing cadence, default `60`), `ORDODEV_NO_SYNC_UPDATE=1` (disable synchronized-update markers), `ORDODEV_MAX_TOOL_ROUNDS=N` (optional tool-round cap; `0`/default = unlimited), `ORDODEV_SHELL=path` (explicit shell; on Windows PowerShell only when set here), `ORDODEV_TLS_PINS=<sha256-spki-base64,...>` (optional TLS SPKI pinning; empty/off by default — see `docs/SECURITY.md` for Cloudflare rotation caveats), `NO_COLOR=1` (disable colours).
 
 ## Tools
 
@@ -404,6 +416,16 @@ Paths are checked lexically and with `realpath` against the session `cwd`; `..` 
 
 ## Security notes
 
+- Every authenticated request is signed (`X-Ordo-Device`, `X-Ordo-Timestamp`,
+  `X-Ordo-Nonce`, `X-Ordo-Signature`) with the login-issued device secret;
+  transport refuses non-https origins (except localhost dev), refuses cross-host
+  redirects and supports optional `ORDODEV_TLS_PINS`. Tokens and device secrets
+  are stored encrypted (keychain or AES-256-GCM file, mode `600`) and wiped by
+  `ordo logout`; logs/errors redact secrets. See [`docs/SECURITY.md`](docs/SECURITY.md).
+- Published npm files are limited to `dist/` (+ README/LICENSE/package.json),
+  with terser minification + javascript-obfuscator on final bundles; sourcemaps
+  and TypeScript sources are not shipped. Pricing, model choice, provider keys,
+  system prompt and tool definitions stay server-side.
 - State lives in `~/.ordodev/` (mode `700`): `config.json`, token in OS keychain or `credentials.json` (mode `600`), `sessions/<id>.enc`, fallback `device.key` (mode `600`).
 - Sessions are encrypted with AES-256-GCM using a random 12-byte nonce per write and a random 32-byte key kept in the keychain or `device.key`. File format: `"ODVS"` magic, version byte, reserved byte, nonce, ciphertext, 16-byte tag. Writes are atomic (temp + rename). Corrupt or tampered files fail with a clear error.
 - The server system prompt never exists client-side, is never requested, stored, or printed.

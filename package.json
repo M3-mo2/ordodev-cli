@@ -1,6 +1,6 @@
 {
   "name": "ordodev",
-  "version": "0.13.0",
+  "version": "0.14.0",
   "description": "OrdoDev - interactive terminal agent for Ordo",
   "type": "module",
   "license": "MIT",
@@ -10,15 +10,13 @@
     "od": "dist/main.js"
   },
   "files": [
-    "dist",
-    "docs",
-    "README.md"
+    "dist"
   ],
   "engines": {
     "node": ">=20"
   },
   "scripts": {
-    "build": "tsup && node scripts/check-dist.mjs",
+    "build": "tsup && node scripts/obfuscate-dist.mjs && node scripts/check-dist.mjs",
     "prepare": "npm run build",
     "dev": "node --experimental-strip-types src/main.ts",
     "test": "vitest run",
@@ -43,6 +41,8 @@
     "@types/node": "^22.10.0",
     "@types/react": "^18.3.12",
     "ink-testing-library": "^4.0.0",
+    "javascript-obfuscator": "^5.12.2",
+    "terser": "^5.51.4",
     "tsup": "^8.3.5",
     "typescript": "^5.7.2",
     "vitest": "^2.1.8"

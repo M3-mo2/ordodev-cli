@@ -57,6 +57,8 @@ export function createMockServer() {
         return sendJson(res, 200, {
           token: MOCK_TOKEN,
           user: mockUser(),
+          device_id: 'mock-device-1',
+          device_secret: 'bW9jay1kZXZpY2Utc2VjcmV0LTMyLWJ5dGVzISE',
         });
       }
 

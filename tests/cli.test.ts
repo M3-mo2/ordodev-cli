@@ -84,7 +84,13 @@ async function createHarness(options: {
   const tools = new DefaultToolExecutor(nodeRuntime());
   const io = createIO();
   const baseUrl = options.baseUrl;
-  const api = (token: string | null) => new HttpApiClient({ baseUrl, token });
+  const api = (token: string | null) =>
+    new HttpApiClient({
+      baseUrl,
+      token,
+      deviceCredentials: async () =>
+        credentials.getDeviceCredentials ? credentials.getDeviceCredentials() : null,
+    });
 
   const services: CliServices = {
     version: '0.1.0',

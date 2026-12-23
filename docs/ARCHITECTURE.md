@@ -41,8 +41,8 @@ Rules enforced by convention and code review:
 | --- | --- |
 | `src/core/` | Domain types, error classes, SSE parser, interface ports, `modelLabel.ts` (single `Ordo` display/sanitise helper) |
 | `src/config/` | `~/.ordodev` paths, `config.json`, env vars |
-| `src/server/` | `HttpApiClient`: device auth, `/me`, logout, SSE chat transport |
-| `src/credentials/` | Optional OS keychain, `credentials.json` fallback, session data key |
+| `src/server/` | `HttpApiClient`: device auth, `/me`, logout, SSE chat transport; `requestSignature.ts` canonical HMAC signing; `tlsPins.ts` optional SPKI pinning |
+| `src/credentials/` | Optional OS keychain, AES-256-GCM `credentials.json` fallback (token + device secret), session data key |
 | `src/session/` | `EncryptedFileSessionStore` (AES-256-GCM, atomic writes) |
 | `src/tools/` | Minimal handler registry (no descriptions/schemas), executor, output-budget temp files, path safety, and `impl/<tool>.ts` files |
 | `src/engine/` | Turn loop, safe parallel tool scheduler, approval policy, `OrdoAgentController` |
@@ -871,3 +871,28 @@ Then switch the import in `src/cli/interactive.ts` (or add a flag and choose the
 4. Document the wire contract in `docs/PROTOCOL.md` and cover success/error paths in tests.
 
 Only `src/main.ts` constructs `HttpApiClient`, so alternate transports (WebSocket, in-process) can be swapped there.
+
+
+## Termux support and client hardening (v0.14.0)
+
+- **Termux**: `src/system/nodeProcessRunner.ts` resolves `$PREFIX/bin/sh` and
+  prepends `$PREFIX/bin` to the spawned `PATH`; temp output resolution
+  (`src/tools/toolOutput.ts`) honours `$TMPDIR` and `$PREFIX/tmp`; the optional
+  `@napi-rs/keyring` module is loaded lazily and falls back to the encrypted
+  file store. `src/ui/terminalSupport.ts` keeps sticky-footer capability
+  detection free of React/Ink imports so `--version`/`--help`/`doctor` stay
+  fast (`ordo doctor` prints the probe).
+- **Signed requests**: `HttpApiClient` signs every authenticated call in one
+  request layer with `X-Ordo-Device/Timestamp/Nonce/Signature` +
+  `X-Ordo-Client-Version`; transport refuses non-https origins (except
+  localhost), refuses cross-host redirects, re-signs same-host redirects and
+  verifies optional `ORDODEV_TLS_PINS` SPKI hashes.
+- **Credentials**: `FileCredentialStore` encrypts token + device id/secret with
+  AES-256-GCM (`ODVC` magic) using the keychain/`device.key` data key; atomic
+  temp+rename writes and `0600` file/`0700` directory permissions. Logout wipes
+  token and device credentials from keychain and file. `src/core/redact.ts`
+  strips secrets from logs/errors/stacks.
+- **Packaging**: `scripts/obfuscate-dist.mjs` runs terser + javascript-obfuscator
+  on `dist/`; `files: ["dist"]` keeps sources/tests/docs/sourcemaps out of npm;
+  `scripts/check-dist.mjs` and `tests/bundle.test.ts` enforce the publish list,
+  absence of tool schemas/sourcemaps/`src/` paths and obfuscation markers.

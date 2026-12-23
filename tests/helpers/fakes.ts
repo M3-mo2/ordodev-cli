@@ -13,6 +13,7 @@ import type {
 import type {
   ChatRequest,
   ChatStreamHandlers,
+  DeviceCredentials,
   DeviceStartRequest,
   DeviceStartResponse,
   MeResponse,
@@ -59,8 +60,20 @@ export class FakeClock implements Clock {
 
 export class MemoryCredentialStore implements CredentialStore {
   token: string | null;
-  constructor(token: string | null = null) {
+  deviceId: string | null;
+  deviceSecret: string | null;
+  constructor(token: string | null = null, device: DeviceCredentials | null = null) {
     this.token = token;
+    if (device) {
+      this.deviceId = device.deviceId;
+      this.deviceSecret = device.deviceSecret;
+    } else if (token) {
+      this.deviceId = 'test-device';
+      this.deviceSecret = 'test-device-secret';
+    } else {
+      this.deviceId = null;
+      this.deviceSecret = null;
+    }
   }
   async getToken(): Promise<string | null> {
     return this.token;
@@ -68,8 +81,25 @@ export class MemoryCredentialStore implements CredentialStore {
   async setToken(token: string): Promise<void> {
     this.token = token;
   }
+  async getDeviceCredentials(): Promise<DeviceCredentials | null> {
+    if (!this.deviceId || !this.deviceSecret) return null;
+    return { deviceId: this.deviceId, deviceSecret: this.deviceSecret };
+  }
+  async setDeviceCredentials(credentials: DeviceCredentials): Promise<void> {
+    this.deviceId = credentials.deviceId;
+    this.deviceSecret = credentials.deviceSecret;
+  }
+  async setCredentials(credentials: { token: string; deviceId?: string; deviceSecret?: string }): Promise<void> {
+    this.token = credentials.token;
+    if (credentials.deviceId && credentials.deviceSecret) {
+      this.deviceId = credentials.deviceId;
+      this.deviceSecret = credentials.deviceSecret;
+    }
+  }
   async deleteToken(): Promise<void> {
     this.token = null;
+    this.deviceId = null;
+    this.deviceSecret = null;
   }
 }
 

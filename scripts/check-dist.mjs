@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/** Asserts the built bundle contains no client-side tool descriptions or JSON schemas. */
+/** Asserts the built bundle has no tool schemas, sourcemaps or source paths. */
 
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -38,11 +38,17 @@ export function checkDirectory(dir) {
   }
   const hits = [];
   for (const file of collect(dir)) {
+    if (file.endsWith('.map')) {
+      hits.push(`${file}: sourcemap is forbidden in the published bundle`);
+      continue;
+    }
     if (!/\.(js|mjs|cjs|json|txt)$/.test(file)) continue;
     const text = readFileSync(file, 'utf8');
     for (const banned of BANNED_TOOL_TEXT) {
       if (text.includes(banned)) hits.push(`${file}: ${banned}`);
     }
+    if (text.includes('sourceMappingURL')) hits.push(`${file}: sourceMappingURL`);
+    if (text.includes('src/')) hits.push(`${file}: src/ source path`);
   }
   return hits;
 }
@@ -51,9 +57,9 @@ const isMain = process.argv[1] && fileURLToPath(import.meta.url) === process.arg
 if (isMain) {
   const hits = checkDirectory(dist);
   if (hits.length > 0) {
-    console.error('Client bundle contains forbidden tool description/schema text:');
+    console.error('Client bundle failed distribution checks:');
     for (const hit of hits) console.error(`  ${hit}`);
     process.exit(1);
   }
-  console.log('dist/ check passed: no tool descriptions or JSON schemas found.');
+  console.log('dist/ check passed: no tool descriptions/schemas, sourcemaps or src/ paths found.');
 }

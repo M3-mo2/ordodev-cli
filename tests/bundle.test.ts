@@ -1,4 +1,6 @@
 import { execFileSync } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -41,19 +43,48 @@ function hitsIn(dir: string): string[] {
   return hits;
 }
 
-describe('bundle has server-owned tool definitions', () => {
-  it('contains no tool descriptions or JSON schemas in src/ or dist/', () => {
+function build(): string {
+  execFileSync(process.execPath, [join(root, 'node_modules/tsup/dist/cli-default.js')], {
+    cwd: root,
+    stdio: 'pipe',
+  });
+  execFileSync(process.execPath, [join(root, 'scripts/obfuscate-dist.mjs')], {
+    cwd: root,
+    stdio: 'pipe',
+  });
+  execFileSync(process.execPath, [join(root, 'scripts/check-dist.mjs')], {
+    cwd: root,
+    stdio: 'pipe',
+  });
+  return readFileSync(join(root, 'dist', 'main.js'), 'utf8');
+}
+
+describe('bundle hardening (server-owned tools + obfuscation + publish list)', () => {
+  it('contains no tool descriptions/schemas, no sourcemaps, no src paths and is obfuscated', () => {
     expect(hitsIn(join(root, 'src'))).toEqual([]);
+    const mainBundle = build();
     const dist = join(root, 'dist');
-    execFileSync(process.execPath, [join(root, 'node_modules/tsup/dist/cli-default.js')], {
-      cwd: root,
-      stdio: 'pipe',
-    });
     expect(existsSync(join(dist, 'main.js'))).toBe(true);
-    const mainBundle = readFileSync(join(dist, 'main.js'), 'utf8');
-    expect(mainBundle).not.toContain('from "ink"');
-    expect(mainBundle).not.toContain('from "react');
-    expect(collect(dist).some((file) => file.endsWith('.js') && readFileSync(file, 'utf8').includes('from "ink"'))).toBe(true);
+    expect(mainBundle.startsWith('#!/usr/bin/env node')).toBe(true);
+    expect(mainBundle).not.toMatch(/from\s*["']ink["']/);
+    expect(mainBundle).not.toMatch(/from\s*["']react/);
+    const jsFiles = collect(dist).filter((file) => file.endsWith('.js'));
+    expect(
+      jsFiles.some(
+        (file) =>
+          /from\s*["']ink["']/.test(readFileSync(file, 'utf8')) &&
+          /from\s*["']react/.test(readFileSync(file, 'utf8')),
+      ),
+    ).toBe(true);
+    expect(collect(dist).filter((file) => file.endsWith('.map'))).toEqual([]);
+    for (const file of jsFiles) {
+      const text = readFileSync(file, 'utf8');
+      expect(text).not.toContain('sourceMappingURL');
+      expect(text).not.toContain('__ORDODEV_BUILD_HASH__');
+      expect(text).not.toContain('src/');
+      expect(text).toMatch(/_0x[0-9a-f]{4,}/);
+      expect(text).toContain('#!'); // tsup banner shebang preserved
+    }
     expect(hitsIn(dist)).toEqual([]);
     expect(() =>
       execFileSync(process.execPath, [join(root, 'scripts/check-dist.mjs')], {
@@ -61,5 +92,40 @@ describe('bundle has server-owned tool definitions', () => {
         stdio: 'pipe',
       }),
     ).not.toThrow();
+    const home = mkdtempSync(join(tmpdir(), 'ordodev-bundle-smoke-'));
+    try {
+      const version = execFileSync(process.execPath, [join(dist, 'main.js'), '--version'], {
+        cwd: root,
+        env: { ...process.env, ORDODEV_HOME: home },
+        encoding: 'utf8',
+      }).trim();
+      expect(version).toBe('0.14.0');
+    } finally {
+      rmSync(home, { recursive: true, force: true });
+    }
+  }, 120000);
+
+  it('npm pack --dry-run ships only dist/ plus README/LICENSE/package.json', () => {
+    const output = execFileSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], {
+      cwd: root,
+      encoding: 'utf8',
+    });
+    const parsed = JSON.parse(output) as Array<{ files: Array<{ path: string }> }>;
+    const files = parsed[0]?.files.map((entry) => entry.path) ?? [];
+    expect(files.length).toBeGreaterThan(0);
+    for (const file of files) {
+      expect(
+        file.startsWith('dist/') ||
+          file === 'package.json' ||
+          file === 'README.md' ||
+          file === 'LICENSE',
+        `unexpected published file: ${file}`,
+      ).toBe(true);
+    }
+    expect(files.some((file) => file.startsWith('src/'))).toBe(false);
+    expect(files.some((file) => file.startsWith('tests/'))).toBe(false);
+    expect(files.some((file) => file.startsWith('docs/'))).toBe(false);
+    expect(files.some((file) => file.endsWith('.map'))).toBe(false);
+    expect(files.some((file) => file === 'dist/main.js')).toBe(true);
   });
 });

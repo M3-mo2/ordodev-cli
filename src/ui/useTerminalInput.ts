@@ -47,6 +47,8 @@ const SPECIAL_SEQUENCES: Array<[string, ParsedKey]> = [
   ['\x1bOC', { type: 'right' }],
   ['\x1bOD', { type: 'left' }],
   ['\x1b[3~', { type: 'delete' }],
+  ['\x1b[3;2~', { type: 'delete' }],
+  ['\x1b[3;5~', { type: 'delete' }],
   ['\x1b[1;2D', { type: 'edit-queued' }],
   ['\x1b[1;3A', { type: 'edit-queued' }],
 ];
