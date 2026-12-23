@@ -1,6 +1,6 @@
 # OrdoDev CLI
 
-Interactive terminal agent for [Ordo](https://t.me/OrdoBot) — Claude-Code/Codex-style inline REPL with a big gradient figlet **OrdoDev** startup wordmark, rounded welcome panel and composer, animated activity/spinner, syntax-highlighted markdown with clean aligned tables, coloured diffs, transcript scrollbar, restyled slash-command palette, client-side tools, approvals, queued prompts, natural terminal scrollback, and encrypted local sessions. The backend model is always shown as **`Ordo`**.
+Interactive terminal agent for [Ordo](https://t.me/OrdoBot) — Claude-Code/Codex-style inline REPL with a big gradient figlet **OrdoDev** startup wordmark, rounded welcome panel and composer, animated activity/spinner, syntax-highlighted markdown with clean aligned tables, coloured diffs, transcript scrollbar, restyled slash-command palette, server-defined/client-executed tools, approvals, queued prompts, natural terminal scrollback, and encrypted local sessions. The backend model is always shown as **`Ordo`**.
 
 - **Server is the brain**: hidden system prompt, provider keys, billing/wallet live on the Ordo server.
 - **CLI is the hands**: terminal UI, local conversation, and tool execution inside your project directory.
@@ -243,11 +243,11 @@ distinct colours); coloured diffs with subtle add/del backgrounds, line numbers 
 scrollbar indicator in transcript mode. Set the theme with `/config set theme minimal` or
 `ordo config set theme vivid`, or override per run with `ORDODEV_THEME`.
 
-Environment variables (state/API reads live in `src/config/`): `ORDODEV_HOME` (state dir, default `~/.ordodev`), `ORDODEV_API_BASE`, `ORDODEV_TOKEN` (overrides stored token), `ORDODEV_DEBUG=1` (show stack traces), `ORDODEV_THEME=vivid|minimal`, `ORDODEV_ASCII=1` (ASCII glyphs/spinner/wordmark), `ORDODEV_BIDI=auto|on|off` (software bidi override), `ORDODEV_SHAPING=auto|on|off` (Arabic shaping override), `ORDODEV_NO_ANIMATION=1` (skip banner reveal), `ORDODEV_FULLSCREEN=1` (opt-in alternate-screen viewport), `NO_COLOR=1` (disable colours).
+Environment variables (state/API reads live in `src/config/`): `ORDODEV_HOME` (state dir, default `~/.ordodev`), `ORDODEV_API_BASE`, `ORDODEV_TOKEN` (overrides stored token), `ORDODEV_DEBUG=1` (show stack traces), `ORDODEV_THEME=vivid|minimal`, `ORDODEV_ASCII=1` (ASCII glyphs/spinner/wordmark), `ORDODEV_BIDI=auto|on|off` (software bidi override), `ORDODEV_SHAPING=auto|on|off` (Arabic shaping override), `ORDODEV_NO_ANIMATION=1` (skip banner reveal), `ORDODEV_FULLSCREEN=1` (opt-in alternate-screen viewport), `ORDODEV_MAX_TOOL_ROUNDS=N` (optional tool-round cap; `0`/default = unlimited), `ORDODEV_SHELL=path` (explicit shell; on Windows PowerShell only when set here), `NO_COLOR=1` (disable colours).
 
 ## Tools
 
-Tools are client-executed and confined to the session working directory. Every result is capped and prefixed with `ok:` or `error:`.
+The Ordo server owns the six tool definitions/JSON schemas and injects them into every `/dev/v1/chat` request; the client sends **no** `tools` field and ships only a minimal handler registry (name → execute fn + permission). The local handlers execute server-issued tool calls, are confined to the session working directory, and prefix every result with `ok:` or `error:`. Unknown tool names return a clear `error: unknown tool "..."` result to the model.
 
 | Tool | Permission | Arguments | Behavior |
 | --- | --- | --- | --- |
@@ -256,7 +256,13 @@ Tools are client-executed and confined to the session working directory. Every r
 | `grep` | read | `pattern, path?, glob?` | Uses `rg` when available on PATH, otherwise built-in Node search; caps results |
 | `write_file` | write | `path, content` | Creates parent directories; refuses escapes |
 | `edit_file` | write | `path, old_string, new_string, replace_all?` | Exact match; clear error on 0 or multiple matches unless `replace_all` |
-| `run_command` | exec | `command, timeout_s?` | Runs `sh -c` in cwd; collects stdout/stderr (cap 200k); default timeout 120s; kills process tree on timeout |
+| `run_command` | exec | `command, timeout_s?` | Cross-platform shell (`cmd.exe` on Windows, `$SHELL`/`/bin/sh` + `/bin/bash` fallback on POSIX); collects stdout/stderr (cap 200k); default timeout 120s; kills process tree on timeout/abort |
+
+Tool calls in one assistant message run through a safe scheduler: `read_file`/`list_files`/`grep` run concurrently; `write_file`/`edit_file` overlap across different files but serialize per canonical path with reads of the same path; each `run_command` is an exclusive barrier executed alone in call order. Result messages always preserve original call order. Tool rounds are unlimited by default (cancel with Ctrl+C/Esc; optional `ORDODEV_MAX_TOOL_ROUNDS` cap).
+
+Oversized tool output (> 200 lines or > 30 KB) is written in full to `os.tmpdir()/ordodev-output-<callId>.txt`; the model receives the first 200 line-numbered lines plus `… [output truncated: N more lines — full output saved to <path>; read it in chunks with read_file]`, and the UI shows a `full output: <path>` hint. Temp files are removed best-effort when the session ends.
+
+`/new` starts a fresh session id, clears the visible transcript/banner static output and resets tokens/context/balance while keeping the previous session encrypted on disk for `/sessions`. Resumed sessions hydrate cumulative tokens, last prompt/context window and balance (stored or refreshed via `/me`). Terminal resize is debounced (~50 ms), reflows markdown/tables/composer/overlays at the new width and clamps gracefully at tiny sizes.
 
 Paths are checked lexically and with `realpath` against the session `cwd`; `..` and symlink escapes (including broken symlinks) are refused.
 
@@ -275,15 +281,15 @@ main.ts = composition root (only file wiring concrete implementations)
 ```
 
 - `src/core/` — types, errors, SSE parser, interfaces. Imports nothing from other layers.
-- `src/engine/` — turn loop, approval policy, `OrdoAgentController` state/event stream consumed by UIs.
-- `src/tools/` — single registry `src/tools/index.ts` + one file per tool in `src/tools/impl/`.
+- `src/engine/` — turn loop, `toolScheduler.ts` (parallel/per-path/exclusive grouping), approval policy, `OrdoAgentController` state/event stream consumed by UIs.
+- `src/tools/` — minimal handler registry `src/tools/index.ts`, `toolExecutor.ts` (output budget + cleanup), `toolOutput.ts`, path safety, and one file per handler in `src/tools/impl/`.
 - `src/session/`, `src/credentials/`, `src/server/` — concrete external sides behind core interfaces.
 - `~/.ordodev/history.json` — per-session input history (capped; not secret).
-- `src/ui/` — inline-by-default Ink app (`app.tsx`), components (`components/*`), pure helpers (`width.ts`, `textLayout.ts`, `bidi.ts` compatibility facade, `composer.ts`, `entryLines.ts`, `mentions.ts`, `mentionFs.ts`, `viewport.ts`, `transcript.ts`, `queue.ts`, `banner.ts`, `logo.ts`, `gradient.ts`, `layout.ts`, `markdown.ts`, `diff.ts`, `spinner.ts`, `inputModel.ts`, `theme.ts`, `palette.tsx`), cached entry rendering + GFM tables, and opt-in fullscreen handling (`render.tsx`, `terminal.ts`); `src/core/modelLabel.ts` is the single `Ordo` model display/sanitise helper.
+- `src/ui/` — inline-by-default Ink app (`app.tsx`), components (`components/*`), pure helpers (`width.ts`, `textLayout.ts`, `bidi.ts` compatibility facade, `composer.ts`, `entryLines.ts`, `mentions.ts`, `mentionFs.ts`, `viewport.ts`, `transcript.ts`, `queue.ts`, `banner.ts`, `logo.ts`, `gradient.ts`, `layout.ts`, `markdown.ts`, `diff.ts`, `spinner.ts`, `inputModel.ts`, `theme.ts`, `palette.tsx`), cached entry rendering + GFM tables, debounced resize (`useTerminalSize.ts`), screen reset (`inkReset.ts`), and opt-in fullscreen handling (`render.tsx`, `terminal.ts`); `src/core/modelLabel.ts` is the single `Ordo` model display/sanitise helper.
 - `src/cli/slashCommands.ts` + `src/cli/commands/` — pure slash registry/parse/match, shared handlers used by subcommands and REPL, and the `CommandDispatcher` implementation.
 - `src/config/` — paths/config/env in one place.
 
-Adding a tool: create `src/tools/impl/my_tool.ts` exporting a `Tool` object, import it in `src/tools/index.ts` and add it to `ALL_TOOLS`. No engine/UI changes.
+Adding a tool handler: create `src/tools/impl/my_tool.ts` exporting a minimal `{ name, permission, execute }` object, import it in `src/tools/index.ts` and add it to `ALL_TOOLS`. Tool definitions/schemas are owned by the Ordo server; the client registry only routes execution.
 
 Full docs:
 

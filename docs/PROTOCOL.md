@@ -90,13 +90,6 @@ Request body:
       "tool_name": "list_files",
       "content": "ok: src/\nsrc/main.ts"
     }
-  ],
-  "tools": [
-    {
-      "name": "list_files",
-      "description": "Recursively list files and directories...",
-      "parameters": { "type": "object", "properties": { "path": { "type": "string" } } }
-    }
   ]
 }
 ```
@@ -106,7 +99,7 @@ Notes:
 - `messages` is the complete local conversation history (roles `user`, `assistant`, `tool` only). No system prompt is ever included.
 - `messages[].tool_calls[].arguments` may be a JSON value or a JSON-encoded string; clients must accept both and servers should preserve the value they receive.
 - `session_id` is the local session id; the server may keep its own copy for the admin panel.
-- `tools` describes the client-side tools available for this turn.
+- The client never sends a `tools` field; the Ordo server owns and injects the tool definitions/schemas itself.
 
 ### SSE response
 
@@ -143,12 +136,12 @@ Errors may also arrive as non-2xx HTTP responses with JSON `{ "code": "...", "me
 
 ### Client turn loop
 
-1. Send the full history plus tool definitions.
+1. Send the full history (no `tools` field; the server injects tool definitions).
 2. Consume SSE events until `done`, `error`, or connection end.
 3. If `done.finish_reason == "tool_calls"`:
    - Append `{ role: "assistant", content, tool_calls }` to local history.
-   - Execute each call locally in order. `read` tools run automatically; `write`/`exec` tools require approval (unless `--yolo` or auto-approved).
+   - Run calls through the safe scheduler: reads concurrently, writes per-path locked across files, each `run_command` alone in call order. `read` tools run automatically; `write`/`exec` tools require approval (unless `--yolo` or auto-approved).
    - A denied call becomes a tool result with `error: permission denied ...`; execution continues.
-   - Append one `{ role: "tool", tool_call_id, tool_name, content }` per call. Every result is prefixed with `ok:` or `error:` and capped.
+   - Append one `{ role: "tool", tool_call_id, tool_name, content }` per call in original call order. Every result is prefixed with `ok:` or `error:`; oversized results are saved to a temp file with a preview + path marker.
    - POST `/dev/v1/chat` again with the complete updated history.
-4. Stop on `stop`, `length`, or error. The CLI caps tool rounds to avoid infinite loops.
+4. Stop on `stop`, `length`, or error. Tool rounds are unlimited by default; optional `ORDODEV_MAX_TOOL_ROUNDS` cap (0 = unlimited).

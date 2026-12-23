@@ -44,5 +44,6 @@ export async function runOneShot(services: CliServices, options: OneShotOptions)
   const assistantEntries = tail.filter((entry) => entry.kind === 'assistant');
   const finalText = assistantEntries[assistantEntries.length - 1]?.text ?? '';
   if (finalText) services.io.outLine(finalText);
+  controller.quit();
   return 0;
 }

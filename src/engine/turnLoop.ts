@@ -1,4 +1,4 @@
-/** Turn loop: POST /chat, stream events, execute tool calls, repeat until done. */
+/** Turn loop: POST /chat, stream events, execute tool calls with the safe scheduler, repeat until done. */
 
 import {
   AbortedError,
@@ -8,6 +8,7 @@ import {
   OrdoError,
   RateLimitError,
 } from '../core/errors.js';
+import { readEnv } from '../config/env.js';
 import type { ApiClient, Approver, ToolExecutor } from '../core/interfaces.js';
 import type {
   FinishReason,
@@ -18,6 +19,15 @@ import type {
   ToolResult,
   Usage,
 } from '../core/types.js';
+import {
+  PATH_LOCK_TOOLS,
+  PathLock,
+  callPathArgument,
+  normalizeSchedulerPath,
+  partitionToolGroups,
+  raceWithAbort,
+  type ScheduledToolCall,
+} from './toolScheduler.js';
 
 export interface RunTurnOptions {
   api: ApiClient;
@@ -28,10 +38,17 @@ export interface RunTurnOptions {
   sessionId: string;
   cwd: string;
   signal?: AbortSignal;
+  /** 0 (default) means unlimited tool rounds. */
   maxToolRounds?: number;
 }
 
-export type ToolUpdateStatus = 'running' | 'awaiting_approval' | 'done' | 'denied' | 'error';
+export type ToolUpdateStatus =
+  | 'running'
+  | 'awaiting_approval'
+  | 'done'
+  | 'denied'
+  | 'error'
+  | 'cancelled';
 
 export interface ToolUpdate {
   id: string;
@@ -47,17 +64,17 @@ export interface RunTurnCallbacks {
   onUsage?(usage: Usage): void;
 }
 
-const DEFAULT_MAX_TOOL_ROUNDS = 25;
-
 export async function runTurn(options: RunTurnOptions, callbacks: RunTurnCallbacks = {}): Promise<void> {
-  const maxRounds = options.maxToolRounds ?? DEFAULT_MAX_TOOL_ROUNDS;
+  const maxRounds = options.maxToolRounds ?? readEnv().maxToolRounds ?? 0;
   let round = 0;
 
   for (;;) {
     if (options.signal?.aborted) throw new AbortedError();
     round += 1;
-    if (round > maxRounds) {
-      throw new OrdoError(`Stopped after ${maxRounds} tool rounds to avoid an infinite loop.`, { code: 'too_many_rounds' });
+    if (maxRounds > 0 && round > maxRounds) {
+      throw new OrdoError(`Stopped after ${maxRounds} tool rounds to avoid an infinite loop.`, {
+        code: 'too_many_rounds',
+      });
     }
 
     let assistantText = '';
@@ -69,7 +86,6 @@ export async function runTurn(options: RunTurnOptions, callbacks: RunTurnCallbac
         session_id: options.sessionId,
         cwd: options.cwd,
         messages: options.messages.map((message) => ({ ...message })),
-        tools: options.tools.definitions(),
       },
       {
         onEvent: (event) => {
@@ -116,42 +132,8 @@ export async function runTurn(options: RunTurnOptions, callbacks: RunTurnCallbac
       options.messages.push(assistantMessage);
       callbacks.onAssistantMessage?.(assistantMessage);
 
-      for (const call of calls) {
-        if (options.signal?.aborted) throw new AbortedError();
-        const permission = options.tools.permissionOf(call.name);
-        let denied = false;
-        if (permission === 'write' || permission === 'exec') {
-          callbacks.onToolUpdate?.({ id: call.id, call, status: 'awaiting_approval' });
-          const decision = await options.approver.requestApproval({
-            id: call.id,
-            tool: call.name,
-            permission,
-            target: describeTarget(call),
-            arguments: call.arguments,
-          });
-          if (options.signal?.aborted) throw new AbortedError();
-          if (decision === 'deny') {
-            denied = true;
-            const result: ToolResult = {
-              ok: false,
-              content: `error: permission denied by user for tool "${call.name}"`,
-            };
-            callbacks.onToolUpdate?.({ id: call.id, call, status: 'denied', result: result.content });
-            appendToolResult(options.messages, call, result.content);
-          }
-        }
-        if (denied) continue;
-
-        callbacks.onToolUpdate?.({ id: call.id, call, status: 'running' });
-        const result = await options.tools.execute(call, { cwd: options.cwd, signal: options.signal });
-        callbacks.onToolUpdate?.({
-          id: call.id,
-          call,
-          status: result.ok ? 'done' : 'error',
-          result: result.content,
-        });
-        appendToolResult(options.messages, call, result.content);
-        if (options.signal?.aborted) throw new AbortedError();
+      if (calls.length > 0) {
+        await executeToolBatch(options, calls, callbacks);
       }
       continue;
     }
@@ -165,6 +147,178 @@ export async function runTurn(options: RunTurnOptions, callbacks: RunTurnCallbac
     }
     return;
   }
+}
+
+async function executeToolBatch(
+  options: RunTurnOptions,
+  calls: readonly ToolCall[],
+  callbacks: RunTurnCallbacks,
+): Promise<void> {
+  const denied = new Map<number, ToolResult>();
+  let abortedDuringBatch = false;
+
+  // 1. Approvals are requested sequentially in original call order.
+  for (let index = 0; index < calls.length; index += 1) {
+    if (options.signal?.aborted) throw new AbortedError();
+    const call = calls[index]!;
+    const permission = options.tools.permissionOf(call.name);
+    if (permission === 'write' || permission === 'exec') {
+      callbacks.onToolUpdate?.({ id: call.id, call, status: 'awaiting_approval' });
+      const decision = await options.approver.requestApproval({
+        id: call.id,
+        tool: call.name,
+        permission,
+        target: describeTarget(call),
+        arguments: call.arguments,
+      });
+      if (options.signal?.aborted) throw new AbortedError();
+      if (decision === 'deny') {
+        denied.set(index, {
+          ok: false,
+          content: `error: permission denied by user for tool "${call.name}"`,
+        });
+      }
+    }
+  }
+
+  // 2. Resolve canonical path locks and partition deterministically into groups.
+  const pending = calls
+    .map((call, index) => ({ index, call, permission: options.tools.permissionOf(call.name) }))
+    .filter((item) => !denied.has(item.index));
+  const pathKeys = await Promise.all(
+    pending.map((item) => resolvePathKey(options.tools, options.cwd, item.call)),
+  );
+  const scheduled: ScheduledToolCall[] = pending.map((item, idx) => ({
+    ...item,
+    pathKey: pathKeys[idx] ?? null,
+  }));
+  const groups = partitionToolGroups(scheduled);
+  const locks = new PathLock();
+  const results = new Map<number, ToolResult>();
+  const cancelled = new Set<number>();
+
+  // 3. Execute groups in order; run_command is an exclusive singleton barrier.
+  for (const group of groups) {
+    if (options.signal?.aborted) {
+      abortedDuringBatch = true;
+      for (const item of group.calls) cancelled.add(item.index);
+      continue;
+    }
+    if (group.exclusive) {
+      for (const item of group.calls) {
+        if (options.signal?.aborted) {
+          abortedDuringBatch = true;
+          cancelled.add(item.index);
+          continue;
+        }
+        callbacks.onToolUpdate?.({ id: item.call.id, call: item.call, status: 'running' });
+        const outcome = await raceWithAbort(
+          executeApproved(options.tools, item.call, options),
+          options.signal,
+        );
+        if (outcome.status === 'aborted') {
+          abortedDuringBatch = true;
+          cancelled.add(item.index);
+        } else if (outcome.status === 'error') {
+          results.set(item.index, { ok: false, content: `error: ${errorMessage(outcome.error)}` });
+        } else {
+          results.set(item.index, outcome.value);
+        }
+      }
+      continue;
+    }
+
+    for (const item of group.calls) {
+      callbacks.onToolUpdate?.({ id: item.call.id, call: item.call, status: 'running' });
+    }
+    const tasks = group.calls.map(async (item) => {
+      if (options.signal?.aborted) {
+        return { index: item.index, outcome: { status: 'aborted' as const } };
+      }
+      const outcome = await raceWithAbort(
+        locks.run(item.pathKey, async () => {
+          if (options.signal?.aborted) return { ok: false, content: 'error: cancelled', cancelled: true };
+          return executeApproved(options.tools, item.call, options);
+        }),
+        options.signal,
+      );
+      return { index: item.index, outcome };
+    });
+    const settled = await Promise.all(tasks);
+    for (const { index, outcome } of settled) {
+      if (outcome.status === 'aborted') {
+        abortedDuringBatch = true;
+        cancelled.add(index);
+      } else if (outcome.status === 'error') {
+        results.set(index, { ok: false, content: `error: ${errorMessage(outcome.error)}` });
+      } else if ('cancelled' in outcome.value && outcome.value.cancelled) {
+        abortedDuringBatch = true;
+        cancelled.add(index);
+      } else {
+        results.set(index, outcome.value);
+      }
+    }
+  }
+
+  // Any approved call that never ran because of an abort is reported cancelled.
+  if (abortedDuringBatch || options.signal?.aborted) {
+    for (const item of scheduled) {
+      if (!results.has(item.index)) cancelled.add(item.index);
+    }
+  }
+
+  // 4. Report tool messages and UI updates in original call order.
+  for (let index = 0; index < calls.length; index += 1) {
+    const call = calls[index]!;
+    const deniedResult = denied.get(index);
+    if (deniedResult) {
+      callbacks.onToolUpdate?.({ id: call.id, call, status: 'denied', result: deniedResult.content });
+      appendToolResult(options.messages, call, deniedResult.content);
+      continue;
+    }
+    if (cancelled.has(index)) {
+      const content = 'error: cancelled';
+      callbacks.onToolUpdate?.({ id: call.id, call, status: 'cancelled', result: content });
+      appendToolResult(options.messages, call, content);
+      continue;
+    }
+    const result = results.get(index) ?? { ok: false, content: 'error: tool did not run' };
+    callbacks.onToolUpdate?.({
+      id: call.id,
+      call,
+      status: result.ok ? 'done' : 'error',
+      result: result.content,
+    });
+    appendToolResult(options.messages, call, result.content);
+  }
+
+  if (options.signal?.aborted) throw new AbortedError();
+}
+
+async function executeApproved(
+  tools: ToolExecutor,
+  call: ToolCall,
+  options: RunTurnOptions,
+): Promise<ToolResult> {
+  return tools.execute(call, { cwd: options.cwd, signal: options.signal });
+}
+
+async function resolvePathKey(
+  tools: ToolExecutor,
+  cwd: string,
+  call: ToolCall,
+): Promise<string | null> {
+  if (!PATH_LOCK_TOOLS.has(call.name)) return null;
+  const rawPath = callPathArgument(call);
+  if (!rawPath) return null;
+  if (tools.canonicalPath) {
+    try {
+      return await tools.canonicalPath(cwd, rawPath);
+    } catch {
+      // Fall through to lexical normalisation.
+    }
+  }
+  return normalizeSchedulerPath(cwd, rawPath);
 }
 
 function normalizeCall(
@@ -211,6 +365,10 @@ function describeTarget(call: ToolCall): string {
   return JSON.stringify(call.arguments);
 }
 
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
 export function errorFromEvent(event: Extract<ServerEvent, { type: 'error' }>): OrdoError {
   switch (event.code) {
     case 'unauthorized':
@@ -228,4 +386,3 @@ export function errorFromEvent(event: Extract<ServerEvent, { type: 'error' }>): 
       });
   }
 }
-

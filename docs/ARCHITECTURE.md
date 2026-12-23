@@ -30,7 +30,7 @@
 Rules enforced by convention and code review:
 
 - `src/core/` imports nothing from other layers.
-- `src/engine/` depends only on core types and interface ports (`ApiClient`, `ToolExecutor`, `Approver`, `SessionStore`, `CredentialStore`, `Clock`). No engine/core/tools/session/server file imports `../ui` or `../cli`.
+- `src/engine/` depends only on core types and interface ports (`ApiClient`, `ToolExecutor`, `Approver`, `SessionStore`, `CredentialStore`, `Clock`) plus the pure env reader `src/config/env.ts` for the optional tool-round cap. No engine/core/tools/session/server file imports `../ui` or `../cli`.
 - `src/ui/` only sees `AgentController` (`getState`, `subscribe`, `submit`, `approve`, `interrupt`, `newSession`, `quit`), `AgentState`/transcript types, the `CommandDispatcher` interface (`src/cli/commands/types.ts`, type-only), and pure slash registry helpers. Components contain presentation and key-forwarding only; business logic lives in `src/cli/commands/` and `src/engine/`.
 - `src/main.ts` is the only composition root; it creates concrete implementations and injects them into the CLI/controller factory.
 - All environment variable reads live in `src/config/env.ts`. Path and config resolution live in `src/config/`.
@@ -44,24 +44,80 @@ Rules enforced by convention and code review:
 | `src/server/` | `HttpApiClient`: device auth, `/me`, logout, SSE chat transport |
 | `src/credentials/` | Optional OS keychain, `credentials.json` fallback, session data key |
 | `src/session/` | `EncryptedFileSessionStore` (AES-256-GCM, atomic writes) |
-| `src/tools/` | Tool registry, executor, path safety, and `impl/<tool>.ts` files |
-| `src/engine/` | Turn loop, approval policy, `OrdoAgentController` |
-| `src/system/` | Node implementations of filesystem, process runner, clock, logger |
+| `src/tools/` | Minimal handler registry (no descriptions/schemas), executor, output-budget temp files, path safety, and `impl/<tool>.ts` files |
+| `src/engine/` | Turn loop, safe parallel tool scheduler, approval policy, `OrdoAgentController` |
+| `src/system/` | Node implementations of filesystem, cross-platform shell process runner, clock, logger |
 | `src/ui/` | Ink/React inline-by-default app, components, pure helpers (`width`, `textLayout`, `bidi` facade, `entryLines` with per-entry render cache + GFM tables, `viewport`, `transcript`, `queue`, `banner`, `logo`, `gradient`, `layout`, `markdown`, `diff`, `spinner`, `inputModel`, `theme`), opt-in fullscreen handling |
 | `src/cli/` | Commander program, subcommands, slash registry (`slashCommands.ts`), command dispatcher/handlers (`commands/*`), history store, one-shot mode |
 | `src/main.ts` | Composition root |
 | `scripts/` | Dependency-free mock server implementing `docs/PROTOCOL.md` |
 | `tests/` | Vitest suites using fakes/temp dirs and the mock server |
 
-## Adding a tool (3 lines)
+## Server-owned tool definitions and local handlers
 
-1. Create `src/tools/impl/my_tool.ts` exporting a `Tool` object:
-   `{ name, description, parameters (JSON schema), permission: 'read' | 'write' | 'exec', async execute(args, ctx) }`.
-   Use `resolveSafePath(ctx.runtime.fs, ctx.cwd, path)` for any filesystem path, and `ctx.runtime.fs` / `ctx.runtime.processes` rather than importing Node APIs directly.
+The Ordo server owns the six tool definitions and JSON schemas and injects them into every
+`/dev/v1/chat` request. The CLI **never** sends a `tools` field and contains no tool
+descriptions or JSON-schema objects (a test/build assertion scans `src/` and `dist/` for
+leftover schema text). `ChatRequest` only carries `session_id`, `cwd`, and `messages`.
+
+The client keeps only a minimal handler registry (`src/tools/index.ts`) mapping name →
+`{ name, permission: 'read' | 'write' | 'exec', execute(args, ctx) }`. Unknown names return
+`error: unknown tool "<name>"` to the model without crashing.
+
+## Tool execution scheduler (`src/engine/toolScheduler.ts` + `turnLoop.ts`)
+
+Multiple tool calls in one assistant message are grouped deterministically:
+
+1. **Approvals** are requested sequentially in original call order (only `write`/`exec`).
+2. **Grouping**: each `run_command` (exec) is its own exclusive singleton group and acts as a
+   barrier. Consecutive non-exec calls form one concurrent group. Groups execute in call order.
+3. **Within a concurrent group**, read-only tools (`read_file`, `list_files`, `grep`) start
+   together (`Promise.all`). Mutating file tools (`write_file`, `edit_file`) overlap across
+   distinct canonical paths, while a per-path async mutex (`PathLock`, keyed by resolved path,
+   case-folded on Windows, symlinks followed best-effort) serialises calls touching the same
+   path — reads wait for pending writes/edits of that path and vice-versa, in original order.
+4. **`run_command`** runs alone between groups, never overlapping any other tool.
+5. **Results/UI**: running updates can show several live tool rows at once; done/error/denied
+   updates and `role: "tool"` messages are emitted in original call order. AbortSignal cancels
+   every running/queued call and reports them `cancelled` (`error: cancelled`).
+
+Tool rounds are unlimited by default (`maxToolRounds = 0`); optional cap via
+`ORDODEV_MAX_TOOL_ROUNDS` or `RunTurnOptions.maxToolRounds`. Cancellation (Ctrl+C/Esc) is the
+normal exit from a long loop.
+
+## Oversized tool output (`src/tools/toolOutput.ts`)
+
+If a result exceeds 200 lines or 30 KB, the full content is written to
+`os.tmpdir()/ordodev-output-<callId>.txt` (Windows/POSIX path handling). The model receives the
+first 200 line-numbered lines followed by
+`… [output truncated: N more lines — full output saved to <abs path>; read it in chunks with read_file]`.
+The UI renders the normal preview plus `full output: <path>`. The executor tracks temp files
+and removes them best-effort on session end (`newSession`, `quit`).
+
+## Cross-platform shell (`src/system/nodeProcessRunner.ts`)
+
+`run_command` resolves the shell per platform instead of hard-coding `sh`:
+
+- **win32**: `ComSpec || 'cmd.exe'` with `/d /s /c "<command>"` (verbatim args, quoting handled);
+  PowerShell (`powershell.exe`/`pwsh`) is used only when explicitly configured via `ORDODEV_SHELL`.
+- **POSIX**: `ORDODEV_SHELL || $SHELL || /bin/sh`, verified and falling back to `/bin/bash`, then
+  `/bin/sh` on `ENOENT`; all failures produce a clear tool error, never a process crash.
+
+Spawned with merged env + session `cwd`, UTF-8 `StringDecoder` (replacement), stdout/stderr
+capture with byte cap, reported exit code/signal, timeout and AbortSignal tree kills
+(`taskkill /T /F /PID` on win32; negative-PID process-group `SIGKILL` on POSIX).
+
+## Adding a tool handler (3 lines)
+
+1. Create `src/tools/impl/my_tool.ts` exporting a minimal `Tool` object:
+   `{ name, permission: 'read' | 'write' | 'exec', async execute(args, ctx) }` — no description
+   or JSON schema (the server owns definitions). Use `resolveSafePath(...)` and
+   `ctx.runtime.fs` / `ctx.runtime.processes` rather than Node APIs directly.
 2. Import it in `src/tools/index.ts`.
 3. Add it to `ALL_TOOLS` in `src/tools/index.ts`.
 
-No engine or UI change is required. The executor prefixes results with `ok:`/`error:`, catches thrown errors, and the engine automatically asks for approval for `write`/`exec`.
+No engine or UI change is required. The executor prefixes results with `ok:`/`error:`, catches
+thrown errors, applies the output budget, and the engine asks for approval for `write`/`exec`.
 
 ## UI structure (`src/ui/`)
 
@@ -80,7 +136,8 @@ src/ui/
   gradient.ts         pure TrueColor/256 colour depth, RGB gradients, xterm-256 quantisation, shimmer, ANSI SGR
   useAgentState.ts    subscribe to AgentController, coalesce streaming deltas (~40ms)
   useTerminalInput.ts raw key parser (escape sequences, bracketed paste, burst-paste fallback, Ctrl/Alt keys)
-  useTerminalSize.ts  stdout resize-aware columns/rows
+  useTerminalSize.ts  debounced stdout/SIGWINCH resize-aware columns/rows (~50ms)
+  inkReset.ts         best-effort Ink static-output reset for /new and width resize clears
   width.ts            pure grapheme segmentation (Intl.Segmenter), display width (string-width),
                       word wrap, ANSI-aware wrap/slice (wrap-ansi/slice-ansi), truncation
   textLayout.ts       the ONLY module importing @bidiscope/core: terminal bidi/shaping policy
@@ -150,9 +207,24 @@ Rendering split:
    Spinner/live elapsed updates tick via a small timer; finalized entries are untouched.
    Status/footer strings are width-truncated so length changes do not shift the composer.
 
-`/clear` and `/new` bump `staticGeneration` so the `<Static>` list restarts for the live view;
+`/clear` bumps `staticGeneration` so the `<Static>` list restarts for the live view while
 already-printed terminal scrollback above stays (inline scrollback is sacred). `/new` also
-clears the transcript; `/clear` continues the session.
+clears the transcript, clears the visible screen + scrollback (`CLEAR_SCREEN_AND_SCROLLBACK`),
+resets Ink's cached static output, re-renders the banner/empty state, resets tokens/context/
+balance, and keeps the previous session file on disk for `/sessions`.
+
+Width changes from the debounced terminal resize listener clear/reset the inline static output
+and re-flush finalized entries at the new width; live entries, markdown/tables, composer draft/
+cursor, palette, approval panel, session picker, mention popup, status bar and banner all
+recompute from the clamped layout (`computeLayout` clamps tiny sizes without negative widths).
+
+### Session hydration and status line
+
+`SessionRecord` persists `lastPromptTokens`, `lastCompletionTokens`, `contextWindow` and
+`balanceCents` alongside cumulative usage. Loading `/resume`, `/sessions` pick or startup resume
+hydrates `AgentState` (tokens, last prompt/context %, balance) and fetches a fresh balance from
+`/dev/v1/me` when the stored balance is missing, so resumed sessions do not show `0 tok`/`0%`/
+`balance —`.
 
 ### Transcript scroll mode
 

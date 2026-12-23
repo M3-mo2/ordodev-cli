@@ -8,17 +8,7 @@ const MAX_OUTPUT_BYTES = 200_000;
 
 export const runCommandTool: Tool = {
   name: 'run_command',
-  description: 'Run a shell command in the session directory (sh -c). Returns exit code, stdout and stderr. Times out after timeout_s (default 120).',
   permission: 'exec',
-  parameters: {
-    type: 'object',
-    properties: {
-      command: { type: 'string', description: 'Shell command to execute.' },
-      timeout_s: { type: 'number', description: 'Timeout in seconds (default 120).' },
-    },
-    required: ['command'],
-    additionalProperties: false,
-  },
   async execute(args: Record<string, unknown>, ctx: ToolContext): Promise<string> {
     if (typeof args.command !== 'string' || args.command.trim() === '') {
       throw new ToolError('command must be a non-empty string');

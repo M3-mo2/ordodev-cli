@@ -41,7 +41,8 @@ describe('engine turn loop', () => {
     expect(api.chatRequests).toHaveLength(1);
     expect(api.chatRequests[0]!.session_id).toBe('s1');
     expect(api.chatRequests[0]!.cwd).toBe('/tmp');
-    expect(api.chatRequests[0]!.tools).toHaveLength(1);
+    expect('tools' in api.chatRequests[0]!).toBe(false);
+    expect(JSON.stringify(api.chatRequests[0])).not.toContain('"tools"');
     expect(messages).toEqual([
       { role: 'user', content: 'hi' },
       { role: 'assistant', content: 'Hello' },

@@ -9,18 +9,7 @@ const MAX_CHARS = 40_000;
 
 export const readFileTool: Tool = {
   name: 'read_file',
-  description: 'Read a UTF-8 text file, returning line-numbered content. Supports offset (1-based line) and limit.',
   permission: 'read',
-  parameters: {
-    type: 'object',
-    properties: {
-      path: { type: 'string', description: 'File path relative to the session working directory.' },
-      offset: { type: 'integer', description: 'First line to return (1-based, default 1).' },
-      limit: { type: 'integer', description: `Maximum lines to return (default ${MAX_LINES}).` },
-    },
-    required: ['path'],
-    additionalProperties: false,
-  },
   async execute(args: Record<string, unknown>, ctx: ToolContext): Promise<string> {
     const rawPath = requireString(args.path, 'path');
     const offset = optionalPositiveInt(args.offset, 'offset', 1);

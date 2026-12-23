@@ -6,19 +6,7 @@ import { resolveSafePath } from '../pathSafety.js';
 
 export const editFileTool: Tool = {
   name: 'edit_file',
-  description: 'Replace an exact old_string with new_string in an existing file. Fails if old_string matches zero or multiple times unless replace_all is true.',
   permission: 'write',
-  parameters: {
-    type: 'object',
-    properties: {
-      path: { type: 'string', description: 'File path relative to the session working directory.' },
-      old_string: { type: 'string', description: 'Exact text to find.' },
-      new_string: { type: 'string', description: 'Replacement text.' },
-      replace_all: { type: 'boolean', description: 'Replace every occurrence (default false).' },
-    },
-    required: ['path', 'old_string', 'new_string'],
-    additionalProperties: false,
-  },
   async execute(args: Record<string, unknown>, ctx: ToolContext): Promise<string> {
     if (typeof args.path !== 'string' || args.path.trim() === '') throw new ToolError('path must be a non-empty string');
     if (typeof args.old_string !== 'string' || args.old_string === '') throw new ToolError('old_string must be a non-empty string');

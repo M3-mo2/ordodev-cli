@@ -12,18 +12,7 @@ const MAX_FILE_BYTES = 2_000_000;
 
 export const grepTool: Tool = {
   name: 'grep',
-  description: 'Search file contents with a regular expression. Uses ripgrep if available on PATH, otherwise a built-in Node search.',
   permission: 'read',
-  parameters: {
-    type: 'object',
-    properties: {
-      pattern: { type: 'string', description: 'Regular expression to search for.' },
-      path: { type: 'string', description: 'File or directory to search, relative to cwd (default ".").' },
-      glob: { type: 'string', description: 'Optional glob filter, e.g. "*.ts" or "src/**/*.ts".' },
-    },
-    required: ['pattern'],
-    additionalProperties: false,
-  },
   async execute(args: Record<string, unknown>, ctx: ToolContext): Promise<string> {
     if (typeof args.pattern !== 'string' || args.pattern === '') {
       throw new ToolError('pattern must be a non-empty string');

@@ -20,6 +20,7 @@ export interface ResolvedConfig {
   tokenOverride: string | null;
   debug: boolean;
   theme: ConfigTheme;
+  maxToolRounds?: number;
   raw: StoredConfig;
 }
 
@@ -56,6 +57,7 @@ export async function resolveConfig(env: RawEnv = readEnv(), paths: AppPaths = r
     tokenOverride: env.token ?? null,
     debug: env.debug,
     theme,
+    maxToolRounds: env.maxToolRounds ?? 0,
     raw: stored,
   };
 }

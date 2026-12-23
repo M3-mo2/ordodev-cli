@@ -838,6 +838,10 @@ function renderTool(entry: TranscriptEntry, width: number, theme: Theme, options
     if (resultHidden > 0) {
       lines.push(lineFromText(`    ${theme.glyphs.ellipsis} +${resultHidden} chars`, { dim: true }));
     }
+    const savedMatch = /full output saved to (.+?); read it in chunks with read_file\]/.exec(cappedResult);
+    if (savedMatch) {
+      lines.push(lineFromText(`    full output: ${savedMatch[1]}`, { dim: true }));
+    }
   }
   return lines;
 }
