@@ -38,9 +38,11 @@ First run without credentials prints a friendly message asking you to run `ordo 
 | `ordo login` | Device flow: calls `/auth/device`, shows link + code, polls `/auth/token` every 2s until authorized or expired (10 min), stores token |
 | `ordo logout` | Revokes token on server and deletes it locally |
 | `ordo whoami` | Shows signed-in user and balance |
-| `ordo sessions` | Lists locally stored sessions (id, title, updated, message count) |
-| `ordo resume [id]` | Opens a stored session interactively (no id = most recent) |
-| `ordo new` | Starts a fresh interactive session |
+| `ordo sessions` | Lists sessions from the daemon (id, live state, title, updated, messages, tokens, balance; auto-starts the daemon) |
+| `ordo resume [id]` | Attaches to a stored/running daemon session interactively (no id = most recent) |
+| `ordo attach [id]` | Attaches to a daemon session (same live stream; no id = most recent) |
+| `ordo daemon [status\|stop\|restart]` | Inspect/control the background session daemon (`ordo daemon` starts it) |
+| `ordo new` | Starts a fresh interactive session while older daemon sessions keep running |
 | `ordo config [get <key> \| set <key> <value>]` | Reads/writes `~/.ordodev/config.json` |
 | `ordo --version` | Prints version |
 | `ordo --help` | Prints help |
@@ -49,6 +51,64 @@ Flags:
 
 - `--yolo` — auto-approve all `write`/`exec` tools and print a one-line warning at start.
 - `--approve read,write` — auto-approve listed permission classes (useful with `-p`; non-interactive mode denies `write`/`exec` by default).
+
+### Background & concurrent sessions (daemon)
+
+Interactive `ordo` is a thin client over a per-user local daemon, so opening a
+new conversation no longer stops a running one and closing the CLI no longer
+ends your work.
+
+```bash
+ordo                 # starts/attaches a new session via the daemon
+/new                 # new session; the old one keeps streaming in the daemon
+/sessions            # live picker: running / idle / needs approval; Enter attaches
+Ctrl+Q               # detach only (same as /quit) — sessions keep running
+ordo sessions        # daemon table: id, state, title, updated, messages, tokens, balance
+ordo attach <id>     # attach to a running/idle session from another terminal
+ordo daemon status   # pid, version, socket, live/active session counts
+ordo daemon stop     # stop daemon (reports interrupted running sessions)
+ordo daemon restart  # restart daemon and report interrupted sessions
+```
+
+The daemon owns each session's `AgentController` (LLM stream, tool scheduler,
+approval prompt, queue) and persists the existing encrypted
+`~/.ordodev/sessions/<id>.enc` records. One turn runs at a time per session;
+different sessions run concurrently, and `run_command` in one session never
+blocks another. Up to **8** live sessions are allowed by default.
+
+Key semantics:
+
+- **Esc / Ctrl+C** cancel the current input or interrupt the *viewed* session's
+  turn (never exit or kill daemon sessions).
+- **Ctrl+Q / `/quit`** detach from the TUI only. Sessions keep streaming in the
+  daemon; a second `ordo` launch (or `ordo attach`, `/sessions`) shows and
+  reattaches to them.
+- `/new` switches the view to a fresh session while the previous session keeps
+  running; the status bar shows e.g. `● 1 running` and a subtle
+  `● needs approval` indicator when another session is waiting for a decision.
+- Attaching to a `waiting_approval` session shows its approval panel and
+  forwards the decision to the daemon.
+- `/sessions` picker stays live while open (per-row `running` spinner / `idle` /
+  `needs approval`); `ordo sessions` prints the same live state as a table.
+- One-shot `ordo -p "..."` keeps its direct local path (no daemon required).
+
+If the daemon crashes or is restarted, persisted sessions load normally and any
+session that was mid-turn is marked with an `Interrupted: ...` system note and
+can be resumed by sending a new message. Socket/PID/lock files are cleaned up
+and atomic writes prevent corrupt session files.
+
+Environment overrides:
+
+| Variable | Effect |
+| --- | --- |
+| `ORDODEV_DAEMON_SOCKET` | Override the daemon socket/named-pipe path (useful tests/debugging) |
+| `ORDODEV_MAX_SESSIONS` | Maximum live daemon sessions (default `8`) |
+| `ORDODEV_NO_DAEMON=1` | Escape hatch: run the legacy direct in-process TUI (no daemon) |
+
+Platform IPC: POSIX uses `$XDG_RUNTIME_DIR/ordodev-<uid>.sock` (fallback
+`~/.ordodev/daemon.sock`); Windows uses `\\.\pipe\ordodev-<username>` and
+detached spawn (`DETACHED_PROCESS`/`windowsHide` semantics, no orphan console).
+See `docs/ARCHITECTURE.md` for the full daemon/IPC/session state-machine design.
 
 ### Interactive UI
 
@@ -63,7 +123,7 @@ Flags:
  ╭─ Welcome to OrdoDev ──────────────────────────────────────────────────────╮
  │ Welcome to OrdoDev — your terminal agent for Ordo                         │
  │ • type / for commands · /help lists everything · ? for shortcuts         │
- │ • Esc interrupts · Tab/Enter queues while running · /quit exits            │
+ │ • Esc interrupts · Tab/Enter queues while running · Ctrl+Q detaches            │
  │ model Ordo · session sess-1a2b · balance $12.34                           │
  │ cwd ~/projects/app                                                        │
  ╰───────────────────────────────────────────────────────────────────────────╯

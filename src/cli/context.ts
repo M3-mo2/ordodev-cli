@@ -45,6 +45,8 @@ export interface CliServices {
   setConfig(key: string, value: string): Promise<void>;
   listConfig(): Promise<Record<string, string>>;
   history?: HistoryStore;
+  useDaemon?: boolean;
+  spawnDaemon?: () => void;
 }
 
 export type { ApprovalDecision };

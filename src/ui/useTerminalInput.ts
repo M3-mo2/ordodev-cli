@@ -56,6 +56,7 @@ const CTRL_CHARS: Record<string, string> = {
   '\x05': 'e',
   '\x0c': 'l',
   '\x0f': 'o',
+  '\x11': 'q',
   '\x12': 'r',
   '\x14': 't',
   '\x15': 'u',

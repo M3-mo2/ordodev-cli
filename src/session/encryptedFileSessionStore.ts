@@ -76,6 +76,13 @@ export class EncryptedFileSessionStore implements SessionStore {
     await this.options.fs.rename(temp, target);
   }
 
+  async delete(id: string): Promise<void> {
+    if (!isSafeId(id)) throw new SessionStoreError(`Invalid session id: ${JSON.stringify(id)}`);
+    const path = this.filePath(id);
+    if (!(await this.options.fs.access(path))) return;
+    await this.options.fs.unlink(path);
+  }
+
   private filePath(id: string): string {
     return joinPath(this.options.sessionsDir, `${id}${FILE_SUFFIX}`);
   }

@@ -54,6 +54,7 @@ export interface SessionStore {
   list(): Promise<SessionSummary[]>;
   load(id: string): Promise<SessionRecord | null>;
   save(record: SessionRecord): Promise<void>;
+  delete?(id: string): Promise<void>;
 }
 
 export interface Clock {

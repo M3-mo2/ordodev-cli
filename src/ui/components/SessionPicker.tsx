@@ -1,12 +1,13 @@
 /** Interactive session picker used by /sessions and /resume (no id). */
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Box, Text } from 'ink';
 import type { SessionSummary } from '../../core/types.js';
 import { clamp, truncateEnd } from '../layout.js';
 import { displayWidth } from '../width.js';
 import { layoutStyledRuns, type StyledGrapheme } from '../textLayout.js';
 import { colorName, roleColor, roleHex, selectionColors, type Theme } from '../theme.js';
+import { activityFrame } from '../spinner.js';
 
 export const MAX_PICKER_ROWS = 8;
 
@@ -34,6 +35,18 @@ export interface SessionPickerProps {
   now?: Date;
 }
 
+function liveStateLabel(
+  state: SessionPickerProps['sessions'][number]['state'],
+  tick: number,
+  ascii: boolean,
+): string {
+  if (state === undefined) return '';
+  if (state === 'running') return `${activityFrame(tick, ascii)} running`;
+  if (state === 'waiting_approval') return `${ascii ? '*' : '●'} needs approval`;
+  if (state === 'error') return `${ascii ? 'x' : '✘'} error`;
+  return `${ascii ? 'o' : '○'} idle`;
+}
+
 export function SessionPicker({
   sessions,
   selectedIndex,
@@ -41,6 +54,14 @@ export function SessionPicker({
   theme,
   now = new Date(),
 }: SessionPickerProps) {
+  const hasRunning = sessions.some((session) => session.state === 'running');
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    if (!hasRunning) return;
+    const timer = setInterval(() => setTick((value) => value + 1), 120);
+    if (typeof timer.unref === 'function') timer.unref();
+    return () => clearInterval(timer);
+  }, [hasRunning]);
   const count = sessions.length;
   const selected = clamp(selectedIndex, 0, Math.max(0, count - 1));
   const windowStart = Math.max(
@@ -63,7 +84,9 @@ export function SessionPicker({
       {visible.map((session, offset) => {
         const isSelected = windowStart + offset === selected;
         const age = formatSessionAge(session.updatedAt, now);
-        const meta = `${age}${theme.ascii ? ' | ' : ' · '}${session.messageCount} msg`;
+        const sep = theme.ascii ? ' | ' : ' · ';
+        const stateText = liveStateLabel(session.state, tick, theme.ascii);
+        const meta = `${stateText ? `${stateText}${sep}` : ''}${age}${sep}${session.messageCount} msg`;
         const titleWidth = Math.max(8, innerWidth - displayWidth(session.id) - displayWidth(meta) - 6);
         const title = truncateEnd(session.title || '(untitled)', titleWidth, theme.glyphs.ellipsis);
         const selection = selectionColors(theme, isSelected);

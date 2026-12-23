@@ -10,6 +10,8 @@ import type {
 } from '../core/types.js';
 import { displayModel, sanitizeModelText } from '../core/modelLabel.js';
 import type { HistoryStore } from '../cli/history.js';
+import type { LiveSessionSummary } from '../daemon/protocol.js';
+import { isMultiSessionController } from '../daemon/client.js';
 import { pushHistoryEntry } from '../cli/history.js';
 import type { CommandDispatcher, CommandResult, SlashInvocation } from '../cli/commands/types.js';
 import { matchCommands, parseSlash } from '../cli/slashCommands.js';
@@ -144,6 +146,7 @@ export function App({
   const [hiddenBefore, setHiddenBefore] = useState(0);
   const [extras, setExtras] = useState<TranscriptEntry[]>([]);
   const [picker, setPicker] = useState<{ sessions: SessionSummary[]; selected: number } | null>(null);
+  const [liveSessions, setLiveSessions] = useState<LiveSessionSummary[] | null>(null);
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [paletteDismissed, setPaletteDismissed] = useState(false);
   const [paletteSelection, setPaletteSelection] = useState(0);
@@ -192,6 +195,20 @@ export function App({
   };
 
   const active = state.status === 'streaming' || state.status === 'awaiting_approval';
+  const multiSession = isMultiSessionController(controller);
+  const backgroundStatus = useMemo(() => {
+    if (!liveSessions) return undefined;
+    const running = liveSessions.filter((session) => session.state === 'running').length;
+    const waitingApproval = liveSessions.filter((session) => session.state === 'waiting_approval').length;
+    return {
+      running,
+      waitingApproval,
+      otherApproval: liveSessions.some(
+        (session) => session.state === 'waiting_approval' && session.id !== state.sessionId,
+      ),
+      total: liveSessions.length,
+    };
+  }, [liveSessions, state.sessionId]);
   const lastTranscriptEntry = state.transcript[state.transcript.length - 1];
   const activityLabel =
     state.status === 'streaming' && lastTranscriptEntry?.kind === 'reasoning' ? 'Thinking' : undefined;
@@ -355,6 +372,28 @@ export function App({
   useEffect(() => {
     void preloadInkInstances();
   }, []);
+
+  useEffect(() => {
+    if (!isMultiSessionController(controller)) {
+      setLiveSessions(null);
+      return;
+    }
+    return controller.subscribeSessions((sessions) => {
+      setLiveSessions(sessions);
+    });
+  }, [controller]);
+
+  useEffect(() => {
+    if (!picker || liveSessions === null) return;
+    setPicker((current) => {
+      if (!current) return current;
+      const selectedId = current.sessions[current.selected]?.id;
+      const found = selectedId ? liveSessions.findIndex((session) => session.id === selectedId) : -1;
+      const selected =
+        found >= 0 ? found : Math.min(current.selected, Math.max(0, liveSessions.length - 1));
+      return { ...current, sessions: liveSessions, selected };
+    });
+  }, [liveSessions]);
 
   useEffect(() => {
     if (state.status === 'exited') {
@@ -535,6 +574,24 @@ export function App({
     writeAbove?.(`Cleared ${count} queued message${count === 1 ? '' : 's'}.\n`);
   };
 
+  const resetForSessionSwitch = () => {
+    writeAbove?.(CLEAR_SCREEN_AND_SCROLLBACK);
+    resetInkStaticOutput(stdout);
+    setExtras([]);
+    setHiddenBefore(0);
+    setTranscriptState(createTranscriptState());
+    setPicker(null);
+    setConfirmLogout(false);
+    setCtrlCArmed(false);
+    setStartedAt(null);
+    setPaletteDismissed(false);
+    setPaletteSelection(0);
+    setBannerRevealed(!shouldAnimateBanner);
+    setBannerFrame(0);
+    updateQueue((current) => clearQueue(current));
+    resetStatic();
+  };
+
   const applyCommandResult = async (result: CommandResult, invocation?: SlashInvocation) => {
     const effect = result.effect;
     if (effect?.type === 'quit') {
@@ -545,21 +602,14 @@ export function App({
     }
     if (effect?.type === 'new') {
       await controller.newSession();
-      writeAbove?.(CLEAR_SCREEN_AND_SCROLLBACK);
-      resetInkStaticOutput(stdout);
-      setExtras([]);
-      setHiddenBefore(0);
-      setTranscriptState(createTranscriptState());
-      setPicker(null);
-      setConfirmLogout(false);
-      setCtrlCArmed(false);
-      setStartedAt(null);
-      setPaletteDismissed(false);
-      setPaletteSelection(0);
-      setBannerRevealed(!shouldAnimateBanner);
-      setBannerFrame(0);
-      updateQueue((current) => clearQueue(current));
-      resetStatic();
+      resetForSessionSwitch();
+    } else if (effect?.type === 'attach') {
+      if (isMultiSessionController(controller)) {
+        await controller.attachSession(effect.sessionId);
+        resetForSessionSwitch();
+      } else {
+        appendLocal([`Cannot attach to session ${effect.sessionId}: daemon sessions are unavailable.`], 'error');
+      }
     } else if (effect?.type === 'clear') {
       setHiddenBefore(stateRef.current.transcript.length);
       setExtras([]);
@@ -733,15 +783,24 @@ export function App({
   };
 
   const handleKey = (key: ParsedKey) => {
+    if (key.type === 'ctrl' && key.key === 'q') {
+      clearQueueWithNote();
+      controller.quit();
+      finish({ type: 'quit' });
+      return;
+    }
+
     if (key.type === 'ctrl' && key.key === 'c') {
-      if (ctrlCArmed) {
-        clearQueueWithNote();
-        controller.quit();
-        finish({ type: 'quit' });
-      } else {
-        setCtrlCArmed(true);
-        if (active) controller.interrupt();
-        else if (transcriptState.mode === 'scroll') setTranscriptState(exitTranscript(transcriptState));
+      setCtrlCArmed(true);
+      if (active) {
+        controller.interrupt();
+      } else if (inputRef.current.text.length > 0) {
+        replaceInput(createInputState());
+        setPaletteDismissed(false);
+        setPaletteSelection(0);
+        setHistoryNav(createHistoryNav());
+      } else if (transcriptState.mode === 'scroll') {
+        setTranscriptState(exitTranscript(transcriptState));
       }
       return;
     }
@@ -1162,6 +1221,8 @@ export function App({
         ctrlCArmed={ctrlCArmed}
         hasDraft={input.text.trim() !== ''}
         transcript={transcriptState.mode === 'scroll'}
+        detach={multiSession}
+        background={backgroundStatus}
       />
     </Box>
   );

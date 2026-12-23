@@ -11,6 +11,12 @@ import type { CliServices } from './context.js';
 import { formatCliError } from './errorFormat.js';
 import { runInteractive } from './interactive.js';
 import { runOneShot } from './oneShot.js';
+import { readEnv } from '../config/env.js';
+import {
+  daemonCommand,
+  listDaemonSessions,
+  startDaemonInteractive,
+} from './daemonCommands.js';
 
 interface ExitSetter {
   set(code: number): void;
@@ -125,6 +131,30 @@ export function buildProgram(services: CliServices, exit: ExitSetter): Command {
     });
 
   program
+    .command('attach')
+    .argument('[id]', 'session id (defaults to most recent)')
+    .description('attach to a daemon session (sessions keep running in the background)')
+    .option('--yolo', 'auto-approve all write/exec tool actions')
+    .option('--approve <permissions>', 'comma-separated permissions to auto-approve')
+    .action(async (id: string | undefined, options: AuthOptions) => {
+      await guard(services, exit, async () => {
+        const code = await attachSession(services, id, options);
+        if (code !== 0) exit.set(code);
+      });
+    });
+
+  program
+    .command('daemon')
+    .argument('[action]', 'start | status | stop | restart | run')
+    .description('manage the background session daemon')
+    .option('--foreground', 'run the daemon in the foreground (internal)')
+    .action(async (action: string | undefined, options: { foreground?: boolean }) => {
+      await guard(services, exit, async () => {
+        exit.set(await daemonCommand(services, action, options));
+      });
+    });
+
+  program
     .command('resume')
     .argument('[id]', 'session id (defaults to most recent)')
     .description('resume a stored session interactively')
@@ -173,10 +203,21 @@ async function guard(services: CliServices, exit: ExitSetter, fn: () => Promise<
   }
 }
 
+function daemonEnabled(services: CliServices): boolean {
+  return services.useDaemon === true && !readEnv().noDaemon;
+}
+
 async function startInteractive(
   services: CliServices,
   input: { record: SessionRecord | null; cwd: string; options: AuthOptions },
 ): Promise<number> {
+  if (daemonEnabled(services) && input.record === null) {
+    return startDaemonInteractive(services, {
+      cwd: input.cwd,
+      yolo: input.options.yolo === true,
+      approve: input.options.approve,
+    });
+  }
   const token = await requireToken(services);
   if (!token) return 1;
   const autoApprove = parseApproveList(input.options.approve);
@@ -257,9 +298,31 @@ async function whoami(services: CliServices): Promise<number> {
 }
 
 async function listSessions(services: CliServices): Promise<number> {
+  if (daemonEnabled(services)) {
+    const result = await listDaemonSessions(services);
+    emit(services, result);
+    return result.ok ? 0 : 1;
+  }
   const result = await sessionsHandler(services);
   emit(services, result);
   return result.ok ? 0 : 1;
+}
+
+async function attachSession(
+  services: CliServices,
+  id: string | undefined,
+  options: AuthOptions,
+): Promise<number> {
+  if (daemonEnabled(services)) {
+    return startDaemonInteractive(services, {
+      sessionId: id,
+      resumeLatest: id === undefined,
+      cwd: services.cwd,
+      yolo: options.yolo === true,
+      approve: options.approve,
+    });
+  }
+  return resumeSession(services, id, options);
 }
 
 async function resumeSession(
@@ -267,6 +330,15 @@ async function resumeSession(
   id: string | undefined,
   options: AuthOptions,
 ): Promise<number> {
+  if (daemonEnabled(services)) {
+    return startDaemonInteractive(services, {
+      sessionId: id,
+      resumeLatest: id === undefined,
+      cwd: services.cwd,
+      yolo: options.yolo === true,
+      approve: options.approve,
+    });
+  }
   const result = await loadResumeRecord(services, id);
   if (!result.ok || !result.record) {
     emit(services, result);
