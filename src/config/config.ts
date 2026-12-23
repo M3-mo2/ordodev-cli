@@ -6,7 +6,7 @@ import { ConfigError } from '../core/errors.js';
 import { readEnv, type RawEnv } from './env.js';
 import { resolvePaths, type AppPaths } from './paths.js';
 
-export const DEFAULT_API_BASE = 'http://127.0.0.1:8080';
+export const DEFAULT_API_BASE = 'https://ordodev.php-hosting.workers.dev';
 
 export interface StoredConfig {
   apiBase?: string;
