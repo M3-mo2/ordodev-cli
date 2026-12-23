@@ -158,8 +158,10 @@ describe('CliCommandDispatcher', () => {
 
     expect((await run(h.dispatcher, '/new')).effect?.type).toBe('new');
     expect((await run(h.dispatcher, '/clear')).effect?.type).toBe('clear');
-    expect((await run(h.dispatcher, '/logo')).effect?.type).toBe('show-banner');
-    expect((await run(h.dispatcher, '/banner')).effect?.type).toBe('show-banner');
+    const logo = await run(h.dispatcher, '/logo');
+    expect(logo.error).toBe(true);
+    expect(logo.lines[0]).toMatch(/unknown command/i);
+    expect((await run(h.dispatcher, '/banner')).error).toBe(true);
     expect((await run(h.dispatcher, '/quit')).effect?.type).toBe('quit');
     expect((await run(h.dispatcher, '/exit')).effect?.type).toBe('quit');
   });

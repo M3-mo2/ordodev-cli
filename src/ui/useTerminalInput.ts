@@ -1,10 +1,11 @@
 /** Raw terminal key parser + hook (handles escape sequences, paste, control keys). */
 
 import { useEffect, useRef } from 'react';
-import { useStdin } from 'ink';
+import { useStdin, useStdout } from 'ink';
 
 export type ParsedKey =
   | { type: 'text'; text: string }
+  | { type: 'paste'; text: string }
   | { type: 'enter' }
   | { type: 'newline' }
   | { type: 'escape' }
@@ -25,8 +26,6 @@ export type ParsedKey =
 const SPECIAL_SEQUENCES: Array<[string, ParsedKey]> = [
   ['\x1b\r', { type: 'newline' }],
   ['\x1b\n', { type: 'newline' }],
-  ['\x1b[200~', { type: 'text', text: '' }],
-  ['\x1b[201~', { type: 'text', text: '' }],
   ['\x1b[5~', { type: 'pageup' }],
   ['\x1b[6~', { type: 'pagedown' }],
   ['\x1b[1~', { type: 'home' }],
@@ -62,12 +61,18 @@ const CTRL_CHARS: Record<string, string> = {
   '\x15': 'u',
 };
 
+export const BRACKETED_PASTE_ENABLE = '\x1b[?2004h';
+export const BRACKETED_PASTE_DISABLE = '\x1b[?2004l';
+
 export function parseInputChunk(raw: string): ParsedKey[] {
   if (raw === '') return [];
   const keys: ParsedKey[] = [];
-  const isPaste = raw.length > 1 && /[\r\n]/.test(raw) && !raw.startsWith('\x1b');
+  const isPaste =
+    raw.length > 1 &&
+    !raw.startsWith('\x1b') &&
+    (/[\r\n]/.test(raw) || raw.length >= 512);
   if (isPaste) {
-    return [{ type: 'text', text: raw.replace(/\r\n?/g, '\n') }];
+    return [{ type: 'paste', text: raw.replace(/\r\n?/g, '\n') }];
   }
 
   let text = '';
@@ -87,7 +92,7 @@ export function parseInputChunk(raw: string): ParsedKey[] {
         const pasted = end === -1 ? raw.slice(index + 6) : raw.slice(index + 6, end);
         if (pasted.length > 0) {
           flush();
-          keys.push({ type: 'text', text: pasted.replace(/\r\n?/g, '\n') });
+          keys.push({ type: 'paste', text: pasted.replace(/\r\n?/g, '\n') });
         }
         index = end === -1 ? raw.length : end + 6;
         continue;
@@ -164,6 +169,7 @@ export function useTerminalInput(
   options: { isActive?: boolean } = {},
 ): void {
   const { stdin, setRawMode } = useStdin();
+  const { stdout } = useStdout();
   const handlerRef = useRef(handler);
   handlerRef.current = handler;
   const active = options.isActive !== false;
@@ -171,14 +177,47 @@ export function useTerminalInput(
   useEffect(() => {
     if (!active) return;
     setRawMode(true);
+    const tty = Boolean((stdout as unknown as { isTTY?: boolean })?.isTTY);
+    if (tty) stdout.write(BRACKETED_PASTE_ENABLE);
+    let pasteBuffer: string | null = null;
+    const dispatch = (keys: ParsedKey[]) => {
+      for (const key of keys) handlerRef.current(key);
+    };
     const onData = (data: string | Buffer) => {
-      const chunk = typeof data === 'string' ? data : data.toString('utf8');
-      for (const key of parseInputChunk(chunk)) handlerRef.current(key);
+      let chunk = typeof data === 'string' ? data : data.toString('utf8');
+      if (pasteBuffer !== null) {
+        const end = chunk.indexOf('\x1b[201~');
+        if (end === -1) {
+          pasteBuffer += chunk;
+          return;
+        }
+        const pasted = pasteBuffer + chunk.slice(0, end);
+        pasteBuffer = null;
+        dispatch(parseInputChunk(`\x1b[200~${pasted}\x1b[201~`));
+        chunk = chunk.slice(end + 6);
+        if (chunk === '') return;
+      }
+      for (;;) {
+        const start = chunk.indexOf('\x1b[200~');
+        if (start === -1) break;
+        if (start > 0) dispatch(parseInputChunk(chunk.slice(0, start)));
+        const rest = chunk.slice(start + 6);
+        const end = rest.indexOf('\x1b[201~');
+        if (end === -1) {
+          pasteBuffer = rest;
+          return;
+        }
+        dispatch(parseInputChunk(`\x1b[200~${rest.slice(0, end)}\x1b[201~`));
+        chunk = rest.slice(end + 6);
+        if (chunk === '') return;
+      }
+      dispatch(parseInputChunk(chunk));
     };
     stdin.on('data', onData);
     return () => {
       stdin.off('data', onData);
       setRawMode(false);
+      if (tty) stdout.write(BRACKETED_PASTE_DISABLE);
     };
-  }, [stdin, setRawMode, active]);
+  }, [stdin, stdout, setRawMode, active]);
 }

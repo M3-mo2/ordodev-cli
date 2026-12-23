@@ -2,9 +2,102 @@
 
 import { displayWidth, nextGraphemeBoundary, previousGraphemeBoundary, splitGraphemes } from './width.js';
 
+export interface PasteEntry {
+  id: number;
+  token: string;
+  text: string;
+  lines: number;
+}
+
+export interface MentionEntry {
+  token: string;
+  path: string;
+  isDirectory?: boolean;
+}
+
 export interface InputState {
   text: string;
   cursor: number;
+  pastes?: PasteEntry[];
+  mentions?: MentionEntry[];
+  notice?: string;
+}
+
+export const MAX_PASTE_BYTES = 200 * 1024;
+export const PASTE_COLLAPSE_CHARS = 200;
+export const PASTE_COLLAPSE_LINES = 3;
+
+function withoutNotice(state: InputState): InputState {
+  const { notice: _notice, ...rest } = state;
+  return rest;
+}
+
+function syncTokens(state: InputState): InputState {
+  const next = { ...state };
+  if (next.pastes) {
+    const pastes = next.pastes.filter((entry) => next.text.includes(entry.token));
+    if (pastes.length > 0) next.pastes = pastes;
+    else delete next.pastes;
+  }
+  if (next.mentions) {
+    const mentions = next.mentions.filter((entry) => next.text.includes(entry.token));
+    if (mentions.length > 0) next.mentions = mentions;
+    else delete next.mentions;
+  }
+  return next;
+}
+
+export interface TokenSpan {
+  kind: 'paste' | 'mention';
+  token: string;
+  start: number;
+  end: number;
+}
+
+export function findTokenSpans(state: InputState): TokenSpan[] {
+  return [...tokenSpans(state)].sort((a, b) => a.start - b.start || b.end - a.end);
+}
+
+function tokenSpans(state: InputState, kinds: Array<'paste' | 'mention'> = ['paste', 'mention']): TokenSpan[] {
+  const spans: TokenSpan[] = [];
+  if (kinds.includes('paste')) {
+    for (const entry of state.pastes ?? []) {
+      let from = 0;
+      for (;;) {
+        const index = state.text.indexOf(entry.token, from);
+        if (index === -1) break;
+        spans.push({ kind: 'paste', token: entry.token, start: index, end: index + entry.token.length });
+        from = index + entry.token.length;
+      }
+    }
+  }
+  if (kinds.includes('mention')) {
+    for (const entry of state.mentions ?? []) {
+      let from = 0;
+      for (;;) {
+        const index = state.text.indexOf(entry.token, from);
+        if (index === -1) break;
+        spans.push({ kind: 'mention', token: entry.token, start: index, end: index + entry.token.length });
+        from = index + entry.token.length;
+      }
+    }
+  }
+  return spans.sort((a, b) => b.token.length - a.token.length || a.start - b.start);
+}
+
+function tokenEndingAt(state: InputState, cursor: number): TokenSpan | undefined {
+  return tokenSpans(state).find((span) => span.end === cursor);
+}
+
+function tokenStartingAt(state: InputState, cursor: number): TokenSpan | undefined {
+  return tokenSpans(state).find((span) => span.start === cursor);
+}
+
+function pasteTokenAt(state: InputState, cursor: number, direction: -1 | 1): TokenSpan | undefined {
+  const spans = tokenSpans(state, ['paste']);
+  return direction === -1
+    ? spans.find((span) => span.end === cursor)
+    : spans.find((span) => span.start === cursor);
 }
 
 export interface HistoryNav {
@@ -21,13 +114,99 @@ export function createInputState(text = ''): InputState {
   return { text: normalized, cursor: normalized.length };
 }
 
+export function insertPaste(state: InputState, raw: string): InputState {
+  const normalized = normalizePaste(raw);
+  if (normalized === '') return state;
+  let text = normalized;
+  let clipped = false;
+  if (text.length > MAX_PASTE_BYTES) {
+    text = text.slice(0, MAX_PASTE_BYTES);
+    clipped = true;
+  }
+  const lineCount = text.split('\n').length;
+  const collapse = text.length > PASTE_COLLAPSE_CHARS || lineCount > PASTE_COLLAPSE_LINES;
+  const notice = clipped ? `Paste truncated to ${MAX_PASTE_BYTES / 1024} KB.` : undefined;
+  if (!collapse) {
+    const next = insertText(state, text);
+    return notice ? { ...next, notice } : next;
+  }
+  let id = 1;
+  const existing = state.pastes ?? [];
+  for (const entry of existing) id = Math.max(id, entry.id + 1);
+  let token = `[Pasted text #${id} +${Math.max(1, lineCount - 1)} lines]`;
+  while (state.text.includes(token)) {
+    id += 1;
+    token = `[Pasted text #${id} +${Math.max(1, lineCount - 1)} lines]`;
+  }
+  const entry: PasteEntry = {
+    id,
+    token,
+    text,
+    lines: Math.max(1, lineCount - 1),
+  };
+  const inserted = insertText(state, token);
+  const next: InputState = {
+    ...inserted,
+    pastes: [...(state.pastes ?? []), entry],
+  };
+  return notice ? { ...next, notice } : next;
+}
+
+export function expandPasteText(text: string, pastes: readonly PasteEntry[] | undefined): string {
+  if (!pastes || pastes.length === 0) return text;
+  let result = text;
+  for (const entry of pastes) {
+    if (entry.token && result.includes(entry.token)) {
+      result = result.split(entry.token).join(entry.text);
+    }
+  }
+  return result;
+}
+
+export function expandInputText(state: InputState): string {
+  return expandPasteText(state.text, state.pastes);
+}
+
+export function replaceRange(
+  state: InputState,
+  start: number,
+  end: number,
+  replacement: string,
+): InputState {
+  const base = withoutNotice(state);
+  const from = Math.max(0, Math.min(base.text.length, start));
+  const to = Math.max(from, Math.min(base.text.length, end));
+  const text = base.text.slice(0, from) + replacement + base.text.slice(to);
+  return syncTokens({ ...base, text, cursor: from + replacement.length });
+}
+
+export function insertMention(
+  state: InputState,
+  start: number,
+  end: number,
+  path: string,
+  isDirectory = false,
+): InputState {
+  const cleanPath = path.replace(/^@+/, '');
+  const token = `@${cleanPath}`;
+  const next = replaceRange(state, start, end, token);
+  const mentions = (next.mentions ?? []).filter((entry) => entry.token !== token);
+  mentions.push({ token, path: cleanPath, isDirectory });
+  return { ...next, mentions };
+}
+
+export function mentionTokens(state: InputState): string[] {
+  return (state.mentions ?? []).map((entry) => entry.token);
+}
+
 export function insertText(state: InputState, text: string): InputState {
   const clean = normalizePaste(text);
   if (clean === '') return state;
-  const before = state.text.slice(0, state.cursor);
-  const after = state.text.slice(state.cursor);
+  const base = withoutNotice(state);
+  const before = base.text.slice(0, base.cursor);
+  const after = base.text.slice(base.cursor);
   const next = before + clean + after;
-  return { text: next, cursor: state.cursor + clean.length };
+  return syncTokens({ ...base, text: next, cursor: base.cursor + clean.length });
 }
 
 export function insertNewline(state: InputState): InputState {
@@ -36,27 +215,42 @@ export function insertNewline(state: InputState): InputState {
 
 export function backspace(state: InputState): InputState {
   if (state.cursor <= 0) return state;
-  const start = previousGraphemeBoundary(state.text, state.cursor);
-  const before = state.text.slice(0, start);
-  const after = state.text.slice(state.cursor);
-  return { text: before + after, cursor: start };
+  const base = withoutNotice(state);
+  const token = tokenEndingAt(base, base.cursor);
+  if (token) return removeToken(base, token);
+  const start = previousGraphemeBoundary(base.text, base.cursor);
+  const before = base.text.slice(0, start);
+  const after = base.text.slice(base.cursor);
+  return syncTokens({ ...base, text: before + after, cursor: start });
 }
 
 export function deleteForward(state: InputState): InputState {
   if (state.cursor >= state.text.length) return state;
-  const end = nextGraphemeBoundary(state.text, state.cursor);
-  const before = state.text.slice(0, state.cursor);
-  const after = state.text.slice(end);
-  return { text: before + after, cursor: state.cursor };
+  const base = withoutNotice(state);
+  const token = tokenStartingAt(base, base.cursor);
+  if (token) return removeToken(base, token);
+  const end = nextGraphemeBoundary(base.text, state.cursor);
+  const before = base.text.slice(0, base.cursor);
+  const after = base.text.slice(end);
+  return syncTokens({ ...base, text: before + after, cursor: base.cursor });
+}
+
+function removeToken(state: InputState, token: TokenSpan): InputState {
+  const text = state.text.slice(0, token.start) + state.text.slice(token.end);
+  return syncTokens({ ...state, text, cursor: token.start });
 }
 
 export function moveLeft(state: InputState): InputState {
   if (state.cursor <= 0) return state;
+  const token = pasteTokenAt(state, state.cursor, -1);
+  if (token) return { ...state, cursor: token.start };
   return { ...state, cursor: previousGraphemeBoundary(state.text, state.cursor) };
 }
 
 export function moveRight(state: InputState): InputState {
   if (state.cursor >= state.text.length) return state;
+  const token = pasteTokenAt(state, state.cursor, 1);
+  if (token) return { ...state, cursor: token.end };
   return { ...state, cursor: nextGraphemeBoundary(state.text, state.cursor) };
 }
 

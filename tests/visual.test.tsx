@@ -42,6 +42,9 @@ function baseState(): AgentState {
     balanceCents: 36,
     promptTokens: 0,
     completionTokens: 0,
+    lastPromptTokens: 0,
+    lastCompletionTokens: 0,
+    contextWindow: null,
     transcript: [],
     pendingApproval: null,
     error: null,
@@ -97,6 +100,8 @@ describe('animation and context bar primitives', () => {
       status: 'streaming' as const,
       promptTokens: 1200,
       completionTokens: 0,
+      lastPromptTokens: 1200,
+      lastCompletionTokens: 0,
     };
     expect(formatActivityLine(state, { startedAt: 1000, now: 8000, tick: 0 })).toBe(
       '⠋ Working (7s · ↑1.2k · esc to interrupt)',
@@ -292,6 +297,9 @@ describe('rich component rendering snapshots', () => {
       status: 'streaming',
       promptTokens: 3400,
       completionTokens: 0,
+      lastPromptTokens: 3400,
+      lastCompletionTokens: 0,
+      contextWindow: 128000,
     };
     const view = render(
       <StatusBar state={state} startedAt={1000} now={8000} tick={0} theme={theme} width={120} />,
@@ -300,7 +308,7 @@ describe('rich component rendering snapshots', () => {
     expect(frame).toContain('Ordo');
     expect(frame).not.toContain('model-x');
     expect(frame).toContain('/work/project');
-    expect(frame).toContain('3.4k tok');
+    expect(frame).toContain('3.4k / 128k ctx · 3% used');
     expect(frame).toContain('▰▱▱▱');
     expect(frame).toContain('$0.36');
     view.rerender(
@@ -335,7 +343,7 @@ describe('rich component rendering snapshots', () => {
 });
 
 describe('app banner reprint and /help integration', () => {
-  it('prints the banner once statically and reprints it with /logo', async () => {
+  it('prints the banner once statically and treats /logo as an unknown command', async () => {
     const controller = new FakeController();
     const dispatcher = new FakeDispatcher();
     const view = render(
@@ -352,14 +360,15 @@ describe('app banner reprint and /help integration', () => {
     const initial = view.lastFrame() ?? '';
     expect(initial).toContain('Welcome to OrdoDev');
     expect(initial.split('OrdoDev 0.4.0')).toHaveLength(2);
-    dispatcher.result = { lines: [], effect: { type: 'show-banner' } };
+    dispatcher.result = { lines: ['Unknown command: /logo — type /help'], error: true };
     view.stdin.write('/logo');
     await wait();
     view.stdin.write('\r');
     await wait(40);
     expect(dispatcher.calls[0]?.name).toBe('logo');
     const after = view.lastFrame() ?? '';
-    expect(after.split('OrdoDev 0.4.0')).toHaveLength(3);
+    expect(after).toContain('Unknown command: /logo');
+    expect(after.split('OrdoDev 0.4.0')).toHaveLength(2);
     view.unmount();
   });
 

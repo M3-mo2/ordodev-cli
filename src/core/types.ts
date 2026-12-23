@@ -196,7 +196,7 @@ export interface MeResponse {
 export type FinishReason = 'stop' | 'tool_calls' | 'length' | 'error';
 
 export type ServerEvent =
-  | { type: 'started'; session_id: string; model: string }
+  | { type: 'started'; session_id: string; model: string; context_window?: number | null }
   | { type: 'delta'; text: string }
   | { type: 'reasoning'; text: string }
   | { type: 'tool_calls'; calls: Array<{ id?: string; name: string; arguments?: JsonValue }> }
@@ -238,6 +238,9 @@ export interface AgentState {
   balanceCents: number | null;
   promptTokens: number;
   completionTokens: number;
+  lastPromptTokens: number;
+  lastCompletionTokens: number;
+  contextWindow: number | null;
   transcript: TranscriptEntry[];
   pendingApproval: ApprovalRequest | null;
   error: string | null;

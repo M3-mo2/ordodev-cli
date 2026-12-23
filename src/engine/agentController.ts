@@ -85,6 +85,9 @@ export class OrdoAgentController implements AgentController {
       balanceCents: null,
       promptTokens: this.record?.usage.promptTokens ?? 0,
       completionTokens: this.record?.usage.completionTokens ?? 0,
+      lastPromptTokens: 0,
+      lastCompletionTokens: 0,
+      contextWindow: null,
       transcript,
       pendingApproval: null,
       error: null,
@@ -140,6 +143,9 @@ export class OrdoAgentController implements AgentController {
       pendingApproval: null,
       sessionId: record.id,
       cwd: record.cwd,
+      lastPromptTokens: 0,
+      lastCompletionTokens: 0,
+      contextWindow: null,
       transcript: [...this.state.transcript, userEntry],
     });
 
@@ -243,6 +249,9 @@ export class OrdoAgentController implements AgentController {
       model: '',
       promptTokens: 0,
       completionTokens: 0,
+      lastPromptTokens: 0,
+      lastCompletionTokens: 0,
+      contextWindow: null,
       transcript: [],
       pendingApproval: null,
       error: null,
@@ -276,7 +285,15 @@ export class OrdoAgentController implements AgentController {
         this.activeAssistantText = '';
         this.activeAssistantLength = 0;
         this.activeReasoningId = null;
-        if (event.model) this.setState({ model: event.model });
+        this.setState({
+          ...(event.model ? { model: event.model } : {}),
+          contextWindow:
+            typeof event.context_window === 'number' &&
+            Number.isFinite(event.context_window) &&
+            event.context_window > 0
+              ? event.context_window
+              : null,
+        });
         break;
       case 'delta':
         this.appendAssistantDelta(event.text);
@@ -336,12 +353,16 @@ export class OrdoAgentController implements AgentController {
   }
 
   private handleUsage(usage: Usage, record: SessionRecord): void {
-    record.usage.promptTokens += usage.prompt_tokens ?? 0;
-    record.usage.completionTokens += usage.completion_tokens ?? 0;
+    const promptTokens = usage.prompt_tokens ?? 0;
+    const completionTokens = usage.completion_tokens ?? 0;
+    record.usage.promptTokens += promptTokens;
+    record.usage.completionTokens += completionTokens;
     record.usage.costCents += usage.cost_cents ?? 0;
     this.setState({
       promptTokens: record.usage.promptTokens,
       completionTokens: record.usage.completionTokens,
+      lastPromptTokens: promptTokens,
+      lastCompletionTokens: completionTokens,
       balanceCents:
         typeof usage.balance_cents === 'number' ? usage.balance_cents : this.state.balanceCents,
     });

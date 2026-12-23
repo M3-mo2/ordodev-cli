@@ -18,7 +18,11 @@ import {
   createHistoryNav,
   createInputState,
   deleteForward,
+  expandInputText,
+  expandPasteText,
+  insertMention,
   insertNewline,
+  insertPaste,
   insertText,
   isContinuation,
   moveEnd,
@@ -54,6 +58,10 @@ import {
 import { EntryView, StyledLinesView } from './components/EntryView.js';
 import { InputBox } from './components/InputBox.js';
 import { SessionPicker, sessionPickerOverlayRows } from './components/SessionPicker.js';
+import { MentionPopup, mentionOverlayRows } from './components/MentionPopup.js';
+import { composerRowCount } from './composer.js';
+import { expandMentions, findMentionQuery, type MentionCandidate } from './mentions.js';
+import { createMentionResolver, listMentionCandidates } from './mentionFs.js';
 import { ActivityBar, ConfirmLogoutPanel, CONFIRM_LOGOUT_ROWS, StatusBar } from './components/StatusBar.js';
 import { formatBannerLines } from './banner.js';
 import { BANNER_REVEAL_FRAME_MS, logoRevealFrames } from './logo.js';
@@ -137,11 +145,14 @@ export function App({
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [paletteDismissed, setPaletteDismissed] = useState(false);
   const [paletteSelection, setPaletteSelection] = useState(0);
+  const [mentionCandidates, setMentionCandidates] = useState<MentionCandidate[]>([]);
+  const [mentionSelection, setMentionSelection] = useState(0);
+  const [mentionDismissedKey, setMentionDismissedKey] = useState<string | null>(null);
+  const [expandedPastes, setExpandedPastes] = useState(false);
   const [approvalSelection, setApprovalSelection] = useState(0);
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [staticEntries, setStaticEntries] = useState<TranscriptEntry[]>([]);
   const [staticGeneration, setStaticGeneration] = useState(0);
-  const [bannerReprints, setBannerReprints] = useState(0);
   const [transcriptState, setTranscriptState] = useState<TranscriptState>(() => createTranscriptState());
   const [queue, setQueue] = useState<QueueState>(() => createQueue());
   const [clockTick, setClockTick] = useState(0);
@@ -176,7 +187,6 @@ export function App({
     flushedKeysRef.current = new Set();
     setStaticEntries([]);
     setStaticGeneration((value) => value + 1);
-    setBannerReprints(0);
   };
 
   const active = state.status === 'streaming' || state.status === 'awaiting_approval';
@@ -220,13 +230,52 @@ export function App({
     !paletteDismissed && input.text.startsWith('/') && !/\s/.test(input.text) && input.text.length > 0;
   const matches = paletteOpen ? matchCommands(input.text) : [];
   const showPalette = paletteOpen && !state.pendingApproval && !picker && !confirmLogout;
+  const mentionQuery =
+    paletteOpen || input.text.startsWith('/') || state.pendingApproval || picker || confirmLogout
+      ? null
+      : findMentionQuery(input.text, input.cursor);
+  const mentionKey = mentionQuery
+    ? `${mentionQuery.start}:${mentionQuery.end}:${mentionQuery.query}`
+    : '';
+  const showMention = Boolean(
+    mentionQuery &&
+      mentionDismissedKey !== mentionKey &&
+      (mentionCandidates.length > 0 || mentionQuery.query.length > 0),
+  );
 
-  const inputRowsCount = input.text.split('\n').length;
+  useEffect(() => {
+    if (!mentionQuery) {
+      setMentionCandidates([]);
+      setMentionSelection(0);
+      return;
+    }
+    let cancelled = false;
+    const query = mentionQuery.query;
+    listMentionCandidates(state.cwd, query)
+      .then((candidates) => {
+        if (cancelled) return;
+        setMentionCandidates(candidates);
+        setMentionSelection(0);
+      })
+      .catch(() => {
+        if (!cancelled) setMentionCandidates([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [state.cwd, mentionQuery?.start, mentionQuery?.end, mentionQuery?.query, input.text, input.cursor]);
+
+  const composerInnerWidth = Math.max(4, Math.max(20, Math.floor(columns) || 80) - 10);
+  const inputRowsCount = Math.max(
+    1,
+    composerRowCount(input, composerInnerWidth) + (input.notice ? 1 : 0),
+  );
   let rawOverlayRows = 0;
   if (state.pendingApproval) rawOverlayRows = APPROVAL_OVERLAY_ROWS;
   else if (picker) rawOverlayRows = sessionPickerOverlayRows(picker.sessions.length);
   else if (confirmLogout) rawOverlayRows = CONFIRM_LOGOUT_ROWS;
   else if (showPalette) rawOverlayRows = paletteOverlayRows(input.text);
+  else if (showMention) rawOverlayRows = mentionOverlayRows(mentionCandidates.length);
   const provisionalLayout = computeLayout({ columns, rows, inputLines: inputRowsCount, overlayRows: rawOverlayRows });
   const cappedOverlayRows = Math.min(
     rawOverlayRows,
@@ -292,9 +341,6 @@ export function App({
   const bannerItems: StaticItem[] = [];
   if (mode === 'inline') {
     if (staticGeneration === 0 && bannerRevealed) bannerItems.push({ kind: 'banner', key: 'banner-0' });
-    for (let index = 0; index < bannerReprints; index += 1) {
-      bannerItems.push({ kind: 'banner', key: `banner-${staticGeneration}-${index + 1}` });
-    }
   }
   const staticItems: StaticItem[] = [];
   if (mode === 'inline') {
@@ -494,9 +540,6 @@ export function App({
       setExtras([]);
       setTranscriptState((prev) => (prev.mode === 'live' ? prev : resetOnMessage(prev)));
       resetStatic();
-    } else if (effect?.type === 'show-banner') {
-      setBannerReprints((value) => value + 1);
-      return;
     } else if (effect?.type === 'confirm-logout') {
       setConfirmLogout(true);
       return;
@@ -529,6 +572,38 @@ export function App({
     }
   };
 
+  const prepareOutgoing = async (
+    current: InputState,
+  ): Promise<{ outgoing: string; visibleText: string; errors: string[] }> => {
+    const resolved = await expandMentions(
+      current.text,
+      createMentionResolver(stateRef.current.cwd),
+    );
+    const errors = [
+      ...resolved.missing.map((path) => `Mention not found: ${path}`),
+      ...resolved.errors.map((error) => `Mention error: ${error}`),
+    ];
+    const outgoing = expandPasteText(resolved.text, current.pastes);
+    const visibleText = expandInputText(current);
+    return { outgoing, visibleText, errors };
+  };
+
+  const applyMention = (candidate: MentionCandidate) => {
+    if (!mentionQuery) return;
+    const path =
+      candidate.isDirectory && !candidate.path.endsWith('/')
+        ? `${candidate.path}/`
+        : candidate.path;
+    applyInput((current) =>
+      insertMention(current, mentionQuery.start, mentionQuery.end, path, candidate.isDirectory),
+    );
+    setMentionDismissedKey(null);
+    setMentionSelection(0);
+    setPaletteDismissed(false);
+    setHistoryNav(createHistoryNav());
+    leavesTranscript();
+  };
+
   const queueCurrent = (text: string) => {
     const trimmed = text.trim();
     if (trimmed === '') return;
@@ -544,14 +619,19 @@ export function App({
       void runInvocation(parsed);
       return;
     }
-    recordHistory(text);
-    updateQueue((current) => enqueue(current, text));
+    const current = inputRef.current;
     replaceInput(createInputState());
     setPaletteDismissed(false);
     setPaletteSelection(0);
     setCtrlCArmed(false);
     setHistoryNav(createHistoryNav());
     leavesTranscript();
+    void (async () => {
+      const prepared = await prepareOutgoing(current);
+      if (prepared.errors.length > 0) appendLocal(prepared.errors, 'error');
+      recordHistory(prepared.outgoing);
+      updateQueue((queue) => enqueue(queue, prepared.outgoing));
+    })();
   };
 
   const submitCurrentInput = () => {
@@ -571,20 +651,33 @@ export function App({
       void runInvocation(parsed);
       return;
     }
-    const text = inputRef.current.text;
+    const current = inputRef.current;
     replaceInput(createInputState());
     setPaletteDismissed(false);
     setPaletteSelection(0);
     setCtrlCArmed(false);
     setHistoryNav(createHistoryNav());
-    recordHistory(text);
     leavesTranscript();
-    void controller.submit(text);
+    void (async () => {
+      const prepared = await prepareOutgoing(current);
+      if (prepared.errors.length > 0) appendLocal(prepared.errors, 'error');
+      recordHistory(prepared.visibleText);
+      void controller.submit(prepared.outgoing);
+    })();
   };
 
   const editInputKey = (key: ParsedKey): boolean => {
     if (key.type === 'text') {
       applyInput((current) => insertText(current, key.text));
+      setPaletteDismissed(false);
+      setPaletteSelection(0);
+      setHistoryNav(createHistoryNav());
+      leavesTranscript();
+      return true;
+    }
+    if (key.type === 'paste') {
+      applyInput((current) => insertPaste(current, key.text));
+      setExpandedPastes(false);
       setPaletteDismissed(false);
       setPaletteSelection(0);
       setHistoryNav(createHistoryNav());
@@ -601,11 +694,13 @@ export function App({
       applyInput((current) => backspace(current));
       setPaletteDismissed(false);
       setPaletteSelection(0);
+      setMentionDismissedKey(null);
       leavesTranscript();
       return true;
     }
     if (key.type === 'delete') {
       applyInput((current) => deleteForward(current));
+      setMentionDismissedKey(null);
       leavesTranscript();
       return true;
     }
@@ -767,6 +862,28 @@ export function App({
       }
     }
 
+    if (showMention && key.type === 'up') {
+      setMentionSelection((value) => moveSelection(value, -1, Math.max(1, mentionCandidates.length)));
+      return;
+    }
+    if (showMention && key.type === 'down') {
+      setMentionSelection((value) => moveSelection(value, 1, Math.max(1, mentionCandidates.length)));
+      return;
+    }
+    if (showMention && key.type === 'escape') {
+      setMentionDismissedKey(mentionKey);
+      return;
+    }
+    if (showMention && (key.type === 'tab' || key.type === 'enter')) {
+      const chosen = mentionCandidates[clamp(mentionSelection, 0, Math.max(0, mentionCandidates.length - 1))];
+      if (chosen) {
+        applyMention(chosen);
+        return;
+      }
+      if (key.type === 'tab') return;
+      setMentionDismissedKey(mentionKey);
+    }
+
     if (key.type === 'edit-queued') {
       if (queueRef.current.items.length === 0) return;
       const popped = popLastQueue(queueRef.current);
@@ -864,6 +981,10 @@ export function App({
       applyInput((current) => moveHome(current));
       return;
     }
+    if (key.type === 'ctrl' && key.key === 'e' && (inputRef.current.pastes?.length ?? 0) > 0) {
+      setExpandedPastes((value) => !value);
+      return;
+    }
     if (key.type === 'end' || (key.type === 'ctrl' && key.key === 'e')) {
       applyInput((current) => moveEnd(current));
       return;
@@ -908,11 +1029,16 @@ export function App({
   };
 
   const liveLines = liveEntry
-    ? clipStyledLines(
-        renderEntryLines(liveEntry, layout.contentWidth, theme, reasoningOptions(liveEntry, true)),
-        MAX_LIVE_ENTRY_LINES,
-        theme,
-      )
+    ? (() => {
+        const rendered = renderEntryLines(
+          liveEntry,
+          layout.contentWidth,
+          theme,
+          reasoningOptions(liveEntry, true),
+        );
+        if (liveEntry.kind === 'assistant' || liveEntry.kind === 'user') return rendered;
+        return clipStyledLines(rendered, MAX_LIVE_ENTRY_LINES, theme);
+      })()
     : [];
 
   const transcriptSlice =
@@ -952,6 +1078,15 @@ export function App({
           theme={theme}
         />
       )}
+      {showMention && (
+        <MentionPopup
+          candidates={mentionCandidates}
+          selectedIndex={mentionSelection}
+          width={layout.width}
+          theme={theme}
+          query={mentionQuery?.query}
+        />
+      )}
     </>
   );
 
@@ -980,7 +1115,14 @@ export function App({
 
   const inputBox = (
     <Box paddingX={1}>
-      <InputBox state={input} width={layout.contentWidth} theme={theme} />
+      <InputBox
+        state={input}
+        width={layout.contentWidth}
+        theme={theme}
+        focused={!state.pendingApproval && !picker && !confirmLogout}
+        active={active}
+        expandedPastes={expandedPastes}
+      />
     </Box>
   );
 

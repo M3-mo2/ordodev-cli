@@ -124,11 +124,11 @@ Events:
 
 | Event | Data | Notes |
 | --- | --- | --- |
-| `started` | `{ "session_id": "...", "model": "..." }` | Sent at the start of each streamed request |
+| `started` | `{ "session_id": "...", "model": "...", "context_window"?: 1000000 }` | Sent at the start of each streamed request; optional positive `context_window` enables the CLI context meter |
 | `delta` | `{ "text": "..." }` | Assistant text chunk |
 | `reasoning` | `{ "text": "..." }` | Optional reasoning chunk (rendered dimmed; may be empty) |
 | `tool_calls` | `{ "calls": [{ "id"?: "...", "name": "...", "arguments": ... }] }` | Complete calls; if `id` is missing the CLI generates one client-side |
-| `usage` | `{ "prompt_tokens": 10, "completion_tokens": 5, "reasoning_tokens"?: 0, "cost_cents": 1, "balance_cents": 999 }` | Accumulated into the session and status bar |
+| `usage` | `{ "prompt_tokens": 10, "completion_tokens": 5, "reasoning_tokens"?: 0, "cost_cents": 1, "balance_cents": 999 }` | Cumulative session totals; `prompt_tokens` of the most recent request is also the context meter's `lastPromptTokens` |
 | `done` | `{ "finish_reason": "stop" \| "tool_calls" \| "length" \| "error" }` | Terminates the streamed request |
 | `error` | `{ "code": "...", "message": "...", "balance_cents"?: 999 }` | Error event; codes below |
 

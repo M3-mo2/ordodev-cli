@@ -15,7 +15,7 @@ export const WIDE_LOGO_MIN_WIDTH = 80;
 export const COMPACT_UNICODE = '▰  OrdoDev  ▰';
 export const COMPACT_ASCII = '+  OrdoDev  +';
 export const BANNER_REVEAL_FRAMES = 12;
-export const BANNER_REVEAL_FRAME_MS = 60;
+export const BANNER_REVEAL_FRAME_MS = 45;
 
 export type LogoVariant = 'wide' | 'compact';
 

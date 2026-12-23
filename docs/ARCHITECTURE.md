@@ -72,19 +72,25 @@ See `docs/CODEX-STUDY.md` for the Codex CLI TUI study that drives the visual lan
 src/ui/
   render.tsx          Ink render entry: inline by default; ORDODEV_FULLSCREEN=1 opts into alt screen
   terminal.ts         opt-in fullscreen ANSI sequences + restore helper (not used in default path)
-  app.tsx             inline frame: one-time <Static> banner/transcript + bounded live region + overlays
+  app.tsx             inline frame: one-time <Static> banner/transcript + live region (assistant full; tool/reasoning bounded) + overlays
                       + queue + rule + composer + status; transcript mode; queue auto-submit
   banner.ts           pure startup banner: figlet wordmark rows + tagline + bordered welcome panel (responsive/ASCII)
   logo.ts             lazy figlet ANSI Shadow/Standard "OrdoDev" wordmark, compact/ASCII variants,
                       gradient styling, pure finite reveal-animation frames
   gradient.ts         pure TrueColor/256 colour depth, RGB gradients, xterm-256 quantisation, shimmer, ANSI SGR
   useAgentState.ts    subscribe to AgentController, coalesce streaming deltas (~40ms)
-  useTerminalInput.ts raw key parser (escape sequences, paste normalization, Ctrl/Alt keys)
+  useTerminalInput.ts raw key parser (escape sequences, bracketed paste, burst-paste fallback, Ctrl/Alt keys)
   useTerminalSize.ts  stdout resize-aware columns/rows
   width.ts            pure grapheme segmentation (Intl.Segmenter), display width (string-width),
                       word wrap, ANSI-aware wrap/slice (wrap-ansi/slice-ansi), truncation
-  bidi.ts             Unicode Bidi Algorithm (bidi-js) on grapheme clusters: logical -> visual order,
-                      bracket mirroring, RTL detection/alignment for mixed Arabic/English lines
+  bidi.ts             Unicode Bidi Algorithm (bidi-js) on grapheme clusters: paragraph direction
+                      from first strong char over the whole paragraph, logical -> visual order,
+                      bracket mirroring, control-mark stripping, RTL alignment helpers
+  composer.ts         pure composer layout: logical text + tokens -> wrapped visual rows,
+                      logical<->visual caret mapping, max-row windowing for the input box
+  mentions.ts         pure @-mention query parsing, fuzzy/prefix path matching, attachment
+                      formatting/caps (20 KB / 400 lines per file, 200 folder entries)
+  mentionFs.ts        Node fs path source for mention completion + confinement-safe expansion
   entryLines.ts       pure transcript entry -> styled display lines + ANSI serializer for static flush,
                       per-entry WeakMap render cache, char cap/fold, GFM table layout/renderer
   viewport.ts         pure line-based transcript viewport: flatten/wrap, slice, resize clamp, split
@@ -92,19 +98,20 @@ src/ui/
   queue.ts            pure queued-message state machine (enqueue/dequeue/interrupt/clear),
                       Codex-style preview rows (3-line cap, edit-last hint) and pop-last
   layout.ts           pure truncation, header fit, viewport slice, fixed layout constants
-  inputModel.ts       pure grapheme-aware cursor editing, multiline, continuation, history navigation
+  inputModel.ts       pure grapheme-aware cursor editing, multiline, continuation, history navigation,
+                      paste chip insertion/expansion/cap and atomic mention/paste token editing
   markdown.ts         pure markdown block/inline tokenizer incl. GFM tables + code tokenizer
   diff.ts             pure mini-diff builder + semantic role colours/backgrounds for diffs
   spinner.ts          activity frame generator (braille/star spinner, animated ellipsis, shimmer),
                       token-aware activity line, context bar, usage/context-left/meta/footer + ASCII fallback
   toolFormat.ts       compact tool argument/result formatting
   palette.tsx         rounded slash-command palette popup with pure selection style resolver + column helpers
-  theme.ts            vivid/minimal semantic role palettes (incl. selectionBg/selectionFg/description),
-                      glyph/table glyph set, NO_COLOR / ORDODEV_ASCII / ORDODEV_THEME resolution
-                      and colour-depth gating
-  components/         EntryView/StyledLinesView, Markdown, DiffView, InputBox, ApprovalPanel,
-                      SessionPicker, StatusBar (meta + footer) / ActivityBar (above composer),
-                      ConfirmLogoutPanel, Header (legacy helper)
+  theme.ts            vivid/minimal semantic role palettes (incl. selectionBg/selectionFg/description,
+                      bright tableBorder/composerBorder), glyph/table glyph set, NO_COLOR /
+                      ORDODEV_ASCII / ORDODEV_THEME resolution and colour-depth gating
+  components/         EntryView/StyledLinesView, Markdown, DiffView, InputBox, MentionPopup,
+                      ApprovalPanel, SessionPicker, StatusBar (meta + footer) / ActivityBar
+                      (above composer), ConfirmLogoutPanel, Header (legacy helper)
 ```
 
 ### Inline rendering, static flushing and bounded live region
@@ -120,23 +127,25 @@ Rendering split:
    gradient, figlet `Standard` ASCII fallback) with a tagline (`OrdoDev <version> · Ordo`) and a
    rounded/bordered welcome panel containing tips, model (`Ordo`), session, balance and cwd.
    Terminals narrower than 80 columns get the compact single-line wordmark. On colour TTYs a
-   pure, finite ~0.72 s gradient-sweep reveal (`logoRevealFrames`) runs in the live region then
+   pure, finite ~0.5 s gradient-sweep reveal (`logoRevealFrames`) runs in the live region then
    settles to the static banner; it is skipped on non-TTY/`NO_COLOR`/ASCII/`ORDODEV_NO_ANIMATION=1`,
    never enters alt-screen, and stops its timer. The static banner is the first item in Ink
-   `<Static>` and is emitted once; it scrolls away naturally. `/logo` (alias `/banner`) emits
-   another copy on demand; `-p` never renders it.
+   `<Static>` and is emitted once; it scrolls away naturally. There is no `/logo` command
+   (typing it behaves like any other unknown slash command); `-p` never renders it.
 2. **Static transcript** — `splitFinalizedEntries(entries, active)` keeps the last transcript
    entry live only while the controller is `streaming`/`awaiting_approval`. Everything else
    (plus local command/system entries) is appended to an append-only `staticEntries` list and
    rendered once through Ink `<Static>` using `renderEntryLines` / `EntryView`. Ink writes
    finalized items above the live area and never re-renders them. `App` tracks flushed keys
    (`sessionId:entryId`) so duplicate renders/state updates cannot emit an entry twice.
-3. **Bounded live tail** — only the active tail entry is rendered live via `StyledLinesView`
-   after `clipStyledLines(..., MAX_LIVE_ENTRY_LINES, theme)` (max 8 lines; overflow becomes
-   `… +N lines`). The composer, overlays, queue lines, and 2-row status/footer are the only
-   other re-rendering parts. Spinner/live elapsed updates tick via a small timer; finalized
-   entries are untouched. Status/footer strings are width-truncated so length changes do not
-   shift the composer.
+3. **Live tail** — the active tail entry is rendered live via `StyledLinesView`. Assistant
+   answers and user text are **never folded** during streaming: the full accumulated answer
+   grows live and is flushed in full to the static transcript on finalize (once, no `+N lines`,
+   no duplication). Only tool outputs and reasoning use `clipStyledLines(...,
+   MAX_LIVE_ENTRY_LINES, theme)` (max 8 lines; overflow becomes `… +N lines`). The composer,
+   overlays, queue lines, and 2-row status/footer are the only other re-rendering parts.
+   Spinner/live elapsed updates tick via a small timer; finalized entries are untouched.
+   Status/footer strings are width-truncated so length changes do not shift the composer.
 
 `/clear` and `/new` bump `staticGeneration` so the `<Static>` list restarts for the live view;
 already-printed terminal scrollback above stays (inline scrollback is sacred). `/new` also
@@ -181,35 +190,62 @@ history is taller than the page; `PgUp`/`PgDn` and `Ctrl+U`/`Ctrl+D` also enter/
 
 ### Typography: display width and bidi
 
-All width math lives in `src/ui/width.ts` (no code-point counting):
+All width math lives in `src/ui/width.ts` (no code-point counting). The terminal is LTR-only, so
+the UI computes visual order itself with **`bidi-js`** (UAX #9) and emits visual strings; it does
+not rely on RLM/LRM isolation marks.
 
-Typography pipeline (logical text → bidi → width → wrap → render):
+Typography pipeline (logical paragraph → paragraph direction → wrap → visual reorder → align):
 
 1. **Graphemes** — `splitGraphemes` uses `Intl.Segmenter` so combining marks, Arabic
    harakat/tanwin, emoji ZWJ clusters and variation selectors stay attached.
-2. **Bidi** — `src/ui/bidi.ts` uses **`bidi-js`** (pure JS UAX #9 conformance implementation,
-   zero deps) to compute embedding levels per grapheme cluster. `bidiClusters` applies L2
-   reordering on whole clusters (never splitting base+harakat) and mirrors brackets/parentheses
-   at odd levels; `bidiText` returns terminal visual order, `isRtlParagraph` drives right
-   alignment for RTL paragraphs, and `forceLtr`/base `ltr` keeps code blocks, paths and
-   commands LTR. Why: hand-rolled RLM/LRM isolation cannot correctly place trailing
-   punctuation, parentheses or numbers in mixed sentences.
-3. **Width** — `displayWidth`/`graphemeWidth` delegate to **`string-width`** (wcwidth-aware,
+2. **Paragraph direction** — `resolveParagraphDirection` applies the first-strong-character rule
+   once over the **whole paragraph** (soft-wrapped lines inherit it; direction never flips per
+   physical line). `forceLtr`/base `ltr` keeps code blocks, paths and commands LTR.
+3. **Bidi** — `src/ui/bidi.ts` uses **`bidi-js`** to compute embedding levels per grapheme
+   cluster. `bidiClusters` applies L2 reordering on whole clusters (never splitting base+harakat)
+   and mirrors brackets/parentheses at odd levels. `bidiText` returns terminal visual order for
+   a paragraph with one base direction; `stripBidiMarks` removes invisible control characters
+   from final output.
+4. **Width** — `displayWidth`/`graphemeWidth` delegate to **`string-width`** (wcwidth-aware,
    ANSI-stripping, East-Asian/emoji/combining-mark correct), with a fast ASCII path.
-4. **Wrap/truncate** — `wrapText` wraps on word boundaries by display columns (long words split
+5. **Wrap/truncate** — `wrapText` wraps on word boundaries by display columns (long words split
    only by graphemes, closing punctuation stays attached, explicit newlines preserved);
    **`wrap-ansi`** and **`slice-ansi`** provide ANSI-aware wrapping and column truncation
    (`wrapAnsiText`, `sliceAnsiText`, `truncateDisplay` preserves SGR sequences).
-5. **Render** — `wrapStyledSegments` wraps logical segments, then reorders/mirrors per line
-   preserving styles; `renderEntryLines` emits `StyledLine`s; ANSI serialization respects
-   `NO_COLOR`/colour depth.
+6. **Render** — `wrapStyledSegments` wraps logical segments and reorders each wrapped line with
+   the paragraph's fixed base direction, preserving styles; RTL paragraphs are right-aligned as
+   a block (`alignRtl`) across every wrapped line, LTR paragraphs left-aligned. `renderEntryLines`
+   emits `StyledLine`s; ANSI serialization respects `NO_COLOR`/colour depth. Markdown headings,
+   paragraphs, lists, quotes, table cells, tool rows (LTR), status line, palette descriptions,
+   approval panel, session picker titles and banner text all route through this pipeline.
+
+**Composer** — `src/ui/composer.ts` is a pure visual layout for `InputBox`: it splits explicit
+lines, treats `@mention` and paste-chip tokens as atomic LTR cells, wraps by display width, runs
+the bidi reorder with one paragraph direction per line, and maps the logical cursor boundary to a
+visual row/cell/column via a bidi marker probe. `InputBox` renders the visible row window (max
+`MAX_INPUT_ROWS`, overflow `… +N lines`), keeps the prompt glyph in the left gutter, highlights
+the visually correct grapheme/space, and right-aligns RTL rows. Left/right/Home/End/Backspace/
+Delete remain logical operations; Backspace/Delete remove whole `@mention`/paste-chip units when
+at their boundary while still allowing normal grapheme editing inside a mention.
+
+**@ mentions and paste** — `src/ui/mentions.ts` parses the `@` token at the cursor, filters
+cwd paths with prefix/fuzzy matching (skipping `.git`, `node_modules`, `dist`, `.next`,
+`__pycache__`, `.venv`), formats capped attachments and expands mentions on submit.
+`mentionFs.ts` performs confinement-safe (lexical + `realpath`) directory listing/reading;
+`MentionPopup.tsx` renders the popup and never opens alongside the `/` command palette.
+`useTerminalInput.ts` enables bracketed paste (`\x1b[?2004h`) and buffers split paste chunks;
+`inputModel.ts` normalizes CRLF, caps pastes at 200 KB with a notice, collapses large pastes to
+`[Pasted text #N +L lines]` chips (full text stored and expanded on submit; Backspace deletes the
+whole unit; `Ctrl+E` toggles a compact preview).
 
 GFM tables: `parseMarkdown` parses header + separator rows into a `table` block (alignment
 colons `:---`/`---:`/`:---:`, escaped `\|` pipes, empty cells, pipes inside inline code).
 `renderMarkdownTableLines` in `entryLines.ts` computes column widths with display width, wraps
-cells, right-aligns numeric columns and RTL cells, emphasises headers, draws rounded box borders
+cells, right-aligns numeric columns and Arabic cells, left-aligns Latin cells, keeps header
+alignment consistent with its column, emphasises headers (bold accent), draws bright bold
+`tableBorder` frames with generous 2-space cell padding and a bright separator under the header
 (`theme.glyphs.table`, ASCII `+ - |` fallback), and falls back to a compact `key: value` layout
-on narrow terminals. All colour roles degrade under `NO_COLOR`.
+on narrow terminals. All colour roles degrade under `NO_COLOR`; `minimal` uses brighter borders.
 
 `renderEntryLines`, `InputBox`, palette/status/approval all use display width; composer cursor
 movement and Backspace/Delete operate on grapheme boundaries, so Arabic editing never splits a
@@ -218,10 +254,13 @@ letter from its harakat or deletes half a cluster.
 ### Theme, colour and ASCII fallback
 
 `src/ui/theme.ts` defines semantic role palettes (`user`, `assistant`, `tool`, `error`,
-`warning`, `success`, `accent`, `accentAlt`, `muted`, `description`, `border`, `selectionBg`,
-`selectionFg`, `userBg`,
+`warning`, `success`, `accent`, `accentAlt`, `muted`, `description`, `border`, `tableBorder`,
+`composerBorder`, `selectionBg`, `selectionFg`, `userBg`,
 `diffAdd`/`diffDel` + backgrounds, `codeKeyword`/`codeString`/`codeComment`/`codeNumber`/
 `codePunct`, `gradientStart`/`gradientEnd`) with a `vivid` default and a `minimal` option.
+`tableBorder` (bright cyan/white-ish) and `composerBorder` (bright cyan) are bold high-contrast
+roles quantised to 256 colours when needed and plain under `NO_COLOR`; `minimal` uses brighter
+borders too.
 Choose a theme with config key `theme` (`ordo config set theme minimal`) or `ORDODEV_THEME`;
 config precedence is env > `config.json` > default. `src/ui/gradient.ts` resolves colour depth:
 TrueColor when `COLORTERM=truecolor|24bit`, 256-colour quantisation otherwise, or no colour
@@ -238,14 +277,24 @@ context bar/spinner, and ASCII activity/footer text (`| Working (Ns | ^1.2k | es
 Non-TTY plain output (`-p`) stays untouched.
 
 Activity layout mirrors Codex with richer motion: `ActivityBar` renders a colour-cycling
-braille spinner (`✻`/star frames for Thinking), animated ellipsis, elapsed time and live token
-counter (`⠋ Working (7s · ↑1.5k · esc to interrupt)`) **above** the composer; timers only run
-while the controller is active and stop when idle. `StatusBar` below the composer renders
-coloured meta chips (model, cwd, token usage, context bar `▰▱▱▱`, balance) and a footer hint row
-with right-aligned `N% context left`. Hints switch between `? for shortcuts · / commands ·
+braille spinner (`✻`/star frames for Thinking), animated ellipsis, elapsed time and last-request
+token counter (`⠋ Working (7s · ↑1.5k · esc to interrupt)`) **above** the composer; timers only
+run while the controller is active and stop when idle. `StatusBar` below the composer renders
+coloured meta chips (model, cwd, context usage, bar, balance) and a footer hint row; there is
+no duplicate far-right context-left label. Hints switch between `? for shortcuts · / commands ·
 Ctrl+T transcript`, `tab to queue message · esc to interrupt`, `esc to interrupt · Ctrl+C
-twice to quit`, and `Ctrl+C again to quit`. The composer is a rounded box (classic ASCII border
-in ASCII mode) that collapses to borderless below 40 columns.
+twice to quit`, and `Ctrl+C again to quit`. The composer is a luminous rounded box with
+`composerBorder` (classic ASCII border in ASCII mode, plain under `NO_COLOR`) that collapses
+to borderless below 40 columns.
+
+**Context meter formula.** `OrdoAgentController` tracks `lastPromptTokens` (the `prompt_tokens`
+of the most recent `/dev/v1/chat` request) separately from cumulative `promptTokens`/
+`completionTokens` kept for session totals/cost. `started.context_window` (positive number) is
+stored in nullable `AgentState.contextWindow`; both are reset per turn. `contextPercentUsed` =
+`round(clamp(lastPromptTokens / contextWindow, 0, 1) * 100)`, and the 4-segment bar fills by that
+percentage. With a window the status line shows one unambiguous pair, `12.3k / 1M ctx · 1% used`
+(no second `x% context left`); with a missing/zero window it shows only `12.3k tok` and no
+percentage/bar. The streaming activity counters use last-request numbers when available.
 
 Tool rows use a coloured status bullet (running yellow, done green, error red, denied magenta),
 `Ran/Read/Edited/Listed files in/Searched for …` with `(+A -D)` counts and a bold header. Live
@@ -280,7 +329,8 @@ Long-session performance:
 - `OrdoAgentController` accumulates live delta text in chunks and throttle-flushes (~30 ms,
   unref'd timers) instead of copying the transcript per delta; session saves are serialized
   (turn-end awaited + background-debounced during long turns). History appends are queued async.
-- Live area stays bounded (max 8 lines); entries over 50k chars fold with `… +N chars`.
+- Live tool/reasoning area stays bounded (max 8 lines); assistant/user answers grow complete
+  and finalize once; entries over 50k chars fold with `… +N chars`.
 - Timers run only while a turn/animation is active; `useAgentState` coalesces updates (~40 ms).
 
 ### Legacy fullscreen opt-in

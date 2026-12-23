@@ -56,8 +56,6 @@ export class CliCommandDispatcher implements CommandDispatcher {
         return { lines: [], effect: { type: 'new' } };
       case 'clear':
         return { lines: ['Transcript cleared (session continues).'], effect: { type: 'clear' } };
-      case 'logo':
-        return { lines: [], effect: { type: 'show-banner' } };
       case 'whoami': {
         const result = await whoamiHandler(this.services);
         return {

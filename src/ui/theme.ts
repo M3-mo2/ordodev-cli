@@ -72,6 +72,8 @@ export interface ThemeRoles {
   muted: string;
   description: string;
   border: string;
+  tableBorder: string;
+  composerBorder: string;
   selectionBg: string;
   selectionFg: string;
   userBg: string;
@@ -146,7 +148,9 @@ export function getRoles(mode: ThemeMode = 'vivid'): ThemeRoles {
       accentAlt: 'blue',
       muted: 'gray',
       description: 'gray',
-      border: 'gray',
+      border: 'white',
+      tableBorder: 'cyan',
+      composerBorder: 'cyan',
       selectionBg: 'blue',
       selectionFg: 'white',
       userBg: '#303030',
@@ -175,6 +179,8 @@ export function getRoles(mode: ThemeMode = 'vivid'): ThemeRoles {
     muted: '#94a3b8',
     description: '#94a3b8',
     border: '#475569',
+    tableBorder: '#e0f2fe',
+    composerBorder: '#67e8f9',
     selectionBg: '#0e7490',
     selectionFg: '#f8fafc',
     userBg: '#153e52',

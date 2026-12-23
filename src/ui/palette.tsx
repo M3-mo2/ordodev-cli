@@ -4,6 +4,7 @@ import React from 'react';
 import { Box, Text } from 'ink';
 import { commandUsage, matchCommands, type SlashCommandSpec } from '../cli/slashCommands.js';
 import { clamp } from './layout.js';
+import { bidiText } from './bidi.js';
 import { displayWidth, truncateDisplay } from './width.js';
 import { roleColor, selectionColors, type Theme } from './theme.js';
 
@@ -124,7 +125,11 @@ function PaletteRow({
   const pad = ' '.repeat(Math.max(2, nameColumn - displayWidth(usage) + 2));
   const prefix = styles.marker;
   const available = Math.max(8, width - displayWidth(prefix) - nameColumn - 2);
-  const description = truncateDisplay(spec.description, available, theme.glyphs.ellipsis);
+  const description = truncateDisplay(
+    bidiText(spec.description, { direction: 'ltr' }),
+    available,
+    theme.glyphs.ellipsis,
+  );
   return (
     <Text
       bold={styles.bold}

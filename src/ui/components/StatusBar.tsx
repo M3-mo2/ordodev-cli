@@ -6,20 +6,19 @@ import { displayModel } from '../../core/modelLabel.js';
 import type { AgentState } from '../../core/types.js';
 import { formatFooterHint, truncateEnd } from '../layout.js';
 import {
-  DEFAULT_CONTEXT_WINDOW_TOKENS,
   activityFrame,
   animatedEllipsis,
+  contextPercentUsed,
   formatActivityLine,
   formatBalance,
   formatContextBar,
-  formatContextLeft,
-  formatStatusMeta,
   formatUsageSummary,
   shortenCwd,
 } from '../spinner.js';
 import { gradientColors } from '../gradient.js';
 import { colorName, roleColor, roleHex, type Theme, type ThemeRoles } from '../theme.js';
 import { displayWidth } from '../width.js';
+import { bidiText } from '../bidi.js';
 
 export const CONFIRM_LOGOUT_ROWS = 4;
 
@@ -105,27 +104,30 @@ function buildMetaParts(state: AgentState, width: number, theme: Theme): MetaPar
   const ascii = theme.ascii;
   const sep = ascii ? ' | ' : ' · ';
   const model = displayModel();
-  const cwd = shortenCwd(state.cwd, Math.max(10, Math.min(28, Math.floor((width || 80) * 0.3)))).replace(
-    /…/g,
-    ascii ? '...' : '…',
+  const cwd = bidiText(
+    shortenCwd(state.cwd, Math.max(10, Math.min(28, Math.floor((width || 80) * 0.3)))).replace(
+      /…/g,
+      ascii ? '...' : '…',
+    ),
+    { direction: 'ltr' },
   );
-  const usage = formatUsageSummary(state, DEFAULT_CONTEXT_WINDOW_TOKENS, ascii);
-  const bar = formatContextBar(state, DEFAULT_CONTEXT_WINDOW_TOKENS, { ascii });
+  const usage = formatUsageSummary(state, undefined, ascii);
+  const bar = formatContextBar(state, undefined, { ascii });
   const balance = formatBalance(state.balanceCents, ascii);
-  const total = Math.max(0, state.promptTokens) + Math.max(0, state.completionTokens);
-  const percent = Math.max(0, Math.min(100, Math.round((total / DEFAULT_CONTEXT_WINDOW_TOKENS) * 100)));
+  const percent = contextPercentUsed(state) ?? 0;
   const barRole: keyof ThemeRoles = percent >= 80 ? 'error' : percent >= 50 ? 'warning' : 'success';
-  return [
+  const parts: MetaPart[] = [
     { text: model, color: 'accent', bold: true },
     { text: sep, dim: true },
     { text: cwd, color: 'muted' },
     { text: sep, dim: true },
     { text: usage, color: 'assistant' },
-    { text: ' ' },
-    { text: bar, color: barRole },
-    { text: sep, dim: true },
-    { text: balance, color: 'warning', bold: true },
   ];
+  if (bar) {
+    parts.push({ text: ' ' }, { text: bar, color: barRole });
+  }
+  parts.push({ text: sep, dim: true }, { text: balance, color: 'warning', bold: true });
+  return parts;
 }
 
 function fitParts(parts: MetaPart[], width: number, theme: Theme): MetaPart[] {
@@ -172,7 +174,6 @@ export function StatusBar({
 }: StatusBarProps) {
   const active = state.status === 'streaming' || state.status === 'awaiting_approval';
   const metaParts = fitParts(buildMetaParts(state, width, theme), width, theme);
-  const contextLeft = formatContextLeft(state);
   const hint = formatFooterHint(width, {
     active,
     awaitingApproval: state.status === 'awaiting_approval',
@@ -181,8 +182,6 @@ export function StatusBar({
     transcript,
     ascii: theme.ascii,
   });
-  const contextWidth = displayWidth(contextLeft);
-  const hintWidth = Math.max(8, width - contextWidth - 1);
   return (
     <Box flexDirection="column" width={width}>
       {showMeta && (
@@ -199,11 +198,8 @@ export function StatusBar({
           ))}
         </Text>
       )}
-      <Box flexDirection="row" width={width} justifyContent="space-between">
-        <Text dimColor>{truncateEnd(hint, hintWidth, theme.glyphs.ellipsis)}</Text>
-        <Text dimColor color={colorName(theme, state.status === 'error' ? roleHex(theme, 'error') : undefined)}>
-          {contextLeft}
-        </Text>
+      <Box flexDirection="row" width={width}>
+        <Text dimColor>{truncateEnd(hint, Math.max(8, width), theme.glyphs.ellipsis)}</Text>
       </Box>
     </Box>
   );

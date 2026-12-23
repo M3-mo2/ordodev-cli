@@ -2,6 +2,7 @@
 
 import { displayModel } from '../core/modelLabel.js';
 import type { AgentState } from '../core/types.js';
+import { bidiText } from './bidi.js';
 import { displayWidth, truncateDisplay, truncateMiddleDisplay } from './width.js';
 
 const BRAILLE_FRAMES = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'] as const;
@@ -46,7 +47,7 @@ export function formatTokenCount(value: number): string {
     return `${thousands >= 100 ? Math.round(thousands) : thousands.toFixed(1).replace(/\.0$/, '')}k`;
   }
   const millions = value / 1_000_000;
-  return `${millions.toFixed(1).replace(/\.0$/, '')}m`;
+  return `${millions.toFixed(1).replace(/\.0$/, '')}M`;
 }
 
 export function formatElapsed(ms: number): string {
@@ -74,7 +75,8 @@ export interface ActivityOptions {
 }
 
 export function formatActivityLine(
-  state: Pick<AgentState, 'status'> & Partial<Pick<AgentState, 'promptTokens' | 'completionTokens'>>,
+  state: Pick<AgentState, 'status'> &
+    Partial<Pick<AgentState, 'promptTokens' | 'completionTokens' | 'lastPromptTokens' | 'lastCompletionTokens'>>,
   options: ActivityOptions,
 ): string {
   const sep = options.ascii ? ' | ' : ' · ';
@@ -88,7 +90,13 @@ export function formatActivityLine(
     const thinking = label === 'Thinking';
     const indicator = activityFrame(tick, options.ascii, thinking);
     const ellipsis = animatedEllipsis(tick, options.ascii);
-    const tokens = Math.max(0, state.promptTokens ?? 0) + Math.max(0, state.completionTokens ?? 0);
+    const promptPart =
+      typeof state.lastPromptTokens === 'number' ? state.lastPromptTokens : state.promptTokens ?? 0;
+    const completionPart =
+      typeof state.lastCompletionTokens === 'number'
+        ? state.lastCompletionTokens
+        : state.completionTokens ?? 0;
+    const tokens = Math.max(0, promptPart) + Math.max(0, completionPart);
     const tokenPart = tokens > 0 ? `${sep}${options.ascii ? '^' : '↑'}${formatTokenCount(tokens)}` : '';
     return `${indicator} ${label}${ellipsis} (${formatElapsed(elapsedMs)}${tokenPart}${sep}esc to interrupt)${modelSuffix}`;
   }
@@ -101,15 +109,54 @@ export function formatActivityLine(
   return '';
 }
 
+type ContextState = Partial<
+  Pick<
+    AgentState,
+    'promptTokens' | 'completionTokens' | 'lastPromptTokens' | 'lastCompletionTokens' | 'contextWindow'
+  >
+>;
+
+export const DEFAULT_CONTEXT_WINDOW_TOKENS = 128_000;
+
+/** Context size actually sent on the most recent /chat request. */
+export function contextTokens(state: ContextState): number {
+  if (typeof state.lastPromptTokens === 'number' && Number.isFinite(state.lastPromptTokens)) {
+    return Math.max(0, state.lastPromptTokens);
+  }
+  return Math.max(0, state.promptTokens ?? 0);
+}
+
+export function contextWindowFor(
+  state: ContextState,
+  explicitWindow?: number,
+): number | null {
+  if ('contextWindow' in state) {
+    const fromState = state.contextWindow;
+    if (typeof fromState === 'number' && Number.isFinite(fromState) && fromState > 0) return fromState;
+    return null;
+  }
+  if (typeof explicitWindow === 'number' && Number.isFinite(explicitWindow) && explicitWindow > 0) {
+    return explicitWindow;
+  }
+  return null;
+}
+
+export function contextPercentUsed(state: ContextState, contextWindowTokens?: number): number | null {
+  const window = contextWindowFor(state, contextWindowTokens);
+  if (window === null) return null;
+  const tokens = contextTokens(state);
+  const ratio = Math.max(0, Math.min(1, tokens / window));
+  return Math.round(ratio * 100);
+}
+
 export function formatContextBar(
-  state: Partial<Pick<AgentState, 'promptTokens' | 'completionTokens'>>,
-  contextWindowTokens: number = DEFAULT_CONTEXT_WINDOW_TOKENS,
+  state: ContextState,
+  contextWindowTokens?: number,
   options: { segments?: number; ascii?: boolean } = {},
 ): string {
+  const percent = contextPercentUsed(state, contextWindowTokens);
+  if (percent === null) return '';
   const segments = Math.max(2, Math.floor(options.segments ?? 4));
-  const total = Math.max(0, state.promptTokens ?? 0) + Math.max(0, state.completionTokens ?? 0);
-  const safeLimit = Math.max(1, contextWindowTokens);
-  const percent = Math.max(0, Math.min(100, (total / safeLimit) * 100));
   let filled = Math.round((percent / 100) * segments);
   if (percent > 0 && filled === 0) filled = 1;
   filled = Math.max(0, Math.min(segments, filled));
@@ -120,27 +167,26 @@ export function formatContextBar(
   return `${left}${full.repeat(filled)}${empty.repeat(segments - filled)}${right}`;
 }
 
-export const DEFAULT_CONTEXT_WINDOW_TOKENS = 128_000;
-
 export function formatUsageSummary(
-  state: Pick<AgentState, 'promptTokens' | 'completionTokens'>,
-  contextWindowTokens: number = DEFAULT_CONTEXT_WINDOW_TOKENS,
+  state: ContextState,
+  contextWindowTokens?: number,
   ascii = false,
 ): string {
-  const total = Math.max(0, state.promptTokens) + Math.max(0, state.completionTokens);
-  const safeLimit = Math.max(1, contextWindowTokens);
-  const percent = Math.max(0, Math.min(100, Math.round((total / safeLimit) * 100)));
+  const tokens = contextTokens(state);
+  const window = contextWindowFor(state, contextWindowTokens);
   const separators = ascii ? ' | ' : ' · ';
-  return `${formatTokenCount(total)} tok${separators}${percent}% ctx`;
+  if (window === null) return `${formatTokenCount(tokens)} tok`;
+  const percent = contextPercentUsed(state, window) ?? 0;
+  return `${formatTokenCount(tokens)} / ${formatTokenCount(window)} ctx${separators}${percent}% used`;
 }
 
 export function formatContextLeft(
-  state: Pick<AgentState, 'promptTokens' | 'completionTokens'>,
-  contextWindowTokens: number = DEFAULT_CONTEXT_WINDOW_TOKENS,
+  state: ContextState,
+  contextWindowTokens?: number,
 ): string {
-  const total = Math.max(0, state.promptTokens) + Math.max(0, state.completionTokens);
-  const safeLimit = Math.max(1, contextWindowTokens);
-  const used = Math.max(0, Math.min(100, Math.round((total / safeLimit) * 100)));
+  const window = contextWindowFor(state, contextWindowTokens);
+  if (window === null) return '';
+  const used = contextPercentUsed(state, window) ?? 0;
   return `${100 - used}% context left`;
 }
 
@@ -165,21 +211,24 @@ export function shortenCwd(cwd: string, maxWidth = 28): string {
 }
 
 export function formatStatusMeta(
-  state: Pick<AgentState, 'model' | 'cwd' | 'balanceCents' | 'promptTokens' | 'completionTokens'>,
+  state: Pick<AgentState, 'model' | 'cwd' | 'balanceCents' | 'promptTokens' | 'completionTokens'> &
+    ContextState,
   options: { width?: number; ascii?: boolean } = {},
 ): string {
   const model = displayModel();
   const ascii = options.ascii === true;
   let cwd = shortenCwd(state.cwd, Math.max(10, Math.min(28, Math.floor((options.width ?? 80) * 0.3))));
   if (ascii) cwd = cwd.replace(/…/g, '...');
-  const usage = formatUsageSummary(state, DEFAULT_CONTEXT_WINDOW_TOKENS, ascii);
+  cwd = bidiText(cwd, { direction: 'ltr' });
+  const usage = formatUsageSummary(state, undefined, ascii);
   const balance = formatBalance(state.balanceCents, ascii);
   const separator = ascii ? ' | ' : ' · ';
   return `${model}${separator}${cwd}${separator}${usage}${separator}${balance}`;
 }
 
 export function formatStatusLine(
-  state: Pick<AgentState, 'status' | 'promptTokens' | 'completionTokens' | 'model' | 'cwd' | 'balanceCents'>,
+  state: Pick<AgentState, 'status' | 'promptTokens' | 'completionTokens' | 'model' | 'cwd' | 'balanceCents'> &
+    ContextState,
   options: ActivityOptions & { width?: number },
 ): string {
   const activity = formatActivityLine(state, options);
