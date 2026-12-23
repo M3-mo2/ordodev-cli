@@ -53,8 +53,8 @@ function makeRecord(overrides: Partial<SessionRecord> = {}): SessionRecord {
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:01:00.000Z',
     messages: [{ role: 'user', content: 'hello' }],
-    usage: { promptTokens: 0, completionTokens: 0, costCents: 0 },
-    balanceCents: 0,
+    usage: { promptTokens: 0, completionTokens: 0, costCredits: 0 },
+    balanceCredits: 0,
     ...overrides,
   };
 }

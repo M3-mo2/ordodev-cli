@@ -1,16 +1,21 @@
 /** Typed error hierarchy used across the engine, server and CLI. */
 
+import { formatCredits, resolveCredits } from './credits.js';
+
 export class OrdoError extends Error {
   readonly code: string;
   readonly status?: number;
-  readonly balanceCents?: number;
+  readonly balanceCredits?: number;
 
-  constructor(message: string, options: { code?: string; status?: number; balanceCents?: number; cause?: unknown } = {}) {
+  constructor(
+    message: string,
+    options: { code?: string; status?: number; balanceCredits?: number; balanceCents?: number; cause?: unknown } = {},
+  ) {
     super(message, options.cause !== undefined ? { cause: options.cause } : undefined);
     this.name = new.target.name;
     this.code = options.code ?? 'error';
     this.status = options.status;
-    this.balanceCents = options.balanceCents;
+    this.balanceCredits = resolveCredits(options.balanceCredits, options.balanceCents);
   }
 }
 
@@ -21,12 +26,12 @@ export class AuthError extends OrdoError {
 }
 
 export class InsufficientBalanceError extends OrdoError {
-  constructor(balanceCents?: number, message?: string) {
-    const balance = balanceCents === undefined ? undefined : formatMoney(balanceCents);
+  constructor(balanceCredits?: number, message?: string) {
+    const balance = balanceCredits === undefined ? undefined : formatCredits(balanceCredits);
     const detail = message ? `${message.replace(/[.\s]+$/, '')}. ` : '';
     super(
       `${detail}Insufficient balance${balance ? ` (current balance ${balance})` : ''}. Top up your Ordo balance in the @Ordo bot on Telegram, then try again.`,
-      { code: 'insufficient_balance', status: 402, balanceCents },
+      { code: 'insufficient_balance', status: 402, balanceCredits },
     );
   }
 }

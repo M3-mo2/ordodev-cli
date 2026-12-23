@@ -10,6 +10,7 @@ import {
   RateLimitError,
   ServerError,
 } from '../core/errors.js';
+import { resolveCredits } from '../core/credits.js';
 import type { ApiClient } from '../core/interfaces.js';
 import { SseParser, type SseEvent } from '../core/sse.js';
 import type {
@@ -145,12 +146,17 @@ export class HttpApiClient implements ApiClient {
   private async raiseHttpError(response: Response): Promise<never> {
     let code = '';
     let message = '';
-    let balanceCents: number | undefined;
+    let balanceCredits: number | undefined;
     try {
-      const body = (await response.json()) as { code?: string; message?: string; balance_cents?: number };
+      const body = (await response.json()) as {
+        code?: string;
+        message?: string;
+        balance_cents?: number;
+        balance_credits?: number;
+      };
       code = body.code ?? '';
       message = body.message ?? '';
-      balanceCents = typeof body.balance_cents === 'number' ? body.balance_cents : undefined;
+      balanceCredits = resolveCredits(body.balance_credits, body.balance_cents);
     } catch {
       // non-JSON error body
     }
@@ -158,7 +164,7 @@ export class HttpApiClient implements ApiClient {
       throw new AuthError(message ? `${message} Run \`ordo login\` to sign in again.` : undefined);
     }
     if (response.status === 402 || code === 'insufficient_balance') {
-      throw new InsufficientBalanceError(balanceCents, message || undefined);
+      throw new InsufficientBalanceError(balanceCredits, message || undefined);
     }
     if (response.status === 429 || code === 'rate_limited') {
       throw new RateLimitError(message || undefined);
@@ -170,7 +176,7 @@ export class HttpApiClient implements ApiClient {
     throw new OrdoError(message || `Unexpected server response (HTTP ${response.status}).`, {
       code: code || 'http_error',
       status: response.status,
-      balanceCents,
+      balanceCredits,
     });
   }
 }

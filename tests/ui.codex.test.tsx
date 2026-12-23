@@ -24,7 +24,8 @@ function baseState(): AgentState {
     sessionId: 'sess-1234567890',
     cwd: '/work/project',
     model: 'mock-model',
-    balanceCents: 36,
+    balanceCredits: 12,
+    costCredits: 0,
     promptTokens: 0,
     completionTokens: 0,
     lastPromptTokens: 0,
@@ -456,7 +457,8 @@ describe('Codex-style components', () => {
       lastPromptTokens: 1200,
       lastCompletionTokens: 340,
       contextWindow: 128000,
-      balanceCents: 36,
+      balanceCredits: 12,
+    costCredits: 0,
     };
     const activityView = render(
       <ActivityBar state={state} startedAt={1000} now={8000} tick={0} theme={theme} width={120} />,
@@ -471,7 +473,7 @@ describe('Codex-style components', () => {
     expect(frame).not.toContain('model-x');
     expect(frame).toContain('/work/project');
     expect(frame).toContain('1.2k / 128k ctx · 1% used');
-    expect(frame).toContain('$0.36');
+    expect(frame).toContain('12.00 cr');
     expect(frame).toContain('esc to interrupt');
     expect(frame).not.toContain('context left');
     view.unmount();

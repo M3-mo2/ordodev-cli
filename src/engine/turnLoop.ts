@@ -10,6 +10,7 @@ import {
   RateLimitError,
 } from '../core/errors.js';
 import { readEnv } from '../config/env.js';
+import { resolveCredits } from '../core/credits.js';
 import type { ApiClient, Approver, ToolExecutor } from '../core/interfaces.js';
 import type {
   FinishReason,
@@ -145,6 +146,8 @@ export async function runTurn(options: RunTurnOptions, callbacks: RunTurnCallbac
                   reasoning_tokens: event.reasoning_tokens,
                   cost_cents: event.cost_cents,
                   balance_cents: event.balance_cents,
+                  cost_credits: event.cost_credits,
+                  balance_credits: event.balance_credits,
                 });
                 break;
               case 'done':
@@ -445,7 +448,10 @@ export function errorFromEvent(event: Extract<ServerEvent, { type: 'error' }>): 
     case 'unauthorized':
       return new AuthError();
     case 'insufficient_balance':
-      return new InsufficientBalanceError(event.balance_cents, event.message);
+      return new InsufficientBalanceError(
+        resolveCredits(event.balance_credits, event.balance_cents),
+        event.message,
+      );
     case 'rate_limited':
       return new RateLimitError(event.message || undefined);
     case 'invalid_request':
@@ -453,7 +459,7 @@ export function errorFromEvent(event: Extract<ServerEvent, { type: 'error' }>): 
     default:
       return new OrdoError(event.message || 'The Ordo server reported an error.', {
         code: event.code || 'provider_error',
-        balanceCents: event.balance_cents,
+        balanceCredits: resolveCredits(event.balance_credits, event.balance_cents),
       });
   }
 }

@@ -72,7 +72,8 @@ export function createMockServer() {
         if (!auth.ok) return sendJson(res, 401, { code: 'unauthorized', message: 'Invalid token' });
         return sendJson(res, 200, {
           user: mockUser(),
-          balance_cents: 1000,
+          balance_credits: 49.85,
+          balance_cents: 1495.5,
           currency: 'USD',
         });
       }
@@ -122,11 +123,21 @@ function handleChat(req, res, body) {
 
   if (lower.includes('insufficient')) {
     return startSse(res, () => {
-      sendEvent(res, 'error', { code: 'insufficient_balance', message: 'Not enough credit', balance_cents: 0 });
+      sendEvent(res, 'error', {
+        code: 'insufficient_balance',
+        message: 'Not enough credit',
+        balance_credits: 0,
+        balance_cents: 0,
+      });
     });
   }
   if (lower.includes('402')) {
-    return sendJson(res, 402, { code: 'insufficient_balance', message: 'Not enough credit', balance_cents: 0 });
+    return sendJson(res, 402, {
+      code: 'insufficient_balance',
+      message: 'Not enough credit',
+      balance_credits: 0,
+      balance_cents: 0,
+    });
   }
   if (lower.includes('401')) {
     return sendJson(res, 401, { code: 'unauthorized', message: 'Invalid token' });
@@ -142,7 +153,14 @@ function handleChat(req, res, body) {
       sendEvent(res, 'tool_calls', {
         calls: [{ id: 'call_mock_1', name: 'list_files', arguments: { depth: 1 } }],
       });
-      sendEvent(res, 'usage', { prompt_tokens: 12, completion_tokens: 8, cost_cents: 1, balance_cents: 999 });
+      sendEvent(res, 'usage', {
+        prompt_tokens: 12,
+        completion_tokens: 8,
+        cost_credits: 0.00044,
+        balance_credits: 49.84956,
+        cost_cents: 1,
+        balance_cents: 999,
+      });
       sendEvent(res, 'done', { finish_reason: 'tool_calls' });
     });
   }
@@ -152,7 +170,14 @@ function handleChat(req, res, body) {
     return startSse(res, () => {
       sendEvent(res, 'started', { session_id: sessionId, model: 'mock-model' });
       sendEvent(res, 'delta', { text: `Tool result received:\n${resultText.slice(0, 500)}` });
-      sendEvent(res, 'usage', { prompt_tokens: 20, completion_tokens: 15, cost_cents: 1, balance_cents: 998 });
+      sendEvent(res, 'usage', {
+        prompt_tokens: 20,
+        completion_tokens: 15,
+        cost_credits: 0.0008,
+        balance_credits: 49.84876,
+        cost_cents: 1,
+        balance_cents: 998,
+      });
       sendEvent(res, 'done', { finish_reason: 'stop' });
     });
   }
@@ -163,7 +188,14 @@ function handleChat(req, res, body) {
     sendEvent(res, 'reasoning', { text: 'Thinking about the request...' });
     sendEvent(res, 'delta', { text: 'Hello' });
     sendEvent(res, 'delta', { text: ' from the Ordo mock server!' });
-    sendEvent(res, 'usage', { prompt_tokens: 10, completion_tokens: 5, cost_cents: 1, balance_cents: 999 });
+    sendEvent(res, 'usage', {
+      prompt_tokens: 10,
+      completion_tokens: 5,
+      cost_credits: 0.0003,
+      balance_credits: 49.8497,
+      cost_cents: 1,
+      balance_cents: 999,
+    });
     sendEvent(res, 'done', { finish_reason: finishReason });
   });
 }

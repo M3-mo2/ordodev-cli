@@ -39,7 +39,8 @@ function baseState(): AgentState {
     sessionId: 'sess-1',
     cwd: '/work/project',
     model: 'model-x',
-    balanceCents: 36,
+    balanceCredits: 12,
+    costCredits: 0,
     promptTokens: 0,
     completionTokens: 0,
     lastPromptTokens: 0,
@@ -310,7 +311,7 @@ describe('rich component rendering snapshots', () => {
     expect(frame).toContain('/work/project');
     expect(frame).toContain('3.4k / 128k ctx · 3% used');
     expect(frame).toContain('▰▱▱▱');
-    expect(frame).toContain('$0.36');
+    expect(frame).toContain('12.00 cr');
     view.rerender(
       <StatusBar state={state} startedAt={1000} now={8000} tick={0} theme={asciiTheme} width={120} />,
     );

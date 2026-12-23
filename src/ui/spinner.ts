@@ -1,5 +1,6 @@
 /** Activity/status/footer formatting with Codex-style Working line and elapsed time. */
 
+import { formatBalanceCredits, formatCostCredits, formatCredits } from '../core/credits.js';
 import { displayModel } from '../core/modelLabel.js';
 import type { AgentState } from '../core/types.js';
 import { reorderText } from './textLayout.js';
@@ -190,10 +191,15 @@ export function formatContextLeft(
   return `${100 - used}% context left`;
 }
 
-export function formatBalance(balanceCents: number | null, ascii = false): string {
-  if (balanceCents === null || !Number.isFinite(balanceCents)) return ascii ? 'balance -' : 'balance —';
-  return `$${(balanceCents / 100).toFixed(2)}`;
+export function formatBalance(balanceCredits: number | null | undefined, ascii = false): string {
+  return formatBalanceCredits(balanceCredits, ascii);
 }
+
+export function formatCost(costCredits: number | null | undefined, ascii = false): string {
+  return formatCostCredits(costCredits, ascii);
+}
+
+export { formatCredits };
 
 export function shortenCwd(cwd: string, maxWidth = 28): string {
   if (!cwd) return '.';
@@ -211,7 +217,7 @@ export function shortenCwd(cwd: string, maxWidth = 28): string {
 }
 
 export function formatStatusMeta(
-  state: Pick<AgentState, 'model' | 'cwd' | 'balanceCents' | 'promptTokens' | 'completionTokens'> &
+  state: Pick<AgentState, 'model' | 'cwd' | 'balanceCredits' | 'promptTokens' | 'completionTokens'> &
     ContextState,
   options: { width?: number; ascii?: boolean } = {},
 ): string {
@@ -221,13 +227,13 @@ export function formatStatusMeta(
   if (ascii) cwd = cwd.replace(/…/g, '...');
   cwd = reorderText(cwd, { direction: 'ltr' });
   const usage = formatUsageSummary(state, undefined, ascii);
-  const balance = formatBalance(state.balanceCents, ascii);
+  const balance = formatBalance(state.balanceCredits, ascii);
   const separator = ascii ? ' | ' : ' · ';
   return `${model}${separator}${cwd}${separator}${usage}${separator}${balance}`;
 }
 
 export function formatStatusLine(
-  state: Pick<AgentState, 'status' | 'promptTokens' | 'completionTokens' | 'model' | 'cwd' | 'balanceCents'> &
+  state: Pick<AgentState, 'status' | 'promptTokens' | 'completionTokens' | 'model' | 'cwd' | 'balanceCredits'> &
     ContextState,
   options: ActivityOptions & { width?: number },
 ): string {

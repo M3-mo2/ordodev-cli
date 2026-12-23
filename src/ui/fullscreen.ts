@@ -1175,7 +1175,7 @@ function buildMetaParts(state: AgentState, width: number, theme: Theme, backgrou
   );
   const usage = formatUsageSummary(state, undefined, ascii);
   const bar = formatContextBar(state, undefined, { ascii });
-  const balance = formatBalance(state.balanceCents, ascii);
+  const balance = formatBalance(state.balanceCredits, ascii);
   const percent = contextPercentUsed(state) ?? 0;
   const barRole: keyof ThemeRoles = percent >= 80 ? 'error' : percent >= 50 ? 'warning' : 'success';
   const parts: Array<{ text: string; color?: string; dim?: boolean; bold?: boolean }> = [
@@ -1478,7 +1478,7 @@ export function buildFullscreenFrame(input: FullscreenFrameInput): FullscreenFra
           model: displayModel(),
           cwd: input.state.cwd,
           sessionId: input.state.sessionId,
-          balance: formatBalance(input.state.balanceCents, theme.ascii),
+          balance: formatBalance(input.state.balanceCredits, theme.ascii),
           width: contentWidth,
           ascii: theme.ascii,
         }),
@@ -1500,7 +1500,7 @@ export function buildFullscreenFrame(input: FullscreenFrameInput): FullscreenFra
       model: displayModel(),
       cwd: input.state.cwd,
       sessionId: input.state.sessionId,
-      balanceCents: input.state.balanceCents,
+      balanceCredits: input.state.balanceCredits,
       width: contentWidth + 2,
       theme,
       logo: false,

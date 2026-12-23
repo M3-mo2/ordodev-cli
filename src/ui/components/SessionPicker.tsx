@@ -7,7 +7,7 @@ import { clamp, truncateEnd } from '../layout.js';
 import { displayWidth } from '../width.js';
 import { layoutStyledRuns, type StyledGrapheme } from '../textLayout.js';
 import { colorName, roleColor, roleHex, selectionColors, type Theme } from '../theme.js';
-import { activityFrame } from '../spinner.js';
+import { activityFrame, formatBalance } from '../spinner.js';
 
 export const MAX_PICKER_ROWS = 8;
 
@@ -86,7 +86,11 @@ export function SessionPicker({
         const age = formatSessionAge(session.updatedAt, now);
         const sep = theme.ascii ? ' | ' : ' · ';
         const stateText = liveStateLabel(session.state, tick, theme.ascii);
-        const meta = `${stateText ? `${stateText}${sep}` : ''}${age}${sep}${session.messageCount} msg`;
+        const balance =
+          session.balanceCredits !== undefined
+            ? `${sep}${formatBalance(session.balanceCredits, theme.ascii)}`
+            : '';
+        const meta = `${stateText ? `${stateText}${sep}` : ''}${age}${sep}${session.messageCount} msg${balance}`;
         const titleWidth = Math.max(8, innerWidth - displayWidth(session.id) - displayWidth(meta) - 6);
         const title = truncateEnd(session.title || '(untitled)', titleWidth, theme.glyphs.ellipsis);
         const selection = selectionColors(theme, isSelected);

@@ -89,7 +89,8 @@ class FakeDaemonClient implements DaemonClientLike {
         sessionId,
         cwd: '/work/project',
         model: '',
-        balanceCents: 42,
+        balanceCredits: 14,
+        costCredits: 0,
         promptTokens: 0,
         completionTokens: 0,
         lastPromptTokens: 0,
@@ -308,7 +309,8 @@ describe('network resilience (controller + UI)', () => {
         sessionId: 'sess-1',
         cwd: '/work',
         model: '',
-        balanceCents: null,
+        balanceCredits: null,
+        costCredits: 0,
         promptTokens: 0,
         completionTokens: 0,
         lastPromptTokens: 0,
@@ -386,7 +388,7 @@ describe('network resilience (controller + UI)', () => {
         { role: 'user', content: 'old question' },
         { role: 'assistant', content: 'old answer' },
       ],
-      usage: { promptTokens: 1, completionTokens: 1, costCents: 0 },
+      usage: { promptTokens: 1, completionTokens: 1, costCredits: 0 },
     };
     const controller = makeController(api, clock);
     await controller.submit('new question');

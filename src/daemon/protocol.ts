@@ -25,7 +25,8 @@ export interface LiveSessionSummary extends SessionSummary {
   lastPromptTokens: number;
   lastCompletionTokens: number;
   contextWindow: number | null;
-  balanceCents: number | null;
+  balanceCredits: number | null;
+  costCredits?: number;
   live?: boolean;
 }
 

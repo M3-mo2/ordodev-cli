@@ -24,7 +24,7 @@ function makeRecord(overrides: Partial<SessionRecord> = {}): SessionRecord {
       { role: 'assistant', content: 'Sure' },
       { role: 'tool', tool_call_id: 'c1', tool_name: 'read_file', content: 'ok: 1: x' },
     ],
-    usage: { promptTokens: 10, completionTokens: 5, costCents: 1 },
+    usage: { promptTokens: 10, completionTokens: 5, costCredits: 0.333333 },
     ...overrides,
   };
 }

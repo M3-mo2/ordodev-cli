@@ -141,7 +141,7 @@ function buildMetaParts(
   );
   const usage = formatUsageSummary(state, undefined, ascii);
   const bar = formatContextBar(state, undefined, { ascii });
-  const balance = formatBalance(state.balanceCents, ascii);
+  const balance = formatBalance(state.balanceCredits, ascii);
   const percent = contextPercentUsed(state) ?? 0;
   const barRole: keyof ThemeRoles = percent >= 80 ? 'error' : percent >= 50 ? 'warning' : 'success';
   const parts: MetaPart[] = [

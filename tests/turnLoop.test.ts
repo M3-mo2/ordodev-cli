@@ -182,7 +182,7 @@ describe('engine turn loop', () => {
     });
     await expect(
       runTurn({ api: insufficient, tools: fakeToolExecutor(), approver: approver(), messages: [...messages], sessionId: 's', cwd: '/tmp' }),
-    ).rejects.toMatchObject({ code: 'insufficient_balance', balanceCents: 0 });
+    ).rejects.toMatchObject({ code: 'insufficient_balance', balanceCredits: 0 });
 
     const provider = new ScriptedApiClient();
     provider.enqueueChat({

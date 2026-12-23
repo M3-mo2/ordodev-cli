@@ -387,7 +387,8 @@ export class DaemonCore {
             lastPromptTokens: 0,
             lastCompletionTokens: 0,
             contextWindow: null,
-            balanceCents: null,
+            balanceCredits: null,
+            costCredits: item.costCredits ?? 0,
           });
         }
       }
@@ -419,7 +420,8 @@ export class DaemonCore {
       lastPromptTokens: state.lastPromptTokens,
       lastCompletionTokens: state.lastCompletionTokens,
       contextWindow: state.contextWindow,
-      balanceCents: state.balanceCents,
+      balanceCredits: state.balanceCredits,
+      costCredits: state.costCredits,
       live: true,
     };
   }
@@ -445,7 +447,7 @@ export class DaemonCore {
       createdAt: now,
       updatedAt: now,
       messages: [],
-      usage: { promptTokens: 0, completionTokens: 0, costCents: 0 },
+      usage: { promptTokens: 0, completionTokens: 0, costCredits: 0 },
     };
     await this.sessionsStore.save(record);
     const yolo = params.yolo === true;
@@ -1107,7 +1109,8 @@ function statePatch(previous: AgentState, next: AgentState): Partial<AgentState>
   if (previous.sessionId !== next.sessionId) patch.sessionId = next.sessionId;
   if (previous.cwd !== next.cwd) patch.cwd = next.cwd;
   if (previous.model !== next.model) patch.model = next.model;
-  if (previous.balanceCents !== next.balanceCents) patch.balanceCents = next.balanceCents;
+  if (previous.balanceCredits !== next.balanceCredits) patch.balanceCredits = next.balanceCredits;
+  if (previous.costCredits !== next.costCredits) patch.costCredits = next.costCredits;
   if (previous.promptTokens !== next.promptTokens) patch.promptTokens = next.promptTokens;
   if (previous.completionTokens !== next.completionTokens) patch.completionTokens = next.completionTokens;
   if (previous.lastPromptTokens !== next.lastPromptTokens) patch.lastPromptTokens = next.lastPromptTokens;
@@ -1167,7 +1170,8 @@ function summaryFromRecord(record: SessionRecord, state: DaemonSessionState): Li
     lastPromptTokens: record.lastPromptTokens ?? record.usage.promptTokens,
     lastCompletionTokens: record.lastCompletionTokens ?? record.usage.completionTokens,
     contextWindow: record.contextWindow ?? null,
-    balanceCents: typeof record.balanceCents === 'number' ? record.balanceCents : null,
+    balanceCredits: typeof record.balanceCredits === 'number' ? record.balanceCredits : null,
+    costCredits: record.usage.costCredits ?? 0,
   };
 }
 
@@ -1184,7 +1188,8 @@ function signatureOf(summary: LiveSessionSummary): string {
     lastPromptTokens: summary.lastPromptTokens,
     lastCompletionTokens: summary.lastCompletionTokens,
     contextWindow: summary.contextWindow,
-    balanceCents: summary.balanceCents,
+    balanceCredits: summary.balanceCredits,
+    costCredits: summary.costCredits ?? 0,
   });
 }
 

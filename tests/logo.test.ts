@@ -106,7 +106,7 @@ describe('startup banner', () => {
     model: 'deepseek-v4.1-flash',
     cwd: '/work/project',
     sessionId: 'sess-1234567890',
-    balanceCents: 36,
+    balanceCredits: 12,
     theme: vivid,
   };
 
@@ -120,7 +120,7 @@ describe('startup banner', () => {
     expect(text).toContain('model Ordo');
     expect(text).toContain('session sess-123');
     expect(text).toContain('/work/project');
-    expect(text).toContain('$0.36');
+    expect(text).toContain('12.00 cr');
     expect(text).toContain('╭');
     expect(text).toContain('╰');
     expect(text.split('OrdoDev 0.5.0')).toHaveLength(2);

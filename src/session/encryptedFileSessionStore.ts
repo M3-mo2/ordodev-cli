@@ -4,10 +4,12 @@
  */
 
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
+import { resolveCredits, roundCredits } from '../core/credits.js';
 import { SessionStoreError } from '../core/errors.js';
 import type { SessionKeyProvider, SessionStore } from '../core/interfaces.js';
 import type { FileSystem, SessionRecord, SessionSummary } from '../core/types.js';
-import { normalizeSessionRecord } from '../core/transcript.js';
+import { normalizeSessionRecord as normalizeTranscriptRecord } from '../core/transcript.js';
+import type { NormalizedSessionRecord } from '../core/transcript.js';
 import { traceEnd, traceStart } from '../system/perfTrace.js';
 
 const MAGIC = Buffer.from('ODVS', 'ascii');
@@ -35,6 +37,8 @@ export class EncryptedFileSessionStore implements SessionStore {
       title: record.title,
       updatedAt: record.updatedAt,
       messageCount: record.messages.length,
+      balanceCredits: record.balanceCredits ?? null,
+      costCredits: record.usage.costCredits,
     }));
     summaries.sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : a.updatedAt > b.updatedAt ? -1 : 0));
     traceEnd(trace, 'session.list', { sessions: summaries.length });
@@ -89,16 +93,19 @@ export class EncryptedFileSessionStore implements SessionStore {
 
   async save(record: SessionRecord): Promise<void> {
     if (!isSafeId(record.id)) throw new SessionStoreError(`Invalid session id: ${JSON.stringify(record.id)}`);
+    // Save only migrates the credits shape; notice dedupe is a load-time heal
+    // (a raw record written as-is keeps its payload until it is read back).
+    const normalized = normalizeSessionCredits(record).record;
     const key = await this.options.keyProvider.getOrCreateDataKey();
     const dir = this.options.sessionsDir;
     await this.options.fs.mkdir(dir, { recursive: true, mode: 0o700 });
     const trace = traceStart();
-    const encrypted = encrypt(Buffer.from(JSON.stringify(record), 'utf8'), key);
+    const encrypted = encrypt(Buffer.from(JSON.stringify(normalized), 'utf8'), key);
     traceEnd(trace, 'session.save.serializeEncrypt', {
-      messages: record.messages.length,
+      messages: normalized.messages.length,
       bytes: encrypted.length,
     });
-    const target = this.filePath(record.id);
+    const target = this.filePath(normalized.id);
     const temp = `${target}.tmp-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2)}`;
     await this.options.fs.writeFile(temp, encrypted, { mode: 0o600 });
     await this.options.fs.rename(temp, target);
@@ -176,4 +183,75 @@ function isSessionRecord(value: unknown): value is SessionRecord {
     record.usage !== null &&
     typeof record.usage === 'object'
   );
+}
+
+interface LegacySessionRecordShape {
+  id: string;
+  cwd: string;
+  title: string;
+  createdAt: string;
+  updatedAt: string;
+  messages: SessionRecord['messages'];
+  usage: SessionRecord['usage'] & { costCents?: number; cost_credits?: number };
+  lastPromptTokens?: number;
+  lastCompletionTokens?: number;
+  contextWindow?: number | null;
+  balanceCredits?: number | null;
+  balanceCents?: number | null;
+  notices?: string[];
+}
+
+/** Normalize a stored record to decimal credits (6dp), reading legacy cents records by
+ * converting cents / 3 and dropping the old cents fields from the canonical shape. */
+function normalizeSessionCredits(input: SessionRecord | LegacySessionRecordShape): { record: SessionRecord; changed: boolean } {
+  const raw = input as LegacySessionRecordShape;
+  const rawUsage = (raw.usage ?? {}) as LegacySessionRecordShape['usage'] & Record<string, unknown>;
+  // Only mark a record changed when a legacy field is actually present (or a
+  // value had to be rounded) — an unconditional `changed` makes every load
+  // rewrite the file, and a stale snapshot can then clobber a newer save.
+  const hasOwn = (obj: object, key: string): boolean =>
+    Object.prototype.hasOwnProperty.call(obj, key);
+  const legacyPresent =
+    hasOwn(rawUsage, 'costCents') || hasOwn(rawUsage, 'cost_cents') || hasOwn(raw, 'balanceCents');
+  const costCredits =
+    resolveCredits(rawUsage.costCredits ?? rawUsage.cost_credits, rawUsage.costCents ?? rawUsage.cost_cents) ?? 0;
+  const roundingChanged =
+    (typeof rawUsage.costCredits === 'number' && rawUsage.costCredits !== roundCredits(costCredits)) ||
+    (typeof raw.balanceCredits === 'number' && raw.balanceCredits !== roundCredits(raw.balanceCredits));
+  const changed = legacyPresent || roundingChanged;
+  const rawBalanceCredits =
+    raw.balanceCredits !== undefined
+      ? raw.balanceCredits
+      : (rawUsage as Record<string, unknown>).balanceCredits;
+  let balanceCredits: number | null | undefined;
+  if (rawBalanceCredits === null) {
+    balanceCredits = null;
+  } else {
+    const resolved = resolveCredits(rawBalanceCredits, raw.balanceCents);
+    balanceCredits = resolved === undefined ? undefined : roundCredits(resolved);
+  }
+  const {
+    balanceCents: _balanceCents,
+    usage: _usage,
+    ...rest
+  } = raw as LegacySessionRecordShape & { balanceCents?: unknown };
+  return {
+    changed,
+    record: {
+      ...rest,
+      usage: {
+        promptTokens: typeof rawUsage.promptTokens === 'number' ? rawUsage.promptTokens : 0,
+        completionTokens: typeof rawUsage.completionTokens === 'number' ? rawUsage.completionTokens : 0,
+        costCredits: roundCredits(costCredits),
+      },
+      ...(balanceCredits === undefined ? {} : { balanceCredits }),
+    } as SessionRecord,
+  };
+}
+
+/** Session-record normalization used on load/save: credits migration + notice dedupe. */
+export function normalizeSessionRecord(input: SessionRecord | LegacySessionRecordShape): NormalizedSessionRecord {
+  const credits = normalizeSessionCredits(input);
+  const notices = normalizeTranscriptRecord(credits.record);
+  return { record: notices.record, changed: credits.changed || notices.changed };
 }

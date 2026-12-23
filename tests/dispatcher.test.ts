@@ -34,7 +34,7 @@ function makeRecord(id: string, updatedAt: string): SessionRecord {
     createdAt: updatedAt,
     updatedAt,
     messages: [{ role: 'user', content: 'hi' }],
-    usage: { promptTokens: 0, completionTokens: 0, costCents: 0 },
+    usage: { promptTokens: 0, completionTokens: 0, costCredits: 0 },
   };
 }
 
@@ -71,7 +71,8 @@ function makeHarness(options: { token?: string | null; records?: SessionRecord[]
       async me() {
         return {
           user: { telegram_id: 7, username: 'tester', first_name: 'Test' },
-          balance_cents: 500,
+          balance_credits: 49.85,
+    balance_cents: 500,
           currency: 'USD',
         };
       },
@@ -141,7 +142,7 @@ describe('CliCommandDispatcher', () => {
 
     const who = await run(h.dispatcher, '/whoami');
     expect(who.lines[0]).toContain('@tester');
-    expect(who.lines[0]).toContain('$5.00');
+    expect(who.lines[0]).toContain('balance 49.85 credits');
 
     const sessions = await run(h.dispatcher, '/sessions');
     expect(sessions.effect?.type).toBe('show-sessions');

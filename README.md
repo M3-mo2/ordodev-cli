@@ -3,6 +3,7 @@
 Interactive terminal agent for [Ordo](https://t.me/OrdoBot) — Claude-Code/Codex-style inline terminal chat with normal terminal scrollback, a sticky bottom composer/status footer, and an optional full-screen mode. It opens with a big gradient figlet **OrdoDev** startup wordmark and rounded welcome panel, then pins only the input box and status/shortcut line at the bottom while transcript, tools and output scroll naturally. Includes an animated activity/spinner, syntax-highlighted markdown with clean aligned tables, coloured diffs, restyled slash-command palette, server-defined/client-executed tools, approvals, queued prompts, and encrypted local sessions. The backend model is always shown as **`Ordo`**.
 
 - **Server is the brain**: hidden system prompt, provider keys, billing/wallet live on the Ordo server.
+- **Credits**: balances and usage costs are shown in credits (`cr`), where **1 credit = $0.03**. Old servers that only return cents are converted automatically (cents / 3).
 - **CLI is the hands**: terminal UI, local conversation, and tool execution inside your project directory.
 - Installs from npm with three command aliases: **`ordo`**, **`ordodev`**, **`od`**.
 
@@ -37,8 +38,8 @@ First run without credentials prints a friendly message asking you to run `ordo 
 | `ordo -p "prompt"` / `ordo --print "prompt"` | Non-interactive one-shot turn loop; prints final assistant text, exits `0`/`1` |
 | `ordo login` | Device flow: calls `/auth/device`, shows link + code, polls `/auth/token` every 2s until authorized or expired (10 min), stores token |
 | `ordo logout` | Revokes token on server and deletes it locally |
-| `ordo whoami` | Shows signed-in user and balance |
-| `ordo sessions` | Lists sessions from the daemon (id, live state, title, updated, messages, tokens, balance; auto-starts the daemon) |
+| `ordo whoami` | Shows signed-in user and balance in credits |
+| `ordo sessions` | Lists sessions from the daemon (id, live state, title, updated, messages, tokens, cost, balance in credits; auto-starts the daemon) |
 | `ordo resume [id]` | Attaches to a stored/running daemon session interactively (no id = most recent; exits stop the work you own) |
 | `ordo attach [id]` | Attaches to a daemon session (same live stream; no id = most recent; exits stop the work you own) |
 | `ordo daemon [status\|stop\|restart]` | Inspect/control the background session daemon (`ordo daemon` starts it) |
@@ -64,7 +65,7 @@ ordo                 # starts/attaches a new session via the daemon
 /new                 # new session; the old one keeps streaming in the daemon
 /sessions            # live picker: running / idle / needs approval; Enter attaches
 Ctrl+Q               # quit (same as /quit) — stops this client's running sessions
-ordo sessions        # daemon table: id, state, title, updated, messages, tokens, balance
+ordo sessions        # daemon table: id, state, title, updated, messages, tokens, cost, balance
 ordo attach <id>     # attach to a running/idle session from another terminal
 ordo daemon status   # pid, version, socket, live/active session counts
 ordo daemon stop     # stop daemon (reports interrupted running sessions)
@@ -137,7 +138,7 @@ See `docs/ARCHITECTURE.md` for the full daemon/IPC/session state-machine design.
  │ Welcome to OrdoDev — your terminal agent for Ordo                         │
  │ • type / for commands · /help lists everything · ? for shortcuts         │
  │ • Esc interrupts · Enter steers while running · Tab holds in queue · Ctrl+Q quits │
- │ model Ordo · session sess-1a2b · balance $12.34                           │
+ │ model Ordo · session sess-1a2b · balance 49.85 cr                         │
  │ cwd ~/projects/app                                                        │
  ╰───────────────────────────────────────────────────────────────────────────╯
 
@@ -158,7 +159,7 @@ See `docs/ARCHITECTURE.md` for the full daemon/IPC/session state-machine design.
  ╭───────────────────────────────────────────────────────────────────────────╮
  │ › Ask OrdoDev to do anything                                              │
  ╰───────────────────────────────────────────────────────────────────────────╯
- Ordo · …/projects/app · 12.3k / 128k ctx · 10% used ▰▱▱▱ · $0.36
+ Ordo · …/projects/app · 12.3k / 128k ctx · 10% used ▰▱▱▱ · 12.00 cr
  ? for shortcuts · / commands · Ctrl+T transcript
 ```
 
@@ -352,7 +353,8 @@ dim descriptions, aligned columns, and matching approval/session picker colours 
 | `/resume [id]` | Resume by id, or open the picker when no id is given |
 | `/new` | Start a fresh session and clear the transcript (same as `ordo new`); the previous session keeps running until you exit |
 | `/clear` | Clear the live view without ending the session (inline scrollback above stays); new messages continue in the same session |
-| `/whoami` | Show the signed-in user and balance (same as `ordo whoami`) |
+| `/whoami` | Show the signed-in user and balance in credits (same as `ordo whoami`) |
+| `/cost` | Show this session's cumulative token usage and cost in credits |
 | `/logout` | Confirm, revoke + delete credentials, and print the login hint |
 | `/config [key value]` | Show or set config keys (`/config`, `/config get k`, `/config set k v`, or `/config k v`) |
 | `/quit`, `/exit` | Exit cleanly: cancel running turns owned by this client, persist interrupted notices, restore the terminal (daemon stops when the last client leaves) |
@@ -396,7 +398,7 @@ Tool calls in one assistant message run through a safe scheduler: `read_file`/`l
 
 Oversized tool output (> 200 lines or > 30 KB) is written in full to `os.tmpdir()/ordodev-output-<callId>.txt`; the model receives the first 200 line-numbered lines plus `… [output truncated: N more lines — full output saved to <path>; read it in chunks with read_file]`, and the UI shows a `full output: <path>` hint. Temp files are removed best-effort when the session ends.
 
-`/new` starts a fresh session id, clears the visible transcript/banner static output and resets tokens/context/balance while keeping the previous session encrypted on disk for `/sessions`. Resumed sessions hydrate cumulative tokens, last prompt/context window and balance (stored or refreshed via `/me`). Terminal resize is debounced (~50 ms), reflows markdown/tables/composer/overlays at the new width and clamps gracefully at tiny sizes.
+`/new` starts a fresh session id, clears the visible transcript/banner static output and resets tokens/context/balance while keeping the previous session encrypted on disk for `/sessions`. Resumed sessions hydrate cumulative tokens, last prompt/context window, cost and balance in credits (stored or refreshed via `/me`). Terminal resize is debounced (~50 ms), reflows markdown/tables/composer/overlays at the new width and clamps gracefully at tiny sizes.
 
 Paths are checked lexically and with `realpath` against the session `cwd`; `..` and symlink escapes (including broken symlinks) are refused.
 

@@ -570,11 +570,13 @@ recompute from the clamped layout (`computeLayout` clamps tiny sizes without neg
 
 ### Session hydration and status line
 
-`SessionRecord` persists `lastPromptTokens`, `lastCompletionTokens`, `contextWindow` and
-`balanceCents` alongside cumulative usage. Loading `/resume`, `/sessions` pick or startup resume
-hydrates `AgentState` (tokens, last prompt/context %, balance) and fetches a fresh balance from
-`/dev/v1/me` when the stored balance is missing, so resumed sessions do not show `0 tok`/`0%`/
-`balance —`.
+`SessionRecord` persists `lastPromptTokens`, `lastCompletionTokens`, `contextWindow`,
+`balanceCredits` and cumulative `usage.costCredits` (decimal credits, 6dp) alongside usage.
+Loading `/resume`, `/sessions` pick or startup resume hydrates `AgentState` (tokens, last
+prompt/context %, cost, balance) and fetches a fresh balance from `/dev/v1/me` when the stored
+balance is missing, so resumed sessions do not show `0 tok`/`0%`/`balance —`. Legacy stored
+records with cents are read by converting cents / 3. Balances display with up to 2 decimals
+(`49.85 cr`) and costs with up to 4 decimals (`0.0132 cr`); 1 credit = $0.03.
 
 ### Transcript scroll mode
 
