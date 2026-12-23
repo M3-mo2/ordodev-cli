@@ -19,9 +19,12 @@ export type ParsedKey =
   | { type: 'end' }
   | { type: 'pageup' }
   | { type: 'pagedown' }
+  | { type: 'edit-queued' }
   | { type: 'ctrl'; key: string };
 
 const SPECIAL_SEQUENCES: Array<[string, ParsedKey]> = [
+  ['\x1b\r', { type: 'newline' }],
+  ['\x1b\n', { type: 'newline' }],
   ['\x1b[200~', { type: 'text', text: '' }],
   ['\x1b[201~', { type: 'text', text: '' }],
   ['\x1b[5~', { type: 'pageup' }],
@@ -43,6 +46,8 @@ const SPECIAL_SEQUENCES: Array<[string, ParsedKey]> = [
   ['\x1bOC', { type: 'right' }],
   ['\x1bOD', { type: 'left' }],
   ['\x1b[3~', { type: 'delete' }],
+  ['\x1b[1;2D', { type: 'edit-queued' }],
+  ['\x1b[1;3A', { type: 'edit-queued' }],
 ];
 
 const CTRL_CHARS: Record<string, string> = {
@@ -52,6 +57,8 @@ const CTRL_CHARS: Record<string, string> = {
   '\x05': 'e',
   '\x0c': 'l',
   '\x0f': 'o',
+  '\x12': 'r',
+  '\x14': 't',
   '\x15': 'u',
 };
 

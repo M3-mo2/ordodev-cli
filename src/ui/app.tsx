@@ -1,7 +1,7 @@
-/** Full-screen interactive app: fixed header/viewport/input/status + slash commands. */
+/** Inline-by-default interactive app: static scrollback, bounded live area, composer, status. */
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Box, Static, Text, useApp } from 'ink';
+import { Box, Static, Text, useApp, useStdout } from 'ink';
 import type {
   AgentController,
   SessionRecord,
@@ -30,11 +30,12 @@ import {
   type InputState,
 } from './inputModel.js';
 import {
+  MAX_LIVE_ENTRY_LINES,
   STATUS_ROWS,
   clamp,
   computeLayout,
-  estimateEntryHeight,
-  sliceViewport,
+  formatFooterHint,
+  formatTranscriptHeader,
 } from './layout.js';
 import { CommandPalette, moveSelection, paletteOverlayRows } from './palette.js';
 import { colorName, resolveTheme, type Theme } from './theme.js';
@@ -49,11 +50,45 @@ import {
   decisionForChar,
   nextApprovalSelection,
 } from './components/ApprovalPanel.js';
-import { EntryView } from './components/EntryView.js';
-import { Header } from './components/Header.js';
+import { EntryView, StyledLinesView } from './components/EntryView.js';
 import { InputBox } from './components/InputBox.js';
 import { SessionPicker, sessionPickerOverlayRows } from './components/SessionPicker.js';
-import { ConfirmLogoutPanel, CONFIRM_LOGOUT_ROWS, StatusBar } from './components/StatusBar.js';
+import { ActivityBar, ConfirmLogoutPanel, CONFIRM_LOGOUT_ROWS, StatusBar } from './components/StatusBar.js';
+import { formatBannerLines } from './banner.js';
+import {
+  clipStyledLines,
+  renderEntryLines,
+  type EntryRenderOptions,
+  type StyledLine,
+} from './entryLines.js';
+import {
+  createTranscriptState,
+  exitTranscript,
+  jumpTopTranscript,
+  pageDownTranscript,
+  pageUpTranscript,
+  resetOnMessage,
+  resizeTranscript,
+  scrollTranscript,
+  toggleTranscript,
+  type TranscriptState,
+} from './transcript.js';
+import {
+  buildTranscriptLines,
+  sliceLines,
+  splitFinalizedEntries,
+  transcriptHeight,
+} from './viewport.js';
+import {
+  clearQueue,
+  createQueue,
+  dequeue,
+  enqueue,
+  popLastQueue,
+  queueLength,
+  queuePreviewLines,
+  type QueueState,
+} from './queue.js';
 
 export type InkOutcome = { type: 'quit' } | { type: 'resume'; record: SessionRecord };
 
@@ -68,6 +103,10 @@ export interface AppProps {
   onOutcome?: (outcome: InkOutcome) => void;
 }
 
+type StaticItem =
+  | { kind: 'banner'; key: string }
+  | { kind: 'entry'; key: string; entry: TranscriptEntry };
+
 export function App({
   controller,
   dispatcher,
@@ -75,12 +114,13 @@ export function App({
   history,
   theme: themeProp,
   size,
-  mode = 'fullscreen',
+  mode = 'inline',
   onOutcome,
 }: AppProps) {
   const state = useAgentState(controller);
   const { columns, rows } = useTerminalSize(size);
   const { exit } = useApp();
+  const { write: writeAbove } = useStdout();
   const theme = useMemo(() => themeProp ?? resolveTheme(), [themeProp]);
   const [input, setInput] = useState<InputState>(() => createInputState());
   const [historyEntries, setHistoryEntries] = useState<string[]>([]);
@@ -93,17 +133,29 @@ export function App({
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [paletteDismissed, setPaletteDismissed] = useState(false);
   const [paletteSelection, setPaletteSelection] = useState(0);
-  const [scrollTop, setScrollTop] = useState(0);
-  const [follow, setFollow] = useState(true);
   const [approvalSelection, setApprovalSelection] = useState(0);
   const [startedAt, setStartedAt] = useState<number | null>(null);
+  const [staticEntries, setStaticEntries] = useState<TranscriptEntry[]>([]);
+  const [staticGeneration, setStaticGeneration] = useState(0);
+  const [transcriptState, setTranscriptState] = useState<TranscriptState>(() => createTranscriptState());
+  const [queue, setQueue] = useState<QueueState>(() => createQueue());
+  const [clockTick, setClockTick] = useState(0);
 
   const stateRef = useRef(state);
   stateRef.current = state;
+  const inputRef = useRef(input);
+  inputRef.current = input;
   const localIdRef = useRef(0);
   const finishedRef = useRef(false);
+  const flushingRef = useRef(false);
+  const flushedKeysRef = useRef(new Set<string>());
   const reasoningTimes = useRef(new Map<string, { start: number; last: number }>());
   const prevStatusRef = useRef(state.status);
+  const prevActiveRef = useRef(false);
+  const queueRef = useRef(queue);
+  queueRef.current = queue;
+  const transcriptStateRef = useRef(transcriptState);
+  transcriptStateRef.current = transcriptState;
 
   const finish = (outcome: InkOutcome) => {
     if (finishedRef.current) return;
@@ -111,6 +163,88 @@ export function App({
     onOutcome?.(outcome);
     exit();
   };
+
+  const resetStatic = () => {
+    flushedKeysRef.current = new Set();
+    setStaticEntries([]);
+    setStaticGeneration((value) => value + 1);
+  };
+
+  const active = state.status === 'streaming' || state.status === 'awaiting_approval';
+  const lastTranscriptEntry = state.transcript[state.transcript.length - 1];
+  const activityLabel =
+    state.status === 'streaming' && lastTranscriptEntry?.kind === 'reasoning' ? 'Thinking' : undefined;
+  const transcriptEntries = state.transcript.slice(hiddenBefore);
+  const allEntries: TranscriptEntry[] = [...transcriptEntries, ...extras];
+  const splitEntries = splitFinalizedEntries(transcriptEntries, active);
+  const liveEntry = splitEntries.live;
+  const lastTranscriptId = transcriptEntries[transcriptEntries.length - 1]?.id;
+
+  const isExpandedFor = (entry: TranscriptEntry): boolean => {
+    if (expanded) return true;
+    return false;
+  };
+
+  const reasoningOptions = (entry: TranscriptEntry, live: boolean): EntryRenderOptions => {
+    const timing = reasoningTimes.current.get(entry.id);
+    const now = Date.now();
+    const elapsed = timing
+      ? Math.max(0, (live ? now : timing.last) - timing.start)
+      : undefined;
+    return {
+      expanded: isExpandedFor(entry),
+      live,
+      reasoningElapsedMs: elapsed,
+    };
+  };
+
+  const paletteOpen =
+    !paletteDismissed && input.text.startsWith('/') && !/\s/.test(input.text) && input.text.length > 0;
+  const matches = paletteOpen ? matchCommands(input.text) : [];
+  const showPalette = paletteOpen && !state.pendingApproval && !picker && !confirmLogout;
+
+  const inputRowsCount = input.text.split('\n').length;
+  let rawOverlayRows = 0;
+  if (state.pendingApproval) rawOverlayRows = APPROVAL_OVERLAY_ROWS;
+  else if (picker) rawOverlayRows = sessionPickerOverlayRows(picker.sessions.length);
+  else if (confirmLogout) rawOverlayRows = CONFIRM_LOGOUT_ROWS;
+  else if (showPalette) rawOverlayRows = paletteOverlayRows(input.text);
+  const provisionalLayout = computeLayout({ columns, rows, inputLines: inputRowsCount, overlayRows: rawOverlayRows });
+  const cappedOverlayRows = Math.min(
+    rawOverlayRows,
+    Math.max(0, rows - 1 - provisionalLayout.inputRows - STATUS_ROWS - 1),
+  );
+  const layout = computeLayout({ columns, rows, inputLines: inputRowsCount, overlayRows: cappedOverlayRows });
+  const queuePreview = queuePreviewLines(queue.items, layout.contentWidth, theme);
+  const queueRows = queuePreview.length;
+  const transcriptViewHeight = Math.max(
+    1,
+    rows - layout.inputRows - STATUS_ROWS - cappedOverlayRows - queueRows - 4,
+  );
+  const allTranscriptLineCount = useMemo(
+    () => transcriptHeight(allEntries, layout.contentWidth, theme, { expanded }),
+    [allEntries, layout.contentWidth, theme, expanded],
+  );
+  const pageHeight = mode === 'fullscreen' ? layout.viewportHeight : transcriptViewHeight;
+
+  const bannerLines = formatBannerLines({
+    version,
+    model: state.model,
+    cwd: state.cwd,
+    sessionId: state.sessionId,
+    balanceCents: state.balanceCents,
+    width: layout.contentWidth,
+    theme,
+  });
+
+  const bannerItemKey = 'banner';
+  const staticItems: StaticItem[] = [];
+  if (mode === 'inline') {
+    if (staticGeneration === 0) staticItems.push({ kind: 'banner', key: bannerItemKey });
+    for (const entry of staticEntries) {
+      staticItems.push({ kind: 'entry', key: `${staticGeneration}:${entry.id}`, entry });
+    }
+  }
 
   useEffect(() => {
     if (state.status === 'exited') {
@@ -125,6 +259,12 @@ export function App({
     }
     prevStatusRef.current = state.status;
   }, [state.status]);
+
+  useEffect(() => {
+    if (!active) return;
+    const timer = setInterval(() => setClockTick((value) => value + 1), 250);
+    return () => clearInterval(timer);
+  }, [active]);
 
   useEffect(() => {
     setApprovalSelection(0);
@@ -162,49 +302,59 @@ export function App({
     };
   }, [history, state.sessionId]);
 
-  const active = state.status === 'streaming' || state.status === 'awaiting_approval';
-  const paletteOpen =
-    !paletteDismissed && input.text.startsWith('/') && !/\s/.test(input.text) && input.text.length > 0;
-  const matches = paletteOpen ? matchCommands(input.text) : [];
-  const showPalette = paletteOpen && !state.pendingApproval && !picker && !confirmLogout;
-
-  const transcript = state.transcript.slice(hiddenBefore);
-  const entries: TranscriptEntry[] = [...transcript, ...extras];
-  const lastTranscriptId = transcript[transcript.length - 1]?.id;
-
-  const isExpandedFor = (entry: TranscriptEntry): boolean => {
-    if (expanded) return true;
-    if (entry.kind === 'reasoning') {
-      return state.status === 'streaming' && entry.id === lastTranscriptId;
+  useEffect(() => {
+    if (mode !== 'inline') return;
+    const finalizedEntries = [...splitEntries.finalized, ...extras];
+    const pending: TranscriptEntry[] = [];
+    for (const entry of finalizedEntries) {
+      const key = `${state.sessionId}:${entry.id}`;
+      if (flushedKeysRef.current.has(key)) continue;
+      flushedKeysRef.current.add(key);
+      pending.push(entry);
     }
-    return false;
+    if (pending.length > 0) {
+      setStaticEntries((current) => [...current, ...pending]);
+    }
+  }, [mode, state.sessionId, state.status, state.transcript, hiddenBefore, extras, active]);
+
+  useEffect(() => {
+    const wasActive = prevActiveRef.current;
+    prevActiveRef.current = active;
+    if (!wasActive || active) return;
+    if (finishedRef.current || state.status === 'exited') return;
+    if (queueRef.current.items.length === 0) return;
+    const result = dequeue(queueRef.current);
+    if (result.next === null) return;
+    queueRef.current = result.queue;
+    setQueue(result.queue);
+    setTranscriptState((prev) => (prev.mode === 'live' ? prev : resetOnMessage(prev)));
+    void controller.submit(result.next);
+  }, [active, controller, state.status]);
+
+  useEffect(() => {
+    if (transcriptState.mode !== 'scroll') return;
+    setTranscriptState((prev) => {
+      if (prev.mode !== 'scroll') return prev;
+      const next = resizeTranscript(prev, allTranscriptLineCount, pageHeight);
+      if (next.mode === prev.mode && next.scrollTop === prev.scrollTop) return prev;
+      return next;
+    });
+  }, [transcriptState.mode, allTranscriptLineCount, pageHeight]);
+
+  const leavesTranscript = () => {
+    setTranscriptState((prev) => (prev.mode === 'live' ? prev : resetOnMessage(prev)));
   };
 
-  const inputRowsCount = input.text.split('\n').length;
-  let rawOverlayRows = 0;
-  if (state.pendingApproval) rawOverlayRows = APPROVAL_OVERLAY_ROWS;
-  else if (picker) rawOverlayRows = sessionPickerOverlayRows(picker.sessions.length);
-  else if (confirmLogout) rawOverlayRows = CONFIRM_LOGOUT_ROWS;
-  else if (showPalette) rawOverlayRows = paletteOverlayRows(input.text);
-  const provisionalLayout = computeLayout({ columns, rows, inputLines: inputRowsCount, overlayRows: rawOverlayRows });
-  const cappedOverlayRows = Math.min(
-    rawOverlayRows,
-    Math.max(0, rows - 1 - provisionalLayout.inputRows - STATUS_ROWS - 1),
-  );
-  const layout = computeLayout({ columns, rows, inputLines: inputRowsCount, overlayRows: cappedOverlayRows });
+  const replaceInput = (next: InputState) => {
+    inputRef.current = next;
+    setInput(next);
+  };
 
-  const viewportEntries = entries.map((entry) => ({
-    id: entry.id,
-    height: estimateEntryHeight(entry, layout.contentWidth, { expanded: isExpandedFor(entry) }),
-  }));
-  const totalLines = viewportEntries.reduce((sum, item) => sum + Math.max(1, item.height), 0);
-  const maxScrollTop = Math.max(0, totalLines - layout.viewportHeight);
-  const slice = sliceViewport(viewportEntries, {
-    height: layout.viewportHeight,
-    scrollTop,
-    follow,
-  });
-  const visible = mode === 'inline' ? entries : entries.slice(slice.start, slice.end);
+  const applyInput = (updater: (current: InputState) => InputState) => {
+    const next = updater(inputRef.current);
+    inputRef.current = next;
+    setInput(next);
+  };
 
   const appendLocal = (lines: string[], kind: 'system' | 'error') => {
     if (lines.length === 0) return;
@@ -225,16 +375,25 @@ export function App({
     }
   };
 
-  const scrollBy = (delta: number) => {
-    const start = follow ? maxScrollTop : scrollTop;
-    const next = clamp(start + delta, 0, maxScrollTop);
-    setScrollTop(next);
-    setFollow(next >= maxScrollTop);
+  const updateQueue = (updater: (current: QueueState) => QueueState) => {
+    setQueue((current) => {
+      const next = updater(current);
+      queueRef.current = next;
+      return next;
+    });
+  };
+
+  const clearQueueWithNote = () => {
+    const count = queueLength(queueRef.current);
+    if (count === 0) return;
+    updateQueue(clearQueue);
+    writeAbove?.(`Cleared ${count} queued message${count === 1 ? '' : 's'}.\n`);
   };
 
   const applyCommandResult = async (result: CommandResult) => {
     const effect = result.effect;
     if (effect?.type === 'quit') {
+      clearQueueWithNote();
       controller.quit();
       finish({ type: 'quit' });
       return;
@@ -243,15 +402,15 @@ export function App({
       await controller.newSession();
       setExtras([]);
       setHiddenBefore(0);
-      setScrollTop(0);
-      setFollow(true);
+      setTranscriptState(createTranscriptState());
       setPicker(null);
       setConfirmLogout(false);
+      resetStatic();
     } else if (effect?.type === 'clear') {
       setHiddenBefore(stateRef.current.transcript.length);
       setExtras([]);
-      setScrollTop(0);
-      setFollow(true);
+      setTranscriptState((prev) => (prev.mode === 'live' ? prev : resetOnMessage(prev)));
+      resetStatic();
     } else if (effect?.type === 'confirm-logout') {
       setConfirmLogout(true);
       return;
@@ -269,7 +428,6 @@ export function App({
     if (result.lines.length > 0) {
       appendLocal(result.lines, result.error ? 'error' : 'system');
     }
-    setFollow(true);
   };
 
   const runInvocation = async (invocation: SlashInvocation) => {
@@ -284,15 +442,105 @@ export function App({
     }
   };
 
+  const queueCurrent = (text: string) => {
+    const trimmed = text.trim();
+    if (trimmed === '') return;
+    if (trimmed.startsWith('/')) {
+      const parsed = parseSlash(text);
+      replaceInput(createInputState());
+      setPaletteDismissed(false);
+      setPaletteSelection(0);
+      setHistoryNav(createHistoryNav());
+      if (!parsed) return;
+      recordHistory(parsed.raw);
+      leavesTranscript();
+      void runInvocation(parsed);
+      return;
+    }
+    recordHistory(text);
+    updateQueue((current) => enqueue(current, text));
+    replaceInput(createInputState());
+    setPaletteDismissed(false);
+    setPaletteSelection(0);
+    setCtrlCArmed(false);
+    setHistoryNav(createHistoryNav());
+    leavesTranscript();
+  };
+
+  const submitCurrentInput = () => {
+    if (inputRef.current.text.trim() === '') return;
+    if (active) {
+      queueCurrent(inputRef.current.text);
+      return;
+    }
+    if (inputRef.current.text.trimStart().startsWith('/')) {
+      const parsed = parseSlash(inputRef.current.text);
+      if (!parsed) return;
+      recordHistory(parsed.raw);
+      replaceInput(createInputState());
+      setPaletteDismissed(false);
+      setPaletteSelection(0);
+      leavesTranscript();
+      void runInvocation(parsed);
+      return;
+    }
+    const text = inputRef.current.text;
+    replaceInput(createInputState());
+    setPaletteDismissed(false);
+    setPaletteSelection(0);
+    setCtrlCArmed(false);
+    setHistoryNav(createHistoryNav());
+    recordHistory(text);
+    leavesTranscript();
+    void controller.submit(text);
+  };
+
+  const editInputKey = (key: ParsedKey): boolean => {
+    if (key.type === 'text') {
+      applyInput((current) => insertText(current, key.text));
+      setPaletteDismissed(false);
+      setPaletteSelection(0);
+      setHistoryNav(createHistoryNav());
+      leavesTranscript();
+      return true;
+    }
+    if (key.type === 'newline') {
+      applyInput((current) => insertNewline(current));
+      setPaletteDismissed(true);
+      leavesTranscript();
+      return true;
+    }
+    if (key.type === 'backspace') {
+      applyInput((current) => backspace(current));
+      setPaletteDismissed(false);
+      setPaletteSelection(0);
+      leavesTranscript();
+      return true;
+    }
+    if (key.type === 'delete') {
+      applyInput((current) => deleteForward(current));
+      leavesTranscript();
+      return true;
+    }
+    return false;
+  };
+
   const handleKey = (key: ParsedKey) => {
     if (key.type === 'ctrl' && key.key === 'c') {
-      if (!ctrlCArmed) {
-        setCtrlCArmed(true);
-        if (active) controller.interrupt();
-      } else {
+      if (ctrlCArmed) {
+        clearQueueWithNote();
         controller.quit();
         finish({ type: 'quit' });
+      } else {
+        setCtrlCArmed(true);
+        if (active) controller.interrupt();
+        else if (transcriptState.mode === 'scroll') setTranscriptState(exitTranscript(transcriptState));
       }
+      return;
+    }
+
+    if (key.type === 'ctrl' && key.key === 't') {
+      setTranscriptState((prev) => toggleTranscript(prev, allTranscriptLineCount, pageHeight));
       return;
     }
 
@@ -300,7 +548,11 @@ export function App({
       const id = state.pendingApproval.id;
       if (key.type === 'text') {
         const decision = decisionForChar(key.text);
-        if (decision) controller.approve(id, decision);
+        if (decision) {
+          controller.approve(id, decision);
+          return;
+        }
+        editInputKey(key);
         return;
       }
       if (key.type === 'up' || key.type === 'left') {
@@ -312,13 +564,23 @@ export function App({
         return;
       }
       if (key.type === 'enter') {
+        if (inputRef.current.text.trim() !== '') {
+          queueCurrent(inputRef.current.text);
+          return;
+        }
         const decision = APPROVAL_OPTIONS[clamp(approvalSelection, 0, 2)] ?? 'deny';
         controller.approve(id, decision);
         return;
       }
       if (key.type === 'escape') {
-        controller.interrupt();
+        if (transcriptState.mode === 'scroll') {
+          setTranscriptState(exitTranscript(transcriptState));
+        } else {
+          controller.interrupt();
+        }
+        return;
       }
+      if (editInputKey(key)) return;
       return;
     }
 
@@ -395,7 +657,7 @@ export function App({
       if (key.type === 'tab') {
         const chosen = matches[clamp(paletteSelection, 0, Math.max(0, matches.length - 1))];
         if (chosen) {
-          setInput(createInputState(`/${chosen.name} `));
+          replaceInput(createInputState(`/${chosen.name} `));
           setPaletteDismissed(true);
           setPaletteSelection(0);
           setHistoryNav(createHistoryNav());
@@ -404,154 +666,180 @@ export function App({
       }
       if (key.type === 'enter') {
         const chosen = matches[clamp(paletteSelection, 0, Math.max(0, matches.length - 1))];
-        const raw = chosen ? `/${chosen.name}` : input.text;
-        setInput(createInputState());
+        const raw = chosen ? `/${chosen.name}` : inputRef.current.text;
+        replaceInput(createInputState());
         setPaletteDismissed(false);
         setPaletteSelection(0);
         const parsed = parseSlash(raw);
         if (parsed) {
           recordHistory(raw);
+          leavesTranscript();
           void runInvocation(parsed);
         }
         return;
       }
     }
 
+    if (key.type === 'edit-queued') {
+      if (queueRef.current.items.length === 0) return;
+      const popped = popLastQueue(queueRef.current);
+      queueRef.current = popped.queue;
+      setQueue(popped.queue);
+      if (popped.text !== null) replaceInput(createInputState(popped.text));
+      setHistoryNav(createHistoryNav());
+      leavesTranscript();
+      return;
+    }
+
+    if (transcriptState.mode === 'scroll') {
+      if (
+        key.type === 'end' ||
+        key.type === 'escape' ||
+        (key.type === 'text' && key.text.toLowerCase() === 'q')
+      ) {
+        setTranscriptState(exitTranscript(transcriptState));
+        return;
+      }
+      if (key.type === 'home') {
+        setTranscriptState(jumpTopTranscript(transcriptState, allTranscriptLineCount, pageHeight));
+        return;
+      }
+      if (key.type === 'pageup' || (key.type === 'ctrl' && key.key === 'u')) {
+        setTranscriptState(
+          scrollTranscript(transcriptState, -Math.max(1, pageHeight - 1), allTranscriptLineCount, pageHeight),
+        );
+        return;
+      }
+      if (key.type === 'pagedown' || (key.type === 'ctrl' && key.key === 'd')) {
+        setTranscriptState(
+          scrollTranscript(transcriptState, Math.max(1, pageHeight - 1), allTranscriptLineCount, pageHeight),
+        );
+        return;
+      }
+      if (key.type === 'up') {
+        setTranscriptState(scrollTranscript(transcriptState, -1, allTranscriptLineCount, pageHeight));
+        return;
+      }
+      if (key.type === 'down') {
+        setTranscriptState(scrollTranscript(transcriptState, 1, allTranscriptLineCount, pageHeight));
+        return;
+      }
+    }
+
     if (key.type === 'pageup' || (key.type === 'ctrl' && key.key === 'u')) {
-      scrollBy(-Math.max(1, layout.viewportHeight - 1));
+      setTranscriptState((prev) =>
+        pageUpTranscript(prev, allTranscriptLineCount, pageHeight),
+      );
       return;
     }
     if (key.type === 'pagedown' || (key.type === 'ctrl' && key.key === 'd')) {
-      scrollBy(Math.max(1, layout.viewportHeight - 1));
+      setTranscriptState((prev) =>
+        pageDownTranscript(prev, allTranscriptLineCount, pageHeight),
+      );
       return;
     }
-    if (key.type === 'ctrl' && key.key === 'o') {
+    if (key.type === 'ctrl' && (key.key === 'o' || key.key === 'r')) {
       setExpanded((value) => !value);
       return;
     }
     if (key.type === 'escape') {
-      if (active) controller.interrupt();
-      else if (!follow) {
-        setFollow(true);
-        setScrollTop(maxScrollTop);
+      if (active) {
+        controller.interrupt();
       } else if (paletteOpen) {
         setPaletteDismissed(true);
       }
       return;
     }
     if (key.type === 'enter') {
-      if (active) return;
-      if (input.text.trim() === '') return;
-      if (input.text.trimStart().startsWith('/')) {
-        const parsed = parseSlash(input.text);
-        if (!parsed) return;
-        recordHistory(parsed.raw);
-        setInput(createInputState());
-        setPaletteDismissed(false);
-        setPaletteSelection(0);
-        void runInvocation(parsed);
+      if (isContinuation(inputRef.current.text)) {
+        replaceInput(createInputState(`${inputRef.current.text.slice(0, -1)}\n`));
+        setPaletteDismissed(true);
+        leavesTranscript();
         return;
       }
-      if (isContinuation(input.text)) {
-        setInput(createInputState(`${input.text.slice(0, -1)}\n`));
-        return;
-      }
-      const text = input.text;
-      setInput(createInputState());
-      setPaletteDismissed(false);
-      setPaletteSelection(0);
-      setCtrlCArmed(false);
-      setHistoryNav(createHistoryNav());
-      recordHistory(text);
-      setScrollTop(0);
-      setFollow(true);
-      void controller.submit(text);
+      submitCurrentInput();
       return;
     }
-    if (key.type === 'newline') {
-      setInput((current) => insertNewline(current));
-      setPaletteDismissed(true);
-      return;
-    }
+    if (editInputKey(key)) return;
     if (key.type === 'tab') {
-      return;
-    }
-    if (key.type === 'text') {
-      setInput((current) => insertText(current, key.text));
-      setPaletteDismissed(false);
-      setPaletteSelection(0);
-      setHistoryNav(createHistoryNav());
-      return;
-    }
-    if (key.type === 'backspace') {
-      setInput((current) => backspace(current));
-      setPaletteDismissed(false);
-      setPaletteSelection(0);
-      return;
-    }
-    if (key.type === 'delete') {
-      setInput((current) => deleteForward(current));
+      submitCurrentInput();
       return;
     }
     if (key.type === 'left') {
-      setInput((current) => moveLeft(current));
+      applyInput((current) => moveLeft(current));
       return;
     }
     if (key.type === 'right') {
-      setInput((current) => moveRight(current));
+      applyInput((current) => moveRight(current));
       return;
     }
     if (key.type === 'home' || (key.type === 'ctrl' && key.key === 'a')) {
-      setInput((current) => moveHome(current));
+      applyInput((current) => moveHome(current));
       return;
     }
     if (key.type === 'end' || (key.type === 'ctrl' && key.key === 'e')) {
-      setInput((current) => moveEnd(current));
+      applyInput((current) => moveEnd(current));
       return;
     }
     if (key.type === 'up') {
-      if (input.text.includes('\n')) {
-        setInput((current) => moveVertical(current, 'up'));
+      if (inputRef.current.text.includes('\n')) {
+        applyInput((current) => moveVertical(current, 'up'));
         return;
       }
-      const recall = navigateHistory(historyEntries, historyNav, 'up', input.text);
+      const recall = navigateHistory(historyEntries, historyNav, 'up', inputRef.current.text);
       setHistoryNav(recall.nav);
-      if (recall.text !== null) setInput(createInputState(recall.text));
+      if (recall.text !== null) replaceInput(createInputState(recall.text));
       return;
     }
     if (key.type === 'down') {
-      if (input.text.includes('\n')) {
-        setInput((current) => moveVertical(current, 'down'));
+      if (inputRef.current.text.includes('\n')) {
+        applyInput((current) => moveVertical(current, 'down'));
         return;
       }
-      const recall = navigateHistory(historyEntries, historyNav, 'down', input.text);
+      const recall = navigateHistory(historyEntries, historyNav, 'down', inputRef.current.text);
       setHistoryNav(recall.nav);
-      if (recall.text !== null) setInput(createInputState(recall.text));
+      if (recall.text !== null) replaceInput(createInputState(recall.text));
       return;
     }
   };
 
   useTerminalInput(handleKey);
 
-  const renderEntry = (entry: TranscriptEntry, index: number, key?: string) => {
-    const isLiveReasoning =
-      entry.kind === 'reasoning' && state.status === 'streaming' && entry.id === lastTranscriptId;
-    const reasoningTime = reasoningTimes.current.get(entry.id);
-    const reasoningElapsedMs = reasoningTime
-      ? Math.max(0, (isLiveReasoning ? Date.now() : reasoningTime.last) - reasoningTime.start)
-      : undefined;
+  const renderBannerItem = () => (
+    <Box key={bannerItemKey} paddingX={1} marginBottom={1}>
+      <StyledLinesView lines={bannerLines} theme={theme} />
+    </Box>
+  );
+
+  const renderStaticEntry = (entry: TranscriptEntry) => {
+    const lines = renderEntryLines(entry, layout.contentWidth, theme, reasoningOptions(entry, false));
     return (
-      <EntryView
-        key={key ?? entry.id}
-        entry={entry}
-        width={layout.contentWidth}
-        theme={theme}
-        expanded={isExpandedFor(entry)}
-        live={isLiveReasoning}
-        reasoningElapsedMs={reasoningElapsedMs}
-      />
+      <Box key={`${staticGeneration}:${entry.id}`} paddingX={1} marginBottom={1}>
+        <StyledLinesView lines={lines} theme={theme} />
+      </Box>
     );
   };
+
+  const liveLines = liveEntry
+    ? clipStyledLines(
+        renderEntryLines(liveEntry, layout.contentWidth, theme, reasoningOptions(liveEntry, true)),
+        MAX_LIVE_ENTRY_LINES,
+        theme,
+      )
+    : [];
+
+  const transcriptLines: StyledLine[] =
+    transcriptState.mode === 'scroll'
+      ? buildTranscriptLines(allEntries, layout.contentWidth, theme, { expanded })
+      : [];
+  const transcriptSlice =
+    transcriptState.mode === 'scroll'
+      ? sliceLines(transcriptLines, {
+          height: pageHeight,
+          scrollTop: transcriptState.scrollTop,
+          follow: false,
+        })
+      : null;
 
   const overlay = (
     <>
@@ -584,23 +872,21 @@ export function App({
     </>
   );
 
-  const header = (
-    <Box paddingX={1}>
-      <Header
-        version={version}
-        model={state.model}
-        cwd={state.cwd}
-        sessionId={state.sessionId}
-        balance={state.balanceCents === null ? 'balance —' : `$${(state.balanceCents / 100).toFixed(2)}`}
-        width={layout.contentWidth}
-        theme={theme}
-      />
+  const queueView = queuePreview.length > 0 && (
+    <Box flexDirection="column" paddingX={1}>
+      {queuePreview.map((line, index) => (
+        <Text key={index} dimColor italic={line.kind === 'item'}>
+          {line.text}
+        </Text>
+      ))}
     </Box>
   );
 
+  const rule = <Box height={1} />;
+
   const inputBox = (
     <Box paddingX={1}>
-      <InputBox state={input} width={layout.contentWidth} theme={theme} active={active} />
+      <InputBox state={input} width={layout.contentWidth} theme={theme} />
     </Box>
   );
 
@@ -612,51 +898,85 @@ export function App({
         theme={theme}
         width={layout.contentWidth}
         ctrlCArmed={ctrlCArmed}
+        hasDraft={input.text.trim() !== ''}
+        transcript={transcriptState.mode === 'scroll'}
       />
     </Box>
   );
 
+  const activityBar = active ? (
+    <ActivityBar
+      state={state}
+      startedAt={startedAt}
+      theme={theme}
+      width={layout.contentWidth}
+      label={activityLabel}
+      now={Date.now()}
+      tick={clockTick}
+    />
+  ) : null;
+
   if (mode === 'inline') {
-    const finalized = entries.length > 0 ? entries.slice(0, -1) : [];
-    const liveEntry = entries.length > 0 ? entries[entries.length - 1] : undefined;
     return (
       <Box flexDirection="column" width={columns}>
-        {header}
-        <Static items={finalized}>
-          {(entry) => (
-            <Box paddingX={1} key={entry.id}>
-              {renderEntry(entry, 0)}
-            </Box>
-          )}
+        <Static key={staticGeneration} items={staticItems}>
+          {(item) => (item.kind === 'banner' ? renderBannerItem() : renderStaticEntry(item.entry))}
         </Static>
-        {liveEntry && <Box paddingX={1}>{renderEntry(liveEntry, 0)}</Box>}
+        {transcriptState.mode === 'scroll' && transcriptSlice && (
+          <Box flexDirection="column" paddingX={1}>
+            <Text dimColor>{formatTranscriptHeader()}</Text>
+            <Text dimColor>
+              {formatFooterHint(layout.contentWidth, { transcript: true, ascii: theme.ascii })}
+            </Text>
+            <StyledLinesView lines={transcriptSlice.lines} theme={theme} />
+          </Box>
+        )}
+        {!(transcriptState.mode === 'scroll') && liveEntry && (
+          <Box paddingX={1} marginBottom={1}>
+            <StyledLinesView lines={liveLines} theme={theme} />
+          </Box>
+        )}
+        {activityBar}
         {overlay}
+        {queueView}
+        {rule}
         {inputBox}
         {statusBar}
       </Box>
     );
   }
 
+  const fullPage = transcriptState.mode === 'scroll' ? transcriptState.scrollTop : undefined;
+  const fullSlice = sliceLines(
+    buildTranscriptLines(allEntries, layout.contentWidth, theme, { expanded }),
+    {
+      height: layout.viewportHeight,
+      scrollTop: fullPage,
+      follow: fullPage === undefined,
+    },
+  );
   return (
     <Box flexDirection="column" width={columns} height={rows}>
-      {header}
-      <Box
-        flexDirection="column"
-        height={layout.viewportHeight}
-        overflow="hidden"
-        paddingX={1}
-      >
-        {visible.map((entry) => renderEntry(entry, 0))}
-        {entries.length === 0 && (
+      {renderBannerItem()}
+      {transcriptState.mode === 'scroll' && (
+        <Box flexDirection="column" paddingX={1}>
+          <Text dimColor>{formatTranscriptHeader()}</Text>
           <Text dimColor>
-            Ask Ordo anything. Type / for commands.
+            {formatFooterHint(layout.contentWidth, { transcript: true, ascii: theme.ascii })}
           </Text>
-        )}
+        </Box>
+      )}
+      <Box flexDirection="column" height={layout.viewportHeight} overflow="hidden" paddingX={1}>
+        <StyledLinesView lines={fullSlice.lines} theme={theme} />
       </Box>
+      {activityBar}
       {overlay}
+      {queueView}
+      {rule}
       {inputBox}
       {statusBar}
     </Box>
   );
 }
 
+export { formatFooterHint, EntryView };

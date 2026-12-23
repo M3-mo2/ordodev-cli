@@ -4,6 +4,7 @@ import React from 'react';
 import { Box, Text } from 'ink';
 import type { SessionSummary } from '../../core/types.js';
 import { clamp, truncateEnd } from '../layout.js';
+import { displayWidth } from '../width.js';
 import { colorName, type Theme } from '../theme.js';
 
 export const MAX_PICKER_ROWS = 8;
@@ -56,7 +57,7 @@ export function SessionPicker({
         const isSelected = windowStart + offset === selected;
         const age = formatSessionAge(session.updatedAt, now);
         const meta = `${age} · ${session.messageCount} msg`;
-        const titleWidth = Math.max(8, innerWidth - session.id.length - meta.length - 6);
+        const titleWidth = Math.max(8, innerWidth - displayWidth(session.id) - displayWidth(meta) - 6);
         const title = truncateEnd(session.title || '(untitled)', titleWidth, theme.glyphs.ellipsis);
         return (
           <Text key={session.id}>

@@ -1,6 +1,6 @@
 {
   "name": "ordodev",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "OrdoDev - interactive terminal agent for Ordo",
   "type": "module",
   "license": "MIT",

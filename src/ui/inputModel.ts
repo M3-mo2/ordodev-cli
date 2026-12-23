@@ -1,4 +1,6 @@
-/** Pure text-editing and input-history state helpers (cursor, paste, history). */
+/** Pure text-editing and input-history state helpers (grapheme-aware cursor, paste, history). */
+
+import { displayWidth, nextGraphemeBoundary, previousGraphemeBoundary, splitGraphemes } from './width.js';
 
 export interface InputState {
   text: string;
@@ -34,24 +36,28 @@ export function insertNewline(state: InputState): InputState {
 
 export function backspace(state: InputState): InputState {
   if (state.cursor <= 0) return state;
-  const before = state.text.slice(0, state.cursor - 1);
+  const start = previousGraphemeBoundary(state.text, state.cursor);
+  const before = state.text.slice(0, start);
   const after = state.text.slice(state.cursor);
-  return { text: before + after, cursor: state.cursor - 1 };
+  return { text: before + after, cursor: start };
 }
 
 export function deleteForward(state: InputState): InputState {
   if (state.cursor >= state.text.length) return state;
+  const end = nextGraphemeBoundary(state.text, state.cursor);
   const before = state.text.slice(0, state.cursor);
-  const after = state.text.slice(state.cursor + 1);
+  const after = state.text.slice(end);
   return { text: before + after, cursor: state.cursor };
 }
 
 export function moveLeft(state: InputState): InputState {
-  return state.cursor <= 0 ? state : { ...state, cursor: state.cursor - 1 };
+  if (state.cursor <= 0) return state;
+  return { ...state, cursor: previousGraphemeBoundary(state.text, state.cursor) };
 }
 
 export function moveRight(state: InputState): InputState {
-  return state.cursor >= state.text.length ? state : { ...state, cursor: state.cursor + 1 };
+  if (state.cursor >= state.text.length) return state;
+  return { ...state, cursor: nextGraphemeBoundary(state.text, state.cursor) };
 }
 
 export function moveHome(state: InputState): InputState {
@@ -62,25 +68,38 @@ export function moveEnd(state: InputState): InputState {
   return { ...state, cursor: state.text.length };
 }
 
+function cursorAtColumn(line: string, targetWidth: number): number {
+  const graphemes = splitGraphemes(line);
+  let width = 0;
+  let offset = 0;
+  for (const grapheme of graphemes) {
+    const nextWidth = width + Math.max(1, displayWidth(grapheme));
+    if (nextWidth > targetWidth) break;
+    width = nextWidth;
+    offset += grapheme.length;
+  }
+  return offset;
+}
+
 export function moveVertical(state: InputState, direction: 'up' | 'down'): InputState {
   if (!state.text.includes('\n')) return state;
   const lineStart = state.text.lastIndexOf('\n', Math.max(0, state.cursor - 1)) + 1;
   const lineEndIndex = state.text.indexOf('\n', state.cursor);
   const lineEnd = lineEndIndex === -1 ? state.text.length : lineEndIndex;
-  const column = state.cursor - lineStart;
+  const columnWidth = displayWidth(state.text.slice(lineStart, state.cursor));
   if (direction === 'up') {
     if (lineStart <= 0) return { ...state, cursor: 0 };
     const prevEnd = lineStart - 1;
     const prevStart = state.text.lastIndexOf('\n', prevEnd - 1) + 1;
-    const prevLength = prevEnd - prevStart;
-    return { ...state, cursor: prevStart + Math.min(column, prevLength) };
+    const prevLine = state.text.slice(prevStart, prevEnd);
+    return { ...state, cursor: prevStart + cursorAtColumn(prevLine, columnWidth) };
   }
   if (lineEnd >= state.text.length) return { ...state, cursor: state.text.length };
   const nextStart = lineEnd + 1;
   const nextEndIndex = state.text.indexOf('\n', nextStart);
   const nextEnd = nextEndIndex === -1 ? state.text.length : nextEndIndex;
-  const nextLength = nextEnd - nextStart;
-  return { ...state, cursor: nextStart + Math.min(column, nextLength) };
+  const nextLine = state.text.slice(nextStart, nextEnd);
+  return { ...state, cursor: nextStart + cursorAtColumn(nextLine, columnWidth) };
 }
 
 export function isContinuation(text: string): boolean {

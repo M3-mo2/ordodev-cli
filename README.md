@@ -1,6 +1,6 @@
 # OrdoDev CLI
 
-Interactive terminal agent for [Ordo](https://t.me/OrdoBot) — Claude-Code-style full-screen REPL with a stable streaming transcript, slash-command palette, markdown rendering, mini diffs, client-side tools, approvals, and encrypted local sessions.
+Interactive terminal agent for [Ordo](https://t.me/OrdoBot) — Codex-cli-style inline REPL with natural terminal scrollback, static transcript flushing, slash-command palette, markdown rendering, mini diffs, client-side tools, approvals, queued prompts, and encrypted local sessions.
 
 - **Server is the brain**: hidden system prompt, provider keys, billing/wallet live on the Ordo server.
 - **CLI is the hands**: terminal UI, local conversation, and tool execution inside your project directory.
@@ -33,7 +33,7 @@ First run without credentials prints a friendly message asking you to run `ordo 
 
 | Command | Description |
 | --- | --- |
-| `ordo` | Interactive full-screen REPL (Ink + alternate screen): fixed header, scrollable transcript viewport, pinned input, status/spinner line |
+| `ordo` | Interactive inline REPL (Ink): one-time dim banner, static scrollback transcript, bounded live tail, composer + status/footer, PgUp/PgDn transcript view |
 | `ordo -p "prompt"` / `ordo --print "prompt"` | Non-interactive one-shot turn loop; prints final assistant text, exits `0`/`1` |
 | `ordo login` | Device flow: calls `/auth/device`, shows link + code, polls `/auth/token` every 2s until authorized or expired (10 min), stores token |
 | `ordo logout` | Revokes token on server and deletes it locally |
@@ -53,43 +53,67 @@ Flags:
 ### Interactive UI
 
 ```text
- OrdoDev 0.2.0 · ~/projects/app · claude-sonnet · sess-1a2b3c4d              $12.34
- ❯ refactor the greeting helper and run the tests
- ⏺ I'll update `src/greet.ts` and run the test suite.
-   ✓ read_file src/greet.ts
-   ✓ edit_file src/greet.ts
-     - export function greet(name) {
-     + export function greet(name: string): string {
-   ✓ run_command "npm test"  … +42 lines
- ✻ Thought (3s · 1.2k tokens)
-   (collapsed; Ctrl+O expands reasoning and tool results)
+ OrdoDev 0.3.0 · claude-sonnet
+ ~/projects/app · session sess-1a2b · $12.34
 
- ❯ █
- ✻ Thinking… (7s · ↑ 1.2k ↓ 340)
- ? help · / commands · Esc interrupt · Ctrl+C twice to quit
+ › refactor the greeting helper and run the tests
+ • I'll update `src/greet.ts` and run the test suite.
+ • Edited src/greet.ts (+1 -1)
+     1 -export function greet(name) {
+     1 +export function greet(name: string): string {
+ • Ran npm test
+   └ 42 passing
+ • Working (7s • esc to interrupt)
+
+ › Ask OrdoDev to do anything
+ claude-sonnet · …/projects/app · 1.5k tok · 1% ctx · $0.36
+ ? for shortcuts · / commands · Ctrl+T transcript                                99% context left
 ```
 
-The app owns the alternate screen buffer (`\x1b[?1049h`) and restores the cursor/screen on every
-exit path (Ctrl+C twice, `/quit`, SIGINT/SIGTERM, process exit). Non-TTY/`-p` output stays plain.
-Finalized entries are memoized and rendered once (Ink `<Static>` in inline mode; a fixed-height
-viewport in full-screen mode), live deltas are coalesced (~40ms), and only the live tail re-renders.
+The interactive UI renders **inline in the normal terminal buffer by default**. It never enters
+the alternate screen unless `ORDODEV_FULLSCREEN=1` is set, so mouse-wheel/scrollbar scrolling,
+copy, and terminal scrollback keep working. A compact dim banner is printed once as the first
+static lines; it scrolls away naturally. Completed transcript entries are flushed once via Ink
+`<Static>` and never re-rendered; only a bounded live tail (max 8 lines, overflow folded with
+`… +N lines`), overlays, queue lines, composer, and status line re-render. Live deltas are
+coalesced (~40 ms).
+
+`Ctrl+T` toggles a transcript view (header `/ T R A N S C R I P T`) when history exceeds the
+screen; `PgUp`/`PgDn` (or `Ctrl+U`/`Ctrl+D`) also enter/step it, with a dim
+`↑/↓ scroll · PgUp/PgDn page · Home top · End latest · q close` hint. `Ctrl+T`, `End`, `Esc`,
+`q`, or typing/sending a message returns to the live view. Inline wheel scrolling works without
+entering that mode.
+
+The composer stays visible and editable while a turn is running (including while a tool is
+awaiting approval). Pressing `Enter` or `Tab` while busy queues the prompt, shown in the
+Codex-style `• Queued follow-up inputs` / `  ↳ …` preview with
+`⇧← edit last queued message` (`Shift+Left`/`Alt+Up` pops it back into the composer); queued
+prompts auto-submit one by one when the turn finishes, errors, or is denied. `Esc` interrupts
+the running turn and sends the first queued prompt once idle. `/quit` or `Ctrl+C` twice clears
+the queue (with a note) and exits.
+
+Unicode text is wrapped/padded by display columns (graphemes, combining marks, Arabic harakat,
+East-Asian width), and mixed Arabic/English lines get RLM/LRM isolation marks; code blocks,
+paths, and commands stay LTR (see `docs/CODEX-STUDY.md` and `docs/ARCHITECTURE.md`).
 
 #### Keymap
 
 | Key | Action |
 | --- | --- |
-| `Enter` | Send prompt; run highlighted slash command |
-| `\` + `Enter`, `Ctrl+J` | Insert a newline (multi-line input) |
+| `Enter` | Send prompt; while running, queue it; run highlighted slash command/approval selection |
+| `Tab` | Complete the selected slash command; queue/send the current draft (while running it queues) |
+| `\` + `Enter`, `Ctrl+J`, `Alt+Enter` | Insert a newline (multi-line input) |
 | `/` | Open the slash-command palette (type to filter, descriptions shown) |
-| `Tab` | Complete the selected slash command |
-| `↑` / `↓` | Move palette/picker selection; input history (or lines in multi-line text) |
-| `←` / `→`, `Home`/`End` (`Ctrl+A`/`Ctrl+E`) | Move the input cursor |
-| `Backspace` / `Delete` | Edit text before/after the cursor |
-| `PgUp`/`PgDn`, `Ctrl+U`/`Ctrl+D` | Scroll the transcript viewport; `Esc` jumps back to follow |
-| `Ctrl+O` | Toggle expanded reasoning and tool results |
-| `Esc` | Close palette/picker/confirm, jump to bottom, or interrupt the current turn |
-| `Ctrl+C` | Once: interrupt active turn (or arm quit); twice: quit cleanly |
-| `y` / `a` / `n` (or arrows + `Enter`) | Approval panel: allow once / always this session / deny |
+| `↑` / `↓` | Move palette/picker/approval selection; input history (or lines in multi-line text) |
+| `←` / `→`, `Home`/`End` (`Ctrl+A`/`Ctrl+E`) | Move the input cursor (grapheme-aware) |
+| `Backspace` / `Delete` | Edit graphemes before/after the cursor |
+| `Ctrl+T` | Toggle transcript view (header `/ T R A N S C R I P T`) |
+| `PgUp`/`PgDn`, `Ctrl+U`/`Ctrl+D` | Enter/step transcript scroll mode; `↑`/`↓` step one line in that mode |
+| `Home` / `End` / `Esc` / `q` | Transcript mode: top / return live / return live / close; otherwise `Esc` interrupts the active turn |
+| `Shift+Left` / `Alt+Up` | Pop the last queued message back into the composer |
+| `Ctrl+O` / `Ctrl+R` | Toggle expanded reasoning and tool results |
+| `Ctrl+C` | Once: interrupt active turn (or arm quit); twice: clear queue, note, and quit |
+| `y` / `a` / `n` or `d` (or arrows + `Enter` with empty composer) | Approval panel: allow once / always this session / deny; typing goes to the composer/queue |
 
 #### Slash commands
 
@@ -99,7 +123,7 @@ viewport in full-screen mode), live deltas are coalesced (~40ms), and only the l
 | `/sessions` | List local sessions with an interactive picker (↑/↓ + Enter to resume, Esc to cancel) |
 | `/resume [id]` | Resume by id, or open the picker when no id is given |
 | `/new` | Start a fresh session and clear the transcript (same as `ordo new`) |
-| `/clear` | Clear the visible transcript without ending the session; new messages continue in the same session |
+| `/clear` | Clear the live view without ending the session (inline scrollback above stays); new messages continue in the same session |
 | `/model` | Show the model in use (read-only) |
 | `/whoami` | Show the signed-in user and balance (same as `ordo whoami`) |
 | `/logout` | Confirm, revoke + delete credentials, and print the login hint |
@@ -110,9 +134,10 @@ Any unknown `/foo` shows `Unknown command: /foo — type /help`; a line starting
 sent to the model. Input history is persisted per session in `~/.ordodev/history.json` (capped,
 plain text, never contains tokens). Colours respect `NO_COLOR` and degrade to no-colour output on
 non-TTY; set `ORDODEV_ASCII=1` for ASCII glyphs/spinner on limited terminals (Windows `cmd.exe`,
-PowerShell) and `ORDODEV_NO_ALT_SCREEN=1` to use inline `<Static>` scrollback mode.
+PowerShell, Windows Terminal). Inline mode is the default; set `ORDODEV_FULLSCREEN=1` to opt into
+the alternate-screen viewport (not recommended on Windows PowerShell).
 
-Environment variables (state/API reads live in `src/config/`): `ORDODEV_HOME` (state dir, default `~/.ordodev`), `ORDODEV_API_BASE`, `ORDODEV_TOKEN` (overrides stored token), `ORDODEV_DEBUG=1` (show stack traces), `ORDODEV_ASCII=1` (ASCII glyphs/spinner), `ORDODEV_NO_ALT_SCREEN=1` (inline scrollback mode), `NO_COLOR=1` (disable colours).
+Environment variables (state/API reads live in `src/config/`): `ORDODEV_HOME` (state dir, default `~/.ordodev`), `ORDODEV_API_BASE`, `ORDODEV_TOKEN` (overrides stored token), `ORDODEV_DEBUG=1` (show stack traces), `ORDODEV_ASCII=1` (ASCII glyphs/spinner), `ORDODEV_FULLSCREEN=1` (opt-in alternate-screen viewport), `NO_COLOR=1` (disable colours).
 
 ## Tools
 
@@ -148,7 +173,7 @@ main.ts = composition root (only file wiring concrete implementations)
 - `src/tools/` — single registry `src/tools/index.ts` + one file per tool in `src/tools/impl/`.
 - `src/session/`, `src/credentials/`, `src/server/` — concrete external sides behind core interfaces.
 - `~/.ordodev/history.json` — per-session input history (capped; not secret).
-- `src/ui/` — Ink/React full-screen app (`app.tsx`), components (`components/*`), pure helpers (`layout.ts`, `markdown.ts`, `diff.ts`, `spinner.ts`, `inputModel.ts`, `theme.ts`, `palette.tsx`), and terminal/alt-screen handling (`render.tsx`, `terminal.ts`).
+- `src/ui/` — inline-by-default Ink app (`app.tsx`), components (`components/*`), pure helpers (`width.ts`, `bidi.ts`, `entryLines.ts`, `viewport.ts`, `transcript.ts`, `queue.ts`, `banner.ts`, `layout.ts`, `markdown.ts`, `diff.ts`, `spinner.ts`, `inputModel.ts`, `theme.ts`, `palette.tsx`), and opt-in fullscreen handling (`render.tsx`, `terminal.ts`).
 - `src/cli/slashCommands.ts` + `src/cli/commands/` — pure slash registry/parse/match, shared handlers used by subcommands and REPL, and the `CommandDispatcher` implementation.
 - `src/config/` — paths/config/env in one place.
 

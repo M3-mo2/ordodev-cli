@@ -67,6 +67,9 @@ describe('mini diff builder', () => {
     const write = buildDiff('write_file', { path: 'a.txt', content: 'one\ntwo\nthree' });
     expect(write?.path).toBe('a.txt');
     expect(write?.lines.map((line) => line.kind)).toEqual(['add', 'add', 'add']);
+    expect(write?.lines.map((line) => line.lineNumber)).toEqual([1, 2, 3]);
+    expect(write?.added).toBe(3);
+    expect(write?.removed).toBe(0);
 
     const edit = buildDiff('edit_file', {
       path: 'a.txt',
@@ -80,6 +83,8 @@ describe('mini diff builder', () => {
       'add:TWO',
       'add:three',
     ]);
+    expect(edit?.added).toBe(3);
+    expect(edit?.removed).toBe(2);
 
     const capped = buildDiff('write_file', {
       path: 'big.txt',
