@@ -80,6 +80,11 @@ export class OrdoAgentController implements AgentController {
     const id = this.record?.id ?? this.generateId();
     const cwd = this.record?.cwd ?? options.cwd;
     const transcript = this.record ? this.reconstructTranscript(this.record.messages) : [];
+    if (this.record?.notices) {
+      for (const notice of this.record.notices) {
+        transcript.push({ id: this.makeId('system'), kind: 'system', text: notice });
+      }
+    }
     this.state = {
       status: 'idle',
       sessionId: id,
@@ -172,6 +177,9 @@ export class OrdoAgentController implements AgentController {
       contextWindow: null,
       transcript: [...this.state.transcript, userEntry],
     });
+
+    // Persist the user message immediately so a crash mid-turn still leaves a recoverable record.
+    void this.queueSave(record).catch(() => undefined);
 
     const abort = new AbortController();
     this.currentAbort = abort;
@@ -549,7 +557,9 @@ export class OrdoAgentController implements AgentController {
     const entries: TranscriptEntry[] = [];
     const toolEntryByCallId = new Map<string, string>();
     for (const message of messages) {
-      if (message.role === 'user') {
+      if (message.role === 'system') {
+        entries.push({ id: this.makeId('system'), kind: 'system', text: message.content });
+      } else if (message.role === 'user') {
         entries.push({ id: this.makeId('user'), kind: 'user', text: message.content });
       } else if (message.role === 'assistant') {
         if (message.content) {

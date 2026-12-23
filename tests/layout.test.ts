@@ -73,7 +73,7 @@ describe('layout helpers', () => {
     expect(formatFooterHint(100, { active: true, hasDraft: true })).toBe(
       'tab to queue message · esc to interrupt',
     );
-    expect(formatFooterHint(100, { ctrlCArmed: true })).toBe('Ctrl+C again to quit');
+    expect(formatFooterHint(100, { ctrlCArmed: true })).toBe('Ctrl+C cancels turn');
     expect(formatFooterHint(100, { transcript: true })).toContain('q close');
     expect(formatFooterHint(100, { transcript: true, ascii: true })).toContain('q close');
   });

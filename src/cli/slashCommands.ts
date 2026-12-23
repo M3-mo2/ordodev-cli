@@ -10,13 +10,13 @@ export interface SlashCommandSpec {
 export const SLASH_COMMANDS: readonly SlashCommandSpec[] = [
   { name: 'help', description: 'Show commands and keybindings' },
   { name: 'sessions', description: 'List and resume saved sessions' },
-  { name: 'new', description: 'Start a fresh session' },
+  { name: 'new', description: 'Start a fresh session (previous keeps running)' },
   { name: 'resume', args: '[id]', description: 'Resume a session by id (picker if omitted)' },
   { name: 'clear', description: 'Clear the visible transcript (session continues)' },
   { name: 'whoami', description: 'Show signed-in user and balance' },
   { name: 'logout', description: 'Log out and delete stored credentials' },
   { name: 'config', args: '[key value]', description: 'Show or set config values' },
-  { name: 'quit', aliases: ['exit'], description: 'Exit OrdoDev' },
+  { name: 'quit', aliases: ['exit'], description: 'Detach and exit (sessions keep running)' },
 ];
 
 export interface ParsedSlash {

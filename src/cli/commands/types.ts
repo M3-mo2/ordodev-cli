@@ -15,7 +15,8 @@ export type CommandEffect =
   | { type: 'clear' }
   | { type: 'confirm-logout' }
   | { type: 'show-sessions'; sessions: SessionSummary[] }
-  | { type: 'resume'; record: SessionRecord };
+  | { type: 'resume'; record: SessionRecord }
+  | { type: 'attach'; sessionId: string };
 
 export interface CommandResult {
   lines: string[];

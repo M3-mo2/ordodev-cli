@@ -1,6 +1,6 @@
 /** Core data types shared by every layer. Imports nothing outside core. */
 
-export type Role = 'user' | 'assistant' | 'tool';
+export type Role = 'user' | 'assistant' | 'tool' | 'system';
 
 export type JsonValue =
   | string
@@ -149,6 +149,7 @@ export interface SessionRecord {
   lastCompletionTokens?: number;
   contextWindow?: number | null;
   balanceCents?: number | null;
+  notices?: string[];
 }
 
 export interface SessionSummary {
@@ -156,6 +157,17 @@ export interface SessionSummary {
   title: string;
   updatedAt: string;
   messageCount: number;
+  cwd?: string;
+  state?: 'idle' | 'running' | 'waiting_approval' | 'error';
+  pendingApproval?: ApprovalRequest | null;
+  createdAt?: string;
+  lastActivity?: string;
+  promptTokens?: number;
+  completionTokens?: number;
+  lastPromptTokens?: number;
+  lastCompletionTokens?: number;
+  contextWindow?: number | null;
+  balanceCents?: number | null;
 }
 
 export interface DeviceStartRequest {

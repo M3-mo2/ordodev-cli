@@ -48,10 +48,131 @@ Rules enforced by convention and code review:
 | `src/engine/` | Turn loop, safe parallel tool scheduler, approval policy, `OrdoAgentController` |
 | `src/system/` | Node implementations of filesystem, cross-platform shell process runner, clock, logger |
 | `src/ui/` | Ink/React full-screen-by-default app (inline fallback), components, pure helpers (`width`, `textLayout`, `bidi` facade, `entryLines` with per-entry render cache + GFM tables, `viewport`, `transcript`, `queue`, `banner`, `logo`, `gradient`, `layout`, `markdown`, `diff`, `spinner`, `inputModel`, `theme`), `fullscreen.ts`/`fullscreenHost.tsx` renderer (alt-screen viewport, frame scheduler, diff painter, reflow cache, anchors, inline fallback) |
-| `src/cli/` | Commander program, subcommands, slash registry (`slashCommands.ts`), command dispatcher/handlers (`commands/*`), history store, one-shot mode |
+| `src/cli/` | Commander program, subcommands (`daemon`, `attach`, `resume`, `sessions`, ...), slash registry (`slashCommands.ts`), command dispatcher/handlers (`commands/*`), daemon CLI glue, history store, one-shot mode |
+| `src/daemon/` | Local daemon core (`DaemonCore` owns concurrent sessions and event logs), socket server, IPC client/`DaemonSessionController`, detached lifecycle/lock/version handshake |
 | `src/main.ts` | Composition root |
 | `scripts/` | Dependency-free mock server implementing `docs/PROTOCOL.md` |
 | `tests/` | Vitest suites using fakes/temp dirs and the mock server |
+
+## Background daemon and multi-session TUI (v0.9.0)
+
+Interactive `ordo` is a **thin client** over a per-user local daemon. The daemon
+(`ordo daemon`, auto-started on demand) owns the live `AgentController`s, LLM
+streams, tool schedulers, approvals and queues; the TUI only connects, lists /
+creates / resumes sessions, sends input and renders events from subscriptions.
+One-shot `ordo -p` keeps its direct local path and never starts the daemon.
+`ORDODEV_NO_DAEMON=1` is a debugging escape hatch that runs the legacy
+one-process/one-session path in interactive mode as well.
+
+### Process, socket and lazy start
+
+- POSIX IPC: `$XDG_RUNTIME_DIR/ordodev-<uid>.sock`, falling back to
+  `~/.ordodev/daemon.sock`; Windows: `\\.\pipe\ordodev-<username>`.
+  `ORDODEV_DAEMON_SOCKET` overrides both.
+- Runtime files under `~/.ordodev`: `daemon.pid`, `daemon.version`,
+  `daemon.json`, `daemon-state.json` (live-state journal) and `daemon.lock`
+  (O_EXCL lazy-start election). `ordodev-<uid>.sock` is chmod `0600`.
+- Lazy start: connect first; if unreachable, acquire `daemon.lock` (writing
+  pid/token), re-check the socket, unlink a stale socket file, spawn the daemon
+  detached (`detached: true`, `stdio: 'ignore'`, `unref()`), wait for the
+  socket, then release the lock. A second concurrent client sees the live lock
+  and waits for the same daemon. Dead-pid locks, corrupt/old locks and dead
+  sockets are cleaned up; a live lock is never stolen.
+- Windows detached spawn uses Node's `detached: true` + `windowsHide: true`
+  (`DETACHED_PROCESS` semantics, no inherited console/orphan window) and named
+  pipes; there is no socket file to unlink on Windows.
+- Every client sends `hello { version, ... }`. Versions must match. On mismatch:
+  if the daemon has no active (`running`/`waiting_approval`) sessions the client
+  shuts it down and starts the matching version; otherwise it prints a clear
+  message naming the active session count and `ordo daemon restart`.
+  `ordo daemon restart` stops the daemon, reports interrupted active sessions,
+  and starts a fresh one (startup recovery marks them interrupted).
+- `ordo daemon status|stop|restart` inspect/control the process; `ordo daemon`
+  starts it in the background. `sudo`/launchd/systemd-style supervision is not
+  needed: lazy start + stale cleanup recover from crashes.
+
+### IPC protocol
+
+Newline-delimited JSON over the local socket (see `src/daemon/protocol.ts`):
+requests `{ id, method, params }`, responses `{ id, ok, result | error }`, and
+server pushes `{ type: 'event', subscriptionId, sessionId, event }`,
+`{ type: 'sessions', sessions }` or `{ type: 'daemon-notice', message }`.
+Methods: `hello`, `ping`, `status`, `list`, `create { cwd, yolo?, approve? }`,
+`send { sessionId, text, attachments? }`, `cancel { sessionId }`,
+`approve { sessionId, callId, decision }`,
+`subscribe { sessionId, sinceSeq? }`, `unsubscribe { subscriptionId }`,
+`watch`, `rename { sessionId, title }`, `delete { sessionId }`,
+`get { sessionId }`, `shutdown`.
+
+`subscribe` returns replayed events (`seq > sinceSeq`) plus a subscription that
+streams subsequent events. Each session has a monotonically increasing event
+log: `snapshot` (full `AgentState`), `transcript` (reset), `entry` (append),
+`delta` (assistant/reasoning text suffix), `entry-update` (tool/edited entry),
+and `status` (status/pendingApproval/model/usage/balance patch). A client that
+detaches closes its socket; the daemon turn is unaffected. Reconnecting or a
+new client replays from seq 0 (snapshot + entries/deltas) or from any mid-seq
+and continues live from there. Sequence dedup makes replay/push overlap safe.
+
+### Session lifecycle and state machine
+
+Each live session has its own `OrdoAgentController` (turn loop, scheduler,
+queue, approver), its persisted `SessionRecord` (`~/.ordodev/sessions/<id>.enc`,
+same v0.8 encrypted format with backward-compatible optional `notices`), and a
+daemon state:
+
+```text
+idle ──send──▶ running ──tool needs write/exec──▶ waiting_approval
+  ▲                │                                  │
+  │                ├─done/error───────────────────────┤
+  │                │                                  │ approve/deny
+  │                ▼                                  ▼
+  └─────────────── idle ◀── cancel (Interrupted) ── running
+                   │
+                   └─ turn/provider failure ─▶ error ──next send──▶ running
+```
+
+`send` starts a turn only when idle; otherwise the text is queued (one turn at
+a time per session) and drained after the current turn settles. Separate
+sessions run concurrently in one event loop, so a long `run_command` in one
+session never blocks another. `ORDODEV_MAX_SESSIONS` (default 8) caps live
+sessions; the 9th `create`/attach fails with a clear `session_limit` message.
+`sessions` directory and file format stay identical to v0.8; existing records
+load without migration. `list` combines live summaries (state, pendingApproval,
+tokens/context/balance, updatedAt) with persisted idle sessions.
+
+### Attach / detach semantics and TUI
+
+- `/new` creates a new daemon session and switches the view; the previous
+  session keeps running (status bar shows `● 1 running`). `/sessions` opens a
+  live picker with per-row state (`running` spinner, `idle`, `needs approval`);
+  selecting a row (`/resume <id>`) unsubscribes the old view and subscribes to
+  the selected session from seq 0. Switching to a `waiting_approval` session
+  displays its transcript and approval panel; the decision is forwarded via
+  `approve` and unblocks the daemon turn.
+- `Ctrl+C` / `Esc` cancel the current input or interrupt the viewed session's
+  turn (never exit/kill). `Ctrl+Q` and `/quit` only detach: the TUI unsubscribes
+  from events and exits, while all daemon sessions keep streaming; closing the
+  Terminal/shell does not stop the detached daemon. `Esc` keeps its approval /
+  transcript behavior.
+- Background session events update only the compact live-session summary
+  (running count / other approval indicator) and the picker, never re-rendering
+  the viewed transcript wholesale. The viewed session still uses the v0.5-v0.8
+  render cache, throttled deltas, static flushing, markdown/RTL/tables,
+  composer/paste/@-mentions, parallel tool rows, truncation, resize reflow and
+  token/context/balance hydration per session.
+
+### Crash recovery and atomicity
+
+Live state transitions are journaled atomically to `daemon-state.json`
+(temp file + rename, mode 0600). On startup, any session journaled as
+`running` or `waiting_approval` is marked interrupted: its record gets a
+system notice appended to `notices` (`Interrupted: the OrdoDev daemon stopped
+while this session was running...`) and saved atomically through the encrypted
+store, its live state resets to `idle`, and it can be resumed by sending a new
+message. Session files are written by `EncryptedFileSessionStore` via temp
+file + rename with `0600` permissions, so a crash never leaves a partially
+written `.enc`. `shutdown` (stop/restart) saves live records and leaves running
+meta states intact so the next startup records the interruption.
 
 ## Server-owned tool definitions and local handlers
 

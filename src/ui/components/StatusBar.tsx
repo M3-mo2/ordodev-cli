@@ -118,7 +118,19 @@ interface MetaPart {
   bold?: boolean;
 }
 
-function buildMetaParts(state: AgentState, width: number, theme: Theme): MetaPart[] {
+export interface BackgroundStatus {
+  running: number;
+  waitingApproval: number;
+  otherApproval: boolean;
+  total: number;
+}
+
+function buildMetaParts(
+  state: AgentState,
+  width: number,
+  theme: Theme,
+  background?: BackgroundStatus,
+): MetaPart[] {
   const ascii = theme.ascii;
   const sep = ascii ? ' | ' : ' · ';
   const model = displayModel();
@@ -140,6 +152,22 @@ function buildMetaParts(state: AgentState, width: number, theme: Theme): MetaPar
   ];
   if (bar) {
     parts.push({ text: ' ' }, { text: bar, color: barRole });
+  }
+  if (background && background.running > 0) {
+    parts.push(
+      { text: sep, dim: true },
+      {
+        text: `${theme.ascii ? '*' : '●'} ${background.running} running`,
+        color: 'accent',
+        bold: true,
+      },
+    );
+  }
+  if (background?.otherApproval) {
+    parts.push(
+      { text: sep, dim: true },
+      { text: `${theme.ascii ? '*' : '●'} needs approval`, color: 'warning', bold: true },
+    );
   }
   parts.push({ text: sep, dim: true }, { text: balance, color: 'warning', bold: true });
   return parts;
@@ -176,6 +204,8 @@ export interface StatusBarProps {
   hasDraft?: boolean;
   transcript?: boolean;
   showMeta?: boolean;
+  detach?: boolean;
+  background?: BackgroundStatus;
 }
 
 export function StatusBar({
@@ -186,9 +216,11 @@ export function StatusBar({
   hasDraft = false,
   transcript = false,
   showMeta = true,
+  detach = false,
+  background,
 }: StatusBarProps) {
   const active = state.status === 'streaming' || state.status === 'awaiting_approval';
-  const metaParts = fitParts(buildMetaParts(state, width, theme), width, theme);
+  const metaParts = fitParts(buildMetaParts(state, width, theme, background), width, theme);
   const hint = formatFooterHint(width, {
     active,
     awaitingApproval: state.status === 'awaiting_approval',
@@ -196,6 +228,7 @@ export function StatusBar({
     ctrlCArmed,
     transcript,
     ascii: theme.ascii,
+    detach,
   });
   const metaRuns = metaParts.map((part) => ({
     text: part.text,

@@ -14,13 +14,19 @@ import type { CommandDispatcher, CommandResult, SlashInvocation } from './types.
 
 export interface CliCommandDispatcherOptions {
   services: CliServices;
+  listSessions?: () => Promise<import('../../core/types.js').SessionSummary[]>;
+  daemonAttach?: boolean;
 }
 
 export class CliCommandDispatcher implements CommandDispatcher {
   private readonly services: CliServices;
+  private readonly listSessions: (() => Promise<import('../../core/types.js').SessionSummary[]>) | undefined;
+  private readonly daemonAttach: boolean;
 
   constructor(options: CliCommandDispatcherOptions) {
     this.services = options.services;
+    this.listSessions = options.listSessions;
+    this.daemonAttach = options.daemonAttach === true;
   }
 
   async dispatch(invocation: SlashInvocation): Promise<CommandResult> {
@@ -44,6 +50,11 @@ export class CliCommandDispatcher implements CommandDispatcher {
         return { lines: result.out };
       }
       case 'sessions': {
+        if (this.listSessions) {
+          const sessions = await this.listSessions();
+          if (sessions.length === 0) return { lines: ['No saved sessions.'] };
+          return { lines: [], effect: { type: 'show-sessions', sessions } };
+        }
         const result = await sessionsHandler(this.services);
         const sessions = result.summaries ?? [];
         if (sessions.length === 0) return { lines: result.out };
@@ -83,11 +94,18 @@ export class CliCommandDispatcher implements CommandDispatcher {
       case 'resume': {
         const id = args[0];
         if (!id) {
-          const listed = await this.services.sessions.list();
+          const listed = this.listSessions ? await this.listSessions() : await this.services.sessions.list();
           if (listed.length === 0) {
             return { lines: ['No saved sessions. Run `ordo` to start a new one.'], error: true };
           }
           return { lines: [], effect: { type: 'show-sessions', sessions: listed } };
+        }
+        if (this.daemonAttach) {
+          const listed = this.listSessions ? await this.listSessions() : [];
+          if (!listed.some((session) => session.id === id)) {
+            return { lines: [`Session not found: ${id}`], error: true };
+          }
+          return { lines: [], effect: { type: 'attach', sessionId: id } };
         }
         const record = await this.services.sessions.load(id);
         if (!record) {

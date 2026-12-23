@@ -518,7 +518,7 @@ describe('app composer flows and slash palette', () => {
     view.unmount();
   });
 
-  it('arms Ctrl+C once and quits on the second press', async () => {
+  it('cancels input/turn with Ctrl+C and detaches with Ctrl+Q', async () => {
     const controller = new FakeController();
     const view = render(
       <App
@@ -530,10 +530,14 @@ describe('app composer flows and slash palette', () => {
       />,
     );
     await wait();
+    view.stdin.write('draft');
+    await wait();
     view.stdin.write('\x03');
     await wait();
-    expect(view.lastFrame()).toContain('Ctrl+C again to quit');
-    view.stdin.write('\x03');
+    expect(view.lastFrame()).toContain('Ctrl+C cancels turn');
+    expect(view.lastFrame()).not.toContain('draft');
+    expect(controller.quitCalls).toBe(0);
+    view.stdin.write('\x11');
     await wait();
     expect(controller.quitCalls).toBe(1);
     view.unmount();

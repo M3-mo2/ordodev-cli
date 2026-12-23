@@ -106,6 +106,7 @@ async function main(): Promise<void> {
       await setConfigValue(paths, key, value);
     },
     history: createFileHistoryStore({ file: paths.historyFile, fs }),
+    useDaemon: !env.noDaemon,
     listConfig: async () => {
       const fresh = await resolveConfig(readEnv(), paths);
       const raw = await loadStoredConfig(paths);

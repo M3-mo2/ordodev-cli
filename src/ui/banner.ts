@@ -124,7 +124,7 @@ export function formatBannerLines(input: BannerInput): StyledLine[] {
 
   const tips = [
     `type / for commands${sep}/help lists everything${sep}? for shortcuts`,
-    `Esc interrupts${sep}Tab/Enter queues while running${sep}/quit exits`,
+    `Esc interrupts${sep}Tab queues while running${sep}Ctrl+Q detaches`,
   ];
   for (const tip of tips) {
     const tipLines = wrapStyledSegments(

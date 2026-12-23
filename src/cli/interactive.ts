@@ -2,6 +2,7 @@
 
 import type { AgentController, Permission } from '../core/types.js';
 import { CliCommandDispatcher } from './commands/dispatcher.js';
+import type { CommandDispatcher } from './commands/types.js';
 import type { CliServices } from './context.js';
 import { createMemoryHistoryStore } from './history.js';
 
@@ -10,6 +11,7 @@ export interface RunInteractiveOptions {
   token?: string;
   autoApprove?: Permission[];
   cwd?: string;
+  dispatcher?: CommandDispatcher;
 }
 
 export async function runInteractive(
@@ -28,7 +30,7 @@ export async function runInteractive(
   const history = services.history ?? createMemoryHistoryStore();
   let current = controller;
   for (;;) {
-    const dispatcher = new CliCommandDispatcher({ services });
+    const dispatcher = options.dispatcher ?? new CliCommandDispatcher({ services });
     const outcome = await runInkApp(current, {
       version: services.version,
       dispatcher,

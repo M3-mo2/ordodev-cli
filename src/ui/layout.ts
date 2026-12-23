@@ -220,11 +220,17 @@ export interface FooterHintOptions {
   ctrlCArmed?: boolean;
   transcript?: boolean;
   ascii?: boolean;
+  detach?: boolean;
 }
 
 export function formatFooterHint(width: number, options: FooterHintOptions = {}): string {
   const sep = options.ascii ? ' | ' : ' · ';
-  if (options.ctrlCArmed) return 'Ctrl+C again to quit';
+  const detach = options.detach
+    ? options.ascii
+      ? ' | Ctrl+Q detach'
+      : ' · Ctrl+Q detach'
+    : '';
+  if (options.ctrlCArmed) return options.detach ? 'Ctrl+C cancels · Ctrl+Q detaches' : 'Ctrl+C cancels turn';
   if (options.transcript) {
     return options.ascii
       ? 'Up/Down scroll | PgUp/PgDn page | Home top | End latest | q close'
@@ -232,16 +238,14 @@ export function formatFooterHint(width: number, options: FooterHintOptions = {})
   }
   if (options.active) {
     if (options.hasDraft) {
-      return options.ascii
-        ? 'tab to queue message | esc to interrupt'
-        : 'tab to queue message · esc to interrupt';
+      const base = options.ascii ? 'tab to queue message | esc to interrupt' : 'tab to queue message · esc to interrupt';
+      return `${base}${detach}`;
     }
-    return options.ascii
-      ? 'esc to interrupt | Ctrl+C twice to quit'
-      : 'esc to interrupt · Ctrl+C twice to quit';
+    const base = options.ascii ? 'esc to interrupt' : 'esc to interrupt';
+    return `${base}${detach}`;
   }
-  if (width < 60) return `? shortcuts${sep}/ cmds${sep}^C x2 quit`;
-  return `? for shortcuts${sep}/ commands${sep}Ctrl+T transcript`;
+  if (width < 60) return `? shortcuts${sep}/ cmds${detach || `${sep}^C cancel`}`;
+  return `? for shortcuts${sep}/ commands${sep}Ctrl+T transcript${detach}`;
 }
 
 export function formatTranscriptHeader(): string {

@@ -7,6 +7,9 @@ export interface RawEnv {
   debug: boolean;
   theme?: string;
   maxToolRounds?: number;
+  daemonSocket?: string;
+  noDaemon?: boolean;
+  maxSessions?: number;
 }
 
 export function readEnv(): RawEnv {
@@ -17,6 +20,9 @@ export function readEnv(): RawEnv {
     debug: process.env.ORDODEV_DEBUG === '1' || process.env.ORDODEV_DEBUG === 'true',
     theme: process.env.ORDODEV_THEME?.trim() || undefined,
     maxToolRounds: parseNonNegativeInt(process.env.ORDODEV_MAX_TOOL_ROUNDS),
+    daemonSocket: process.env.ORDODEV_DAEMON_SOCKET?.trim() || undefined,
+    noDaemon: process.env.ORDODEV_NO_DAEMON === '1' || process.env.ORDODEV_NO_DAEMON === 'true',
+    maxSessions: parsePositiveInt(process.env.ORDODEV_MAX_SESSIONS),
   };
 }
 
@@ -24,4 +30,10 @@ function parseNonNegativeInt(value: string | undefined): number {
   if (!value) return 0;
   const parsed = Number.parseInt(value.trim(), 10);
   return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+}
+
+function parsePositiveInt(value: string | undefined): number | undefined {
+  if (!value) return undefined;
+  const parsed = Number.parseInt(value.trim(), 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
 }
