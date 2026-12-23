@@ -33,6 +33,7 @@ export interface AgentControllerOptions {
   autoApprove?: Permission[];
   record?: SessionRecord | null;
   generateId?: () => string;
+  maxToolRounds?: number;
 }
 
 export class OrdoAgentController implements AgentController {
@@ -42,6 +43,7 @@ export class OrdoAgentController implements AgentController {
   private readonly clock: Clock;
   private readonly approver: SessionApprover;
   private readonly generateId: () => string;
+  private readonly maxToolRounds: number | undefined;
   private readonly listeners = new Set<(state: AgentState) => void>();
   private record: SessionRecord | null;
   private entryCounter = 0;
@@ -66,6 +68,7 @@ export class OrdoAgentController implements AgentController {
     this.sessions = options.sessions;
     this.clock = options.clock;
     this.generateId = options.generateId ?? (() => globalThis.crypto.randomUUID());
+    this.maxToolRounds = options.maxToolRounds;
     this.record = options.record ?? null;
     this.approver = new SessionApprover({
       mode: options.approvalMode,
@@ -82,16 +85,37 @@ export class OrdoAgentController implements AgentController {
       sessionId: id,
       cwd,
       model: '',
-      balanceCents: null,
       promptTokens: this.record?.usage.promptTokens ?? 0,
       completionTokens: this.record?.usage.completionTokens ?? 0,
-      lastPromptTokens: 0,
-      lastCompletionTokens: 0,
-      contextWindow: null,
+      lastPromptTokens: this.record?.lastPromptTokens ?? this.record?.usage.promptTokens ?? 0,
+      lastCompletionTokens: this.record?.lastCompletionTokens ?? this.record?.usage.completionTokens ?? 0,
+      contextWindow: this.record?.contextWindow ?? null,
       transcript,
       pendingApproval: null,
       error: null,
+      balanceCents:
+        typeof this.record?.balanceCents === 'number' ? this.record.balanceCents : null,
     };
+    if (
+      this.record &&
+      this.record.messages.length > 0 &&
+      (this.record.balanceCents === undefined || this.record.balanceCents === null)
+    ) {
+      void this.refreshBalance();
+    }
+  }
+
+  private async refreshBalance(): Promise<void> {
+    if (this.state.balanceCents !== null) return;
+    try {
+      const me = await this.api.me();
+      if (this.state.status !== 'exited' && this.state.balanceCents === null) {
+        this.setState({ balanceCents: me.balance_cents });
+        if (this.record) this.record.balanceCents = me.balance_cents;
+      }
+    } catch {
+      // Best-effort: keep the stored/unknown balance when the refresh fails.
+    }
   }
 
   getState(): AgentState {
@@ -161,6 +185,7 @@ export class OrdoAgentController implements AgentController {
           sessionId: record.id,
           cwd: record.cwd,
           signal: abort.signal,
+          maxToolRounds: this.maxToolRounds,
         },
         {
           onEvent: (event) => this.handleEvent(event),
@@ -193,6 +218,7 @@ export class OrdoAgentController implements AgentController {
         const balanceCents =
           error instanceof OrdoError && error.balanceCents !== undefined ? error.balanceCents : this.state.balanceCents;
         this.appendEntry({ id: this.makeId('error'), kind: 'error', text: message });
+        if (typeof balanceCents === 'number') record.balanceCents = balanceCents;
         record.updatedAt = this.clock.now().toISOString();
         await this.trySave(record);
         this.setState({
@@ -231,6 +257,10 @@ export class OrdoAgentController implements AgentController {
   async newSession(): Promise<void> {
     this.interrupt();
     this.cancelTimers();
+    await this.tools.cleanupOutputs?.().catch(() => undefined);
+    if (this.record && this.record.messages.length > 0) {
+      await this.trySave(this.record);
+    }
     this.pendingLiveId = null;
     this.pendingLiveKind = null;
     this.pendingChunks = [];
@@ -247,6 +277,7 @@ export class OrdoAgentController implements AgentController {
       sessionId,
       cwd,
       model: '',
+      balanceCents: null,
       promptTokens: 0,
       completionTokens: 0,
       lastPromptTokens: 0,
@@ -261,6 +292,7 @@ export class OrdoAgentController implements AgentController {
   quit(): void {
     this.currentAbort?.abort();
     this.cancelTimers();
+    void this.tools.cleanupOutputs?.().catch(() => undefined);
     this.setState({ status: 'exited' });
   }
 
@@ -285,15 +317,17 @@ export class OrdoAgentController implements AgentController {
         this.activeAssistantText = '';
         this.activeAssistantLength = 0;
         this.activeReasoningId = null;
+        const contextWindow =
+          typeof event.context_window === 'number' &&
+          Number.isFinite(event.context_window) &&
+          event.context_window > 0
+            ? event.context_window
+            : null;
         this.setState({
           ...(event.model ? { model: event.model } : {}),
-          contextWindow:
-            typeof event.context_window === 'number' &&
-            Number.isFinite(event.context_window) &&
-            event.context_window > 0
-              ? event.context_window
-              : null,
+          contextWindow,
         });
+        if (this.record && contextWindow !== null) this.record.contextWindow = contextWindow;
         break;
       case 'delta':
         this.appendAssistantDelta(event.text);
@@ -358,13 +392,18 @@ export class OrdoAgentController implements AgentController {
     record.usage.promptTokens += promptTokens;
     record.usage.completionTokens += completionTokens;
     record.usage.costCents += usage.cost_cents ?? 0;
+    record.lastPromptTokens = promptTokens;
+    record.lastCompletionTokens = completionTokens;
+    record.contextWindow = this.state.contextWindow;
+    const balanceCents =
+      typeof usage.balance_cents === 'number' ? usage.balance_cents : this.state.balanceCents;
+    if (typeof balanceCents === 'number') record.balanceCents = balanceCents;
     this.setState({
       promptTokens: record.usage.promptTokens,
       completionTokens: record.usage.completionTokens,
       lastPromptTokens: promptTokens,
       lastCompletionTokens: completionTokens,
-      balanceCents:
-        typeof usage.balance_cents === 'number' ? usage.balance_cents : this.state.balanceCents,
+      balanceCents,
     });
   }
 

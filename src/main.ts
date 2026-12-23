@@ -96,6 +96,7 @@ async function main(): Promise<void> {
         yolo: options.yolo,
         autoApprove: options.autoApprove,
         record: options.record ?? null,
+        maxToolRounds: config.maxToolRounds ?? 0,
       }),
     getConfig: async (key) => {
       const fresh = await resolveConfig(readEnv(), paths);

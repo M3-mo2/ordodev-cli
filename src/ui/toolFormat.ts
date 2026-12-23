@@ -71,6 +71,8 @@ export function toolStatusGlyph(
       return glyphs.toolDenied;
     case 'awaiting_approval':
       return glyphs.toolAwaiting;
+    case 'cancelled':
+      return glyphs.toolDenied;
     default:
       return glyphs.toolRunning;
   }
@@ -88,6 +90,8 @@ export function toolStatusColor(
       return 'magenta';
     case 'awaiting_approval':
       return 'yellow';
+    case 'cancelled':
+      return 'magenta';
     default:
       return 'yellow';
   }

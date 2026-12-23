@@ -5,6 +5,7 @@ export const EXIT_ALT_SCREEN = '\x1b[?1049l';
 export const HIDE_CURSOR = '\x1b[?25l';
 export const SHOW_CURSOR = '\x1b[?25h';
 export const CLEAR_SCREEN = '\x1b[2J\x1b[H';
+export const CLEAR_SCREEN_AND_SCROLLBACK = '\x1b[2J\x1b[3J\x1b[H';
 
 export interface TerminalSession {
   readonly active: boolean;

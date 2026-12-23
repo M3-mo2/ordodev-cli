@@ -143,22 +143,17 @@ export class ScriptedApiClient implements ApiClient {
 export function fakeToolExecutor(options: {
   permission?: 'read' | 'write' | 'exec';
   execute?: ToolExecutor['execute'];
-  definitions?: ToolExecutor['definitions'];
+  permissionOf?: ToolExecutor['permissionOf'];
+  canonicalPath?: ToolExecutor['canonicalPath'];
+  cleanupOutputs?: ToolExecutor['cleanupOutputs'];
 } = {}): ToolExecutor & { calls: Array<{ args: unknown; cwd: string }> } {
   const calls: Array<{ args: unknown; cwd: string }> = [];
   const permission = options.permission ?? 'read';
   return {
     calls,
-    definitions:
-      options.definitions ??
-      (() => [
-        {
-          name: 'read_file',
-          description: 'Read a file',
-          parameters: { type: 'object' },
-        },
-      ]),
-    permissionOf: () => permission,
+    ...(options.canonicalPath ? { canonicalPath: options.canonicalPath } : {}),
+    ...(options.cleanupOutputs ? { cleanupOutputs: options.cleanupOutputs } : {}),
+    permissionOf: options.permissionOf ?? (() => permission),
     execute:
       options.execute ??
       (async (call, ctx) => {

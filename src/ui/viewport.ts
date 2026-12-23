@@ -120,6 +120,32 @@ export function splitFinalizedEntries(
   };
 }
 
+function isInFlightTool(entry: TranscriptEntry): boolean {
+  return (
+    entry.kind === 'tool' &&
+    (entry.tool?.status === 'running' || entry.tool?.status === 'awaiting_approval')
+  );
+}
+
+/** Keep the active tail plus every trailing in-flight tool entry live simultaneously. */
+export function splitLiveTail(
+  entries: readonly TranscriptEntry[],
+  active: boolean,
+): { finalized: TranscriptEntry[]; live: TranscriptEntry[] } {
+  if (!active || entries.length === 0) {
+    return { finalized: [...entries], live: [] };
+  }
+  const live: TranscriptEntry[] = [];
+  let index = entries.length - 1;
+  live.unshift(entries[index]!);
+  index -= 1;
+  while (index >= 0 && isInFlightTool(entries[index]!)) {
+    live.unshift(entries[index]!);
+    index -= 1;
+  }
+  return { finalized: entries.slice(0, index + 1), live };
+}
+
 export function resetViewportOnResize(
   scrollTop: number,
   totalLines: number,

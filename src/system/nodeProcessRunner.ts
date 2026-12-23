@@ -1,16 +1,171 @@
-/** Spawns shell commands as detached process groups so timeouts can kill the tree. */
+/** Cross-platform shell execution: cmd.exe/PowerShell on win32, POSIX shell fallback, tree kill. */
 
-import { spawn } from 'node:child_process';
+import { spawn as nodeSpawn, type ChildProcess } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { StringDecoder } from 'node:string_decoder';
 import type { ProcessOptions, ProcessResult, ProcessRunner } from '../core/types.js';
 
+export interface ShellSpec {
+  command: string;
+  args: string[];
+  windowsVerbatimArguments?: boolean;
+}
+
+export interface NodeProcessRunnerOptions {
+  spawnFn?: typeof nodeSpawn;
+  platform?: NodeJS.Platform;
+  env?: NodeJS.ProcessEnv;
+  exists?: (path: string) => boolean;
+  kill?: (pid: number, signal: NodeJS.Signals | number) => void;
+}
+
+export interface ShellResolveOptions {
+  platform?: NodeJS.Platform;
+  env?: NodeJS.ProcessEnv;
+  exists?: (path: string) => boolean;
+}
+
+export function resolveShellCandidates(options: ShellResolveOptions = {}): ShellSpec[] {
+  const platform = options.platform ?? process.platform;
+  const env = options.env ?? process.env;
+  const exists = options.exists ?? existsSync;
+  const configured = env.ORDODEV_SHELL?.trim();
+
+  if (platform === 'win32') {
+    const names: string[] = [];
+    if (configured) names.push(configured);
+    else names.push(env.ComSpec?.trim() || 'cmd.exe');
+    if (!configured || !/powershell|pwsh/i.test(configured)) {
+      const fallback = env.ComSpec?.trim() || 'cmd.exe';
+      if (!names.includes(fallback)) names.push(fallback);
+      if (!names.includes('cmd.exe')) names.push('cmd.exe');
+    }
+    return names.map((name) => shellSpecFor(name));
+  }
+
+  const initial = configured || env.SHELL?.trim() || '/bin/sh';
+  const raw = [initial, '/bin/bash', '/bin/sh'];
+  if (!initial.includes('/')) raw.push(initial);
+  const seen = new Set<string>();
+  const available: string[] = [];
+  for (const candidate of raw) {
+    if (seen.has(candidate)) continue;
+    seen.add(candidate);
+    if (candidate.includes('/') && !exists(candidate)) continue;
+    available.push(candidate);
+  }
+  if (available.length === 0) available.push('/bin/sh');
+  return available.map((name) => shellSpecFor(name));
+}
+
+function shellBase(shellName: string): string {
+  const parts = shellName.split(/[\\/]/);
+  return (parts[parts.length - 1] ?? shellName).toLowerCase();
+}
+
+function shellSpecFor(shellName: string, command = ''): ShellSpec {
+  const lower = shellBase(shellName);
+  const isWindowsShell = lower === 'cmd' || lower === 'cmd.exe';
+  if (isWindowsShell) {
+    return {
+      command: shellName,
+      args: ['/d', '/s', '/c', `"${command}"`],
+      windowsVerbatimArguments: true,
+    };
+  }
+  if (lower === 'powershell' || lower === 'powershell.exe' || lower === 'pwsh' || lower === 'pwsh.exe') {
+    return {
+      command: shellName,
+      args: ['-NoLogo', '-NoProfile', '-Command', command],
+    };
+  }
+  if (process.platform === 'win32' && !shellName.includes('/') && !shellName.includes('\\')) {
+    return {
+      command: shellName,
+      args: ['/d', '/s', '/c', `"${command}"`],
+      windowsVerbatimArguments: true,
+    };
+  }
+  return { command: shellName, args: ['-c', command] };
+}
+
+function withCommand(spec: ShellSpec, command: string): ShellSpec {
+  const lower = shellBase(spec.command);
+  if (lower === 'powershell' || lower === 'powershell.exe' || lower === 'pwsh' || lower === 'pwsh.exe') {
+    return { ...spec, args: ['-NoLogo', '-NoProfile', '-Command', command] };
+  }
+  if (lower === 'cmd' || lower === 'cmd.exe' || spec.args[0] === '/d') {
+    return { ...spec, args: ['/d', '/s', '/c', `"${command}"`], windowsVerbatimArguments: true };
+  }
+  return { ...spec, args: ['-c', command] };
+}
+
 export class NodeProcessRunner implements ProcessRunner {
-  run(command: string, options: ProcessOptions): Promise<ProcessResult> {
-    return new Promise((resolve, reject) => {
-      const child = spawn('sh', ['-c', command], {
-        cwd: options.cwd,
-        detached: process.platform !== 'win32',
-        stdio: ['ignore', 'pipe', 'pipe'],
-      });
+  private readonly spawnFn: typeof nodeSpawn;
+  private readonly platform: NodeJS.Platform;
+  private readonly env: NodeJS.ProcessEnv;
+  private readonly exists: (path: string) => boolean;
+  private readonly killFn: (pid: number, signal: NodeJS.Signals | number) => void;
+
+  constructor(options: NodeProcessRunnerOptions = {}) {
+    this.spawnFn = options.spawnFn ?? nodeSpawn;
+    this.platform = options.platform ?? process.platform;
+    this.env = { ...process.env, ...(options.env ?? {}) };
+    this.exists = options.exists ?? existsSync;
+    this.killFn = options.kill ?? ((pid, signal) => process.kill(pid, signal));
+  }
+
+  async run(command: string, options: ProcessOptions): Promise<ProcessResult> {
+    if (options.signal?.aborted) {
+      return {
+        exitCode: null,
+        signal: null,
+        timedOut: false,
+        aborted: true,
+        stdout: '',
+        stderr: '',
+        truncated: false,
+      };
+    }
+    const candidates = resolveShellCandidates({
+      platform: this.platform,
+      env: this.env,
+      exists: this.exists,
+    });
+    let lastError: unknown;
+    for (const candidate of candidates) {
+      try {
+        return await this.runWithShell(withCommand(candidate, command), options);
+      } catch (error) {
+        if (isEnoent(error)) {
+          lastError = error;
+          continue;
+        }
+        throw error;
+      }
+    }
+    const tried = candidates.map((candidate) => candidate.command).join(', ');
+    throw new Error(
+      `shell not found (tried ${tried})${lastError instanceof Error ? `: ${lastError.message}` : ''}`,
+    );
+  }
+
+  private runWithShell(spec: ShellSpec, options: ProcessOptions): Promise<ProcessResult> {
+    return new Promise<ProcessResult>((resolve, reject) => {
+      let child: ChildProcess;
+      try {
+        child = this.spawnFn(spec.command, spec.args, {
+          cwd: options.cwd,
+          env: this.env,
+          detached: this.platform !== 'win32',
+          windowsHide: true,
+          windowsVerbatimArguments: spec.windowsVerbatimArguments === true,
+          stdio: ['ignore', 'pipe', 'pipe'],
+        });
+      } catch (error) {
+        reject(error);
+        return;
+      }
 
       let stdout = '';
       let stderr = '';
@@ -19,15 +174,50 @@ export class NodeProcessRunner implements ProcessRunner {
       let aborted = false;
       let settled = false;
       const cap = options.maxOutputBytes ?? 200_000;
+      const outDecoder = new StringDecoder('utf8');
+      const errDecoder = new StringDecoder('utf8');
+
+      const appendText = (stream: 'stdout' | 'stderr', text: string): void => {
+        if (text === '') return;
+        options.onOutput?.(stream, text);
+        const used = Buffer.byteLength(stdout, 'utf8') + Buffer.byteLength(stderr, 'utf8');
+        const remaining = cap - used;
+        if (remaining <= 0) {
+          truncated = true;
+          return;
+        }
+        const bytes = Buffer.from(text, 'utf8');
+        let piece = text;
+        if (bytes.byteLength > remaining) {
+          piece = bytes.subarray(0, remaining).toString('utf8');
+          truncated = true;
+        }
+        if (stream === 'stdout') stdout += piece;
+        else stderr += piece;
+      };
 
       const killTree = (): void => {
-        if (child.pid === undefined) return;
-        try {
-          if (process.platform !== 'win32') {
-            process.kill(-child.pid, 'SIGKILL');
-          } else {
-            child.kill('SIGKILL');
+        const pid = child.pid;
+        if (pid === undefined) return;
+        if (this.platform === 'win32') {
+          try {
+            const killer = this.spawnFn('taskkill', ['/T', '/F', '/PID', String(pid)], {
+              stdio: 'ignore',
+              windowsHide: true,
+            });
+            killer?.on?.('error', () => undefined);
+          } catch {
+            // fall through to child.kill
           }
+          try {
+            child.kill('SIGKILL');
+          } catch {
+            // already exited
+          }
+          return;
+        }
+        try {
+          this.killFn(-pid, 'SIGKILL');
         } catch {
           try {
             child.kill('SIGKILL');
@@ -37,70 +227,46 @@ export class NodeProcessRunner implements ProcessRunner {
         }
       };
 
-      const append = (stream: 'stdout' | 'stderr', chunk: Buffer): void => {
-        const text = chunk.toString('utf8');
-        options.onOutput?.(stream, text);
-        if (stream === 'stdout') {
-          const remaining = cap - Buffer.byteLength(stdout) - Buffer.byteLength(stderr);
-          if (remaining <= 0) {
-            truncated = true;
-            return;
-          }
-          if (chunk.byteLength > remaining) {
-            stdout += chunk.subarray(0, remaining).toString('utf8');
-            truncated = true;
-          } else {
-            stdout += text;
-          }
-        } else {
-          const remaining = cap - Buffer.byteLength(stdout) - Buffer.byteLength(stderr);
-          if (remaining <= 0) {
-            truncated = true;
-            return;
-          }
-          if (chunk.byteLength > remaining) {
-            stderr += chunk.subarray(0, remaining).toString('utf8');
-            truncated = true;
-          } else {
-            stderr += text;
-          }
-        }
+      const cleanup = (): void => {
+        if (timer !== undefined) clearTimeout(timer);
+        options.signal?.removeEventListener('abort', onAbort);
       };
-
-      child.stdout.on('data', (chunk: Buffer) => append('stdout', chunk));
-      child.stderr.on('data', (chunk: Buffer) => append('stderr', chunk));
-
-      const timer = setTimeout(() => {
-        timedOut = true;
-        killTree();
-      }, options.timeoutMs);
-      timer.unref?.();
 
       const onAbort = (): void => {
         aborted = true;
         killTree();
       };
-      options.signal?.addEventListener('abort', onAbort, { once: true });
 
-      const cleanup = (): void => {
-        clearTimeout(timer);
-        options.signal?.removeEventListener('abort', onAbort);
-      };
+      child.stdout?.on('data', (chunk: Buffer) => appendText('stdout', outDecoder.write(chunk)));
+      child.stderr?.on('data', (chunk: Buffer) => appendText('stderr', errDecoder.write(chunk)));
 
-      child.on('error', (error) => {
+      const timer = setTimeout(() => {
+        timedOut = true;
+        killTree();
+      }, Math.max(1, options.timeoutMs));
+      timer.unref?.();
+
+      if (options.signal) {
+        if (options.signal.aborted) onAbort();
+        else options.signal.addEventListener('abort', onAbort, { once: true });
+      }
+
+      child.once('error', (error) => {
         if (settled) return;
         settled = true;
         cleanup();
         reject(error);
       });
 
-      child.on('close', (code, signal) => {
+      child.once('close', (code, signal) => {
         if (settled) return;
         settled = true;
         cleanup();
+        appendText('stdout', outDecoder.end());
+        appendText('stderr', errDecoder.end());
         resolve({
           exitCode: code,
-          signal,
+          signal: signal ?? null,
           timedOut,
           aborted,
           stdout,
@@ -110,4 +276,13 @@ export class NodeProcessRunner implements ProcessRunner {
       });
     });
   }
+}
+
+function isEnoent(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    (error as { code?: string }).code === 'ENOENT'
+  );
 }

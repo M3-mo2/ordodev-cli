@@ -101,7 +101,6 @@ describe('approval integration with the turn loop', () => {
     let executed = 0;
     const tools = fakeToolExecutor({
       permission: 'write',
-      definitions: () => [{ name: 'write_file', description: 'write', parameters: { type: 'object' } }],
       execute: async () => {
         executed += 1;
         return { ok: true, content: 'ok: wrote' };
@@ -161,10 +160,6 @@ describe('approval integration with the turn loop', () => {
       write_file: 'write',
     };
     const tools = fakeToolExecutor({
-      definitions: () => [
-        { name: 'read_file', description: 'r', parameters: { type: 'object' } },
-        { name: 'write_file', description: 'w', parameters: { type: 'object' } },
-      ],
       execute: async (call) => ({ ok: true, content: `ok: ${call.name}` }),
     });
     tools.permissionOf = (name: string) => permissions[name];

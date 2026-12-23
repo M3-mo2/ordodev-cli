@@ -112,7 +112,6 @@ describe('OrdoAgentController', () => {
     let executed = 0;
     const tools = fakeToolExecutor({
       permission: 'write',
-      definitions: () => [{ name: 'write_file', description: 'write', parameters: { type: 'object' } }],
       execute: async () => {
         executed += 1;
         return { ok: true, content: 'ok: wrote' };

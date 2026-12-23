@@ -195,7 +195,7 @@ describe('tools', () => {
 
   it('DefaultToolExecutor prefixes ok/error and handles unknown tools and bad args', async () => {
     const executor = new DefaultToolExecutor(nodeRuntime());
-    expect(executor.definitions().map((tool) => tool.name)).toContain('run_command');
+    expect(executor.permissionOf('run_command')).toBe('exec');
     expect(executor.permissionOf('write_file')).toBe('write');
     expect(executor.permissionOf('run_command')).toBe('exec');
     expect(executor.permissionOf('read_file')).toBe('read');

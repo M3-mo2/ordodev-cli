@@ -13,7 +13,6 @@ import type {
   SessionSummary,
   ToolCall,
   TokenPollResult,
-  ToolDescriptor,
   ToolResult,
   Permission,
   ToolExecutionContext,
@@ -33,9 +32,12 @@ export interface Approver {
 }
 
 export interface ToolExecutor {
-  definitions(): ToolDescriptor[];
   permissionOf(name: string): Permission | undefined;
   execute(call: ToolCall, ctx: ToolExecutionContext): Promise<ToolResult>;
+  /** Best-effort canonical path used by the scheduler for per-file locking. */
+  canonicalPath?(cwd: string, rawPath: string): Promise<string>;
+  /** Best-effort cleanup of temp files created for oversized tool output. */
+  cleanupOutputs?(): Promise<void>;
 }
 
 export interface CredentialStore {

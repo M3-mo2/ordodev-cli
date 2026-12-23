@@ -10,16 +10,7 @@ const MAX_ENTRIES = 2000;
 
 export const listFilesTool: Tool = {
   name: 'list_files',
-  description: 'Recursively list files and directories under a path (default cwd). Skips .git, node_modules, dist, .next, __pycache__, .venv.',
   permission: 'read',
-  parameters: {
-    type: 'object',
-    properties: {
-      path: { type: 'string', description: 'Directory to list, relative to the session cwd (default ".").' },
-      depth: { type: 'integer', description: 'Maximum recursion depth (default 4, max 8).' },
-    },
-    additionalProperties: false,
-  },
   async execute(args: Record<string, unknown>, ctx: ToolContext): Promise<string> {
     const rawPath = typeof args.path === 'string' && args.path.trim() !== '' ? args.path : '.';
     const depth = parseDepth(args.depth);

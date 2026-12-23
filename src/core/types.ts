@@ -24,12 +24,6 @@ export interface Message {
   tool_name?: string;
 }
 
-export interface ToolDescriptor {
-  name: string;
-  description: string;
-  parameters: Record<string, unknown>;
-}
-
 export type Permission = 'read' | 'write' | 'exec';
 
 export interface ToolResult {
@@ -39,8 +33,6 @@ export interface ToolResult {
 
 export interface Tool {
   name: string;
-  description: string;
-  parameters: Record<string, unknown>;
   permission: Permission;
   execute(args: Record<string, unknown>, ctx: ToolContext): Promise<string>;
 }
@@ -129,7 +121,6 @@ export interface ChatRequest {
   session_id: string;
   cwd: string;
   messages: Message[];
-  tools: ToolDescriptor[];
 }
 
 export interface Usage {
@@ -154,6 +145,10 @@ export interface SessionRecord {
   updatedAt: string;
   messages: Message[];
   usage: SessionUsageTotals;
+  lastPromptTokens?: number;
+  lastCompletionTokens?: number;
+  contextWindow?: number | null;
+  balanceCents?: number | null;
 }
 
 export interface SessionSummary {
@@ -225,7 +220,7 @@ export interface TranscriptEntry {
   tool?: {
     name: string;
     arguments: JsonValue;
-    status: 'running' | 'awaiting_approval' | 'done' | 'denied' | 'error';
+    status: 'running' | 'awaiting_approval' | 'done' | 'denied' | 'error' | 'cancelled';
     result?: string;
   };
 }

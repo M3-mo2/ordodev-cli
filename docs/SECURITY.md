@@ -68,8 +68,8 @@ Every tool that touches a path resolves it inside the session `cwd`:
 
 Symlink escapes (existing or broken) and `..` escapes are refused. `read` tools are auto-approved. `write` and `exec` tools require explicit approval in interactive mode (`[y] once`, `[a] always for this session`, `[n] deny`). `--yolo` auto-approves everything and prints a warning. Non-interactive `-p` mode denies `write`/`exec` by default unless `--yolo` or `--approve <permissions>` is supplied. A denial becomes an `error: ...` tool result and the session continues.
 
-`run_command` runs via `sh -c` in the session cwd in a detached process group, caps collected output (200 KB), and on timeout/interrupt kills the process group (`SIGKILL`) so child processes do not leak.
+`run_command` resolves the platform shell (`cmd.exe` on Windows, `$SHELL`/`/bin/sh` with `/bin/bash` fallback on POSIX, explicit `ORDODEV_SHELL` override), runs in the session cwd, caps collected output (200 KB), and on timeout/abort kills the process tree (`taskkill /T /F /PID` on Windows, process-group `SIGKILL` on POSIX) so child processes do not leak.
 
 ## Server-side secrets
 
-The hidden system prompt, provider API keys, wallet/billing logic, and conversation archive live only on the Ordo server. The CLI sends full message history and tool schemas but never receives or prints a system prompt. Server error messages are surfaced as user-facing text; stack traces are hidden unless `ORDODEV_DEBUG=1`.
+The hidden system prompt, provider API keys, wallet/billing logic, tool definitions, and conversation archive live only on the Ordo server. The CLI sends full message history but no `tools` field or tool schemas, and never receives or prints a system prompt. Oversized tool output is written to an `ordodev-output-<callId>.txt` temp file under the OS temp dir and removed best-effort at session end. Server error messages are surfaced as user-facing text; stack traces are hidden unless `ORDODEV_DEBUG=1`.

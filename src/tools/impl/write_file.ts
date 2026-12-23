@@ -6,17 +6,7 @@ import { dirnameOf, resolveSafePath } from '../pathHelpers.js';
 
 export const writeFileTool: Tool = {
   name: 'write_file',
-  description: 'Write full content to a file, creating parent directories as needed.',
   permission: 'write',
-  parameters: {
-    type: 'object',
-    properties: {
-      path: { type: 'string', description: 'File path relative to the session working directory.' },
-      content: { type: 'string', description: 'Complete UTF-8 file content.' },
-    },
-    required: ['path', 'content'],
-    additionalProperties: false,
-  },
   async execute(args: Record<string, unknown>, ctx: ToolContext): Promise<string> {
     if (typeof args.path !== 'string' || args.path.trim() === '') throw new ToolError('path must be a non-empty string');
     if (typeof args.content !== 'string') throw new ToolError('content must be a string');

@@ -64,6 +64,8 @@ import { expandMentions, findMentionQuery, type MentionCandidate } from './menti
 import { createMentionResolver, listMentionCandidates } from './mentionFs.js';
 import { ActivityBar, ConfirmLogoutPanel, CONFIRM_LOGOUT_ROWS, StatusBar } from './components/StatusBar.js';
 import { formatBannerLines } from './banner.js';
+import { CLEAR_SCREEN_AND_SCROLLBACK } from './terminal.js';
+import { preloadInkInstances, resetInkStaticOutput } from './inkReset.js';
 import { BANNER_REVEAL_FRAME_MS, logoRevealFrames } from './logo.js';
 import {
   clipStyledLines,
@@ -87,7 +89,7 @@ import {
   appendScrollbar,
   buildTranscriptLines,
   sliceLines,
-  splitFinalizedEntries,
+  splitLiveTail,
 } from './viewport.js';
 import {
   clearQueue,
@@ -132,7 +134,7 @@ export function App({
   const state = useAgentState(controller);
   const { columns, rows } = useTerminalSize(size);
   const { exit } = useApp();
-  const { write: writeAbove } = useStdout();
+  const { write: writeAbove, stdout } = useStdout();
   const theme = useMemo(() => themeProp ?? resolveTheme(), [themeProp]);
   const [input, setInput] = useState<InputState>(() => createInputState());
   const [historyEntries, setHistoryEntries] = useState<string[]>([]);
@@ -202,10 +204,10 @@ export function App({
     [transcriptEntries, extras],
   );
   const splitEntries = useMemo(
-    () => splitFinalizedEntries(transcriptEntries, active),
+    () => splitLiveTail(transcriptEntries, active),
     [transcriptEntries, active],
   );
-  const liveEntry = splitEntries.live;
+  const liveEntries = splitEntries.live;
 
   const isExpandedFor = (entry: TranscriptEntry): boolean => {
     if (expanded) return true;
@@ -279,14 +281,14 @@ export function App({
   const provisionalLayout = computeLayout({ columns, rows, inputLines: inputRowsCount, overlayRows: rawOverlayRows });
   const cappedOverlayRows = Math.min(
     rawOverlayRows,
-    Math.max(0, rows - 1 - provisionalLayout.inputRows - STATUS_ROWS - 1),
+    Math.max(0, provisionalLayout.height - 1 - provisionalLayout.inputRows - STATUS_ROWS - 1),
   );
   const layout = computeLayout({ columns, rows, inputLines: inputRowsCount, overlayRows: cappedOverlayRows });
   const queuePreview = queuePreviewLines(queue.items, layout.contentWidth, theme);
   const queueRows = queuePreview.length;
   const transcriptViewHeight = Math.max(
     1,
-    rows - layout.inputRows - STATUS_ROWS - cappedOverlayRows - queueRows - 4,
+    layout.height - layout.inputRows - STATUS_ROWS - cappedOverlayRows - queueRows - 4,
   );
   const pageHeight = mode === 'fullscreen' ? layout.viewportHeight : transcriptViewHeight;
   const transcriptLinesCacheRef = useRef<{
@@ -339,8 +341,8 @@ export function App({
   );
 
   const bannerItems: StaticItem[] = [];
-  if (mode === 'inline') {
-    if (staticGeneration === 0 && bannerRevealed) bannerItems.push({ kind: 'banner', key: 'banner-0' });
+  if (mode === 'inline' && bannerRevealed) {
+    bannerItems.push({ kind: 'banner', key: `banner-${staticGeneration}` });
   }
   const staticItems: StaticItem[] = [];
   if (mode === 'inline') {
@@ -349,6 +351,10 @@ export function App({
       staticItems.push({ kind: 'entry', key: `${staticGeneration}:${entry.id}`, entry });
     }
   }
+
+  useEffect(() => {
+    void preloadInkInstances();
+  }, []);
 
   useEffect(() => {
     if (state.status === 'exited') {
@@ -444,7 +450,17 @@ export function App({
     if (pending.length > 0) {
       setStaticEntries((current) => [...current, ...pending]);
     }
-  }, [mode, state.sessionId, state.status, state.transcript, hiddenBefore, extras, active]);
+  }, [mode, state.sessionId, state.status, state.transcript, hiddenBefore, extras, active, staticGeneration]);
+
+  const lastWidthRef = useRef(layout.width);
+  useEffect(() => {
+    if (lastWidthRef.current === layout.width) return;
+    lastWidthRef.current = layout.width;
+    if (mode !== 'inline') return;
+    writeAbove?.(CLEAR_SCREEN_AND_SCROLLBACK);
+    resetInkStaticOutput(stdout);
+    resetStatic();
+  }, [layout.width, mode]);
 
   useEffect(() => {
     const wasActive = prevActiveRef.current;
@@ -529,11 +545,20 @@ export function App({
     }
     if (effect?.type === 'new') {
       await controller.newSession();
+      writeAbove?.(CLEAR_SCREEN_AND_SCROLLBACK);
+      resetInkStaticOutput(stdout);
       setExtras([]);
       setHiddenBefore(0);
       setTranscriptState(createTranscriptState());
       setPicker(null);
       setConfirmLogout(false);
+      setCtrlCArmed(false);
+      setStartedAt(null);
+      setPaletteDismissed(false);
+      setPaletteSelection(0);
+      setBannerRevealed(!shouldAnimateBanner);
+      setBannerFrame(0);
+      updateQueue((current) => clearQueue(current));
       resetStatic();
     } else if (effect?.type === 'clear') {
       setHiddenBefore(stateRef.current.transcript.length);
@@ -1028,18 +1053,19 @@ export function App({
     );
   };
 
-  const liveLines = liveEntry
-    ? (() => {
-        const rendered = renderEntryLines(
-          liveEntry,
-          layout.contentWidth,
-          theme,
-          reasoningOptions(liveEntry, true),
-        );
-        if (liveEntry.kind === 'assistant' || liveEntry.kind === 'user') return rendered;
-        return clipStyledLines(rendered, MAX_LIVE_ENTRY_LINES, theme);
-      })()
-    : [];
+  const liveLines = liveEntries.flatMap((entry, index) => {
+    const rendered = renderEntryLines(
+      entry,
+      layout.contentWidth,
+      theme,
+      reasoningOptions(entry, true),
+    );
+    const block =
+      entry.kind === 'assistant' || entry.kind === 'user'
+        ? rendered
+        : clipStyledLines(rendered, MAX_LIVE_ENTRY_LINES, theme);
+    return index === 0 ? block : [{ segments: [{ text: '' }] }, ...block];
+  });
 
   const transcriptSlice =
     transcriptState.mode === 'scroll'
@@ -1154,7 +1180,7 @@ export function App({
 
   if (mode === 'inline') {
     return (
-      <Box flexDirection="column" width={columns}>
+      <Box flexDirection="column" width={layout.width}>
         <Static key={staticGeneration} items={staticItems}>
           {(item) => (item.kind === 'banner' ? renderBannerItem(item.key) : renderStaticEntry(item.entry))}
         </Static>
@@ -1181,7 +1207,7 @@ export function App({
             />
           </Box>
         )}
-        {!(transcriptState.mode === 'scroll') && liveEntry && (
+        {!(transcriptState.mode === 'scroll') && liveEntries.length > 0 && (
           <Box paddingX={1} marginBottom={1}>
             <StyledLinesView lines={liveLines} theme={theme} />
           </Box>
@@ -1206,7 +1232,7 @@ export function App({
     },
   );
   return (
-    <Box flexDirection="column" width={columns} height={rows}>
+    <Box flexDirection="column" width={layout.width} height={layout.height}>
       {renderBannerItem('banner-fullscreen')}
       {transcriptState.mode === 'scroll' && (
         <Box flexDirection="column" paddingX={1}>

@@ -1,22 +1,25 @@
-/** Default ToolExecutor: looks up tools, parses args, prefixes ok/error results. */
+/** Default ToolExecutor: minimal handler registry, argument parsing, output budget and cleanup. */
 
+import { dirname, isAbsolute, normalize, relative, resolve, win32 as win32Path } from 'node:path';
 import { ToolError } from '../core/errors.js';
 import type { ToolExecutor } from '../core/interfaces.js';
 import type {
+  FileSystem,
   JsonValue,
   Permission,
   Tool,
   ToolCall,
   ToolContext,
-  ToolDescriptor,
   ToolExecutionContext,
   ToolResult,
   ToolRuntime,
 } from '../core/types.js';
 import { ALL_TOOLS } from './index.js';
+import { truncateToolOutput } from './toolOutput.js';
 
 export class DefaultToolExecutor implements ToolExecutor {
   private readonly tools = new Map<string, Tool>();
+  private readonly outputFiles = new Set<string>();
 
   constructor(
     private readonly runtime: ToolRuntime,
@@ -25,16 +28,33 @@ export class DefaultToolExecutor implements ToolExecutor {
     for (const tool of tools) this.tools.set(tool.name, tool);
   }
 
-  definitions(): ToolDescriptor[] {
-    return [...this.tools.values()].map((tool) => ({
-      name: tool.name,
-      description: tool.description,
-      parameters: tool.parameters,
-    }));
-  }
-
   permissionOf(name: string): Permission | undefined {
     return this.tools.get(name)?.permission;
+  }
+
+  async canonicalPath(cwd: string, rawPath: string): Promise<string> {
+    const lexical = isAbsolute(rawPath) ? resolve(rawPath) : resolve(cwd, rawPath);
+    let canonical = lexical;
+    try {
+      canonical = await realpathBestEffort(this.runtime.fs, lexical);
+    } catch {
+      canonical = lexical;
+    }
+    return normalizeForPlatform(canonical);
+  }
+
+  async cleanupOutputs(): Promise<void> {
+    const files = [...this.outputFiles];
+    this.outputFiles.clear();
+    await Promise.all(
+      files.map(async (file) => {
+        try {
+          await this.runtime.fs.unlink(file);
+        } catch {
+          // Best-effort cleanup; never fail the session because of a temp file.
+        }
+      }),
+    );
   }
 
   async execute(call: ToolCall, ctx: ToolExecutionContext): Promise<ToolResult> {
@@ -55,10 +75,23 @@ export class DefaultToolExecutor implements ToolExecutor {
     };
     try {
       const output = await tool.execute(args, toolCtx);
-      return { ok: true, content: `ok: ${output}` };
+      return await this.budgetResult(call.id, `ok: ${output}`, true);
     } catch (error) {
       const message = error instanceof ToolError ? error.message : errorMessage(error);
-      return { ok: false, content: `error: ${message}` };
+      return await this.budgetResult(call.id, `error: ${message}`, false);
+    }
+  }
+
+  private async budgetResult(callId: string, content: string, ok: boolean): Promise<ToolResult> {
+    try {
+      const result = await truncateToolOutput(content, {
+        callId,
+        writeFile: (path, data) => this.runtime.fs.writeFile(path, data),
+      });
+      if (result.savedPath) this.outputFiles.add(result.savedPath);
+      return { ok, content: result.content };
+    } catch {
+      return { ok, content };
     }
   }
 }
@@ -83,6 +116,41 @@ function parseArguments(value: JsonValue): Record<string, unknown> {
     return value as Record<string, unknown>;
   }
   throw new ToolError('tool arguments must be a JSON object');
+}
+
+async function realpathBestEffort(fs: FileSystem, target: string): Promise<string> {
+  let probe = target;
+  for (;;) {
+    try {
+      const real = await fs.realpath(probe);
+      const suffix = relative(probe, target);
+      return suffix ? resolve(real, suffix) : real;
+    } catch {
+      const parent = dirname(probe);
+      if (parent === probe) return target;
+      probe = parent;
+    }
+  }
+}
+
+function normalizeForPlatform(value: string): string {
+  const normalized = normalize(value);
+  return process.platform === 'win32' ? normalized.toLowerCase() : normalized;
+}
+
+export function normalizeLockPath(
+  cwd: string,
+  rawPath: string,
+  platform: NodeJS.Platform = process.platform,
+): string {
+  if (platform === 'win32') {
+    const candidate =
+      /^[A-Za-z]:[\\/]/.test(rawPath) || rawPath.startsWith('\\\\')
+        ? rawPath
+        : win32Path.resolve(cwd, rawPath);
+    return win32Path.normalize(candidate).toLowerCase();
+  }
+  return normalize(rawPath.startsWith('/') ? rawPath : `${cwd.replace(/\/+$/, '')}/${rawPath}`);
 }
 
 function errorMessage(error: unknown): string {
