@@ -56,18 +56,18 @@ Flags:
  OrdoDev 0.3.0 · claude-sonnet
  ~/projects/app · session sess-1a2b · $12.34
 
- ❯ refactor the greeting helper and run the tests
+ › refactor the greeting helper and run the tests
  • I'll update `src/greet.ts` and run the test suite.
- • Edited src/greet.ts  ✓ edit_file
-   - export function greet(name) {
-   + export function greet(name: string): string {
- • Ran npm test  ✓ run_command
-   └ ok: 42 passing
- • Thinking… (7s)
- ────────────────────────────────────────────────────────────────
- › Ask OrdoDev to do anything…
- ⠋ Thinking… (7s · ↑ 1.2k ↓ 340) · claude-sonnet · …/projects/app · 1.5k tok · 1% ctx · $0.36
- ? for shortcuts · / commands · Esc interrupt · Ctrl+C twice to quit
+ • Edited src/greet.ts (+1 -1)
+     1 -export function greet(name) {
+     1 +export function greet(name: string): string {
+ • Ran npm test
+   └ 42 passing
+ • Working (7s • esc to interrupt)
+
+ › Ask OrdoDev to do anything
+ claude-sonnet · …/projects/app · 1.5k tok · 1% ctx · $0.36
+ ? for shortcuts · / commands · Ctrl+T transcript                                99% context left
 ```
 
 The interactive UI renders **inline in the normal terminal buffer by default**. It never enters
@@ -78,15 +78,19 @@ static lines; it scrolls away naturally. Completed transcript entries are flushe
 `… +N lines`), overlays, queue lines, composer, and status line re-render. Live deltas are
 coalesced (~40 ms).
 
-`PgUp`/`PgDn` (or `Ctrl+U`/`Ctrl+D`) enter/step a transcript view when history exceeds the screen,
-with a dim `↑ scrollback  End to return` hint; `End`, `Esc`, or typing/sending a message returns
-to the live view. Inline wheel scrolling works without entering that mode.
+`Ctrl+T` toggles a transcript view (header `/ T R A N S C R I P T`) when history exceeds the
+screen; `PgUp`/`PgDn` (or `Ctrl+U`/`Ctrl+D`) also enter/step it, with a dim
+`↑/↓ scroll · PgUp/PgDn page · Home top · End latest · q close` hint. `Ctrl+T`, `End`, `Esc`,
+`q`, or typing/sending a message returns to the live view. Inline wheel scrolling works without
+entering that mode.
 
 The composer stays visible and editable while a turn is running (including while a tool is
-awaiting approval). Pressing `Enter` while busy queues the prompt (`⏳ queued: …` above the
-composer); queued prompts auto-submit one by one when the turn finishes, errors, or is denied.
-`Esc` interrupts the running turn and sends the first queued prompt once idle. `/quit` or
-`Ctrl+C` twice clears the queue (with a note) and exits.
+awaiting approval). Pressing `Enter` or `Tab` while busy queues the prompt, shown in the
+Codex-style `• Queued follow-up inputs` / `  ↳ …` preview with
+`⇧← edit last queued message` (`Shift+Left`/`Alt+Up` pops it back into the composer); queued
+prompts auto-submit one by one when the turn finishes, errors, or is denied. `Esc` interrupts
+the running turn and sends the first queued prompt once idle. `/quit` or `Ctrl+C` twice clears
+the queue (with a note) and exits.
 
 Unicode text is wrapped/padded by display columns (graphemes, combining marks, Arabic harakat,
 East-Asian width), and mixed Arabic/English lines get RLM/LRM isolation marks; code blocks,
@@ -97,17 +101,19 @@ paths, and commands stay LTR (see `docs/CODEX-STUDY.md` and `docs/ARCHITECTURE.m
 | Key | Action |
 | --- | --- |
 | `Enter` | Send prompt; while running, queue it; run highlighted slash command/approval selection |
+| `Tab` | Complete the selected slash command; queue/send the current draft (while running it queues) |
 | `\` + `Enter`, `Ctrl+J`, `Alt+Enter` | Insert a newline (multi-line input) |
 | `/` | Open the slash-command palette (type to filter, descriptions shown) |
-| `Tab` | Complete the selected slash command |
 | `↑` / `↓` | Move palette/picker/approval selection; input history (or lines in multi-line text) |
 | `←` / `→`, `Home`/`End` (`Ctrl+A`/`Ctrl+E`) | Move the input cursor (grapheme-aware) |
 | `Backspace` / `Delete` | Edit graphemes before/after the cursor |
+| `Ctrl+T` | Toggle transcript view (header `/ T R A N S C R I P T`) |
 | `PgUp`/`PgDn`, `Ctrl+U`/`Ctrl+D` | Enter/step transcript scroll mode; `↑`/`↓` step one line in that mode |
-| `End` / `Esc` | Return to live view from transcript mode; otherwise close overlay or interrupt the active turn |
+| `Home` / `End` / `Esc` / `q` | Transcript mode: top / return live / return live / close; otherwise `Esc` interrupts the active turn |
+| `Shift+Left` / `Alt+Up` | Pop the last queued message back into the composer |
 | `Ctrl+O` / `Ctrl+R` | Toggle expanded reasoning and tool results |
 | `Ctrl+C` | Once: interrupt active turn (or arm quit); twice: clear queue, note, and quit |
-| `y` / `a` / `n` (or arrows + `Enter` with empty composer) | Approval panel: allow once / always this session / deny; typing goes to the composer/queue |
+| `y` / `a` / `n` or `d` (or arrows + `Enter` with empty composer) | Approval panel: allow once / always this session / deny; typing goes to the composer/queue |
 
 #### Slash commands
 

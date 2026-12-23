@@ -4,18 +4,17 @@ import React from 'react';
 import { Box, Text } from 'ink';
 import { MAX_INPUT_ROWS } from '../layout.js';
 import type { InputState } from '../inputModel.js';
-import { colorName, type Theme } from '../theme.js';
+import type { Theme } from '../theme.js';
 import { displayWidth, graphemeWidth, splitGraphemes, truncateDisplay } from '../width.js';
 
 export interface InputBoxProps {
   state: InputState;
   width: number;
   theme: Theme;
-  active?: boolean;
   placeholder?: string;
 }
 
-export const COMPOSER_PLACEHOLDER = 'Ask OrdoDev to do anything…';
+export const COMPOSER_PLACEHOLDER = 'Ask OrdoDev to do anything';
 
 interface WindowParts {
   before: string;
@@ -102,7 +101,6 @@ export function InputBox({
   state,
   width,
   theme,
-  active = false,
   placeholder = COMPOSER_PLACEHOLDER,
 }: InputBoxProps) {
   const prompt = `${theme.glyphs.prompt} `;
@@ -125,7 +123,7 @@ export function InputBox({
     return (
       <Box flexDirection="column" width={width}>
         <Box flexDirection="row">
-          <Text color={colorName(theme, active ? 'gray' : 'cyan')} bold>
+          <Text bold>
             {prompt}
           </Text>
           <Text inverse>{' '}</Text>
@@ -143,7 +141,7 @@ export function InputBox({
         if (!isCursorLine) {
           return (
             <Box key={lineIndex} flexDirection="row">
-              <Text color={colorName(theme, active ? 'gray' : 'cyan')} bold>
+              <Text bold>
                 {lineIndex === 0 ? prompt : continuation}
               </Text>
               <Text>{truncateDisplay(lineText, innerWidth, theme.glyphs.ellipsis)}</Text>
@@ -154,7 +152,7 @@ export function InputBox({
         const at = parts.at === '' ? ' ' : parts.at;
         return (
           <Box key={lineIndex} flexDirection="row">
-            <Text color={colorName(theme, active ? 'gray' : 'cyan')} bold>
+            <Text bold>
               {lineIndex === 0 ? prompt : continuation}
             </Text>
             <Text>{parts.before}</Text>

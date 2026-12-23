@@ -1,16 +1,19 @@
-/** Mini-diff builder for write_file/edit_file tool calls. */
+/** Mini-diff builder for write_file/edit_file tool calls (Codex-style line numbers/signs). */
 
 import type { JsonValue } from '../core/types.js';
 
 export interface DiffLine {
   kind: 'add' | 'del' | 'context' | 'header';
   text: string;
+  lineNumber?: number;
 }
 
 export interface DiffResult {
   path: string;
   lines: DiffLine[];
   hidden: number;
+  added: number;
+  removed: number;
 }
 
 function asRecord(args: JsonValue): Record<string, JsonValue> | null {
@@ -45,37 +48,53 @@ export function buildDiff(
 
   if (toolName === 'write_file') {
     if (typeof record.content !== 'string') return null;
-    const all: DiffLine[] = splitLines(record.content).map((text) => ({ kind: 'add', text }));
-    return capDiff(path, all, maxLines);
+    const all: DiffLine[] = splitLines(record.content).map((text, index) => ({
+      kind: 'add',
+      text,
+      lineNumber: index + 1,
+    }));
+    return capDiff(path, all, maxLines, all.length, 0);
   }
 
   if (toolName === 'edit_file') {
     if (typeof record.old_string !== 'string' || typeof record.new_string !== 'string') return null;
+    const oldLines = splitLines(record.old_string);
+    const newLines = splitLines(record.new_string);
     const all: DiffLine[] = [
-      ...splitLines(record.old_string).map((text): DiffLine => ({ kind: 'del', text })),
-      ...splitLines(record.new_string).map((text): DiffLine => ({ kind: 'add', text })),
+      ...oldLines.map((text, index): DiffLine => ({ kind: 'del', text, lineNumber: index + 1 })),
+      ...newLines.map((text, index): DiffLine => ({ kind: 'add', text, lineNumber: index + 1 })),
     ];
-    return capDiff(path, all, maxLines);
+    return capDiff(path, all, maxLines, newLines.length, oldLines.length);
   }
 
   return null;
 }
 
-function capDiff(path: string, lines: DiffLine[], maxLines: number): DiffResult {
+function capDiff(
+  path: string,
+  lines: DiffLine[],
+  maxLines: number,
+  added: number,
+  removed: number,
+): DiffResult {
   const limit = Math.max(1, maxLines);
-  if (lines.length <= limit) return { path, lines, hidden: 0 };
-  return { path, lines: lines.slice(0, limit), hidden: lines.length - limit };
+  if (lines.length <= limit) return { path, lines, hidden: 0, added, removed };
+  return { path, lines: lines.slice(0, limit), hidden: lines.length - limit, added, removed };
 }
 
-export function formatDiffLine(line: DiffLine): string {
-  switch (line.kind) {
-    case 'add':
-      return `+ ${line.text}`;
-    case 'del':
-      return `- ${line.text}`;
-    case 'context':
-      return `  ${line.text}`;
-    default:
-      return line.text;
+export function diffNumberWidth(lines: readonly DiffLine[]): number {
+  let max = 1;
+  for (const line of lines) {
+    if (line.lineNumber !== undefined) max = Math.max(max, String(line.lineNumber).length);
   }
+  return max;
+}
+
+export function formatDiffLine(line: DiffLine, numberWidth = 1): string {
+  if (line.kind === 'header') return line.text;
+  const sign = line.kind === 'add' ? '+' : line.kind === 'del' ? '-' : ' ';
+  if (line.lineNumber !== undefined) {
+    return `${String(line.lineNumber).padStart(numberWidth)} ${sign}${line.text}`;
+  }
+  return `${sign}${line.text}`;
 }

@@ -1,8 +1,8 @@
-/** Coloured mini diff for write_file/edit_file tool calls. */
+/** Coloured Codex-style mini diff for write_file/edit_file tool calls. */
 
 import React from 'react';
 import { Box, Text } from 'ink';
-import { formatDiffLine, type DiffLine } from '../diff.js';
+import { diffNumberWidth, formatDiffLine, type DiffLine } from '../diff.js';
 import { colorName, type Theme } from '../theme.js';
 
 export interface DiffViewProps {
@@ -12,20 +12,21 @@ export interface DiffViewProps {
 }
 
 export function DiffView({ lines, hidden, theme }: DiffViewProps) {
+  const numberWidth = diffNumberWidth(lines);
   return (
-    <Box flexDirection="column" paddingLeft={2}>
+    <Box flexDirection="column" paddingLeft={4}>
       {lines.map((line, index) => (
         <Text
           key={index}
           color={lineColor(line, theme)}
           dimColor={line.kind === 'context' || line.kind === 'header'}
         >
-          {formatDiffLine(line)}
+          {formatDiffLine(line, numberWidth)}
         </Text>
       ))}
       {hidden > 0 && (
         <Text dimColor>
-          {theme.glyphs.ellipsis} +{hidden} more lines
+          {theme.glyphs.ellipsis} +{hidden} lines
         </Text>
       )}
     </Box>

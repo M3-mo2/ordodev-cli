@@ -1,13 +1,59 @@
-/** Pinned status/activity line plus footer hint; spinner ticks locally. */
+/** Codex-style activity row (above composer) and status/footer rows (below composer). */
 
 import React, { useEffect, useState } from 'react';
 import { Box, Text } from 'ink';
 import type { AgentState } from '../../core/types.js';
 import { formatFooterHint, truncateEnd } from '../layout.js';
-import { formatStatusLine } from '../spinner.js';
+import { formatActivityLine, formatContextLeft, formatStatusMeta } from '../spinner.js';
 import { colorName, type Theme } from '../theme.js';
+import { displayWidth } from '../width.js';
 
 export const CONFIRM_LOGOUT_ROWS = 2;
+
+export interface ActivityBarProps {
+  state: AgentState;
+  startedAt: number | null;
+  theme: Theme;
+  width: number;
+  label?: string;
+  now?: number;
+  tick?: number;
+}
+
+export function ActivityBar({
+  state,
+  startedAt,
+  theme,
+  width,
+  label,
+  now,
+  tick,
+}: ActivityBarProps) {
+  const [localNow, setLocalNow] = useState(() => Date.now());
+  const fixed = now !== undefined && tick !== undefined;
+  const active = state.status === 'streaming' || state.status === 'awaiting_approval';
+
+  useEffect(() => {
+    if (fixed || !active) return;
+    const timer = setInterval(() => setLocalNow(Date.now()), 100);
+    return () => clearInterval(timer);
+  }, [fixed, active]);
+
+  const line = formatActivityLine(state, {
+    startedAt,
+    now: now ?? localNow,
+    tick,
+    ascii: theme.ascii,
+    label,
+  });
+  if (line === '') return null;
+  const color = state.status === 'error' ? colorName(theme, 'red') : undefined;
+  return (
+    <Box paddingX={1} width={width}>
+      <Text color={color}>{truncateEnd(line, width, theme.glyphs.ellipsis)}</Text>
+    </Box>
+  );
+}
 
 export interface StatusBarProps {
   state: AgentState;
@@ -17,54 +63,50 @@ export interface StatusBarProps {
   ctrlCArmed?: boolean;
   now?: number;
   tick?: number;
+  hasDraft?: boolean;
+  transcript?: boolean;
+  showMeta?: boolean;
 }
 
 export function StatusBar({
   state,
-  startedAt,
   theme,
   width,
   ctrlCArmed = false,
-  now,
-  tick,
+  hasDraft = false,
+  transcript = false,
+  showMeta = true,
 }: StatusBarProps) {
-  const [localTick, setLocalTick] = useState(0);
-  const [localNow, setLocalNow] = useState(() => Date.now());
-  const fixed = now !== undefined && tick !== undefined;
-
-  useEffect(() => {
-    if (fixed || state.status !== 'streaming') return;
-    const timer = setInterval(() => {
-      setLocalTick((value) => value + 1);
-      setLocalNow(Date.now());
-    }, 100);
-    return () => clearInterval(timer);
-  }, [fixed, state.status]);
-
-  const effectiveNow = now ?? localNow;
-  const effectiveTick = tick ?? localTick;
-  const activity = formatStatusLine(state, {
-    startedAt,
-    now: effectiveNow,
-    tick: effectiveTick,
-    ascii: theme.ascii,
+  const active = state.status === 'streaming' || state.status === 'awaiting_approval';
+  const meta = formatStatusMeta(state, { width, ascii: theme.ascii });
+  const contextLeft = formatContextLeft(state);
+  const hint = formatFooterHint(width, {
+    active,
+    awaitingApproval: state.status === 'awaiting_approval',
+    hasDraft,
     ctrlCArmed,
-    width,
+    transcript,
+    ascii: theme.ascii,
   });
-  const color = ctrlCArmed
-    ? colorName(theme, 'yellow')
-    : state.status === 'error'
+  const contextWidth = displayWidth(contextLeft);
+  const hintWidth = Math.max(8, width - contextWidth - 1);
+  const metaColor =
+    state.status === 'error'
       ? colorName(theme, 'red')
-      : state.status === 'streaming' || state.status === 'awaiting_approval'
+      : active
         ? colorName(theme, 'cyan')
         : undefined;
-
   return (
     <Box flexDirection="column" width={width}>
-      <Text color={color} dimColor={state.status === 'idle' && !ctrlCArmed}>
-        {truncateEnd(activity, width, theme.glyphs.ellipsis)}
-      </Text>
-      <Text dimColor>{truncateEnd(formatFooterHint(width), width, theme.glyphs.ellipsis)}</Text>
+      {showMeta && (
+        <Text color={metaColor} dimColor={state.status === 'idle' && !ctrlCArmed}>
+          {truncateEnd(meta, width, theme.glyphs.ellipsis)}
+        </Text>
+      )}
+      <Box flexDirection="row" width={width} justifyContent="space-between">
+        <Text dimColor>{truncateEnd(hint, hintWidth, theme.glyphs.ellipsis)}</Text>
+        <Text dimColor>{contextLeft}</Text>
+      </Box>
     </Box>
   );
 }

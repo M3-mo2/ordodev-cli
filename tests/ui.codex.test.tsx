@@ -7,7 +7,7 @@ import { createMemoryHistoryStore } from '../src/cli/history.js';
 import { App } from '../src/ui/app.js';
 import { InputBox } from '../src/ui/components/InputBox.js';
 import { ApprovalPanel } from '../src/ui/components/ApprovalPanel.js';
-import { StatusBar } from '../src/ui/components/StatusBar.js';
+import { ActivityBar, StatusBar } from '../src/ui/components/StatusBar.js';
 import { resolveUiMode } from '../src/ui/render.js';
 import { resolveTheme } from '../src/ui/theme.js';
 import { createInputState } from '../src/ui/inputModel.js';
@@ -199,9 +199,40 @@ describe('type and queue while running', () => {
     await wait();
     expect(controller.submitted).toEqual([]);
     const frame = view.lastFrame() ?? '';
-    expect(frame).toContain('queued:');
+    expect(frame).toContain('Queued follow-up inputs');
     expect(frame).toContain('follow up');
+    expect(frame).toContain('edit last queued message');
     expect(frame).toContain('Ask OrdoDev to do anything');
+    view.unmount();
+  });
+
+  it('queues with Tab while running and edits the last queued message with Shift+Left', async () => {
+    const controller = new FakeController();
+    controller.setState({ status: 'streaming' });
+    const view = render(
+      <App
+        controller={controller}
+        dispatcher={new FakeDispatcher()}
+        version="0.3.0"
+        theme={theme}
+        history={createMemoryHistoryStore()}
+      />,
+    );
+    await wait();
+    view.stdin.write('tab queued');
+    await wait();
+    expect(view.lastFrame()).toContain('tab to queue message');
+    view.stdin.write('\t');
+    await wait();
+    expect(controller.submitted).toEqual([]);
+    expect(view.lastFrame()).toContain('Queued follow-up inputs');
+    expect(view.lastFrame()).toContain('tab queued');
+    view.stdin.write('\x1b[1;2D');
+    await wait();
+    const frame = view.lastFrame() ?? '';
+    expect(frame).not.toContain('Queued follow-up inputs');
+    expect(frame).toContain('tab queued');
+    expect(frame).toContain('›');
     view.unmount();
   });
 
@@ -279,13 +310,14 @@ describe('type and queue while running', () => {
       />,
     );
     await wait();
-    expect(view.lastFrame()).toContain('Allow OrdoDev to run: npm test?');
+    expect(view.lastFrame()).toContain('Would you like to run the following command?');
+    expect(view.lastFrame()).toContain('$ npm test');
     view.stdin.write('hello world');
     await wait();
     expect(view.lastFrame()).toContain('hello world');
     view.stdin.write('\r');
     await wait();
-    expect(view.lastFrame()).toContain('queued:');
+    expect(view.lastFrame()).toContain('Queued follow-up inputs');
     expect(controller.approvals).toEqual([]);
     view.stdin.write('y');
     await wait();
@@ -306,7 +338,7 @@ describe('transcript scroll mode', () => {
     }));
   }
 
-  it('enters with PgUp, shows scrollback hint and exits on End or Esc', async () => {
+  it('enters with PgUp, shows transcript header/hints and exits on End or Esc', async () => {
     const controller = new FakeController();
     controller.setState({ transcript: manyEntries() });
     const view = render(
@@ -321,27 +353,41 @@ describe('transcript scroll mode', () => {
     await wait();
     view.stdin.write('\x1b[5~');
     await wait();
-    expect(view.lastFrame()).toContain('scrollback');
-    expect(view.lastFrame()).toContain('End to return');
+    expect(view.lastFrame()).toContain('/ T R A N S C R I P T');
+    expect(view.lastFrame()).toContain('q close');
     view.stdin.write('\x1b[6~');
     await wait();
     view.stdin.write('\x1b[4~');
     await wait();
-    expect(view.lastFrame()).not.toContain('End to return');
+    expect(view.lastFrame()).not.toContain('/ T R A N S C R I P T');
 
     view.stdin.write('\x1b[5~');
     await wait();
-    expect(view.lastFrame()).toContain('End to return');
+    expect(view.lastFrame()).toContain('/ T R A N S C R I P T');
     view.stdin.write('\x1b');
     await wait();
-    expect(view.lastFrame()).not.toContain('End to return');
+    expect(view.lastFrame()).not.toContain('/ T R A N S C R I P T');
 
     view.stdin.write('\x15');
     await wait();
-    expect(view.lastFrame()).toContain('End to return');
+    expect(view.lastFrame()).toContain('/ T R A N S C R I P T');
+    view.stdin.write('q');
+    await wait();
+    expect(view.lastFrame()).not.toContain('/ T R A N S C R I P T');
+
+    view.stdin.write('\x14');
+    await wait();
+    expect(view.lastFrame()).toContain('/ T R A N S C R I P T');
+    view.stdin.write('\x14');
+    await wait();
+    expect(view.lastFrame()).not.toContain('/ T R A N S C R I P T');
+
+    view.stdin.write('\x15');
+    await wait();
+    expect(view.lastFrame()).toContain('/ T R A N S C R I P T');
     view.stdin.write('new message');
     await wait();
-    expect(view.lastFrame()).not.toContain('End to return');
+    expect(view.lastFrame()).not.toContain('/ T R A N S C R I P T');
     expect(view.lastFrame()).toContain('new message');
     view.unmount();
   });
@@ -378,10 +424,12 @@ describe('Codex-style components', () => {
     );
     await wait();
     const frame = view.lastFrame() ?? '';
-    expect(frame).toContain('Allow OrdoDev to run: npm test?');
-    expect(frame).toContain('1. Yes');
-    expect(frame).toContain('2. Yes, always for this session');
-    expect(frame).toContain('3. No');
+    expect(frame).toContain('Would you like to run the following command?');
+    expect(frame).toContain('$ npm test');
+    expect(frame).toContain('1. Yes, proceed');
+    expect(frame).toContain("2. Yes, and don't ask again for this command in this session");
+    expect(frame).toContain('3. No, and tell OrdoDev what to do differently');
+    expect(frame).toContain('Press enter to confirm or esc to cancel');
     view.stdin.write('\x1b[B');
     await wait();
     view.stdin.write('\r');
@@ -390,7 +438,7 @@ describe('Codex-style components', () => {
     view.unmount();
   });
 
-  it('StatusBar includes model, cwd, tokens, balance and active spinner', () => {
+  it('ActivityBar shows Codex Working line and StatusBar shows meta/footer', () => {
     const state: AgentState = {
       ...baseState(),
       status: 'streaming',
@@ -399,17 +447,22 @@ describe('Codex-style components', () => {
       completionTokens: 340,
       balanceCents: 36,
     };
+    const activityView = render(
+      <ActivityBar state={state} startedAt={1000} now={8000} tick={0} theme={theme} width={120} />,
+    );
+    expect(activityView.lastFrame()).toMatch(/[•◦] Working \(7s • esc to interrupt\)/);
+    activityView.unmount();
     const view = render(
       <StatusBar state={state} startedAt={1000} now={8000} tick={0} theme={theme} width={120} />,
     );
     const frame = view.lastFrame() ?? '';
-    expect(frame).toContain('⠋ Thinking… (7s');
     expect(frame).toContain('model-x');
     expect(frame).toContain('/work/project');
     expect(frame).toContain('1.5k tok');
     expect(frame).toContain('ctx');
     expect(frame).toContain('$0.36');
-    expect(frame).toContain('? for shortcuts');
+    expect(frame).toContain('esc to interrupt');
+    expect(frame).toContain('99% context left');
     view.unmount();
   });
 
@@ -469,7 +522,7 @@ describe('app composer flows and slash palette', () => {
     await wait();
     view.stdin.write('\x03');
     await wait();
-    expect(view.lastFrame()).toContain('Press Ctrl+C again to quit');
+    expect(view.lastFrame()).toContain('Ctrl+C again to quit');
     view.stdin.write('\x03');
     await wait();
     expect(controller.quitCalls).toBe(1);

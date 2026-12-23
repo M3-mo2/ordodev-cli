@@ -13,6 +13,8 @@ export interface Glyphs {
   bullet: string;
   ellipsis: string;
   queue: string;
+  queueItem: string;
+  editQueued: string;
   scrollUp: string;
   scrollDown: string;
   spinner: readonly string[];
@@ -78,13 +80,15 @@ export function getGlyphs(ascii: boolean): Glyphs {
       bullet: '-',
       ellipsis: '...',
       queue: '[queued]',
+      queueItem: '->',
+      editQueued: 'Shift+Left',
       scrollUp: '^',
       scrollDown: 'v',
       spinner: ['|', '/', '-', '\\'],
     };
   }
   return {
-    user: '❯',
+    user: '›',
     prompt: '›',
     assistant: '•',
     toolRunning: '⏺',
@@ -95,7 +99,9 @@ export function getGlyphs(ascii: boolean): Glyphs {
     thinking: '✻',
     bullet: '•',
     ellipsis: '…',
-    queue: '⏳',
+    queue: '•',
+    queueItem: '↳',
+    editQueued: '⇧←',
     scrollUp: '↑',
     scrollDown: '↓',
     spinner: ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'],

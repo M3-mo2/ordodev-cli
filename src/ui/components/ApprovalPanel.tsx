@@ -1,29 +1,41 @@
-/** Focused inline approval panel above the input. */
+/** Focused Codex-style inline approval panel above the input. */
 
 import React, { useEffect, useState } from 'react';
 import { Box, Text, useInput } from 'ink';
 import type { ApprovalDecision, ApprovalRequest } from '../../core/types.js';
-import { colorName, type Theme } from '../theme.js';
+import type { Theme } from '../theme.js';
 
 export const APPROVAL_OPTIONS: readonly ApprovalDecision[] = ['once', 'always', 'deny'];
 export const APPROVAL_OPTION_LABELS: Record<ApprovalDecision, string> = {
-  once: 'Yes',
-  always: 'Yes, always for this session',
-  deny: 'No',
+  once: 'Yes, proceed',
+  always: "Yes, and don't ask again for this command in this session",
+  deny: 'No, and tell OrdoDev what to do differently',
 };
-export const APPROVAL_OVERLAY_ROWS = 5;
+export const APPROVAL_OPTION_SHORTCUTS: Record<ApprovalDecision, string> = {
+  once: 'y',
+  always: 'a',
+  deny: 'n',
+};
+export const APPROVAL_OVERLAY_ROWS = 7;
 
 export function decisionForChar(ch: string): ApprovalDecision | null {
   const lower = ch.toLowerCase();
   if (lower === 'y') return 'once';
   if (lower === 'a') return 'always';
-  if (lower === 'n') return 'deny';
+  if (lower === 'n' || lower === 'd') return 'deny';
   return null;
 }
 
 export function nextApprovalSelection(current: number, delta: number): number {
   const next = current + delta;
   return Math.max(0, Math.min(APPROVAL_OPTIONS.length - 1, next));
+}
+
+export function approvalOptionLabel(decision: ApprovalDecision, request: ApprovalRequest): string {
+  if (decision === 'always' && (request.tool === 'write_file' || request.tool === 'edit_file')) {
+    return "Yes, and don't ask again for these files";
+  }
+  return APPROVAL_OPTION_LABELS[decision];
 }
 
 export interface ApprovalPanelProps {
@@ -76,29 +88,48 @@ export function ApprovalPanel({
     { isActive: autoInput && Boolean(onDecision) },
   );
 
+  const isEdit = request.tool === 'write_file' || request.tool === 'edit_file';
   const question =
     request.tool === 'run_command'
-      ? `Allow OrdoDev to run: ${request.target}?`
-      : `Allow OrdoDev to use ${request.tool} on ${request.target}?`;
+      ? 'Would you like to run the following command?'
+      : isEdit
+        ? 'Would you like to make the following edits?'
+        : `Would you like to use ${request.tool} on ${request.target}?`;
+  const subject =
+    request.tool === 'run_command'
+      ? `$ ${request.target}`
+      : openFileTarget(request);
   return (
     <Box flexDirection="column" width={width} paddingX={1}>
-      <Text bold color={colorName(theme, 'yellow')}>
-        {question}
-      </Text>
+      <Text bold>{question}</Text>
+      <Text> </Text>
+      <Text dimColor={isEdit ? false : true}>{subject}</Text>
+      <Text> </Text>
+      {APPROVAL_OPTIONS.map((decision, index) => {
+        const selected = index === selection;
+        const label = `${index + 1}. ${approvalOptionLabel(decision, request)} (${APPROVAL_OPTION_SHORTCUTS[decision]})`;
+        return (
+          <Text key={decision} inverse={selected} bold={selected}>
+            {selected ? `${theme.glyphs.user} ` : '  '}
+            {label}
+          </Text>
+        );
+      })}
+      <Text> </Text>
       <Text>
-        <Text color={colorName(theme, 'cyan')}>{theme.glyphs.prompt} </Text>
-        {APPROVAL_OPTIONS.map((decision, index) => (
-          <React.Fragment key={decision}>
-            {index > 0 ? '  ' : ''}
-            <Text inverse={index === selection} bold={index === selection}>
-              {`${index + 1}. ${APPROVAL_OPTION_LABELS[decision]}`}
-            </Text>
-          </React.Fragment>
-        ))}
-      </Text>
-      <Text dimColor>
-        {request.tool} · {request.permission} · [y] allow once · [a] always this session · [n] deny
+        <Text dimColor>Press </Text>
+        <Text bold>enter</Text>
+        <Text dimColor> to confirm or </Text>
+        <Text bold>esc</Text>
+        <Text dimColor> to cancel</Text>
       </Text>
     </Box>
   );
+}
+
+function openFileTarget(request: ApprovalRequest): string {
+  if (request.tool === 'write_file' || request.tool === 'edit_file') {
+    return `Destination: ${request.target}`;
+  }
+  return `Target: ${request.target}`;
 }

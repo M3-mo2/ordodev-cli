@@ -99,15 +99,21 @@ export interface ResultSummary {
 
 export function summarizeToolResult(
   result: string,
-  options: { maxLines?: number; width?: number; expanded?: boolean; ellipsis?: string } = {},
+  options: {
+    maxLines?: number;
+    width?: number;
+    expanded?: boolean;
+    ellipsis?: string;
+    fromEnd?: boolean;
+  } = {},
 ): ResultSummary {
   const maxLines = options.expanded ? options.maxLines ?? 20 : options.maxLines ?? 3;
   const width = options.width ?? 80;
   const clean = result.replace(/^ok:\s?/, '').replace(/\r\n?/g, '\n');
   const all = clean.split('\n');
-  const shown = all.slice(0, Math.max(1, maxLines)).map((line) =>
-    truncateEnd(line, width, options.ellipsis ?? '…'),
-  );
+  const limit = Math.max(1, maxLines);
+  const selected = options.fromEnd && all.length > limit ? all.slice(-limit) : all.slice(0, limit);
+  const shown = selected.map((line) => truncateEnd(line, width, options.ellipsis ?? '…'));
   return { lines: shown, hidden: Math.max(0, all.length - shown.length) };
 }
 

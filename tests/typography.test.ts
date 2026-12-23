@@ -21,6 +21,7 @@ import {
   moveLeft,
   moveRight,
 } from '../src/ui/inputModel.js';
+import { parseInputChunk } from '../src/ui/useTerminalInput.js';
 
 describe('display width and wrapping', () => {
   it('counts Arabic letters, diacritics and combining marks by display columns', () => {
@@ -127,5 +128,16 @@ describe('composer editing with Arabic and combining marks', () => {
     middle = moveRight(middle);
     middle = deleteForward(middle);
     expect(middle.text).toBe('مَ');
+  });
+});
+
+
+describe('raw terminal key parsing', () => {
+  it('maps Ctrl+T, Shift+Left and Alt+Up for Codex-style transcript and queue editing', () => {
+    expect(parseInputChunk('\x14')).toEqual([{ type: 'ctrl', key: 't' }]);
+    expect(parseInputChunk('\x1b[1;2D')).toEqual([{ type: 'edit-queued' }]);
+    expect(parseInputChunk('\x1b[1;3A')).toEqual([{ type: 'edit-queued' }]);
+    expect(parseInputChunk('\x1b[5~')).toEqual([{ type: 'pageup' }]);
+    expect(parseInputChunk('\x1b[6~')).toEqual([{ type: 'pagedown' }]);
   });
 });

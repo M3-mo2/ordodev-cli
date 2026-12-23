@@ -8,7 +8,7 @@ import { createMemoryHistoryStore } from '../src/cli/history.js';
 import { App } from '../src/ui/app.js';
 import { ApprovalPanel } from '../src/ui/components/ApprovalPanel.js';
 import { EntryView } from '../src/ui/components/EntryView.js';
-import { StatusBar } from '../src/ui/components/StatusBar.js';
+import { ActivityBar, StatusBar } from '../src/ui/components/StatusBar.js';
 import { CommandPalette, moveSelection } from '../src/ui/palette.js';
 import { resolveTheme } from '../src/ui/theme.js';
 
@@ -96,7 +96,7 @@ describe('EntryView', () => {
   it('renders user, assistant markdown, reasoning and tool entries', () => {
     const user: TranscriptEntry = { id: 'u1', kind: 'user', text: 'hello there' };
     const userView = render(<EntryView entry={user} width={80} theme={theme} />);
-    expect(userView.lastFrame()).toContain('❯ hello there');
+    expect(userView.lastFrame()).toContain('› hello there');
     userView.unmount();
 
     const assistant: TranscriptEntry = {
@@ -127,7 +127,7 @@ describe('EntryView', () => {
     const live = render(
       <EntryView entry={reasoning} width={80} theme={theme} live reasoningElapsedMs={12000} reasoningTokens={1200} />,
     );
-    expect(live.lastFrame()).toContain('Thinking…');
+    expect(live.lastFrame()).toContain('Thinking');
     expect(live.lastFrame()).toContain('reasoning-line-0');
     expect(live.lastFrame()).toContain('+4 lines');
     live.unmount();
@@ -145,12 +145,32 @@ describe('EntryView', () => {
     };
     const toolView = render(<EntryView entry={tool} width={80} theme={theme} />);
     const toolFrame = toolView.lastFrame() ?? '';
-    expect(toolFrame).toContain('✓');
-    expect(toolFrame).toContain('write_file');
-    expect(toolFrame).toContain('src/a.ts');
-    expect(toolFrame).toContain('+ one');
-    expect(toolFrame).toContain('+ two');
+    expect(toolFrame).toContain('Edited src/a.ts (+2 -0)');
+    expect(toolFrame).toContain('1 +one');
+    expect(toolFrame).toContain('2 +two');
+    expect(toolFrame).not.toContain('✓');
+    expect(toolFrame).not.toContain('write_file');
     toolView.unmount();
+
+    const run: TranscriptEntry = {
+      id: 't2',
+      kind: 'tool',
+      text: 'run_command',
+      tool: {
+        name: 'run_command',
+        arguments: { command: 'npm test' },
+        status: 'done',
+        result: 'ok: line1\nline2\nline3\nline4\nline5',
+      },
+    };
+    const runView = render(<EntryView entry={run} width={80} theme={theme} />);
+    const runFrame = runView.lastFrame() ?? '';
+    expect(runFrame).toContain('Ran npm test');
+    expect(runFrame).toContain('└ line3');
+    expect(runFrame).toContain('line5');
+    expect(runFrame).not.toContain('line1');
+    expect(runFrame).toContain('+2 lines');
+    runView.unmount();
   });
 });
 
@@ -169,14 +189,16 @@ describe('ApprovalPanel', () => {
       <ApprovalPanel request={request} theme={theme} width={80} onDecision={(d) => decisions.push(d)} />,
     );
     await wait();
-    expect(view.lastFrame()).toContain('run_command');
-    expect(view.lastFrame()).toContain('npm test');
-    expect(view.lastFrame()).toContain('[y] allow once');
+    const frame = view.lastFrame() ?? '';
+    expect(frame).toContain('Would you like to run the following command?');
+    expect(frame).toContain('$ npm test');
+    expect(frame).toContain('Yes, proceed (y)');
+    expect(frame).toContain('Press enter to confirm or esc to cancel');
     view.stdin.write('y');
     await wait();
     view.stdin.write('a');
     await wait();
-    view.stdin.write('n');
+    view.stdin.write('d');
     await wait();
     expect(decisions).toEqual(['once', 'always', 'deny']);
     view.unmount();
@@ -195,6 +217,28 @@ describe('ApprovalPanel', () => {
     expect(decisions).toEqual(['always']);
     view.unmount();
   });
+
+  it('uses the edit question and file-specific always label for file edits', async () => {
+    const view = render(
+      <ApprovalPanel
+        request={{
+          id: 'req-file',
+          tool: 'write_file',
+          permission: 'write',
+          target: 'src/a.ts',
+          arguments: { path: 'src/a.ts' },
+        }}
+        theme={theme}
+        width={80}
+      />,
+    );
+    await wait();
+    const frame = view.lastFrame() ?? '';
+    expect(frame).toContain('Would you like to make the following edits?');
+    expect(frame).toContain('Destination: src/a.ts');
+    expect(frame).toContain("Yes, and don't ask again for these files (a)");
+    view.unmount();
+  });
 });
 
 describe('CommandPalette', () => {
@@ -202,9 +246,10 @@ describe('CommandPalette', () => {
     const view = render(<CommandPalette query="/se" selectedIndex={0} width={80} theme={theme} />);
     const frame = view.lastFrame() ?? '';
     expect(frame).toContain('/sessions');
+    expect(frame).toContain('› /sessions');
     expect(frame).not.toContain('/help');
     view.rerender(<CommandPalette query="/zzzz" selectedIndex={0} width={80} theme={theme} />);
-    expect(view.lastFrame()).toContain('No matching commands');
+    expect(view.lastFrame()).toContain('no matches');
     view.unmount();
     expect(moveSelection(0, -1, 3)).toBe(2);
     expect(moveSelection(2, 1, 3)).toBe(0);
@@ -237,20 +282,25 @@ describe('CommandPalette', () => {
   });
 });
 
-describe('StatusBar spinner', () => {
-  it('shows braille spinner, elapsed seconds and token counters', () => {
+describe('ActivityBar and StatusBar', () => {
+  it('shows Codex Working line, elapsed seconds and footer context', () => {
     const state = {
       ...baseState(),
       status: 'streaming' as const,
       promptTokens: 1200,
       completionTokens: 340,
     };
+    const activity = render(
+      <ActivityBar state={state} startedAt={1000} now={8000} tick={0} theme={theme} width={80} />,
+    );
+    expect(activity.lastFrame()).toMatch(/[•◦] Working \(7s • esc to interrupt\)/);
+    activity.unmount();
     const view = render(
-      <StatusBar state={state} startedAt={1000} now={8000} tick={0} theme={theme} width={80} />,
+      <StatusBar state={state} startedAt={1000} now={8000} tick={0} theme={theme} width={80} hasDraft />,
     );
     const frame = view.lastFrame() ?? '';
-    expect(frame).toContain('⠋ Thinking… (7s · ↑ 1.2k ↓ 340)');
-    expect(frame).toContain('Esc interrupt');
+    expect(frame).toContain('tab to queue message');
+    expect(frame).toContain('99% context left');
     view.unmount();
   });
 });

@@ -83,17 +83,20 @@ src/ui/
   entryLines.ts       pure transcript entry -> styled display lines + ANSI serializer for static flush
   viewport.ts         pure line-based transcript viewport: flatten/wrap, slice, resize clamp, split
   transcript.ts       pure transcript scroll-mode state machine (enter/step/exit/reset/resize)
-  queue.ts            pure queued-message state machine (enqueue/dequeue/interrupt/clear)
+  queue.ts            pure queued-message state machine (enqueue/dequeue/interrupt/clear),
+                      Codex-style preview rows (3-line cap, edit-last hint) and pop-last
   layout.ts           pure truncation, header fit, viewport slice, fixed layout constants
   inputModel.ts       pure grapheme-aware cursor editing, multiline, continuation, history navigation
   markdown.ts         pure markdown block/inline tokenizer + code tokenizer
   diff.ts             pure mini-diff builder for write_file/edit_file
-  spinner.ts          braille spinner + elapsed/token/usage/status/footer formatting + ASCII fallback
+  spinner.ts          Codex Working activity line (•/◦ blink, elapsed, esc to interrupt),
+                      token/usage/context-left/meta/footer formatting + ASCII fallback
   toolFormat.ts       compact tool argument/result formatting
   palette.tsx         slash-command palette popup + selection helpers
   theme.ts            deliberate roles/colours + NO_COLOR / ORDODEV_ASCII glyphs
   components/         EntryView/StyledLinesView, Markdown, DiffView, InputBox, ApprovalPanel,
-                      SessionPicker, StatusBar/ConfirmLogoutPanel, Header (legacy helper)
+                      SessionPicker, StatusBar (meta + footer) / ActivityBar (above composer),
+                      ConfirmLogoutPanel, Header (legacy helper)
 ```
 
 ### Inline rendering, static flushing and bounded live region
@@ -126,8 +129,8 @@ clears the transcript; `/clear` continues the session.
 
 ### Transcript scroll mode
 
-Inline wheel scrolling needs no mode. `PgUp`/`PgDn` and `Ctrl+U`/`Ctrl+D` enter/step a
-line-based transcript view when history is taller than the page:
+Inline wheel scrolling needs no mode. `Ctrl+T` toggles a Codex-style transcript view (header `/ T R A N S C R I P T`) when
+history is taller than the page; `PgUp`/`PgDn` and `Ctrl+U`/`Ctrl+D` also enter/step it:
 
 - `src/ui/viewport.ts` flattens entries through `renderEntryLines` (display-width wrapped,
   blank line between entries) and `sliceLines` returns the visible slice plus
@@ -136,8 +139,10 @@ line-based transcript view when history is taller than the page:
 - `src/ui/transcript.ts` is the pure state machine: `enterTranscript`, `scrollTranscript`,
   `pageUpTranscript`, `pageDownTranscript`, `exitTranscript`, `resetOnMessage`,
   `resizeTranscript`. It only enters when `totalLines > height`.
-- `App` shows the slice with a dim `↑ scrollback  End to return` hint; `End`, `Esc`, or
-  typing/sending a message returns to live view. `↑`/`↓` step one line in this mode.
+- `App` shows the slice under the dim `/ T R A N S C R I P T` header and
+  `↑/↓ scroll · PgUp/PgDn page · Home top · End latest · q close` hint; `Ctrl+T`,
+  `End`, `Esc`, `q`, or typing/sending a message returns to live view. `Home` jumps to
+  the top and `↑`/`↓` step one line in this mode.
 - The composer remains pinned at the bottom and always editable; Enter while a turn is active
   queues instead of dropping text.
 
@@ -146,9 +151,11 @@ line-based transcript view when history is taller than the page:
 `src/ui/queue.ts` implements `createQueue`, `enqueue`, `dequeue`, `interruptAndTakeFirst`,
 `clearQueue`, `peekQueue`, `queueLength`. While `streaming` or `awaiting_approval`:
 
-- typing edits the composer normally; `Enter` queues the trimmed prompt (unless it is a slash
-  command, which runs immediately) and shows a compact dim `⏳ queued: <text>` list above the
-  composer (capped at 3 lines + `+N queued`).
+- typing edits the composer normally; `Enter` or `Tab` queues the trimmed prompt (unless it is a
+  slash command, which runs immediately) and shows the Codex-style preview above the composer:
+  `• Queued follow-up inputs`, `  ↳ <text>` (dim italic, each message capped at 3 lines with
+  `…`), and `    ⇧← edit last queued message`. `Shift+Left` / `Alt+Up` pops the newest queued
+  message back into the composer.
 - During approval, `y`/`a`/`n`, arrows, and Enter on an empty composer belong to the approval;
   other typing goes into the composer; Enter with text queues it.
 - When the controller transitions from active (`streaming`/`awaiting_approval`) to inactive
@@ -185,11 +192,25 @@ All width math lives in `src/ui/width.ts` (no code-point counting):
 
 ### Theme, colour and ASCII fallback
 
-`src/ui/theme.ts` defines glyphs, role colours (`user`, `assistant`, `tool`, `error`, `warning`,
-`success`, `accent`, `muted`), and gates colour on TTY + `NO_COLOR` (16-colour-safe SGR only;
-no truecolor). `ORDODEV_ASCII=1` switches glyphs to `>`, `*`, `-`, `...`, `[queued]`, `^`/`v`,
-and ASCII spinner/status text; reasoner labels use `Thinking...`. Non-TTY plain output (`-p`)
-stays untouched.
+`src/ui/theme.ts` defines glyphs (`›` prompt/user, `•` assistant/queue, `↳` queue item,
+`⇧←` edit hint), role colours (`user`, `assistant`, `tool`, `error`, `warning`, `success`,
+`accent`, `muted`), and gates colour on TTY + `NO_COLOR` (16-colour-safe SGR only; no
+truecolor). `ORDODEV_ASCII=1` switches glyphs to `>`, `*`, `-`, `...`, `->`, `Shift+Left`,
+`^`/`v`, and ASCII activity/footer text (`* Working (Ns | esc to interrupt)`). Non-TTY plain
+output (`-p`) stays untouched.
+
+Activity layout mirrors Codex: `ActivityBar` renders `• Working (Ns • esc to interrupt)` (or
+`• Thinking` while a reasoning entry is live) **above** the composer; `StatusBar` below the
+composer renders the meta row (model · cwd · usage · balance) and a footer hint row with
+right-aligned `N% context left`. Hints switch between `? for shortcuts · / commands ·
+Ctrl+T transcript`, `tab to queue message · esc to interrupt`, `esc to interrupt · Ctrl+C
+twice to quit`, and `Ctrl+C again to quit`.
+
+Tool rows use `• Ran/Read/Edited/Listed files in/Searched for …` with `(+A -D)` counts and a
+4-space diff gutter with line numbers and `+`/`-` signs; command output previews show the last
+3 lines with `└` and `(no output)` when empty. Approval panels use the Codex question/`$ command`
+layout, numbered options with `(y)/(a)/(n)` shortcuts, selected `›` row and
+`Press enter to confirm or esc to cancel` footer.
 
 ### Legacy fullscreen opt-in
 

@@ -31,11 +31,11 @@ import {
 } from './inputModel.js';
 import {
   MAX_LIVE_ENTRY_LINES,
-  MAX_QUEUE_LINES,
   STATUS_ROWS,
   clamp,
   computeLayout,
   formatFooterHint,
+  formatTranscriptHeader,
 } from './layout.js';
 import { CommandPalette, moveSelection, paletteOverlayRows } from './palette.js';
 import { colorName, resolveTheme, type Theme } from './theme.js';
@@ -53,7 +53,7 @@ import {
 import { EntryView, StyledLinesView } from './components/EntryView.js';
 import { InputBox } from './components/InputBox.js';
 import { SessionPicker, sessionPickerOverlayRows } from './components/SessionPicker.js';
-import { ConfirmLogoutPanel, CONFIRM_LOGOUT_ROWS, StatusBar } from './components/StatusBar.js';
+import { ActivityBar, ConfirmLogoutPanel, CONFIRM_LOGOUT_ROWS, StatusBar } from './components/StatusBar.js';
 import { formatBannerLines } from './banner.js';
 import {
   clipStyledLines,
@@ -64,12 +64,13 @@ import {
 import {
   createTranscriptState,
   exitTranscript,
-  isTranscriptActive,
+  jumpTopTranscript,
   pageDownTranscript,
   pageUpTranscript,
   resetOnMessage,
   resizeTranscript,
   scrollTranscript,
+  toggleTranscript,
   type TranscriptState,
 } from './transcript.js';
 import {
@@ -83,11 +84,11 @@ import {
   createQueue,
   dequeue,
   enqueue,
+  popLastQueue,
   queueLength,
+  queuePreviewLines,
   type QueueState,
 } from './queue.js';
-import { bidiText } from './bidi.js';
-import { truncateDisplay, displayWidth } from './width.js';
 
 export type InkOutcome = { type: 'quit' } | { type: 'resume'; record: SessionRecord };
 
@@ -138,7 +139,7 @@ export function App({
   const [staticGeneration, setStaticGeneration] = useState(0);
   const [transcriptState, setTranscriptState] = useState<TranscriptState>(() => createTranscriptState());
   const [queue, setQueue] = useState<QueueState>(() => createQueue());
-  const [, setClockTick] = useState(0);
+  const [clockTick, setClockTick] = useState(0);
 
   const stateRef = useRef(state);
   stateRef.current = state;
@@ -170,6 +171,9 @@ export function App({
   };
 
   const active = state.status === 'streaming' || state.status === 'awaiting_approval';
+  const lastTranscriptEntry = state.transcript[state.transcript.length - 1];
+  const activityLabel =
+    state.status === 'streaming' && lastTranscriptEntry?.kind === 'reasoning' ? 'Thinking' : undefined;
   const transcriptEntries = state.transcript.slice(hiddenBefore);
   const allEntries: TranscriptEntry[] = [...transcriptEntries, ...extras];
   const splitEntries = splitFinalizedEntries(transcriptEntries, active);
@@ -211,11 +215,11 @@ export function App({
     Math.max(0, rows - 1 - provisionalLayout.inputRows - STATUS_ROWS - 1),
   );
   const layout = computeLayout({ columns, rows, inputLines: inputRowsCount, overlayRows: cappedOverlayRows });
-  const queueRows =
-    Math.min(queue.items.length, MAX_QUEUE_LINES) + (queue.items.length > MAX_QUEUE_LINES ? 1 : 0);
+  const queuePreview = queuePreviewLines(queue.items, layout.contentWidth, theme);
+  const queueRows = queuePreview.length;
   const transcriptViewHeight = Math.max(
     1,
-    rows - layout.inputRows - STATUS_ROWS - cappedOverlayRows - queueRows - 2,
+    rows - layout.inputRows - STATUS_ROWS - cappedOverlayRows - queueRows - 4,
   );
   const allTranscriptLineCount = useMemo(
     () => transcriptHeight(allEntries, layout.contentWidth, theme, { expanded }),
@@ -463,6 +467,34 @@ export function App({
     leavesTranscript();
   };
 
+  const submitCurrentInput = () => {
+    if (inputRef.current.text.trim() === '') return;
+    if (active) {
+      queueCurrent(inputRef.current.text);
+      return;
+    }
+    if (inputRef.current.text.trimStart().startsWith('/')) {
+      const parsed = parseSlash(inputRef.current.text);
+      if (!parsed) return;
+      recordHistory(parsed.raw);
+      replaceInput(createInputState());
+      setPaletteDismissed(false);
+      setPaletteSelection(0);
+      leavesTranscript();
+      void runInvocation(parsed);
+      return;
+    }
+    const text = inputRef.current.text;
+    replaceInput(createInputState());
+    setPaletteDismissed(false);
+    setPaletteSelection(0);
+    setCtrlCArmed(false);
+    setHistoryNav(createHistoryNav());
+    recordHistory(text);
+    leavesTranscript();
+    void controller.submit(text);
+  };
+
   const editInputKey = (key: ParsedKey): boolean => {
     if (key.type === 'text') {
       applyInput((current) => insertText(current, key.text));
@@ -504,6 +536,11 @@ export function App({
         if (active) controller.interrupt();
         else if (transcriptState.mode === 'scroll') setTranscriptState(exitTranscript(transcriptState));
       }
+      return;
+    }
+
+    if (key.type === 'ctrl' && key.key === 't') {
+      setTranscriptState((prev) => toggleTranscript(prev, allTranscriptLineCount, pageHeight));
       return;
     }
 
@@ -643,9 +680,28 @@ export function App({
       }
     }
 
+    if (key.type === 'edit-queued') {
+      if (queueRef.current.items.length === 0) return;
+      const popped = popLastQueue(queueRef.current);
+      queueRef.current = popped.queue;
+      setQueue(popped.queue);
+      if (popped.text !== null) replaceInput(createInputState(popped.text));
+      setHistoryNav(createHistoryNav());
+      leavesTranscript();
+      return;
+    }
+
     if (transcriptState.mode === 'scroll') {
-      if (key.type === 'end' || key.type === 'escape') {
+      if (
+        key.type === 'end' ||
+        key.type === 'escape' ||
+        (key.type === 'text' && key.text.toLowerCase() === 'q')
+      ) {
         setTranscriptState(exitTranscript(transcriptState));
+        return;
+      }
+      if (key.type === 'home') {
+        setTranscriptState(jumpTopTranscript(transcriptState, allTranscriptLineCount, pageHeight));
         return;
       }
       if (key.type === 'pageup' || (key.type === 'ctrl' && key.key === 'u')) {
@@ -701,35 +757,12 @@ export function App({
         leavesTranscript();
         return;
       }
-      if (inputRef.current.text.trim() === '') return;
-      if (active) {
-        queueCurrent(inputRef.current.text);
-        return;
-      }
-      if (inputRef.current.text.trimStart().startsWith('/')) {
-        const parsed = parseSlash(inputRef.current.text);
-        if (!parsed) return;
-        recordHistory(parsed.raw);
-        replaceInput(createInputState());
-        setPaletteDismissed(false);
-        setPaletteSelection(0);
-        leavesTranscript();
-        void runInvocation(parsed);
-        return;
-      }
-      const text = inputRef.current.text;
-      replaceInput(createInputState());
-      setPaletteDismissed(false);
-      setPaletteSelection(0);
-      setCtrlCArmed(false);
-      setHistoryNav(createHistoryNav());
-      recordHistory(text);
-      leavesTranscript();
-      void controller.submit(text);
+      submitCurrentInput();
       return;
     }
     if (editInputKey(key)) return;
     if (key.type === 'tab') {
+      submitCurrentInput();
       return;
     }
     if (key.type === 'left') {
@@ -839,37 +872,21 @@ export function App({
     </>
   );
 
-  const queueView = queue.items.length > 0 && (
+  const queueView = queuePreview.length > 0 && (
     <Box flexDirection="column" paddingX={1}>
-      {queue.items.slice(0, MAX_QUEUE_LINES).map((item, index) => {
-        const prefix = theme.ascii ? `${theme.glyphs.queue} queued: ` : `${theme.glyphs.queue} queued: `;
-        const available = Math.max(4, layout.contentWidth - displayWidth(prefix));
-        return (
-          <Text key={index} dimColor>
-            {prefix}
-            {truncateDisplay(bidiText(item), available, theme.glyphs.ellipsis)}
-          </Text>
-        );
-      })}
-      {queue.items.length > MAX_QUEUE_LINES && (
-        <Text dimColor>
-          {theme.glyphs.queue} +{queue.items.length - MAX_QUEUE_LINES} queued
+      {queuePreview.map((line, index) => (
+        <Text key={index} dimColor italic={line.kind === 'item'}>
+          {line.text}
         </Text>
-      )}
+      ))}
     </Box>
   );
 
-  const rule = (
-    <Box paddingX={1}>
-      <Text dimColor>
-        {(theme.ascii ? '-' : '─').repeat(Math.max(1, layout.contentWidth))}
-      </Text>
-    </Box>
-  );
+  const rule = <Box height={1} />;
 
   const inputBox = (
     <Box paddingX={1}>
-      <InputBox state={input} width={layout.contentWidth} theme={theme} active={active} />
+      <InputBox state={input} width={layout.contentWidth} theme={theme} />
     </Box>
   );
 
@@ -881,9 +898,23 @@ export function App({
         theme={theme}
         width={layout.contentWidth}
         ctrlCArmed={ctrlCArmed}
+        hasDraft={input.text.trim() !== ''}
+        transcript={transcriptState.mode === 'scroll'}
       />
     </Box>
   );
+
+  const activityBar = active ? (
+    <ActivityBar
+      state={state}
+      startedAt={startedAt}
+      theme={theme}
+      width={layout.contentWidth}
+      label={activityLabel}
+      now={Date.now()}
+      tick={clockTick}
+    />
+  ) : null;
 
   if (mode === 'inline') {
     return (
@@ -893,8 +924,9 @@ export function App({
         </Static>
         {transcriptState.mode === 'scroll' && transcriptSlice && (
           <Box flexDirection="column" paddingX={1}>
+            <Text dimColor>{formatTranscriptHeader()}</Text>
             <Text dimColor>
-              {`${theme.glyphs.scrollUp} scrollback  End to return`}
+              {formatFooterHint(layout.contentWidth, { transcript: true, ascii: theme.ascii })}
             </Text>
             <StyledLinesView lines={transcriptSlice.lines} theme={theme} />
           </Box>
@@ -904,6 +936,7 @@ export function App({
             <StyledLinesView lines={liveLines} theme={theme} />
           </Box>
         )}
+        {activityBar}
         {overlay}
         {queueView}
         {rule}
@@ -926,13 +959,17 @@ export function App({
     <Box flexDirection="column" width={columns} height={rows}>
       {renderBannerItem()}
       {transcriptState.mode === 'scroll' && (
-        <Box paddingX={1}>
-          <Text dimColor>{`${theme.glyphs.scrollUp} scrollback  End to return`}</Text>
+        <Box flexDirection="column" paddingX={1}>
+          <Text dimColor>{formatTranscriptHeader()}</Text>
+          <Text dimColor>
+            {formatFooterHint(layout.contentWidth, { transcript: true, ascii: theme.ascii })}
+          </Text>
         </Box>
       )}
       <Box flexDirection="column" height={layout.viewportHeight} overflow="hidden" paddingX={1}>
         <StyledLinesView lines={fullSlice.lines} theme={theme} />
       </Box>
+      {activityBar}
       {overlay}
       {queueView}
       {rule}

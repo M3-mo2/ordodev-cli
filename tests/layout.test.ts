@@ -68,6 +68,13 @@ describe('layout helpers', () => {
     expect(narrow.left.length + narrow.right.length).toBeLessThanOrEqual(45);
     expect(formatFooterHint(50)).toContain('/ cmds');
     expect(formatFooterHint(100)).toContain('/ commands');
+    expect(formatFooterHint(100, { active: true, hasDraft: false })).toContain('esc to interrupt');
+    expect(formatFooterHint(100, { active: true, hasDraft: true })).toBe(
+      'tab to queue message · esc to interrupt',
+    );
+    expect(formatFooterHint(100, { ctrlCArmed: true })).toBe('Ctrl+C again to quit');
+    expect(formatFooterHint(100, { transcript: true })).toContain('q close');
+    expect(formatFooterHint(100, { transcript: true, ascii: true })).toContain('q close');
   });
 
   it('slices viewport for follow and scrolled modes and reacts to resize', () => {

@@ -66,6 +66,24 @@ export function pageDownTranscript(
   return next;
 }
 
+export function toggleTranscript(
+  state: TranscriptState,
+  totalLines: number,
+  height: number,
+): TranscriptState {
+  if (state.mode === 'scroll') return exitTranscript(state);
+  return enterTranscript(state, totalLines, height);
+}
+
+export function jumpTopTranscript(
+  state: TranscriptState,
+  totalLines: number,
+  height: number,
+): TranscriptState {
+  if (state.mode !== 'scroll') return state;
+  return { mode: 'scroll', scrollTop: clampScrollTop(0, totalLines, height) };
+}
+
 export function exitTranscript(_state: TranscriptState): TranscriptState {
   return { mode: 'live', scrollTop: 0 };
 }

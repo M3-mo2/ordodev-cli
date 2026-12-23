@@ -2,11 +2,11 @@
 
 import type { TranscriptEntry } from '../core/types.js';
 import { bidiText } from './bidi.js';
-import { buildDiff, formatDiffLine } from './diff.js';
+import { buildDiff, diffNumberWidth, formatDiffLine } from './diff.js';
 import { parseInline, parseMarkdown, tokenizeCode, type InlineToken } from './markdown.js';
 import { formatElapsed, formatTokenCount } from './spinner.js';
 import { colorName, type Theme } from './theme.js';
-import { asArgsRecord, formatToolSummary, summarizeToolResult, toolStatusColor, toolStatusGlyph } from './toolFormat.js';
+import { asArgsRecord, formatToolSummary, summarizeToolResult, toolStatusColor } from './toolFormat.js';
 import { displayWidth, graphemeWidth, splitGraphemes, truncateDisplay, wrapText } from './width.js';
 
 export interface StyledSegment {
@@ -320,7 +320,7 @@ function renderUser(entry: TranscriptEntry, width: number, theme: Theme): Styled
   return wrapped.map((line, index) => ({
     segments: mergeSegments([
       segment(index === 0 ? prefix : ' '.repeat(prefixWidth), {
-        color: index === 0 ? 'cyan' : undefined,
+        dim: index === 0,
         bold: index === 0,
       }),
       ...line.segments,
@@ -333,7 +333,7 @@ function renderReasoning(entry: TranscriptEntry, width: number, theme: Theme, op
   const elapsed = options.reasoningElapsedMs;
   const live = options.live === true;
   const expanded = options.expanded === true;
-  const label = live ? (theme.ascii ? 'Thinking...' : 'Thinking…') : 'Thought';
+  const label = live ? 'Thinking' : 'Thought';
   const meta =
     elapsed === undefined
       ? `${formatTokenCount(tokens)} tokens`
@@ -381,10 +381,10 @@ function toolAction(tool: NonNullable<TranscriptEntry['tool']>): { label: string
     case 'edit_file':
       return { label: `${running ? 'Editing' : 'Edited'} ${path || 'file'}`, isDiff: true };
     case 'list_files':
-      return { label: `${running ? 'Listing' : 'Listed'} ${path || '.'}`, isDiff: false };
+      return { label: `${running ? 'Listing files in' : 'Listed files in'} ${path || '.'}`, isDiff: false };
     case 'grep':
       return {
-        label: `${running ? 'Searching' : 'Searched'} ${pattern || 'pattern'}${path ? ` ${path}` : ''}`,
+        label: `${running ? 'Searching for' : 'Searched for'} ${pattern || 'pattern'}${path ? ` in ${path}` : ''}`,
         isDiff: false,
       };
     default: {
@@ -399,42 +399,42 @@ function renderTool(entry: TranscriptEntry, width: number, theme: Theme, options
   const tool = entry.tool;
   const action = toolAction(tool);
   const statusColor = toolStatusColor(tool.status);
-  const glyph = toolStatusGlyph(tool.status, theme.glyphs);
-  const lines: StyledLine[] = [
-    {
-      segments: mergeSegments([
-        segment(`${theme.glyphs.bullet} `, { color: statusColor }),
-        segment(bidiText(action.label, { forceLtr: true }), { bold: false }),
-        segment(` ${glyph} ${tool.name}`, { dim: true }),
-      ]),
-    },
-  ];
   const safeWidth = Math.max(8, width);
   const diff = buildDiff(tool.name, tool.arguments, { maxLines: options.expanded ? 30 : 8 });
   const failed = tool.status === 'error' || tool.status === 'denied';
+  const bullet = theme.glyphs.bullet;
+  const headerLabel = diff ? `${action.label} (+${diff.added} -${diff.removed})` : action.label;
+  const lines: StyledLine[] = [
+    {
+      segments: mergeSegments([
+        segment(`${bullet} `, { color: statusColor, dim: tool.status === 'running' }),
+        segment(bidiText(headerLabel, { forceLtr: true }), { bold: true }),
+      ]),
+    },
+  ];
   if (diff) {
-    const maxDiff = diff.lines.length;
-    for (let index = 0; index < maxDiff; index += 1) {
-      const diffLine = diff.lines[index]!;
-      const text = formatDiffLine(diffLine);
+    const numberWidth = diffNumberWidth(diff.lines);
+    for (const diffLine of diff.lines) {
+      const text = formatDiffLine(diffLine, numberWidth);
       const color = diffLine.kind === 'add' ? 'green' : diffLine.kind === 'del' ? 'red' : undefined;
       lines.push(
-        lineFromText(`  ${bidiText(truncateDisplay(text, safeWidth - 2), { forceLtr: true })}`, {
+        lineFromText(`    ${bidiText(truncateDisplay(text, safeWidth - 4), { forceLtr: true })}`, {
           color,
           dim: diffLine.kind === 'context' || diffLine.kind === 'header',
         }),
       );
     }
     if (diff.hidden > 0) {
-      lines.push(lineFromText(`  ${theme.glyphs.ellipsis} +${diff.hidden} lines`, { dim: true }));
+      lines.push(lineFromText(`    ${theme.glyphs.ellipsis} +${diff.hidden} lines`, { dim: true }));
     }
   }
   const result = tool.result;
   if (result && result.length > 0 && (!diff || failed)) {
     const summary = summarizeToolResult(result, {
       expanded: options.expanded || tool.status === 'running',
-      width: Math.max(10, safeWidth - 4),
+      width: Math.max(10, safeWidth - 6),
       ellipsis: theme.glyphs.ellipsis,
+      fromEnd: tool.name === 'run_command',
     });
     summary.lines.forEach((lineText, index) => {
       const prefix = index === 0 ? '  └ ' : '    ';
@@ -464,7 +464,7 @@ export function renderEntryLines(
       return renderUser(entry, safeWidth, theme);
     case 'assistant': {
       const body = renderMarkdownLines(entry.text, safeWidth - 2, theme);
-      return prefixedLines(body, `${theme.glyphs.assistant} `, '  ', theme, 'cyan');
+      return prefixedLines(body, `${theme.glyphs.assistant} `, '  ', theme);
     }
     case 'reasoning':
       return renderReasoning(entry, safeWidth, theme, options);

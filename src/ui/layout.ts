@@ -211,9 +211,39 @@ export function computeLayout(input: LayoutInput): LayoutResult {
   };
 }
 
-export function formatFooterHint(width: number): string {
-  if (width < 60) return '? shortcuts · / cmds · Esc stop · ^C x2 quit';
-  return '? for shortcuts · / commands · Esc interrupt · Ctrl+C twice to quit';
+export interface FooterHintOptions {
+  active?: boolean;
+  awaitingApproval?: boolean;
+  hasDraft?: boolean;
+  ctrlCArmed?: boolean;
+  transcript?: boolean;
+  ascii?: boolean;
+}
+
+export function formatFooterHint(width: number, options: FooterHintOptions = {}): string {
+  const sep = options.ascii ? ' | ' : ' · ';
+  if (options.ctrlCArmed) return 'Ctrl+C again to quit';
+  if (options.transcript) {
+    return options.ascii
+      ? 'Up/Down scroll | PgUp/PgDn page | Home top | End latest | q close'
+      : '↑/↓ scroll · PgUp/PgDn page · Home top · End latest · q close';
+  }
+  if (options.active) {
+    if (options.hasDraft) {
+      return options.ascii
+        ? 'tab to queue message | esc to interrupt'
+        : 'tab to queue message · esc to interrupt';
+    }
+    return options.ascii
+      ? 'esc to interrupt | Ctrl+C twice to quit'
+      : 'esc to interrupt · Ctrl+C twice to quit';
+  }
+  if (width < 60) return `? shortcuts${sep}/ cmds${sep}^C x2 quit`;
+  return `? for shortcuts${sep}/ commands${sep}Ctrl+T transcript`;
+}
+
+export function formatTranscriptHeader(): string {
+  return '/ T R A N S C R I P T';
 }
 
 export function estimateEntryHeight(

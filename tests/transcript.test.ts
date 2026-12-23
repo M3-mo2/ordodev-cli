@@ -7,7 +7,9 @@ import {
   enqueue,
   interruptAndTakeFirst,
   peekQueue,
+  popLastQueue,
   queueLength,
+  queuePreviewLines,
 } from '../src/ui/queue.js';
 import {
   createTranscriptState,
@@ -15,10 +17,12 @@ import {
   exitTranscript,
   isTranscriptActive,
   pageDownTranscript,
+  jumpTopTranscript,
   pageUpTranscript,
   resetOnMessage,
   resizeTranscript,
   scrollTranscript,
+  toggleTranscript,
 } from '../src/ui/transcript.js';
 import {
   buildTranscriptLines,
@@ -34,6 +38,8 @@ import { resolveTheme } from '../src/ui/theme.js';
 import {
   formatActivityLine,
   formatBalance,
+  formatContextLeft,
+  formatElapsed,
   formatStatusLine,
   formatStatusMeta,
   formatUsageSummary,
@@ -75,6 +81,25 @@ describe('queue state machine', () => {
     expect(interrupted.queue.items).toEqual(['third']);
     expect(clearQueue(interrupted.queue).items).toEqual([]);
     expect(dequeue(createQueue()).next).toBeNull();
+    const popped = popLastQueue(queue);
+    expect(popped.text).toBe('third');
+    expect(popped.queue.items).toEqual(['first', 'second']);
+    expect(popLastQueue(createQueue()).text).toBeNull();
+  });
+
+  it('renders Codex-style queued follow-up preview rows and caps each message', () => {
+    const preview = queuePreviewLines(
+      ['follow up', 'line 1\nline 2\nline 3\nline 4'],
+      40,
+      theme,
+    );
+    expect(preview[0]?.text).toBe('• Queued follow-up inputs');
+    expect(preview.some((line) => line.text.includes('↳ follow up'))).toBe(true);
+    expect(preview.some((line) => line.kind === 'overflow' && line.text.includes('…'))).toBe(true);
+    expect(preview.at(-1)?.text).toContain('⇧← edit last queued message');
+    const ascii = queuePreviewLines(['hi'], 40, resolveTheme({ ORDODEV_ASCII: '1' }, true));
+    expect(ascii.some((line) => line.text.includes('-> hi'))).toBe(true);
+    expect(ascii.at(-1)?.text).toContain('Shift+Left edit last queued message');
   });
 });
 
@@ -102,6 +127,9 @@ describe('transcript scroll mode state machine', () => {
     expect(resized.scrollTop).toBe(5);
     const fits = resizeTranscript(up, 10, 25);
     expect(fits.mode).toBe('live');
+    expect(toggleTranscript(live, 30, 10).mode).toBe('scroll');
+    expect(toggleTranscript(entered, 30, 10).mode).toBe('live');
+    expect(jumpTopTranscript(up, 30, 10).scrollTop).toBe(0);
   });
 });
 
@@ -172,7 +200,9 @@ describe('status, spinner and ASCII formatting', () => {
   it('formats activity, usage, balance, cwd and status footer', () => {
     const streaming = state({ startedAt: 1000 } as never);
     const activity = formatActivityLine(streaming, { startedAt: 1000, now: 8000, tick: 0 });
-    expect(activity).toContain('⠋ Thinking… (7s · ↑ 1.2k ↓ 340)');
+    expect(activity).toMatch(/[•◦] Working \(7s • esc to interrupt\)/);
+    expect(formatElapsed(3_600_000 + 60_000 + 1_000)).toBe('1h 01m 01s');
+    expect(formatContextLeft({ promptTokens: 1200, completionTokens: 340 })).toBe('99% context left');
     expect(formatUsageSummary({ promptTokens: 3400, completionTokens: 0 }, 5000)).toBe(
       '3.4k tok · 68% ctx',
     );
@@ -213,7 +243,7 @@ describe('status, spinner and ASCII formatting', () => {
       state({ status: 'streaming' }),
       { startedAt: 1000, now: 7000, tick: 0, ascii: true },
     );
-    expect(activity).toContain('Thinking...');
+    expect(activity).toContain('* Working (6s | esc to interrupt)');
     expect(activity).not.toContain('…');
     expect(activity).toContain('|');
     const reasoning = renderEntryLines(
@@ -222,7 +252,7 @@ describe('status, spinner and ASCII formatting', () => {
       asciiTheme,
       { live: true },
     );
-    expect(styledLinesText(reasoning)).toContain('Thinking...');
+    expect(styledLinesText(reasoning)).toContain('Thinking');
     expect(styledLinesText(reasoning)).not.toContain('…');
     const meta = formatStatusMeta(state(), { width: 100, ascii: true });
     expect(meta).not.toContain('·');
