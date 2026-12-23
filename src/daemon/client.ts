@@ -691,14 +691,18 @@ export class DaemonSessionController implements MultiSessionController {
   private applyEvent(event: DaemonSessionEvent): boolean {
     switch (event.type) {
       case 'snapshot': {
-        this.state = cloneAgentState(event.state);
+        const snapshot = cloneAgentState(event.state);
+        this.state = { ...snapshot, transcript: dedupeEntries(snapshot.transcript) };
         this.lastSeq = event.seq;
         return true;
       }
       case 'transcript': {
         if (event.seq <= this.lastSeq) return false;
         this.lastSeq = event.seq;
-        this.state = { ...this.state, transcript: event.entries.map(cloneEntry) };
+        this.state = {
+          ...this.state,
+          transcript: dedupeEntries(event.entries.map(cloneEntry)),
+        };
         return true;
       }
       case 'entry': {
@@ -755,6 +759,21 @@ export class DaemonSessionController implements MultiSessionController {
   private notify(): void {
     for (const listener of this.listeners) listener(this.state);
   }
+}
+
+function dedupeEntries(entries: readonly TranscriptEntry[]): TranscriptEntry[] {
+  const indexById = new Map<string, number>();
+  const out: TranscriptEntry[] = [];
+  for (const entry of entries) {
+    const existing = indexById.get(entry.id);
+    if (existing === undefined) {
+      indexById.set(entry.id, out.length);
+      out.push(entry);
+    } else {
+      out[existing] = entry;
+    }
+  }
+  return out;
 }
 
 function baseAgentState(cwd: string, sessionId = ''): AgentState {

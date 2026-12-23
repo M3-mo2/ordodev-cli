@@ -96,7 +96,7 @@ describe('queue state machine', () => {
       40,
       theme,
     );
-    expect(preview[0]?.text).toBe('• Queued follow-up inputs');
+    expect(preview[0]?.text).toBe('• Queued follow-up inputs (held)');
     expect(preview.some((line) => line.text.includes('↳ queued: follow up'))).toBe(true);
     expect(preview.some((line) => line.kind === 'overflow' && line.text.includes('…'))).toBe(true);
     expect(preview.at(-1)?.text).toContain('⇧← edit last queued message');

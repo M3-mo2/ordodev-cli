@@ -212,7 +212,7 @@ describe('daemon concurrent sessions', () => {
     expect(eventText(rawB.events)).not.toContain('alpha');
   });
 
-  it('queues one turn at a time per session and runs tool commands without blocking another session', async () => {
+  it('steers a send into the active session turn and runs tool commands without blocking another session', async () => {
     const toolGate = new Deferred();
     const h = await harness({
       toolExecute: async (call) => {
@@ -246,14 +246,14 @@ describe('daemon concurrent sessions', () => {
     expect(fast.getState().transcript.some((entry) => entry.text.includes('fast reply'))).toBe(true);
     expect((await getSummary(h.client, idSlow))?.state).toBe('running');
 
-    const queuedResult = await h.client.request<{ queued: boolean }>('send', {
+    const queuedResult = await h.client.request<{ queued: boolean; steered?: boolean }>('send', {
       sessionId: idSlow,
       text: 'queued prompt',
     });
-    expect(queuedResult.queued).toBe(true);
+    expect(queuedResult).toMatchObject({ queued: false, steered: true });
     toolGate.resolve();
     await waitFor(() => slow.getState().status === 'idle' && slow.getState().transcript.some((e) => e.text.includes('queued reply')));
-    expect(slow.getState().transcript.some((entry) => entry.text.includes('slow done'))).toBe(true);
+    expect(slow.getState().transcript.some((entry) => entry.kind === 'tool' && entry.tool?.status === 'done')).toBe(true);
     expect(slow.getState().transcript.some((entry) => entry.text.includes('queued reply'))).toBe(true);
   });
 });

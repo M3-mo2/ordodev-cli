@@ -26,6 +26,7 @@ export interface FullscreenHostProps {
   theme: Theme;
   input: InputState;
   queue: QueueState;
+  steering?: readonly string[];
   transcriptState: TranscriptState;
   entries: readonly TranscriptEntry[];
   liveFromIndex: number;
@@ -135,6 +136,7 @@ export function FullscreenHost(props: FullscreenHostProps) {
       theme,
       input: current.input,
       queue: current.queue,
+      steering: current.steering,
       transcriptState: current.transcriptState,
       entries: current.entries,
       liveFromIndex: current.liveFromIndex,

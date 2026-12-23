@@ -238,7 +238,9 @@ export function formatFooterHint(width: number, options: FooterHintOptions = {})
   }
   if (options.active) {
     if (options.hasDraft) {
-      const base = options.ascii ? 'tab to queue message | esc to interrupt' : 'tab to queue message · esc to interrupt';
+      const base = options.ascii
+        ? 'enter steer | tab hold in queue | esc to interrupt'
+        : 'enter steer · tab hold in queue · esc to interrupt';
       return `${base}${detach}`;
     }
     const base = options.ascii ? 'esc to interrupt' : 'esc to interrupt';

@@ -1,4 +1,4 @@
-/** React host for default inline chat: transcript in scrollback, sticky footer via scroll region. */
+/** React host for default inline chat: stable-budget live tail + sticky footer via scroll region. */
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useStdout } from 'ink';
@@ -8,7 +8,13 @@ import type { InputState } from './inputModel.js';
 import type { QueueState } from './queue.js';
 import type { Theme } from './theme.js';
 import type { BackgroundStatus } from './components/StatusBar.js';
-import { buildStickyFooter, fitStyledLine, type FullscreenOverlayState } from './fullscreen.js';
+import {
+  FrameScheduler,
+  buildStickyFooter,
+  fitStyledLine,
+  resolveFrameIntervalMs,
+  type FullscreenOverlayState,
+} from './fullscreen.js';
 import { formatBannerLines } from './banner.js';
 import { logoRevealFrames } from './logo.js';
 import { renderEntryLines, type StyledLine } from './entryLines.js';
@@ -26,6 +32,7 @@ export interface StickyInlineProps {
   rows: number;
   input: InputState;
   queue: QueueState;
+  steering?: readonly string[];
   overlay: FullscreenOverlayState;
   expanded: boolean;
   expandedPastes: boolean;
@@ -44,6 +51,9 @@ export interface StickyInlineProps {
   reasoningTimes: ReadonlyMap<string, { start: number; last: number }>;
   onTerminal?: (terminal: StickyTerminal | null) => void;
 }
+
+/** Fixed row budget for the live streaming tail above the pinned footer. */
+export const STICKY_LIVE_TAIL_ROWS = 8;
 
 function blankLine(): StyledLine {
   return { segments: [{ text: '' }] };
@@ -69,7 +79,12 @@ export function StickyInline(props: StickyInlineProps) {
   const sourceRef = useRef<{ stdout: unknown; theme: Theme } | null>(null);
   const printedKeysRef = useRef<Set<string>>(new Set());
   const clearTokenRef = useRef(props.clearToken);
+  const reservedBudgetRef = useRef(0);
+  const sizeRef = useRef<{ columns: number; rows: number } | null>(null);
+  const propsRef = useRef(props);
+  propsRef.current = props;
   const [, setResumeTick] = useState(0);
+  const schedulerRef = useRef<FrameScheduler | null>(null);
 
   if (
     !terminalRef.current ||
@@ -86,12 +101,113 @@ export function StickyInline(props: StickyInlineProps) {
     sourceRef.current = { stdout, theme: props.theme };
     printedKeysRef.current = new Set();
     clearTokenRef.current = props.clearToken;
+    reservedBudgetRef.current = 0;
+    sizeRef.current = { columns: props.columns, rows: props.rows };
   }
   const terminal = terminalRef.current;
   const revealFrames = useMemo(
     () => (props.animateBanner ? logoRevealFrames(props.columns, props.theme) : []),
     [props.animateBanner, props.columns, props.theme],
   );
+
+  const paint = () => {
+    const current = propsRef.current;
+    const { columns, rows, theme } = current;
+    terminal.enter();
+    const now = Date.now();
+    const footer = buildStickyFooter({
+      state: current.state,
+      columns,
+      rows,
+      theme,
+      input: current.input,
+      queue: current.queue,
+      steering: current.steering,
+      overlay: current.overlay,
+      expandedPastes: current.expandedPastes,
+      startedAt: current.startedAt,
+      now,
+      clockTick: current.clockTick,
+      ctrlCArmed: current.ctrlCArmed,
+      activityLabel: current.activityLabel,
+      background: current.background,
+      detach: current.detach,
+    });
+
+    const maxReserved = rows >= 2 ? rows - 1 : 1;
+    const active =
+      current.state.status === 'streaming' || current.state.status === 'awaiting_approval';
+    const animating = !current.bannerRevealed && current.animateBanner;
+    const available = Math.max(0, maxReserved - footer.height);
+
+    let targetHeight = footer.height;
+    if (active) {
+      const liveBudget = Math.min(STICKY_LIVE_TAIL_ROWS, available);
+      targetHeight = Math.max(reservedBudgetRef.current, footer.height + liveBudget);
+      reservedBudgetRef.current = targetHeight;
+    } else if (animating && revealFrames.length > 0) {
+      const maxFrame = revealFrames.reduce((max, frame) => Math.max(max, frame.length), 0);
+      targetHeight = footer.height + Math.min(maxFrame, available);
+    } else if (reservedBudgetRef.current > 0) {
+      // Keep footer geometry stable after a stream settles (no downward jump).
+      targetHeight = Math.max(reservedBudgetRef.current, footer.height);
+    }
+    targetHeight = Math.min(maxReserved, Math.max(footer.height, targetHeight));
+    const liveAreaRows = Math.max(0, targetHeight - footer.height);
+
+    let dynamic: StyledLine[];
+    if (animating) {
+      const frame =
+        revealFrames[Math.min(current.bannerFrame, Math.max(0, revealFrames.length - 1))] ?? [];
+      dynamic = withMargin(frame, footer.margin, columns);
+    } else {
+      dynamic = withMargin(current.liveLines, footer.margin, columns);
+    }
+    const liveSlice =
+      dynamic.length > liveAreaRows ? dynamic.slice(dynamic.length - liveAreaRows) : dynamic;
+    const paddedLive: StyledLine[] = [];
+    for (let index = 0; index < liveAreaRows - liveSlice.length; index += 1) {
+      paddedLive.push(blankLine());
+    }
+    paddedLive.push(...liveSlice);
+    const reserved = [...paddedLive, ...footer.lines];
+
+    const scrollback: StyledLine[] = [];
+    const pending = current.scrollItems.filter((item) => !printedKeysRef.current.has(item.key));
+    for (const item of pending) {
+      printedKeysRef.current.add(item.key);
+      let lines: StyledLine[];
+      if (item.kind === 'banner') {
+        lines = formatBannerLines({
+          version: current.version,
+          model: displayModel(),
+          cwd: current.state.cwd,
+          sessionId: current.state.sessionId,
+          balanceCents: current.state.balanceCents,
+          width: footer.contentWidth + 2,
+          theme: current.theme,
+        });
+      } else {
+        const timing = current.reasoningTimes.get(item.entry.id);
+        const elapsed = timing ? Math.max(0, timing.last - timing.start) : undefined;
+        lines = renderEntryLines(item.entry, footer.contentWidth, current.theme, {
+          expanded: current.expanded,
+          live: false,
+          reasoningElapsedMs: elapsed,
+        });
+      }
+      const framed = withMargin(lines, footer.margin, columns);
+      scrollback.push(...framed, blankLine());
+    }
+
+    terminal.paintFrame({ reserved, scrollback });
+  };
+  const paintRef = useRef(paint);
+  paintRef.current = paint;
+
+  if (!schedulerRef.current) {
+    schedulerRef.current = new FrameScheduler(() => paintRef.current(), resolveFrameIntervalMs());
+  }
 
   useLayoutEffect(() => {
     props.onTerminal?.(terminal);
@@ -109,80 +225,29 @@ export function StickyInline(props: StickyInlineProps) {
     };
   }, []);
 
-  useLayoutEffect(() => {
-    terminal.enter();
-    terminal.resize(props.columns, props.rows);
+  useEffect(
+    () => () => {
+      schedulerRef.current?.cancel();
+    },
+    [],
+  );
 
+  useLayoutEffect(() => {
+    const scheduler = schedulerRef.current!;
+    const size = sizeRef.current;
+    if (!size || size.columns !== props.columns || size.rows !== props.rows) {
+      terminal.resize(props.columns, props.rows);
+      sizeRef.current = { columns: props.columns, rows: props.rows };
+      reservedBudgetRef.current = 0;
+    }
     if (clearTokenRef.current !== props.clearToken) {
       clearTokenRef.current = props.clearToken;
       printedKeysRef.current = new Set();
+      reservedBudgetRef.current = 0;
       terminal.clearAll();
     }
-
-    const footer = buildStickyFooter({
-      state: props.state,
-      columns: props.columns,
-      rows: props.rows,
-      theme: props.theme,
-      input: props.input,
-      queue: props.queue,
-      overlay: props.overlay,
-      expandedPastes: props.expandedPastes,
-      startedAt: props.startedAt,
-      clockTick: props.clockTick,
-      ctrlCArmed: props.ctrlCArmed,
-      activityLabel: props.activityLabel,
-      background: props.background,
-      detach: props.detach,
-    });
-
-    const maxReserved = props.rows >= 2 ? props.rows - 1 : 1;
-    const maxDynamic = Math.max(0, maxReserved - footer.height);
-
-    let dynamic: StyledLine[] = [];
-    if (!props.bannerRevealed && props.animateBanner) {
-      const frame =
-        revealFrames[Math.min(props.bannerFrame, Math.max(0, revealFrames.length - 1))] ?? [];
-      dynamic = withMargin(frame, footer.margin, props.columns);
-    } else {
-      dynamic = withMargin(props.liveLines, footer.margin, props.columns);
-    }
-    const liveSlice =
-      dynamic.length > maxDynamic ? dynamic.slice(dynamic.length - maxDynamic) : dynamic;
-    const reserved = [...liveSlice, ...footer.lines];
-
-    terminal.paintReserved(reserved);
-
-    const pending = props.scrollItems.filter(
-      (item) => !printedKeysRef.current.has(item.key),
-    );
-    for (const item of pending) {
-      printedKeysRef.current.add(item.key);
-      let lines: StyledLine[];
-      if (item.kind === 'banner') {
-        lines = formatBannerLines({
-          version: props.version,
-          model: displayModel(),
-          cwd: props.state.cwd,
-          sessionId: props.state.sessionId,
-          balanceCents: props.state.balanceCents,
-          width: footer.contentWidth + 2,
-          theme: props.theme,
-        });
-      } else {
-        const timing = props.reasoningTimes.get(item.entry.id);
-        const elapsed = timing ? Math.max(0, timing.last - timing.start) : undefined;
-        lines = renderEntryLines(item.entry, footer.contentWidth, props.theme, {
-          expanded: props.expanded,
-          live: false,
-          reasoningElapsedMs: elapsed,
-        });
-      }
-      const framed = withMargin(lines, footer.margin, props.columns);
-      terminal.writeScrollback([...framed, blankLine()]);
-    }
+    scheduler.request();
   });
 
   return null;
 }
-

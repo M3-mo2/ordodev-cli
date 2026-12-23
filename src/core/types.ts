@@ -260,7 +260,10 @@ export interface AgentState {
 export interface AgentController {
   getState(): AgentState;
   subscribe(listener: (state: AgentState) => void): () => void;
+  /** Start a turn when idle, or deliver a user message mid-turn (steering) when active. */
   submit(text: string): Promise<void>;
+  /** Inject a user message into the running turn right now; returns false when idle. */
+  steer?(text: string): boolean;
   approve(id: string, decision: ApprovalDecision): void;
   interrupt(): void;
   newSession(): Promise<void>;

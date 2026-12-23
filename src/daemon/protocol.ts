@@ -83,6 +83,8 @@ export interface SendParams {
   sessionId: string;
   text: string;
   attachments?: string[];
+  /** True = hold in the session queue until the current turn ends (Tab). */
+  hold?: boolean;
 }
 
 export interface ApproveParams {

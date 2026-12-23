@@ -186,7 +186,7 @@ describe('static transcript and bounded live region', () => {
 });
 
 describe('type and queue while running', () => {
-  it('accepts composer input during streaming and shows the queued message', async () => {
+  it('steers on Enter while streaming and shows the steering indicator', async () => {
     const controller = new FakeController();
     controller.setState({ status: 'streaming' });
     const view = render(
@@ -204,11 +204,10 @@ describe('type and queue while running', () => {
     expect(view.lastFrame()).toContain('follow up');
     view.stdin.write('\r');
     await wait();
-    expect(controller.submitted).toEqual([]);
+    expect(controller.submitted).toEqual(['follow up']);
     const frame = view.lastFrame() ?? '';
-    expect(frame).toContain('Queued follow-up inputs');
-    expect(frame).toContain('follow up');
-    expect(frame).toContain('edit last queued message');
+    expect(frame).toContain('steering…');
+    expect(frame).not.toContain('Queued follow-up inputs');
     expect(frame).toContain('Ask OrdoDev to do anything');
     view.unmount();
   });
@@ -228,7 +227,7 @@ describe('type and queue while running', () => {
     await wait();
     view.stdin.write('tab queued');
     await wait();
-    expect(view.lastFrame()).toContain('tab to queue message');
+    expect(view.lastFrame()).toContain('tab hold in queue');
     view.stdin.write('\t');
     await wait();
     expect(controller.submitted).toEqual([]);
@@ -258,11 +257,11 @@ describe('type and queue while running', () => {
     await wait();
     view.stdin.write('first queued');
     await wait();
-    view.stdin.write('\r');
+    view.stdin.write('\t');
     await wait();
     view.stdin.write('second queued');
     await wait();
-    view.stdin.write('\r');
+    view.stdin.write('\t');
     await wait();
     expect(controller.submitted).toEqual([]);
     controller.setState({ status: 'idle' });
@@ -286,7 +285,7 @@ describe('type and queue while running', () => {
     await wait();
     view.stdin.write('after stop');
     await wait();
-    view.stdin.write('\r');
+    view.stdin.write('\t');
     await wait();
     view.stdin.write('\x1b');
     await wait();
@@ -324,7 +323,9 @@ describe('type and queue while running', () => {
     expect(view.lastFrame()).toContain('hello world');
     view.stdin.write('\r');
     await wait();
-    expect(view.lastFrame()).toContain('Queued follow-up inputs');
+    expect(view.lastFrame()).toContain('steering…');
+    expect(view.lastFrame()).not.toContain('Queued follow-up inputs');
+    expect(controller.submitted).toEqual(['hello world']);
     expect(controller.approvals).toEqual([]);
     view.stdin.write('y');
     await wait();

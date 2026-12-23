@@ -305,7 +305,7 @@ describe('ActivityBar and StatusBar', () => {
       <StatusBar state={state} startedAt={1000} now={8000} tick={0} theme={theme} width={80} hasDraft />,
     );
     const frame = view.lastFrame() ?? '';
-    expect(frame).toContain('tab to queue message');
+    expect(frame).toContain('tab hold in queue');
     expect(frame).toContain('1.2k / 128k ctx · 1% used');
     expect(frame).not.toContain('context left');
     view.unmount();

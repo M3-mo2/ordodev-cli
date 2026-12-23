@@ -27,7 +27,7 @@ import { paletteOverlayRows, paletteRowStyle, MAX_PALETTE_ROWS } from './palette
 import { MAX_INPUT_ROWS } from './layout.js';
 import type { InputState } from './inputModel.js';
 import type { QueueState } from './queue.js';
-import { queuePreviewLines } from './queue.js';
+import { queuePreviewLines, steeringPreviewLines } from './queue.js';
 import type { TranscriptState } from './transcript.js';
 import { layoutStyledRuns } from './textLayout.js';
 import {
@@ -1301,6 +1301,7 @@ export interface FullscreenFrameInput {
   theme: Theme;
   input: InputState;
   queue: QueueState;
+  steering?: readonly string[];
   transcriptState: TranscriptState;
   entries: readonly TranscriptEntry[];
   liveFromIndex: number;
@@ -1436,6 +1437,14 @@ export function buildFullscreenFrame(input: FullscreenFrameInput): FullscreenFra
       }),
     ]),
   );
+  const steeringLines = steeringPreviewLines(input.steering ?? [], theme).map((line) =>
+    lineFromSegments([
+      segment(truncateEnd(line.text, contentWidth, theme.glyphs.ellipsis), {
+        color: roleColor(theme, 'accent'),
+        italic: true,
+      }),
+    ]),
+  );
 
   const activityText = input.state.activity
     ? input.state.activity
@@ -1511,6 +1520,8 @@ export function buildFullscreenFrame(input: FullscreenFrameInput): FullscreenFra
   let extraBudget = Math.max(0, remainingAfterHeader - middleReserve);
   const activityAllowed = activityLines.slice(0, Math.min(activityLines.length, 1, extraBudget));
   extraBudget -= activityAllowed.length;
+  const steeringAllowed = steeringLines.slice(0, Math.min(steeringLines.length, 1, extraBudget));
+  extraBudget -= steeringAllowed.length;
   const queueAllowed = queueLines.slice(0, Math.min(queueLines.length, 3, extraBudget));
   extraBudget -= queueAllowed.length;
   const overlayAllowed = overlayLines.slice(0, Math.min(overlayLines.length, extraBudget));
@@ -1519,6 +1530,7 @@ export function buildFullscreenFrame(input: FullscreenFrameInput): FullscreenFra
     rows -
       headerLines.length -
       activityAllowed.length -
+      steeringAllowed.length -
       queueAllowed.length -
       overlayAllowed.length -
       composerLines.length -
@@ -1605,6 +1617,7 @@ export function buildFullscreenFrame(input: FullscreenFrameInput): FullscreenFra
     ...headerLines,
     ...middleLines,
     ...activityAllowed,
+    ...steeringAllowed,
     ...overlayAllowed,
     ...queueAllowed,
     ...composerLines,
@@ -1647,6 +1660,7 @@ export interface StickyFooterInput {
   theme: Theme;
   input: InputState;
   queue: QueueState;
+  steering?: readonly string[];
   overlay: FullscreenOverlayState;
   expandedPastes: boolean;
   startedAt: number | null;
@@ -1786,6 +1800,14 @@ export function buildStickyFooter(input: StickyFooterInput): StickyFooterResult 
       }),
     ]),
   );
+  const steeringLines = steeringPreviewLines(input.steering ?? [], theme).map((line) =>
+    lineFromSegments([
+      segment(truncateEnd(line.text, contentWidth, theme.glyphs.ellipsis), {
+        color: roleColor(theme, 'accent'),
+        italic: true,
+      }),
+    ]),
+  );
 
   const activityText = input.state.activity
     ? input.state.activity
@@ -1819,6 +1841,8 @@ export function buildStickyFooter(input: StickyFooterInput): StickyFooterResult 
   extraBudget -= overlayAllowed.length;
   const activityAllowed = activityLines.slice(0, Math.min(1, extraBudget));
   extraBudget -= activityAllowed.length;
+  const steeringAllowed = steeringLines.slice(0, Math.min(1, extraBudget));
+  extraBudget -= steeringAllowed.length;
   const queueAllowed = queueLines.slice(0, Math.min(3, extraBudget));
   extraBudget -= queueAllowed.length;
 
@@ -1839,6 +1863,7 @@ export function buildStickyFooter(input: StickyFooterInput): StickyFooterResult 
 
   const body: StyledLine[] = [
     ...activityAllowed,
+    ...steeringAllowed,
     ...overlayAllowed,
     ...queueAllowed,
     ...composerLines,
