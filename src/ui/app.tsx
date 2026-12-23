@@ -8,6 +8,7 @@ import type {
   SessionSummary,
   TranscriptEntry,
 } from '../core/types.js';
+import { displayModel, sanitizeModelText } from '../core/modelLabel.js';
 import type { HistoryStore } from '../cli/history.js';
 import { pushHistoryEntry } from '../cli/history.js';
 import type { CommandDispatcher, CommandResult, SlashInvocation } from '../cli/commands/types.js';
@@ -55,6 +56,7 @@ import { InputBox } from './components/InputBox.js';
 import { SessionPicker, sessionPickerOverlayRows } from './components/SessionPicker.js';
 import { ActivityBar, ConfirmLogoutPanel, CONFIRM_LOGOUT_ROWS, StatusBar } from './components/StatusBar.js';
 import { formatBannerLines } from './banner.js';
+import { BANNER_REVEAL_FRAME_MS, logoRevealFrames } from './logo.js';
 import {
   clipStyledLines,
   renderEntryLines,
@@ -78,7 +80,6 @@ import {
   buildTranscriptLines,
   sliceLines,
   splitFinalizedEntries,
-  transcriptHeight,
 } from './viewport.js';
 import {
   clearQueue,
@@ -101,6 +102,7 @@ export interface AppProps {
   theme?: Theme;
   size?: Partial<TerminalSize>;
   mode?: 'fullscreen' | 'inline';
+  animateBanner?: boolean;
   onOutcome?: (outcome: InkOutcome) => void;
 }
 
@@ -116,6 +118,7 @@ export function App({
   theme: themeProp,
   size,
   mode = 'inline',
+  animateBanner = false,
   onOutcome,
 }: AppProps) {
   const state = useAgentState(controller);
@@ -142,6 +145,9 @@ export function App({
   const [transcriptState, setTranscriptState] = useState<TranscriptState>(() => createTranscriptState());
   const [queue, setQueue] = useState<QueueState>(() => createQueue());
   const [clockTick, setClockTick] = useState(0);
+  const shouldAnimateBanner = animateBanner && mode === 'inline' && theme.color;
+  const [bannerRevealed, setBannerRevealed] = useState(!shouldAnimateBanner);
+  const [bannerFrame, setBannerFrame] = useState(0);
 
   const stateRef = useRef(state);
   stateRef.current = state;
@@ -177,11 +183,19 @@ export function App({
   const lastTranscriptEntry = state.transcript[state.transcript.length - 1];
   const activityLabel =
     state.status === 'streaming' && lastTranscriptEntry?.kind === 'reasoning' ? 'Thinking' : undefined;
-  const transcriptEntries = state.transcript.slice(hiddenBefore);
-  const allEntries: TranscriptEntry[] = [...transcriptEntries, ...extras];
-  const splitEntries = splitFinalizedEntries(transcriptEntries, active);
+  const transcriptEntries = useMemo(
+    () => state.transcript.slice(hiddenBefore),
+    [state.transcript, hiddenBefore],
+  );
+  const allEntries = useMemo(
+    () => [...transcriptEntries, ...extras],
+    [transcriptEntries, extras],
+  );
+  const splitEntries = useMemo(
+    () => splitFinalizedEntries(transcriptEntries, active),
+    [transcriptEntries, active],
+  );
   const liveEntry = splitEntries.live;
-  const lastTranscriptId = transcriptEntries[transcriptEntries.length - 1]?.id;
 
   const isExpandedFor = (entry: TranscriptEntry): boolean => {
     if (expanded) return true;
@@ -225,25 +239,59 @@ export function App({
     1,
     rows - layout.inputRows - STATUS_ROWS - cappedOverlayRows - queueRows - 4,
   );
-  const allTranscriptLineCount = useMemo(
-    () => transcriptHeight(allEntries, layout.contentWidth, theme, { expanded }),
-    [allEntries, layout.contentWidth, theme, expanded],
-  );
   const pageHeight = mode === 'fullscreen' ? layout.viewportHeight : transcriptViewHeight;
+  const transcriptLinesCacheRef = useRef<{
+    entries: readonly TranscriptEntry[];
+    width: number;
+    theme: Theme;
+    expanded: boolean;
+    lines: StyledLine[];
+  } | null>(null);
+  const getTranscriptLines = (): StyledLine[] => {
+    const cached = transcriptLinesCacheRef.current;
+    if (
+      cached &&
+      cached.entries === allEntries &&
+      cached.width === layout.contentWidth &&
+      cached.theme === theme &&
+      cached.expanded === expanded
+    ) {
+      return cached.lines;
+    }
+    const lines = buildTranscriptLines(allEntries, layout.contentWidth, theme, { expanded });
+    transcriptLinesCacheRef.current = {
+      entries: allEntries,
+      width: layout.contentWidth,
+      theme,
+      expanded,
+      lines,
+    };
+    return lines;
+  };
+  const getTranscriptLineCount = (): number => getTranscriptLines().length;
+  const scrollTotalLines = transcriptState.mode === 'scroll' ? getTranscriptLineCount() : 0;
 
-  const bannerLines = formatBannerLines({
-    version,
-    model: state.model,
-    cwd: state.cwd,
-    sessionId: state.sessionId,
-    balanceCents: state.balanceCents,
-    width: layout.width,
-    theme,
-  });
+  const bannerLines = useMemo(
+    () =>
+      formatBannerLines({
+        version,
+        model: displayModel(),
+        cwd: state.cwd,
+        sessionId: state.sessionId,
+        balanceCents: state.balanceCents,
+        width: layout.width,
+        theme,
+      }),
+    [version, state.cwd, state.sessionId, state.balanceCents, layout.width, theme],
+  );
+  const revealFrames = useMemo(
+    () => (shouldAnimateBanner ? logoRevealFrames(layout.width, theme) : []),
+    [shouldAnimateBanner, layout.width, theme],
+  );
 
   const bannerItems: StaticItem[] = [];
   if (mode === 'inline') {
-    if (staticGeneration === 0) bannerItems.push({ kind: 'banner', key: 'banner-0' });
+    if (staticGeneration === 0 && bannerRevealed) bannerItems.push({ kind: 'banner', key: 'banner-0' });
     for (let index = 0; index < bannerReprints; index += 1) {
       bannerItems.push({ kind: 'banner', key: `banner-${staticGeneration}-${index + 1}` });
     }
@@ -277,22 +325,47 @@ export function App({
   }, [active]);
 
   useEffect(() => {
+    if (!shouldAnimateBanner) {
+      setBannerRevealed(true);
+      return;
+    }
+    const total = revealFrames.length;
+    if (total <= 1) {
+      setBannerFrame(0);
+      setBannerRevealed(true);
+      return;
+    }
+    let frame = 0;
+    setBannerFrame(0);
+    setBannerRevealed(false);
+    const timer = setInterval(() => {
+      frame += 1;
+      if (frame >= total - 1) {
+        clearInterval(timer);
+        setBannerFrame(total - 1);
+        setBannerRevealed(true);
+      } else {
+        setBannerFrame(frame);
+      }
+    }, BANNER_REVEAL_FRAME_MS);
+    return () => clearInterval(timer);
+  }, [shouldAnimateBanner, revealFrames.length]);
+
+  useEffect(() => {
     setApprovalSelection(0);
   }, [state.pendingApproval?.id]);
 
   useEffect(() => {
-    const now = Date.now();
     const lastEntry = state.transcript[state.transcript.length - 1];
-    for (const entry of state.transcript) {
-      if (entry.kind !== 'reasoning') continue;
-      const existing = reasoningTimes.current.get(entry.id);
-      if (!existing) {
-        reasoningTimes.current.set(entry.id, { start: now, last: now });
-      } else if (state.status === 'streaming' && lastEntry?.id === entry.id) {
-        existing.last = now;
-      }
+    if (!lastEntry || lastEntry.kind !== 'reasoning') return;
+    const now = Date.now();
+    const existing = reasoningTimes.current.get(lastEntry.id);
+    if (!existing) {
+      reasoningTimes.current.set(lastEntry.id, { start: now, last: now });
+    } else if (state.status === 'streaming') {
+      existing.last = now;
     }
-  }, [state]);
+  }, [state.transcript, state.status]);
 
   useEffect(() => {
     let cancelled = false;
@@ -345,11 +418,11 @@ export function App({
     if (transcriptState.mode !== 'scroll') return;
     setTranscriptState((prev) => {
       if (prev.mode !== 'scroll') return prev;
-      const next = resizeTranscript(prev, allTranscriptLineCount, pageHeight);
+      const next = resizeTranscript(prev, scrollTotalLines, pageHeight);
       if (next.mode === prev.mode && next.scrollTop === prev.scrollTop) return prev;
       return next;
     });
-  }, [transcriptState.mode, allTranscriptLineCount, pageHeight]);
+  }, [transcriptState.mode, scrollTotalLines, pageHeight]);
 
   const leavesTranscript = () => {
     setTranscriptState((prev) => (prev.mode === 'live' ? prev : resetOnMessage(prev)));
@@ -372,7 +445,7 @@ export function App({
     const entry: TranscriptEntry = {
       id: `local-${localIdRef.current}`,
       kind,
-      text: lines.join('\n'),
+      text: sanitizeModelText(lines.join('\n'), [stateRef.current.model]),
     };
     setExtras((current) => [...current, entry]);
   };
@@ -450,7 +523,7 @@ export function App({
       await applyCommandResult(result, invocation);
     } catch (error) {
       appendLocal(
-        [`Command failed: ${error instanceof Error ? error.message : String(error)}`],
+        [`Command failed: ${sanitizeModelText(error instanceof Error ? error.message : String(error), [stateRef.current.model])}`],
         'error',
       );
     }
@@ -554,7 +627,7 @@ export function App({
     }
 
     if (key.type === 'ctrl' && key.key === 't') {
-      setTranscriptState((prev) => toggleTranscript(prev, allTranscriptLineCount, pageHeight));
+      setTranscriptState((prev) => toggleTranscript(prev, getTranscriptLineCount(), pageHeight));
       return;
     }
 
@@ -715,40 +788,40 @@ export function App({
         return;
       }
       if (key.type === 'home') {
-        setTranscriptState(jumpTopTranscript(transcriptState, allTranscriptLineCount, pageHeight));
+        setTranscriptState(jumpTopTranscript(transcriptState, getTranscriptLineCount(), pageHeight));
         return;
       }
       if (key.type === 'pageup' || (key.type === 'ctrl' && key.key === 'u')) {
         setTranscriptState(
-          scrollTranscript(transcriptState, -Math.max(1, pageHeight - 1), allTranscriptLineCount, pageHeight),
+          scrollTranscript(transcriptState, -Math.max(1, pageHeight - 1), getTranscriptLineCount(), pageHeight),
         );
         return;
       }
       if (key.type === 'pagedown' || (key.type === 'ctrl' && key.key === 'd')) {
         setTranscriptState(
-          scrollTranscript(transcriptState, Math.max(1, pageHeight - 1), allTranscriptLineCount, pageHeight),
+          scrollTranscript(transcriptState, Math.max(1, pageHeight - 1), getTranscriptLineCount(), pageHeight),
         );
         return;
       }
       if (key.type === 'up') {
-        setTranscriptState(scrollTranscript(transcriptState, -1, allTranscriptLineCount, pageHeight));
+        setTranscriptState(scrollTranscript(transcriptState, -1, getTranscriptLineCount(), pageHeight));
         return;
       }
       if (key.type === 'down') {
-        setTranscriptState(scrollTranscript(transcriptState, 1, allTranscriptLineCount, pageHeight));
+        setTranscriptState(scrollTranscript(transcriptState, 1, getTranscriptLineCount(), pageHeight));
         return;
       }
     }
 
     if (key.type === 'pageup' || (key.type === 'ctrl' && key.key === 'u')) {
       setTranscriptState((prev) =>
-        pageUpTranscript(prev, allTranscriptLineCount, pageHeight),
+        pageUpTranscript(prev, getTranscriptLineCount(), pageHeight),
       );
       return;
     }
     if (key.type === 'pagedown' || (key.type === 'ctrl' && key.key === 'd')) {
       setTranscriptState((prev) =>
-        pageDownTranscript(prev, allTranscriptLineCount, pageHeight),
+        pageDownTranscript(prev, getTranscriptLineCount(), pageHeight),
       );
       return;
     }
@@ -842,13 +915,9 @@ export function App({
       )
     : [];
 
-  const transcriptLines: StyledLine[] =
-    transcriptState.mode === 'scroll'
-      ? buildTranscriptLines(allEntries, layout.contentWidth, theme, { expanded })
-      : [];
   const transcriptSlice =
     transcriptState.mode === 'scroll'
-      ? sliceLines(transcriptLines, {
+      ? sliceLines(getTranscriptLines(), {
           height: pageHeight,
           scrollTop: transcriptState.scrollTop,
           follow: false,
@@ -947,6 +1016,11 @@ export function App({
         <Static key={staticGeneration} items={staticItems}>
           {(item) => (item.kind === 'banner' ? renderBannerItem(item.key) : renderStaticEntry(item.entry))}
         </Static>
+        {!bannerRevealed && shouldAnimateBanner && revealFrames.length > 0 && (
+          <Box paddingX={1} marginBottom={1}>
+            <StyledLinesView lines={revealFrames[Math.min(bannerFrame, revealFrames.length - 1)]!} theme={theme} />
+          </Box>
+        )}
         {transcriptState.mode === 'scroll' && transcriptSlice && (
           <Box flexDirection="column" paddingX={1}>
             <Text dimColor>{formatTranscriptHeader()}</Text>
@@ -982,7 +1056,7 @@ export function App({
 
   const fullPage = transcriptState.mode === 'scroll' ? transcriptState.scrollTop : undefined;
   const fullSlice = sliceLines(
-    buildTranscriptLines(allEntries, layout.contentWidth, theme, { expanded }),
+    getTranscriptLines(),
     {
       height: layout.viewportHeight,
       scrollTop: fullPage,

@@ -1,6 +1,6 @@
 # OrdoDev CLI
 
-Interactive terminal agent for [Ordo](https://t.me/OrdoBot) — Claude-Code/Codex-style inline REPL with a big gradient **OrdoDev** startup banner, rounded welcome panel and composer, animated activity/spinner, syntax-highlighted markdown, coloured diffs, transcript scrollbar, slash-command palette, client-side tools, approvals, queued prompts, natural terminal scrollback, and encrypted local sessions.
+Interactive terminal agent for [Ordo](https://t.me/OrdoBot) — Claude-Code/Codex-style inline REPL with a big gradient figlet **OrdoDev** startup wordmark, rounded welcome panel and composer, animated activity/spinner, syntax-highlighted markdown with clean aligned tables, coloured diffs, transcript scrollbar, restyled slash-command palette, client-side tools, approvals, queued prompts, natural terminal scrollback, and encrypted local sessions. The backend model is always shown as **`Ordo`**.
 
 - **Server is the brain**: hidden system prompt, provider keys, billing/wallet live on the Ordo server.
 - **CLI is the hands**: terminal UI, local conversation, and tool execution inside your project directory.
@@ -53,17 +53,18 @@ Flags:
 ### Interactive UI
 
 ```text
- █████           █       ████
- █   █ ████      █ ████  █   █ ████  █   █
- █   █ █   █ █████ █   █ █   █ █████ █   █
- █   █ █     █   █ █   █ █   █ █      █ █
- █████ █     █████ ████  ████  ████    █
- OrdoDev 0.4.0 · claude-sonnet
+ ██████╗ ██████╗ ██████╗  ██████╗ ██████╗ ███████╗██╗   ██╗
+██╔═══██╗██╔══██╗██╔══██╗██╔═══██╗██╔══██╗██╔════╝██║   ██║
+██║   ██║██████╔╝██║  ██║██║   ██║██║  ██║█████╗  ██║   ██║
+██║   ██║██╔══██╗██║  ██║██║   ██║██║  ██║██╔══╝  ╚██╗ ██╔╝
+╚██████╔╝██║  ██║██████╔╝╚██████╔╝██████╔╝███████╗ ╚████╔╝ 
+ ╚═════╝ ╚═╝  ╚═╝╚═════╝  ╚═════╝ ╚═════╝ ╚══════╝  ╚═══╝
+ OrdoDev 0.5.0 · Ordo
  ╭─ Welcome to OrdoDev ──────────────────────────────────────────────────────╮
  │ Welcome to OrdoDev — your terminal agent for Ordo                         │
  │ • type / for commands · /help lists everything · /logo shows this banner  │
  │ • Esc interrupts · Tab/Enter queues while running · ? for shortcuts       │
- │ model claude-sonnet · session sess-1a2b · balance $12.34                  │
+ │ model Ordo · session sess-1a2b · balance $12.34                           │
  │ cwd ~/projects/app                                                        │
  ╰───────────────────────────────────────────────────────────────────────────╯
 
@@ -74,26 +75,43 @@ Flags:
      1 +export function greet(name: string): string {
  • Ran npm test
    └ 42 passing
- ⠋ Working (7s · ↑1.5k · esc to interrupt)
+ ╭─┬──────────┬─────────╮
+ │ │ Language │ Passing │
+ ├─┼──────────┼─────────┤
+ │ │ JS       │      42 │
+ ╰─┴──────────┴─────────╯
+ ⠋ Working (7s · ↑1.5k · esc to interrupt) · Ordo
 
  ╭───────────────────────────────────────────────────────────────────────────╮
  │ › Ask OrdoDev to do anything                                              │
  ╰───────────────────────────────────────────────────────────────────────────╯
- claude-sonnet · …/projects/app · 1.5k tok · 1% ctx ▰▱▱▱ · $0.36
+ Ordo · …/projects/app · 1.5k tok · 1% ctx ▰▱▱▱ · $0.36
  ? for shortcuts · / commands · Ctrl+T transcript                             99% context left
 ```
 
 The interactive UI renders **inline in the normal terminal buffer by default**. It never enters
 the alternate screen unless `ORDODEV_FULLSCREEN=1` is set, so mouse-wheel/scrollbar scrolling,
-copy, and terminal scrollback keep working. The big multi-line block-letter **OrdoDev** wordmark
-(accent horizontal gradient: 24-bit TrueColor when `COLORTERM=truecolor|24bit`, 256-colour
-fallback otherwise, plain under `NO_COLOR`) and its rounded welcome panel are printed once as the
-first static lines; they scroll away naturally. On terminals narrower than 80 columns a compact
-single-line wordmark is used, and `ORDODEV_ASCII=1` / non-UTF-8 locales switch the art, borders,
-spinners and glyphs to ASCII (`#`, `+`, `-`, `|`). Completed transcript entries are flushed once via Ink
-`<Static>` and never re-rendered; only a bounded live tail (max 8 lines, overflow folded with
-`… +N lines`), overlays, queue lines, composer, and status line re-render. Live deltas are
-coalesced (~40 ms).
+copy, and terminal scrollback keep working. The wordmark is figlet **ANSI Shadow** (lazy-loaded,
+`Standard` in ASCII mode) with an accent horizontal gradient (24-bit TrueColor when
+`COLORTERM=truecolor|24bit`, 256-colour fallback otherwise, plain under `NO_COLOR`). On colour
+TTYs an optional ~0.7 s left-to-right gradient reveal plays in the live region, stops cleanly,
+and settles to the static banner (skipped on non-TTY/`NO_COLOR`/ASCII, or with
+`ORDODEV_NO_ANIMATION=1`); `-p` never renders it. The banner and rounded welcome panel are
+printed once as the first static lines and scroll away naturally. On terminals narrower than
+80 columns a compact single-line wordmark is used, and `ORDODEV_ASCII=1` / non-UTF-8 locales
+switch the art, borders, spinners and glyphs to ASCII (`+`, `-`, `|`, `#`).
+
+**The model is never displayed raw**: every banner/status/activity/error surface goes through
+`displayModel()` in `src/core/modelLabel.ts` and renders the literal **`Ordo`** (the raw model id
+stays internal and error/log text is sanitised). The `/model` slash command was removed.
+
+Completed transcript entries are flushed once via Ink `<Static>` and never re-rendered; markdown
+and highlighting are cached per entry object/id, live delta text is accumulated in a controller
+buffer and throttle-flushed (~30 ms), and the UI subscribes with ~40 ms coalescing. Only a
+bounded live tail (max 8 lines, overflow folded with `… +N lines`), overlays, queue lines,
+composer, and status line re-render. Pathological entries are capped at 50k chars and folded with
+`… +N chars`; session saves are serialized at turn end plus background-debounced during long
+turns; transcript scroll mode caches the full line document and only slices the visible rows.
 
 `Ctrl+T` toggles a transcript view (header `/ T R A N S C R I P T`) when history exceeds the
 screen; `PgUp`/`PgDn` (or `Ctrl+U`/`Ctrl+D`) also enter/step it, with a dim
@@ -117,9 +135,17 @@ prompts auto-submit one by one when the turn finishes, errors, or is denied. `Es
 the running turn and sends the first queued prompt once idle. `/quit` or `Ctrl+C` twice clears
 the queue (with a note) and exits.
 
-Unicode text is wrapped/padded by display columns (graphemes, combining marks, Arabic harakat,
-East-Asian width), and mixed Arabic/English lines get RLM/LRM isolation marks; code blocks,
-paths, and commands stay LTR (see `docs/CODEX-STUDY.md` and `docs/ARCHITECTURE.md`).
+Typography uses real libraries: `bidi-js` runs the Unicode Bidi Algorithm (UAX #9) on grapheme
+clusters so mixed Arabic/English/paths/code/numbers and punctuation/parentheses land in the
+right visual order, RTL paragraphs are right-aligned, and code/paths/commands stay LTR;
+`string-width` provides display widths (with `Intl.Segmenter` graphemes, Arabic harakat/combining
+marks, emoji and East-Asian width); `wrap-ansi`/`slice-ansi` handle ANSI-aware wrapping and
+truncation. GFM markdown tables (`| a | b |` + separator row, escaped pipes, alignment colons,
+empty cells, inline code) render as aligned rounded/ASCII box tables with wrapped cells, header
+emphasis, numeric right-alignment, RTL-aware alignment, and a compact `key: value` fallback on
+narrow terminals. Slash palette selection uses an accent background with contrasting foreground
+(no inverse/white-on-white), dim descriptions, aligned columns, and matching approval/session
+picker colours (see `docs/ARCHITECTURE.md`).
 
 #### Keymap
 
@@ -150,14 +176,13 @@ paths, and commands stay LTR (see `docs/CODEX-STUDY.md` and `docs/ARCHITECTURE.m
 | `/new` | Start a fresh session and clear the transcript (same as `ordo new`) |
 | `/clear` | Clear the live view without ending the session (inline scrollback above stays); new messages continue in the same session |
 | `/logo`, `/banner` | Print the OrdoDev startup banner again (scrolls away naturally) |
-| `/model` | Show the model in use (read-only) |
 | `/whoami` | Show the signed-in user and balance (same as `ordo whoami`) |
 | `/logout` | Confirm, revoke + delete credentials, and print the login hint |
 | `/config [key value]` | Show or set config keys (`/config`, `/config get k`, `/config set k v`, or `/config k v`) |
 | `/quit`, `/exit` | Exit cleanly and restore the terminal |
 
-Any unknown `/foo` shows `Unknown command: /foo — type /help`; a line starting with `/` is never
-sent to the model. Input history is persisted per session in `~/.ordodev/history.json` (capped,
+Any unknown `/foo` (including `/model`, which was removed) shows `Unknown command: /foo — type /help`;
+a line starting with `/` is never sent to the model. The model is always displayed as **`Ordo`**. Input history is persisted per session in `~/.ordodev/history.json` (capped,
 plain text, never contains tokens). Colours respect `NO_COLOR` and degrade to no-colour output on
 non-TTY; set `ORDODEV_ASCII=1` (or use a non-UTF-8 locale) for ASCII glyphs, borders, banner art
 and spinner on limited terminals (Windows `cmd.exe`, PowerShell, Windows Terminal). Inline mode
@@ -165,7 +190,8 @@ is the default; set `ORDODEV_FULLSCREEN=1` to opt into the alternate-screen view
 recommended on Windows PowerShell).
 
 Visual polish includes: semantic role theme with `vivid` (default) and `minimal` palettes;
-rounded-border slash-command palette, approval panel, session picker, help box and composer;
+restyled slash palette/approval/session picker with accent selection background + contrasting
+foreground (`selectionBg`/`selectionFg`), dim `description` text and no inverse white; rounded-border help box and composer;
 coloured status bullets (running yellow, done green, error red, denied magenta); fenced-code
 syntax highlighting for python/js/ts/json/bash/unknown (keywords, strings, comments, numbers in
 distinct colours); coloured diffs with subtle add/del backgrounds, line numbers and bold
@@ -173,7 +199,7 @@ distinct colours); coloured diffs with subtle add/del backgrounds, line numbers 
 scrollbar indicator in transcript mode. Set the theme with `/config set theme minimal` or
 `ordo config set theme vivid`, or override per run with `ORDODEV_THEME`.
 
-Environment variables (state/API reads live in `src/config/`): `ORDODEV_HOME` (state dir, default `~/.ordodev`), `ORDODEV_API_BASE`, `ORDODEV_TOKEN` (overrides stored token), `ORDODEV_DEBUG=1` (show stack traces), `ORDODEV_THEME=vivid|minimal`, `ORDODEV_ASCII=1` (ASCII glyphs/spinner), `ORDODEV_FULLSCREEN=1` (opt-in alternate-screen viewport), `NO_COLOR=1` (disable colours).
+Environment variables (state/API reads live in `src/config/`): `ORDODEV_HOME` (state dir, default `~/.ordodev`), `ORDODEV_API_BASE`, `ORDODEV_TOKEN` (overrides stored token), `ORDODEV_DEBUG=1` (show stack traces), `ORDODEV_THEME=vivid|minimal`, `ORDODEV_ASCII=1` (ASCII glyphs/spinner/wordmark), `ORDODEV_NO_ANIMATION=1` (skip banner reveal), `ORDODEV_FULLSCREEN=1` (opt-in alternate-screen viewport), `NO_COLOR=1` (disable colours).
 
 ## Tools
 
@@ -209,7 +235,7 @@ main.ts = composition root (only file wiring concrete implementations)
 - `src/tools/` — single registry `src/tools/index.ts` + one file per tool in `src/tools/impl/`.
 - `src/session/`, `src/credentials/`, `src/server/` — concrete external sides behind core interfaces.
 - `~/.ordodev/history.json` — per-session input history (capped; not secret).
-- `src/ui/` — inline-by-default Ink app (`app.tsx`), components (`components/*`), pure helpers (`width.ts`, `bidi.ts`, `entryLines.ts`, `viewport.ts`, `transcript.ts`, `queue.ts`, `banner.ts`, `logo.ts`, `gradient.ts`, `layout.ts`, `markdown.ts`, `diff.ts`, `spinner.ts`, `inputModel.ts`, `theme.ts`, `palette.tsx`), and opt-in fullscreen handling (`render.tsx`, `terminal.ts`).
+- `src/ui/` — inline-by-default Ink app (`app.tsx`), components (`components/*`), pure helpers (`width.ts`, `bidi.ts`, `entryLines.ts`, `viewport.ts`, `transcript.ts`, `queue.ts`, `banner.ts`, `logo.ts`, `gradient.ts`, `layout.ts`, `markdown.ts`, `diff.ts`, `spinner.ts`, `inputModel.ts`, `theme.ts`, `palette.tsx`), cached entry rendering + GFM tables, and opt-in fullscreen handling (`render.tsx`, `terminal.ts`); `src/core/modelLabel.ts` is the single `Ordo` model display/sanitise helper.
 - `src/cli/slashCommands.ts` + `src/cli/commands/` — pure slash registry/parse/match, shared handlers used by subcommands and REPL, and the `CommandDispatcher` implementation.
 - `src/config/` — paths/config/env in one place.
 

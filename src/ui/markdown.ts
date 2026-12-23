@@ -7,13 +7,87 @@ export type InlineToken =
   | { type: 'code'; text: string }
   | { type: 'link'; text: string; href: string };
 
+export type TableAlignment = 'left' | 'center' | 'right' | null;
+
 export type MarkdownBlock =
   | { type: 'heading'; level: number; text: string }
   | { type: 'paragraph'; text: string }
   | { type: 'code'; lang: string; code: string }
   | { type: 'list'; ordered: boolean; items: string[]; start: number }
   | { type: 'quote'; text: string }
-  | { type: 'hr' };
+  | { type: 'hr' }
+  | {
+      type: 'table';
+      header: string[];
+      alignments: TableAlignment[];
+      rows: string[][];
+    };
+
+/** Split a GFM table row on unescaped pipes outside inline-code spans. */
+export function splitTableRow(line: string): string[] {
+  let text = line.trim();
+  if (text.startsWith('|')) text = text.slice(1);
+  const cells: string[] = [];
+  let current = '';
+  let inCode = false;
+  let escaped = false;
+  let endedWithDelimiter = false;
+  for (let index = 0; index < text.length; index += 1) {
+    const ch = text[index]!;
+    if (escaped) {
+      current += ch === '|' ? '|' : `\\${ch}`;
+      escaped = false;
+      endedWithDelimiter = false;
+      continue;
+    }
+    if (ch === '\\') {
+      escaped = true;
+      continue;
+    }
+    if (ch === '`') {
+      inCode = !inCode;
+      current += ch;
+      endedWithDelimiter = false;
+      continue;
+    }
+    if (ch === '|' && !inCode) {
+      cells.push(current.trim());
+      current = '';
+      endedWithDelimiter = true;
+      continue;
+    }
+    current += ch;
+    if (!/\s/.test(ch)) endedWithDelimiter = false;
+  }
+  if (escaped) current += '\\';
+  if (!endedWithDelimiter) cells.push(current.trim());
+  return cells.length > 0 ? cells : [''];
+}
+
+export function parseTableAlignments(cells: readonly string[]): TableAlignment[] | null {
+  if (cells.length === 0) return null;
+  const alignments: TableAlignment[] = [];
+  for (const raw of cells) {
+    const cell = raw.trim();
+    if (!/^:?-{3,}:?$/.test(cell)) return null;
+    if (cell.startsWith(':') && cell.endsWith(':')) alignments.push('center');
+    else if (cell.endsWith(':')) alignments.push('right');
+    else if (cell.startsWith(':')) alignments.push('left');
+    else alignments.push(null);
+  }
+  return alignments;
+}
+
+function isTableStart(lines: readonly string[], index: number): boolean {
+  const headerLine = lines[index];
+  const separatorLine = lines[index + 1];
+  if (headerLine === undefined || separatorLine === undefined) return false;
+  if (!headerLine.includes('|') || !separatorLine.includes('|')) return false;
+  const header = splitTableRow(headerLine);
+  const separator = splitTableRow(separatorLine);
+  if (header.length === 0 || header.length !== separator.length) return false;
+  return parseTableAlignments(separator) !== null;
+}
 
 export function parseMarkdown(source: string): MarkdownBlock[] {
   const lines = normalizeNewlines(source).split('\n');
@@ -39,6 +113,23 @@ export function parseMarkdown(source: string): MarkdownBlock[] {
       }
       if (index < lines.length) index += 1;
       blocks.push({ type: 'code', lang, code: codeLines.join('\n') });
+      continue;
+    }
+
+    if (isTableStart(lines, index)) {
+      const header = splitTableRow(line);
+      const alignments = parseTableAlignments(splitTableRow(lines[index + 1]!)) ?? header.map(() => null);
+      index += 2;
+      const rows: string[][] = [];
+      while (index < lines.length) {
+        const current = lines[index]!;
+        if (current.trim() === '' || !current.includes('|') || /^\s*```/.test(current)) break;
+        const cells = splitTableRow(current);
+        const normalized = Array.from({ length: header.length }, (_, cellIndex) => cells[cellIndex] ?? '');
+        rows.push(normalized);
+        index += 1;
+      }
+      blocks.push({ type: 'table', header, alignments, rows });
       continue;
     }
 
@@ -100,7 +191,8 @@ export function parseMarkdown(source: string): MarkdownBlock[] {
         /^\s*```/.test(current) ||
         /^\s{0,3}#{1,6}\s+/.test(current) ||
         /^\s{0,3}([-*+]|\d+[.)])\s+/.test(current) ||
-        /^\s{0,3}>\s?/.test(current)
+        /^\s{0,3}>\s?/.test(current) ||
+        isTableStart(lines, index)
       ) {
         break;
       }

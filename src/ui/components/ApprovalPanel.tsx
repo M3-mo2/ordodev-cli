@@ -3,7 +3,9 @@
 import React, { useEffect, useState } from 'react';
 import { Box, Text, useInput } from 'ink';
 import type { ApprovalDecision, ApprovalRequest } from '../../core/types.js';
-import { roleColor, type Theme } from '../theme.js';
+import { bidiText } from '../bidi.js';
+import { roleColor, selectionColors, type Theme } from '../theme.js';
+import { truncateDisplay } from '../width.js';
 
 export const APPROVAL_OPTIONS: readonly ApprovalDecision[] = ['once', 'always', 'deny'];
 export const APPROVAL_OPTION_LABELS: Record<ApprovalDecision, string> = {
@@ -45,6 +47,24 @@ export interface ApprovalPanelProps {
   onDecision?: (decision: ApprovalDecision) => void;
   autoInput?: boolean;
   selectedIndex?: number;
+}
+
+export function approvalOptionStyle(theme: Theme, selected: boolean, decision: ApprovalDecision) {
+  const selection = selectionColors(theme, selected);
+  const optionColor =
+    decision === 'once'
+      ? roleColor(theme, 'success')
+      : decision === 'always'
+        ? roleColor(theme, 'accent')
+        : roleColor(theme, 'error');
+  return {
+    marker: selected ? `${theme.glyphs.user} ` : '  ',
+    markerColor: selected ? selection.foreground : optionColor,
+    labelColor: selected ? selection.foreground : optionColor,
+    backgroundColor: selection.background,
+    bold: selection.bold,
+    inverse: selection.inverse,
+  };
 }
 
 export function ApprovalPanel({
@@ -112,28 +132,25 @@ export function ApprovalPanel({
       </Text>
       <Text> </Text>
       <Text dimColor={isEdit ? false : true} color={isEdit ? undefined : roleColor(theme, 'muted')}>
-        {subject}
+        {truncateDisplay(bidiText(subject, { forceLtr: request.tool === 'run_command' }), Math.max(8, width - 4), theme.glyphs.ellipsis)}
       </Text>
       <Text> </Text>
       {APPROVAL_OPTIONS.map((decision, index) => {
         const selected = index === selection;
         const label = `${index + 1}. ${approvalOptionLabel(decision, request)} (${APPROVAL_OPTION_SHORTCUTS[decision]})`;
-        const optionColor =
-          decision === 'once'
-            ? roleColor(theme, 'success')
-            : decision === 'always'
-              ? roleColor(theme, 'accent')
-              : roleColor(theme, 'error');
+        const styles = approvalOptionStyle(theme, selected, decision);
         return (
           <Text
             key={decision}
-            inverse={selected}
-            bold={selected}
-            color={optionColor}
-            backgroundColor={selected ? roleColor(theme, 'selectionBg') : undefined}
+            bold={styles.bold}
+            backgroundColor={styles.backgroundColor}
           >
-            {selected ? `${theme.glyphs.user} ` : '  '}
-            {label}
+            <Text color={styles.markerColor} bold={styles.bold}>
+              {styles.marker}
+            </Text>
+            <Text color={styles.labelColor} bold={styles.bold}>
+              {label}
+            </Text>
           </Text>
         );
       })}

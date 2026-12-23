@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { Box, Text } from 'ink';
+import { displayModel } from '../../core/modelLabel.js';
 import { buildHeaderParts } from '../layout.js';
 import { colorName, type Theme } from '../theme.js';
 
@@ -18,7 +19,7 @@ export interface HeaderProps {
 export function Header({ version, model, cwd, sessionId, balance, width, theme }: HeaderProps) {
   const { left, right } = buildHeaderParts({
     version,
-    model,
+    model: displayModel(model),
     cwd,
     sessionId,
     balance,

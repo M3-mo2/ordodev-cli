@@ -214,7 +214,8 @@ describe('status, spinner and ASCII formatting', () => {
     expect(shortenCwd('C:\\Users\\shrif\\Desktop\\projectlap', 28)).toContain('projectlap');
     expect(shortenCwd('/home/user/projects/ordodev', 28)).toContain('projects/ordodev');
     const meta = formatStatusMeta(state({ model: 'model-x', balanceCents: 36 }), { width: 100 });
-    expect(meta).toContain('model-x');
+    expect(meta).toContain('Ordo');
+    expect(meta).not.toContain('model-x');
     expect(meta).toContain('/work');
     expect(meta).toContain('1.5k tok');
     expect(meta).toContain('ctx');

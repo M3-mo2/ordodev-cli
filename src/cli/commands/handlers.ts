@@ -1,6 +1,7 @@
 /** Shared command implementations used by both subcommands and REPL slash commands. */
 
 import { formatMoney } from '../../core/errors.js';
+import { displayModel } from '../../core/modelLabel.js';
 import type { SessionRecord, SessionSummary } from '../../core/types.js';
 import type { CliServices } from '../context.js';
 import { formatCliError } from '../errorFormat.js';
@@ -140,7 +141,7 @@ export async function configHandler(
     if (found === undefined) {
       return { ok: false, out: [], err: [`${key} is not set.`] };
     }
-    return { ok: true, out: [found], err: [] };
+    return { ok: true, out: [key.trim().toLowerCase() === 'model' ? displayModel(found) : found], err: [] };
   }
   if (verb === 'set') {
     if (!key || value === undefined) {

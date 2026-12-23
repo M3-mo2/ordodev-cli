@@ -13,6 +13,20 @@ export interface BoxGlyphs {
   vertical: string;
 }
 
+export interface TableGlyphs {
+  topLeft: string;
+  topRight: string;
+  bottomLeft: string;
+  bottomRight: string;
+  horizontal: string;
+  vertical: string;
+  topTee: string;
+  bottomTee: string;
+  leftTee: string;
+  rightTee: string;
+  cross: string;
+}
+
 export interface Glyphs {
   user: string;
   prompt: string;
@@ -43,6 +57,7 @@ export interface Glyphs {
   scrollbarTrack: string;
   connector: string;
   box: BoxGlyphs;
+  table: TableGlyphs;
 }
 
 export interface ThemeRoles {
@@ -55,8 +70,10 @@ export interface ThemeRoles {
   accent: string;
   accentAlt: string;
   muted: string;
+  description: string;
   border: string;
   selectionBg: string;
+  selectionFg: string;
   userBg: string;
   diffAdd: string;
   diffDel: string;
@@ -128,8 +145,10 @@ export function getRoles(mode: ThemeMode = 'vivid'): ThemeRoles {
       accent: 'cyan',
       accentAlt: 'blue',
       muted: 'gray',
+      description: 'gray',
       border: 'gray',
-      selectionBg: '#303030',
+      selectionBg: 'blue',
+      selectionFg: 'white',
       userBg: '#303030',
       diffAdd: 'green',
       diffDel: 'red',
@@ -154,8 +173,10 @@ export function getRoles(mode: ThemeMode = 'vivid'): ThemeRoles {
     accent: '#38bdf8',
     accentAlt: '#c084fc',
     muted: '#94a3b8',
+    description: '#94a3b8',
     border: '#475569',
-    selectionBg: '#1e3a5f',
+    selectionBg: '#0e7490',
+    selectionFg: '#f8fafc',
     userBg: '#153e52',
     diffAdd: '#86efac',
     diffDel: '#fca5a5',
@@ -210,6 +231,19 @@ export function getGlyphs(ascii: boolean): Glyphs {
         horizontal: '-',
         vertical: '|',
       },
+      table: {
+        topLeft: '+',
+        topRight: '+',
+        bottomLeft: '+',
+        bottomRight: '+',
+        horizontal: '-',
+        vertical: '|',
+        topTee: '+',
+        bottomTee: '+',
+        leftTee: '+',
+        rightTee: '+',
+        cross: '+',
+      },
     };
   }
   return {
@@ -249,6 +283,19 @@ export function getGlyphs(ascii: boolean): Glyphs {
       horizontal: '─',
       vertical: '│',
     },
+    table: {
+      topLeft: '╭',
+      topRight: '╮',
+      bottomLeft: '╰',
+      bottomRight: '╯',
+      horizontal: '─',
+      vertical: '│',
+      topTee: '┬',
+      bottomTee: '┴',
+      leftTee: '├',
+      rightTee: '┤',
+      cross: '┼',
+    },
   };
 }
 
@@ -264,4 +311,21 @@ export function roleColor(theme: Theme, role: keyof ThemeRoles): string | undefi
 
 export function roleHex(theme: Theme, role: keyof ThemeRoles): string {
   return theme.roles[role];
+}
+
+export interface SelectionColors {
+  foreground?: string;
+  background?: string;
+  bold: boolean;
+  inverse: boolean;
+}
+
+export function selectionColors(theme: Theme, selected: boolean): SelectionColors {
+  if (!selected) return { foreground: undefined, background: undefined, bold: false, inverse: false };
+  return {
+    foreground: roleColor(theme, 'selectionFg'),
+    background: roleColor(theme, 'selectionBg'),
+    bold: true,
+    inverse: false,
+  };
 }

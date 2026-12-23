@@ -1,5 +1,6 @@
 /** CLI implementation of CommandDispatcher: maps slash commands to shared handlers. */
 
+import { sanitizeModelText } from '../../core/modelLabel.js';
 import type { CliServices } from '../context.js';
 import { findCommand } from '../slashCommands.js';
 import {
@@ -13,19 +14,22 @@ import type { CommandDispatcher, CommandResult, SlashInvocation } from './types.
 
 export interface CliCommandDispatcherOptions {
   services: CliServices;
-  getModel: () => string;
 }
 
 export class CliCommandDispatcher implements CommandDispatcher {
   private readonly services: CliServices;
-  private readonly getModel: () => string;
 
   constructor(options: CliCommandDispatcherOptions) {
     this.services = options.services;
-    this.getModel = options.getModel;
   }
 
   async dispatch(invocation: SlashInvocation): Promise<CommandResult> {
+    const result = await this.dispatchUnsafe(invocation);
+    if (result.lines.length === 0) return result;
+    return { ...result, lines: result.lines.map((line) => sanitizeModelText(line)) };
+  }
+
+  private async dispatchUnsafe(invocation: SlashInvocation): Promise<CommandResult> {
     const spec = findCommand(invocation.name);
     if (!spec) {
       return {
@@ -54,10 +58,6 @@ export class CliCommandDispatcher implements CommandDispatcher {
         return { lines: ['Transcript cleared (session continues).'], effect: { type: 'clear' } };
       case 'logo':
         return { lines: [], effect: { type: 'show-banner' } };
-      case 'model': {
-        const model = this.getModel();
-        return { lines: [`Model: ${model || 'default (server-selected on next turn)'}`] };
-      }
       case 'whoami': {
         const result = await whoamiHandler(this.services);
         return {

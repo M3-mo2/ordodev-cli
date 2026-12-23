@@ -110,7 +110,8 @@ describe('inline default and opt-in fullscreen', () => {
     const frame = view.lastFrame() ?? '';
     expect(frame).not.toContain('\x1b[?1049h');
     expect(frame).toContain('OrdoDev 0.3.0');
-    expect(frame).toContain('mock-model');
+    expect(frame).toContain('Ordo');
+    expect(frame).not.toContain('mock-model');
     expect(frame).toContain('sess-123');
     expect(frame).toContain('/work/project');
     expect(frame.split('OrdoDev 0.3.0').length - 1).toBe(1);
@@ -456,7 +457,8 @@ describe('Codex-style components', () => {
       <StatusBar state={state} startedAt={1000} now={8000} tick={0} theme={theme} width={120} />,
     );
     const frame = view.lastFrame() ?? '';
-    expect(frame).toContain('model-x');
+    expect(frame).toContain('Ordo');
+    expect(frame).not.toContain('model-x');
     expect(frame).toContain('/work/project');
     expect(frame).toContain('1.5k tok');
     expect(frame).toContain('ctx');
@@ -550,6 +552,32 @@ describe('app composer flows and slash palette', () => {
     view.stdin.write('\t');
     await wait();
     expect(view.lastFrame()).toContain('/sessions');
+    view.unmount();
+  });
+});
+
+describe('animated banner reveal', () => {
+  it('runs a finite reveal on colour TTYs and settles to one static banner', async () => {
+    const controller = new FakeController();
+    const vivid = resolveTheme({ COLORTERM: 'truecolor' }, true);
+    const view = render(
+      <App
+        controller={controller}
+        dispatcher={new FakeDispatcher()}
+        version="0.5.0"
+        theme={vivid}
+        size={{ columns: 100, rows: 30 }}
+        animateBanner
+        history={createMemoryHistoryStore()}
+      />,
+    );
+    await wait(40);
+    expect(view.lastFrame()).not.toContain('OrdoDev 0.5.0');
+    expect(view.lastFrame()).not.toContain('\x1b[?1049h');
+    await wait(900);
+    const frame = view.lastFrame() ?? '';
+    expect(frame.split('OrdoDev 0.5.0')).toHaveLength(2);
+    expect(frame).toContain('Welcome to OrdoDev');
     view.unmount();
   });
 });

@@ -31,6 +31,8 @@ export async function runInkApp(
   const mode = resolveUiMode(process.env, Boolean(stdout.isTTY));
   const useAltScreen = mode === 'fullscreen';
   const theme = resolveTheme(process.env, Boolean(stdout.isTTY), { theme: options.theme });
+  const animateBanner =
+    Boolean(stdout.isTTY) && theme.color && !theme.ascii && process.env.ORDODEV_NO_ANIMATION !== '1';
 
   const terminal = createTerminalSession((data) => stdout.write(data), useAltScreen);
   let outcome: InkOutcome = { type: 'quit' };
@@ -66,6 +68,7 @@ export async function runInkApp(
         history: options.history,
         theme,
         mode,
+        animateBanner,
         onOutcome: (next: InkOutcome) => {
           outcome = next;
         },

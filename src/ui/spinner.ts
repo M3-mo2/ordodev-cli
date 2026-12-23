@@ -1,5 +1,6 @@
 /** Activity/status/footer formatting with Codex-style Working line and elapsed time. */
 
+import { displayModel } from '../core/modelLabel.js';
 import type { AgentState } from '../core/types.js';
 import { displayWidth, truncateDisplay, truncateMiddleDisplay } from './width.js';
 
@@ -69,6 +70,7 @@ export interface ActivityOptions {
   ascii?: boolean;
   ctrlCArmed?: boolean;
   label?: string;
+  model?: string;
 }
 
 export function formatActivityLine(
@@ -76,6 +78,7 @@ export function formatActivityLine(
   options: ActivityOptions,
 ): string {
   const sep = options.ascii ? ' | ' : ' · ';
+  const modelSuffix = options.model !== undefined ? `${sep}${displayModel(options.model)}` : '';
   if (state.status === 'streaming' || state.status === 'awaiting_approval') {
     const elapsedMs = options.startedAt === null ? 0 : Math.max(0, options.now - options.startedAt);
     const tick = options.tick ?? Math.floor(elapsedMs / 250);
@@ -87,10 +90,10 @@ export function formatActivityLine(
     const ellipsis = animatedEllipsis(tick, options.ascii);
     const tokens = Math.max(0, state.promptTokens ?? 0) + Math.max(0, state.completionTokens ?? 0);
     const tokenPart = tokens > 0 ? `${sep}${options.ascii ? '^' : '↑'}${formatTokenCount(tokens)}` : '';
-    return `${indicator} ${label}${ellipsis} (${formatElapsed(elapsedMs)}${tokenPart}${sep}esc to interrupt)`;
+    return `${indicator} ${label}${ellipsis} (${formatElapsed(elapsedMs)}${tokenPart}${sep}esc to interrupt)${modelSuffix}`;
   }
   if (state.status === 'error') {
-    return options.ascii ? 'x Error' : '✘ Error';
+    return `${options.ascii ? 'x Error' : '✘ Error'}${modelSuffix}`;
   }
   if (options.ctrlCArmed) {
     return 'Ctrl+C again to quit';
@@ -165,7 +168,7 @@ export function formatStatusMeta(
   state: Pick<AgentState, 'model' | 'cwd' | 'balanceCents' | 'promptTokens' | 'completionTokens'>,
   options: { width?: number; ascii?: boolean } = {},
 ): string {
-  const model = state.model || 'auto';
+  const model = displayModel();
   const ascii = options.ascii === true;
   let cwd = shortenCwd(state.cwd, Math.max(10, Math.min(28, Math.floor((options.width ?? 80) * 0.3))));
   if (ascii) cwd = cwd.replace(/…/g, '...');

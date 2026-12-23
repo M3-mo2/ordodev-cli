@@ -297,7 +297,8 @@ describe('rich component rendering snapshots', () => {
       <StatusBar state={state} startedAt={1000} now={8000} tick={0} theme={theme} width={120} />,
     );
     const frame = view.lastFrame() ?? '';
-    expect(frame).toContain('model-x');
+    expect(frame).toContain('Ordo');
+    expect(frame).not.toContain('model-x');
     expect(frame).toContain('/work/project');
     expect(frame).toContain('3.4k tok');
     expect(frame).toContain('▰▱▱▱');
@@ -321,6 +322,7 @@ describe('rich component rendering snapshots', () => {
     expect(text).toContain('Commands');
     expect(text).toContain('/sessions');
     expect(text).toContain('Show commands and keybindings');
+    expect(text).not.toContain('/model');
     expect(text).toContain('Keys');
     expect(text).toContain('╰');
 

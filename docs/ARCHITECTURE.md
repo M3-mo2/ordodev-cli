@@ -39,7 +39,7 @@ Rules enforced by convention and code review:
 
 | Path | Responsibility |
 | --- | --- |
-| `src/core/` | Domains types, error classes, SSE parser, interface ports |
+| `src/core/` | Domain types, error classes, SSE parser, interface ports, `modelLabel.ts` (single `Ordo` display/sanitise helper) |
 | `src/config/` | `~/.ordodev` paths, `config.json`, env vars |
 | `src/server/` | `HttpApiClient`: device auth, `/me`, logout, SSE chat transport |
 | `src/credentials/` | Optional OS keychain, `credentials.json` fallback, session data key |
@@ -47,7 +47,7 @@ Rules enforced by convention and code review:
 | `src/tools/` | Tool registry, executor, path safety, and `impl/<tool>.ts` files |
 | `src/engine/` | Turn loop, approval policy, `OrdoAgentController` |
 | `src/system/` | Node implementations of filesystem, process runner, clock, logger |
-| `src/ui/` | Ink/React inline-by-default app, components, pure helpers (`width`, `bidi`, `entryLines`, `viewport`, `transcript`, `queue`, `banner`, `logo`, `gradient`, `layout`, `markdown`, `diff`, `spinner`, `inputModel`, `theme`), opt-in fullscreen handling |
+| `src/ui/` | Ink/React inline-by-default app, components, pure helpers (`width`, `bidi`, `entryLines` with per-entry render cache + GFM tables, `viewport`, `transcript`, `queue`, `banner`, `logo`, `gradient`, `layout`, `markdown`, `diff`, `spinner`, `inputModel`, `theme`), opt-in fullscreen handling |
 | `src/cli/` | Commander program, subcommands, slash registry (`slashCommands.ts`), command dispatcher/handlers (`commands/*`), history store, one-shot mode |
 | `src/main.ts` | Composition root |
 | `scripts/` | Dependency-free mock server implementing `docs/PROTOCOL.md` |
@@ -74,29 +74,34 @@ src/ui/
   terminal.ts         opt-in fullscreen ANSI sequences + restore helper (not used in default path)
   app.tsx             inline frame: one-time <Static> banner/transcript + bounded live region + overlays
                       + queue + rule + composer + status; transcript mode; queue auto-submit
-  banner.ts           pure startup banner: logo rows + tagline + bordered welcome panel (responsive/ASCII)
-  logo.ts             pure block-letter "OrdoDev" wordmark data + compact/ASCII variants + gradient styling
+  banner.ts           pure startup banner: figlet wordmark rows + tagline + bordered welcome panel (responsive/ASCII)
+  logo.ts             lazy figlet ANSI Shadow/Standard "OrdoDev" wordmark, compact/ASCII variants,
+                      gradient styling, pure finite reveal-animation frames
   gradient.ts         pure TrueColor/256 colour depth, RGB gradients, xterm-256 quantisation, shimmer, ANSI SGR
   useAgentState.ts    subscribe to AgentController, coalesce streaming deltas (~40ms)
   useTerminalInput.ts raw key parser (escape sequences, paste normalization, Ctrl/Alt keys)
   useTerminalSize.ts  stdout resize-aware columns/rows
-  width.ts            pure grapheme segmentation, wcwidth-style display width, word wrap, truncation
-  bidi.ts             pure paragraph direction + RLM/LRM run isolation for mixed Arabic/English lines
-  entryLines.ts       pure transcript entry -> styled display lines + ANSI serializer for static flush
+  width.ts            pure grapheme segmentation (Intl.Segmenter), display width (string-width),
+                      word wrap, ANSI-aware wrap/slice (wrap-ansi/slice-ansi), truncation
+  bidi.ts             Unicode Bidi Algorithm (bidi-js) on grapheme clusters: logical -> visual order,
+                      bracket mirroring, RTL detection/alignment for mixed Arabic/English lines
+  entryLines.ts       pure transcript entry -> styled display lines + ANSI serializer for static flush,
+                      per-entry WeakMap render cache, char cap/fold, GFM table layout/renderer
   viewport.ts         pure line-based transcript viewport: flatten/wrap, slice, resize clamp, split
   transcript.ts       pure transcript scroll-mode state machine (enter/step/exit/reset/resize)
   queue.ts            pure queued-message state machine (enqueue/dequeue/interrupt/clear),
                       Codex-style preview rows (3-line cap, edit-last hint) and pop-last
   layout.ts           pure truncation, header fit, viewport slice, fixed layout constants
   inputModel.ts       pure grapheme-aware cursor editing, multiline, continuation, history navigation
-  markdown.ts         pure markdown block/inline tokenizer + code tokenizer
+  markdown.ts         pure markdown block/inline tokenizer incl. GFM tables + code tokenizer
   diff.ts             pure mini-diff builder + semantic role colours/backgrounds for diffs
   spinner.ts          activity frame generator (braille/star spinner, animated ellipsis, shimmer),
                       token-aware activity line, context bar, usage/context-left/meta/footer + ASCII fallback
   toolFormat.ts       compact tool argument/result formatting
-  palette.tsx         rounded slash-command palette popup with accent selection + column helpers
-  theme.ts            vivid/minimal semantic role palettes + glyph set + NO_COLOR / ORDODEV_ASCII /
-                      ORDODEV_THEME resolution and colour-depth gating
+  palette.tsx         rounded slash-command palette popup with pure selection style resolver + column helpers
+  theme.ts            vivid/minimal semantic role palettes (incl. selectionBg/selectionFg/description),
+                      glyph/table glyph set, NO_COLOR / ORDODEV_ASCII / ORDODEV_THEME resolution
+                      and colour-depth gating
   components/         EntryView/StyledLinesView, Markdown, DiffView, InputBox, ApprovalPanel,
                       SessionPicker, StatusBar (meta + footer) / ActivityBar (above composer),
                       ConfirmLogoutPanel, Header (legacy helper)
@@ -110,12 +115,16 @@ scrollback, mouse-wheel scrolling, selection/copy, and the terminal scrollbar al
 
 Rendering split:
 
-1. **One-time banner** — `formatBannerLines` composes `renderLogoLines` (a 5-row block-letter
-   **OrdoDev** wordmark, 41 columns, horizontal TrueColor/256-colour gradient, ASCII `#` fallback)
-   with a tagline (`OrdoDev <version> · <model>`) and a rounded/bordered welcome panel containing
-   tips, model, session, balance and cwd. Terminals narrower than 80 columns get the compact
-   single-line wordmark. It is the first item in Ink `<Static>` and is emitted once; it scrolls
-   away naturally. `/logo` (alias `/banner`) emits another copy on demand; `-p` never renders it.
+1. **One-time banner** — `formatBannerLines` composes `renderLogoLines` (a lazy-loaded figlet
+   **ANSI Shadow** 6-row **OrdoDev** wordmark, 59 columns, horizontal TrueColor/256-colour
+   gradient, figlet `Standard` ASCII fallback) with a tagline (`OrdoDev <version> · Ordo`) and a
+   rounded/bordered welcome panel containing tips, model (`Ordo`), session, balance and cwd.
+   Terminals narrower than 80 columns get the compact single-line wordmark. On colour TTYs a
+   pure, finite ~0.72 s gradient-sweep reveal (`logoRevealFrames`) runs in the live region then
+   settles to the static banner; it is skipped on non-TTY/`NO_COLOR`/ASCII/`ORDODEV_NO_ANIMATION=1`,
+   never enters alt-screen, and stops its timer. The static banner is the first item in Ink
+   `<Static>` and is emitted once; it scrolls away naturally. `/logo` (alias `/banner`) emits
+   another copy on demand; `-p` never renders it.
 2. **Static transcript** — `splitFinalizedEntries(entries, active)` keeps the last transcript
    entry live only while the controller is `streaming`/`awaiting_approval`. Everything else
    (plus local command/system entries) is appended to an append-only `staticEntries` list and
@@ -174,32 +183,43 @@ history is taller than the page; `PgUp`/`PgDn` and `Ctrl+U`/`Ctrl+D` also enter/
 
 All width math lives in `src/ui/width.ts` (no code-point counting):
 
-- `splitGraphemes` uses `Intl.Segmenter` (grapheme clusters) so combining marks, Arabic
-  harakat/tanwin, emoji ZWJ clusters, and variation selectors stay attached.
-- `displayWidth`/`graphemeWidth` implement a compact wcwidth-style table: combining/format
-  marks (including Arabic diacritics, ZWNJ/ZWJ, RLM/LRM/isolates) are width 0, CJK/emoji are
-  width 2, Arabic/Latin letters width 1.
-- `wrapText` wraps on word boundaries by display columns; long words split only by graphemes,
-  closing punctuation stays attached to its word, explicit newlines preserved.
-- `truncateDisplay` / `truncateMiddleDisplay` / `padEndDisplay` slice by display width and use
-  the provided ellipsis (`…` or `...` in ASCII mode).
+Typography pipeline (logical text → bidi → width → wrap → render):
 
-`src/ui/bidi.ts` exposes pure direction helpers:
+1. **Graphemes** — `splitGraphemes` uses `Intl.Segmenter` so combining marks, Arabic
+   harakat/tanwin, emoji ZWJ clusters and variation selectors stay attached.
+2. **Bidi** — `src/ui/bidi.ts` uses **`bidi-js`** (pure JS UAX #9 conformance implementation,
+   zero deps) to compute embedding levels per grapheme cluster. `bidiClusters` applies L2
+   reordering on whole clusters (never splitting base+harakat) and mirrors brackets/parentheses
+   at odd levels; `bidiText` returns terminal visual order, `isRtlParagraph` drives right
+   alignment for RTL paragraphs, and `forceLtr`/base `ltr` keeps code blocks, paths and
+   commands LTR. Why: hand-rolled RLM/LRM isolation cannot correctly place trailing
+   punctuation, parentheses or numbers in mixed sentences.
+3. **Width** — `displayWidth`/`graphemeWidth` delegate to **`string-width`** (wcwidth-aware,
+   ANSI-stripping, East-Asian/emoji/combining-mark correct), with a fast ASCII path.
+4. **Wrap/truncate** — `wrapText` wraps on word boundaries by display columns (long words split
+   only by graphemes, closing punctuation stays attached, explicit newlines preserved);
+   **`wrap-ansi`** and **`slice-ansi`** provide ANSI-aware wrapping and column truncation
+   (`wrapAnsiText`, `sliceAnsiText`, `truncateDisplay` preserves SGR sequences).
+5. **Render** — `wrapStyledSegments` wraps logical segments, then reorders/mirrors per line
+   preserving styles; `renderEntryLines` emits `StyledLine`s; ANSI serialization respects
+   `NO_COLOR`/colour depth.
 
-- `getParagraphDirection` picks the first strong character (`rtl`/`ltr`/`neutral`);
-  `isStrongRtlCodePoint`/`isStrongLtrCodePoint` classify Arabic/Hebrew vs Latin/etc.
-- `bidiText(text, { direction, forceLtr })` isolates runs: in an RTL paragraph LTR runs are
-  wrapped with LRM (`\u200E`); in an LTR paragraph RTL runs are wrapped with RLM (`\u200F`);
-  RTL lines ending in neutral punctuation get a trailing RLM. `forceLtr` is used for code
-  blocks, file paths, and tool commands. `stripBidiMarks` is available for tests.
-- `renderEntryLines`, `InputBox`, palette/status/approval all use display width; composer
-  cursor movement and Backspace/Delete operate on grapheme boundaries, so Arabic editing never
-  splits a letter from its harakat or deletes half a cluster.
+GFM tables: `parseMarkdown` parses header + separator rows into a `table` block (alignment
+colons `:---`/`---:`/`:---:`, escaped `\|` pipes, empty cells, pipes inside inline code).
+`renderMarkdownTableLines` in `entryLines.ts` computes column widths with display width, wraps
+cells, right-aligns numeric columns and RTL cells, emphasises headers, draws rounded box borders
+(`theme.glyphs.table`, ASCII `+ - |` fallback), and falls back to a compact `key: value` layout
+on narrow terminals. All colour roles degrade under `NO_COLOR`.
+
+`renderEntryLines`, `InputBox`, palette/status/approval all use display width; composer cursor
+movement and Backspace/Delete operate on grapheme boundaries, so Arabic editing never splits a
+letter from its harakat or deletes half a cluster.
 
 ### Theme, colour and ASCII fallback
 
 `src/ui/theme.ts` defines semantic role palettes (`user`, `assistant`, `tool`, `error`,
-`warning`, `success`, `accent`, `accentAlt`, `muted`, `border`, `selectionBg`, `userBg`,
+`warning`, `success`, `accent`, `accentAlt`, `muted`, `description`, `border`, `selectionBg`,
+`selectionFg`, `userBg`,
 `diffAdd`/`diffDel` + backgrounds, `codeKeyword`/`codeString`/`codeComment`/`codeNumber`/
 `codePunct`, `gradientStart`/`gradientEnd`) with a `vivid` default and a `minimal` option.
 Choose a theme with config key `theme` (`ordo config set theme minimal`) or `ORDODEV_THEME`;
@@ -235,8 +255,33 @@ command output previews show the last 3 lines with a dim `└` connector and `(n
 empty. Markdown fenced code uses `tokenizeCode` language-aware highlighting (python/js/ts/json/
 bash/unknown) for keywords, strings, comments, numbers and punctuation in distinct colours.
 Queued messages render as `↳ queued: …` chips. Approval panels, the session picker, the slash
-palette and `/help` are bordered boxes with accent selection/focus markers and aligned columns.
+palette and `/help` are bordered boxes with aligned columns. Selection uses a pure resolver
+(`paletteRowStyle` / `approvalOptionStyle` / `selectionColors`): accent `selectionBg` plus
+contrasting `selectionFg`, bold name, dim `description`, no terminal `inverse` (avoiding
+white-on-white/washed-out grey); session picker uses the same roles.
 Transcript scroll mode appends a scrollbar column (`█` thumb / `│` track; `#`/`|` in ASCII).
+
+### Model label, caching and performance
+
+`src/core/modelLabel.ts` owns `MODEL_LABEL = 'Ordo'`, `displayModel()` (always returns `Ordo`)
+and `sanitizeModelText()` (replaces raw model ids/known provider patterns in error/log text).
+Banner/status/activity/header/help/dispatcher/error paths call these helpers; raw `state.model`
+stays internal and is never interpolated by UI modules (guarded by a test).
+
+Long-session performance:
+
+- `renderEntryLines` caches per entry object in a `WeakMap` (bounded variants, key includes
+  width/theme/options; tick ignored for completed entries) so finalized markdown/highlighting
+  is parsed once and clock ticks only re-render the live header. Stats are exposed for tests.
+- `App` memoizes `transcriptEntries`/`allEntries`, builds the full transcript line document
+  lazily on demand (transcript mode only) with a cache keyed by stable entries identity, then
+  slices the visible viewport O(visible) per scroll key; live mode never measures the whole
+  transcript. Completed entries flush once via Ink `<Static>`.
+- `OrdoAgentController` accumulates live delta text in chunks and throttle-flushes (~30 ms,
+  unref'd timers) instead of copying the transcript per delta; session saves are serialized
+  (turn-end awaited + background-debounced during long turns). History appends are queued async.
+- Live area stays bounded (max 8 lines); entries over 50k chars fold with `… +N chars`.
+- Timers run only while a turn/animation is active; `useAgentState` coalesces updates (~40 ms).
 
 ### Legacy fullscreen opt-in
 

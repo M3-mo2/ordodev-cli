@@ -1,5 +1,6 @@
 /** Pure layout/viewport helpers: truncation, header fit, viewport slicing, resize math. */
 
+import { displayModel } from '../core/modelLabel.js';
 import type { TranscriptEntry } from '../core/types.js';
 import { displayWidth, truncateDisplay, truncateMiddleDisplay, wrapText } from './width.js';
 
@@ -29,7 +30,7 @@ export interface HeaderParts {
 export function buildHeaderParts(input: HeaderPartsInput): HeaderParts {
   const ellipsis = input.ascii ? '...' : '…';
   const shortSession = input.sessionId.slice(0, 8) || (input.ascii ? '-' : '—');
-  const model = input.model || 'auto';
+  const model = displayModel(input.model);
   const right = truncateEnd(input.balance, Math.max(1, Math.min(18, Math.floor(input.width * 0.35))), ellipsis);
   const narrow = input.width < 60;
   const pieces = [`OrdoDev ${input.version}`, model, shortSession];

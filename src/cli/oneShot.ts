@@ -1,5 +1,6 @@
 /** Non-interactive one-shot mode: run one turn loop and print the final assistant text. */
 
+import { sanitizeModelText } from '../core/modelLabel.js';
 import { parseApproveList } from '../engine/approval.js';
 import type { CliServices } from './context.js';
 import { requireToken } from './authToken.js';
@@ -30,7 +31,7 @@ export async function runOneShot(services: CliServices, options: OneShotOptions)
   await controller.submit(options.prompt);
   const state = controller.getState();
   if (state.status === 'error' || state.error) {
-    services.io.errLine(state.error ?? 'Request failed.');
+    services.io.errLine(sanitizeModelText(state.error ?? 'Request failed.'));
     return 1;
   }
 

@@ -54,6 +54,18 @@ function Block({ block, theme }: { block: MarkdownBlock; theme: Theme }) {
   if (block.type === 'hr') {
     return <Text dimColor>{theme.ascii ? '---' : '────'}</Text>;
   }
+  if (block.type === 'table') {
+    return (
+      <Box flexDirection="column">
+        <Text bold color={roleColor(theme, 'accent')}>
+          {block.header.join(' | ')}
+        </Text>
+        {block.rows.map((row, index) => (
+          <Text key={index}>{row.join(' | ')}</Text>
+        ))}
+      </Box>
+    );
+  }
   if (block.type === 'list') {
     return (
       <Box flexDirection="column">
