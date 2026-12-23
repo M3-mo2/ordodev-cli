@@ -13,6 +13,7 @@ export type CommandEffect =
   | { type: 'quit' }
   | { type: 'new' }
   | { type: 'clear' }
+  | { type: 'show-banner' }
   | { type: 'confirm-logout' }
   | { type: 'show-sessions'; sessions: SessionSummary[] }
   | { type: 'resume'; record: SessionRecord };

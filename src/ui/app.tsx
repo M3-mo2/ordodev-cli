@@ -38,7 +38,7 @@ import {
   formatTranscriptHeader,
 } from './layout.js';
 import { CommandPalette, moveSelection, paletteOverlayRows } from './palette.js';
-import { colorName, resolveTheme, type Theme } from './theme.js';
+import { colorName, resolveTheme, roleColor, type Theme } from './theme.js';
 import { useAgentState } from './useAgentState.js';
 import { useTerminalInput, type ParsedKey } from './useTerminalInput.js';
 import type { TerminalSize } from './useTerminalSize.js';
@@ -74,6 +74,7 @@ import {
   type TranscriptState,
 } from './transcript.js';
 import {
+  appendScrollbar,
   buildTranscriptLines,
   sliceLines,
   splitFinalizedEntries,
@@ -137,6 +138,7 @@ export function App({
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [staticEntries, setStaticEntries] = useState<TranscriptEntry[]>([]);
   const [staticGeneration, setStaticGeneration] = useState(0);
+  const [bannerReprints, setBannerReprints] = useState(0);
   const [transcriptState, setTranscriptState] = useState<TranscriptState>(() => createTranscriptState());
   const [queue, setQueue] = useState<QueueState>(() => createQueue());
   const [clockTick, setClockTick] = useState(0);
@@ -168,6 +170,7 @@ export function App({
     flushedKeysRef.current = new Set();
     setStaticEntries([]);
     setStaticGeneration((value) => value + 1);
+    setBannerReprints(0);
   };
 
   const active = state.status === 'streaming' || state.status === 'awaiting_approval';
@@ -195,6 +198,7 @@ export function App({
       expanded: isExpandedFor(entry),
       live,
       reasoningElapsedMs: elapsed,
+      tick: live ? clockTick : undefined,
     };
   };
 
@@ -233,14 +237,20 @@ export function App({
     cwd: state.cwd,
     sessionId: state.sessionId,
     balanceCents: state.balanceCents,
-    width: layout.contentWidth,
+    width: layout.width,
     theme,
   });
 
-  const bannerItemKey = 'banner';
+  const bannerItems: StaticItem[] = [];
+  if (mode === 'inline') {
+    if (staticGeneration === 0) bannerItems.push({ kind: 'banner', key: 'banner-0' });
+    for (let index = 0; index < bannerReprints; index += 1) {
+      bannerItems.push({ kind: 'banner', key: `banner-${staticGeneration}-${index + 1}` });
+    }
+  }
   const staticItems: StaticItem[] = [];
   if (mode === 'inline') {
-    if (staticGeneration === 0) staticItems.push({ kind: 'banner', key: bannerItemKey });
+    staticItems.push(...bannerItems);
     for (const entry of staticEntries) {
       staticItems.push({ kind: 'entry', key: `${staticGeneration}:${entry.id}`, entry });
     }
@@ -356,7 +366,7 @@ export function App({
     setInput(next);
   };
 
-  const appendLocal = (lines: string[], kind: 'system' | 'error') => {
+  const appendLocal = (lines: string[], kind: 'system' | 'error' | 'help') => {
     if (lines.length === 0) return;
     localIdRef.current += 1;
     const entry: TranscriptEntry = {
@@ -390,7 +400,7 @@ export function App({
     writeAbove?.(`Cleared ${count} queued message${count === 1 ? '' : 's'}.\n`);
   };
 
-  const applyCommandResult = async (result: CommandResult) => {
+  const applyCommandResult = async (result: CommandResult, invocation?: SlashInvocation) => {
     const effect = result.effect;
     if (effect?.type === 'quit') {
       clearQueueWithNote();
@@ -411,6 +421,9 @@ export function App({
       setExtras([]);
       setTranscriptState((prev) => (prev.mode === 'live' ? prev : resetOnMessage(prev)));
       resetStatic();
+    } else if (effect?.type === 'show-banner') {
+      setBannerReprints((value) => value + 1);
+      return;
     } else if (effect?.type === 'confirm-logout') {
       setConfirmLogout(true);
       return;
@@ -426,14 +439,15 @@ export function App({
       return;
     }
     if (result.lines.length > 0) {
-      appendLocal(result.lines, result.error ? 'error' : 'system');
+      const kind = result.error ? 'error' : invocation?.name === 'help' ? 'help' : 'system';
+      appendLocal(result.lines, kind);
     }
   };
 
   const runInvocation = async (invocation: SlashInvocation) => {
     try {
       const result = await dispatcher.dispatch(invocation);
-      await applyCommandResult(result);
+      await applyCommandResult(result, invocation);
     } catch (error) {
       appendLocal(
         [`Command failed: ${error instanceof Error ? error.message : String(error)}`],
@@ -805,8 +819,8 @@ export function App({
 
   useTerminalInput(handleKey);
 
-  const renderBannerItem = () => (
-    <Box key={bannerItemKey} paddingX={1} marginBottom={1}>
+  const renderBannerItem = (key: string) => (
+    <Box key={key} paddingX={1} marginBottom={1}>
       <StyledLinesView lines={bannerLines} theme={theme} />
     </Box>
   );
@@ -875,7 +889,18 @@ export function App({
   const queueView = queuePreview.length > 0 && (
     <Box flexDirection="column" paddingX={1}>
       {queuePreview.map((line, index) => (
-        <Text key={index} dimColor italic={line.kind === 'item'}>
+        <Text
+          key={index}
+          color={
+            line.kind === 'header'
+              ? roleColor(theme, 'accent')
+              : line.kind === 'item'
+                ? roleColor(theme, 'assistant')
+                : undefined
+          }
+          dimColor={line.kind !== 'header'}
+          italic={line.kind === 'item'}
+        >
           {line.text}
         </Text>
       ))}
@@ -920,7 +945,7 @@ export function App({
     return (
       <Box flexDirection="column" width={columns}>
         <Static key={staticGeneration} items={staticItems}>
-          {(item) => (item.kind === 'banner' ? renderBannerItem() : renderStaticEntry(item.entry))}
+          {(item) => (item.kind === 'banner' ? renderBannerItem(item.key) : renderStaticEntry(item.entry))}
         </Static>
         {transcriptState.mode === 'scroll' && transcriptSlice && (
           <Box flexDirection="column" paddingX={1}>
@@ -928,7 +953,16 @@ export function App({
             <Text dimColor>
               {formatFooterHint(layout.contentWidth, { transcript: true, ascii: theme.ascii })}
             </Text>
-            <StyledLinesView lines={transcriptSlice.lines} theme={theme} />
+            <StyledLinesView
+              lines={appendScrollbar(
+                transcriptSlice.lines,
+                { totalLines: transcriptSlice.totalLines, scrollTop: transcriptSlice.scrollTop },
+                pageHeight,
+                layout.contentWidth,
+                theme,
+              )}
+              theme={theme}
+            />
           </Box>
         )}
         {!(transcriptState.mode === 'scroll') && liveEntry && (
@@ -957,7 +991,7 @@ export function App({
   );
   return (
     <Box flexDirection="column" width={columns} height={rows}>
-      {renderBannerItem()}
+      {renderBannerItem('banner-fullscreen')}
       {transcriptState.mode === 'scroll' && (
         <Box flexDirection="column" paddingX={1}>
           <Text dimColor>{formatTranscriptHeader()}</Text>

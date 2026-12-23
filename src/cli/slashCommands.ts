@@ -13,6 +13,7 @@ export const SLASH_COMMANDS: readonly SlashCommandSpec[] = [
   { name: 'new', description: 'Start a fresh session' },
   { name: 'resume', args: '[id]', description: 'Resume a session by id (picker if omitted)' },
   { name: 'clear', description: 'Clear the visible transcript (session continues)' },
+  { name: 'logo', aliases: ['banner'], description: 'Print the OrdoDev startup banner again' },
   { name: 'model', description: 'Show the model in use' },
   { name: 'whoami', description: 'Show signed-in user and balance' },
   { name: 'logout', description: 'Log out and delete stored credentials' },

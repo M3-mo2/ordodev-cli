@@ -29,6 +29,8 @@ describe('slash command registry', () => {
       expect(command.description.length).toBeGreaterThan(0);
     }
     expect(findCommand('exit')?.name).toBe('quit');
+    expect(findCommand('logo')?.name).toBe('logo');
+    expect(findCommand('banner')?.name).toBe('logo');
     expect(commandUsage(findCommand('resume')!)).toBe('/resume [id]');
   });
 

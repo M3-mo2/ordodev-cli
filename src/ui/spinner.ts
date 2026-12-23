@@ -3,8 +3,29 @@
 import type { AgentState } from '../core/types.js';
 import { displayWidth, truncateDisplay, truncateMiddleDisplay } from './width.js';
 
+const BRAILLE_FRAMES = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'] as const;
+const ASCII_SPINNER_FRAMES = ['|', '/', '-', '\\'] as const;
+const THINKING_FRAMES = ['✻', '✽', '✢', '✳'] as const;
+const ASCII_THINKING_FRAMES = ['*', '+', 'x', '+'] as const;
+
+export function activityFrame(tick: number, ascii = false, thinking = false): string {
+  const frames: readonly string[] = thinking
+    ? ascii
+      ? ASCII_THINKING_FRAMES
+      : THINKING_FRAMES
+    : ascii
+      ? ASCII_SPINNER_FRAMES
+      : BRAILLE_FRAMES;
+  const index = ((Math.floor(tick) % frames.length) + frames.length) % frames.length;
+  return frames[index]!;
+}
+
 export function spinnerFrame(tick: number, ascii = false): string {
-  const frames = ascii ? ['*', '-'] : ['•', '◦'];
+  return activityFrame(tick, ascii);
+}
+
+export function animatedEllipsis(tick: number, ascii = false): string {
+  const frames = ascii ? ['', '.', '..', '...'] : ['', '.', '..', '…'];
   const index = ((Math.floor(tick) % frames.length) + frames.length) % frames.length;
   return frames[index]!;
 }
@@ -51,17 +72,22 @@ export interface ActivityOptions {
 }
 
 export function formatActivityLine(
-  state: Pick<AgentState, 'status'>,
+  state: Pick<AgentState, 'status'> & Partial<Pick<AgentState, 'promptTokens' | 'completionTokens'>>,
   options: ActivityOptions,
 ): string {
-  const sep = options.ascii ? ' | ' : ' • ';
+  const sep = options.ascii ? ' | ' : ' · ';
   if (state.status === 'streaming' || state.status === 'awaiting_approval') {
     const elapsedMs = options.startedAt === null ? 0 : Math.max(0, options.now - options.startedAt);
-    const indicator = activityIndicator(elapsedMs, options.ascii);
+    const tick = options.tick ?? Math.floor(elapsedMs / 250);
     const label =
       options.label ??
       (state.status === 'awaiting_approval' ? 'Waiting for approval' : 'Working');
-    return `${indicator} ${label} (${formatElapsed(elapsedMs)}${sep}esc to interrupt)`;
+    const thinking = label === 'Thinking';
+    const indicator = activityFrame(tick, options.ascii, thinking);
+    const ellipsis = animatedEllipsis(tick, options.ascii);
+    const tokens = Math.max(0, state.promptTokens ?? 0) + Math.max(0, state.completionTokens ?? 0);
+    const tokenPart = tokens > 0 ? `${sep}${options.ascii ? '^' : '↑'}${formatTokenCount(tokens)}` : '';
+    return `${indicator} ${label}${ellipsis} (${formatElapsed(elapsedMs)}${tokenPart}${sep}esc to interrupt)`;
   }
   if (state.status === 'error') {
     return options.ascii ? 'x Error' : '✘ Error';
@@ -70,6 +96,25 @@ export function formatActivityLine(
     return 'Ctrl+C again to quit';
   }
   return '';
+}
+
+export function formatContextBar(
+  state: Partial<Pick<AgentState, 'promptTokens' | 'completionTokens'>>,
+  contextWindowTokens: number = DEFAULT_CONTEXT_WINDOW_TOKENS,
+  options: { segments?: number; ascii?: boolean } = {},
+): string {
+  const segments = Math.max(2, Math.floor(options.segments ?? 4));
+  const total = Math.max(0, state.promptTokens ?? 0) + Math.max(0, state.completionTokens ?? 0);
+  const safeLimit = Math.max(1, contextWindowTokens);
+  const percent = Math.max(0, Math.min(100, (total / safeLimit) * 100));
+  let filled = Math.round((percent / 100) * segments);
+  if (percent > 0 && filled === 0) filled = 1;
+  filled = Math.max(0, Math.min(segments, filled));
+  const full = options.ascii ? '#' : '▰';
+  const empty = options.ascii ? '-' : '▱';
+  const left = options.ascii ? '[' : '';
+  const right = options.ascii ? ']' : '';
+  return `${left}${full.repeat(filled)}${empty.repeat(segments - filled)}${right}`;
 }
 
 export const DEFAULT_CONTEXT_WINDOW_TOKENS = 128_000;
@@ -136,6 +181,6 @@ export function formatStatusLine(
 ): string {
   const activity = formatActivityLine(state, options);
   const meta = formatStatusMeta(state, { width: options.width, ascii: options.ascii });
-  const combined = activity ? `${activity} · ${meta}` : meta;
+  const combined = activity ? `${activity}${options.ascii ? ' | ' : ' · '}${meta}` : meta;
   return options.width ? truncateDisplay(combined, options.width) : combined;
 }

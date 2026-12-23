@@ -254,14 +254,77 @@ const KEYWORDS = new Set([
   'void',
   'while',
   'yield',
+  'except',
+  'with',
+  'as',
+  'lambda',
+  'and',
+  'or',
+  'not',
+  'is',
+  'del',
+  'assert',
+  'global',
+  'nonlocal',
+  'finally',
+  'implements',
+  'abstract',
+  'declare',
+  'namespace',
+  'keyof',
+  'infer',
+  'satisfies',
+  'readonly',
+  'constructor',
+  'instanceof',
+  'delete',
+  'debugger',
+  'then',
+  'fi',
+  'done',
+  'do',
+  'esac',
+  'until',
+  'local',
+  'export',
+  'source',
 ]);
 
 const HASH_COMMENT_LANGS = new Set(['py', 'python', 'sh', 'bash', 'shell', 'zsh', 'rb', 'ruby', 'yaml', 'yml']);
+const SLASH_COMMENT_LANGS = new Set([
+  'js',
+  'javascript',
+  'jsx',
+  'ts',
+  'typescript',
+  'tsx',
+  'json',
+  'jsonc',
+  'c',
+  'cpp',
+  'cs',
+  'java',
+  'go',
+  'rust',
+  'rs',
+  'css',
+  'scss',
+]);
+
+export function normalizeCodeLanguage(lang: string): string {
+  const language = lang.trim().toLowerCase();
+  if (language === 'py') return 'python';
+  if (language === 'js' || language === 'jsx') return 'javascript';
+  if (language === 'ts' || language === 'tsx') return 'typescript';
+  if (language === 'sh' || language === 'zsh' || language === 'shell') return 'bash';
+  return language;
+}
 
 export function tokenizeCodeLine(line: string, lang = ''): CodeToken[] {
   const tokens: CodeToken[] = [];
-  const language = lang.toLowerCase();
+  const language = normalizeCodeLanguage(lang);
   const hashComment = HASH_COMMENT_LANGS.has(language) || language === '';
+  const slashComment = SLASH_COMMENT_LANGS.has(language) || language === '';
   let index = 0;
   let plain = '';
 
@@ -275,7 +338,7 @@ export function tokenizeCodeLine(line: string, lang = ''): CodeToken[] {
   while (index < line.length) {
     const ch = line[index]!;
 
-    if (line.startsWith('//', index) || (hashComment && ch === '#')) {
+    if ((slashComment && line.startsWith('//', index)) || (hashComment && ch === '#')) {
       flush();
       tokens.push({ type: 'comment', text: line.slice(index) });
       index = line.length;

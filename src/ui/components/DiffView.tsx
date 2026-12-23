@@ -1,8 +1,8 @@
-/** Coloured Codex-style mini diff for write_file/edit_file tool calls. */
+/** Coloured Codex-style mini diff with subtle add/del backgrounds. */
 
 import React from 'react';
 import { Box, Text } from 'ink';
-import { diffNumberWidth, formatDiffLine, type DiffLine } from '../diff.js';
+import { diffLineBackground, diffLineColor, diffNumberWidth, formatDiffLine, type DiffLine } from '../diff.js';
 import { colorName, type Theme } from '../theme.js';
 
 export interface DiffViewProps {
@@ -18,8 +18,10 @@ export function DiffView({ lines, hidden, theme }: DiffViewProps) {
       {lines.map((line, index) => (
         <Text
           key={index}
-          color={lineColor(line, theme)}
+          color={colorName(theme, diffLineColor(line.kind, theme))}
+          backgroundColor={colorName(theme, diffLineBackground(line.kind, theme))}
           dimColor={line.kind === 'context' || line.kind === 'header'}
+          bold={line.kind === 'header'}
         >
           {formatDiffLine(line, numberWidth)}
         </Text>
@@ -31,10 +33,4 @@ export function DiffView({ lines, hidden, theme }: DiffViewProps) {
       )}
     </Box>
   );
-}
-
-function lineColor(line: DiffLine, theme: Theme): string | undefined {
-  if (line.kind === 'add') return colorName(theme, 'green');
-  if (line.kind === 'del') return colorName(theme, 'red');
-  return undefined;
 }

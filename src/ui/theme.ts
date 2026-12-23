@@ -1,4 +1,17 @@
-/** Colour and glyph theming with NO_COLOR / ORDODEV_ASCII fallbacks. */
+/** Colour and glyph theming with NO_COLOR / ORDODEV_ASCII / ORDODEV_THEME fallbacks. */
+
+import { quantizeColor, resolveColorDepth, type ColorDepth } from './gradient.js';
+
+export type ThemeMode = 'vivid' | 'minimal';
+
+export interface BoxGlyphs {
+  topLeft: string;
+  topRight: string;
+  bottomLeft: string;
+  bottomRight: string;
+  horizontal: string;
+  vertical: string;
+}
 
 export interface Glyphs {
   user: string;
@@ -18,6 +31,18 @@ export interface Glyphs {
   scrollUp: string;
   scrollDown: string;
   spinner: readonly string[];
+  thinkingFrames: readonly string[];
+  check: string;
+  cross: string;
+  arrow: string;
+  contextFull: string;
+  contextEmpty: string;
+  contextLeft: string;
+  contextRight: string;
+  scrollbarThumb: string;
+  scrollbarTrack: string;
+  connector: string;
+  box: BoxGlyphs;
 }
 
 export interface ThemeRoles {
@@ -28,40 +53,121 @@ export interface ThemeRoles {
   warning: string;
   success: string;
   accent: string;
+  accentAlt: string;
   muted: string;
+  border: string;
+  selectionBg: string;
+  userBg: string;
+  diffAdd: string;
+  diffDel: string;
+  diffAddBg: string;
+  diffDelBg: string;
+  codeKeyword: string;
+  codeString: string;
+  codeComment: string;
+  codeNumber: string;
+  codePunct: string;
+  gradientStart: string;
+  gradientEnd: string;
 }
 
 export interface Theme {
   color: boolean;
+  colorDepth: ColorDepth;
+  mode: ThemeMode;
   ascii: boolean;
   glyphs: Glyphs;
   roles: ThemeRoles;
 }
 
+export interface ResolveThemeOptions {
+  theme?: ThemeMode;
+}
+
+export function resolveThemeMode(value: string | undefined): ThemeMode {
+  return value?.trim().toLowerCase() === 'minimal' ? 'minimal' : 'vivid';
+}
+
+function isAsciiLocale(env: NodeJS.ProcessEnv): boolean {
+  const locale = (env.LC_ALL ?? env.LC_CTYPE ?? env.LANG ?? '').trim().toLowerCase();
+  if (locale === '') return false;
+  if (locale.includes('utf-8') || locale.includes('utf8')) return false;
+  return true;
+}
+
 export function resolveTheme(
   env: NodeJS.ProcessEnv = process.env,
   isTTY: boolean = Boolean(process.stdout.isTTY),
+  options: ResolveThemeOptions = {},
 ): Theme {
   const noColor = env.NO_COLOR !== undefined && env.NO_COLOR !== '';
-  const ascii = env.ORDODEV_ASCII === '1' || env.ORDODEV_ASCII === 'true';
+  const ascii =
+    env.ORDODEV_ASCII === '1' || env.ORDODEV_ASCII === 'true' || isAsciiLocale(env);
+  const color = isTTY && !noColor;
+  const colorDepth = color ? resolveColorDepth(env, isTTY) : 'none';
+  const mode = options.theme ?? resolveThemeMode(env.ORDODEV_THEME);
   return {
-    color: isTTY && !noColor,
+    color,
+    colorDepth,
+    mode,
     ascii,
     glyphs: getGlyphs(ascii),
-    roles: getRoles(),
+    roles: getRoles(mode),
   };
 }
 
-export function getRoles(): ThemeRoles {
+export function getRoles(mode: ThemeMode = 'vivid'): ThemeRoles {
+  if (mode === 'minimal') {
+    return {
+      user: 'cyan',
+      assistant: 'cyan',
+      tool: 'cyan',
+      error: 'red',
+      warning: 'yellow',
+      success: 'green',
+      accent: 'cyan',
+      accentAlt: 'blue',
+      muted: 'gray',
+      border: 'gray',
+      selectionBg: '#303030',
+      userBg: '#303030',
+      diffAdd: 'green',
+      diffDel: 'red',
+      diffAddBg: '#1a1a1a',
+      diffDelBg: '#1a1a1a',
+      codeKeyword: 'magenta',
+      codeString: 'green',
+      codeComment: 'gray',
+      codeNumber: 'yellow',
+      codePunct: 'gray',
+      gradientStart: '#38bdf8',
+      gradientEnd: '#38bdf8',
+    };
+  }
   return {
-    user: 'cyan',
-    assistant: 'cyan',
-    tool: 'cyan',
-    error: 'red',
-    warning: 'yellow',
-    success: 'green',
-    accent: 'cyan',
-    muted: 'gray',
+    user: '#67e8f9',
+    assistant: '#93c5fd',
+    tool: '#7dd3fc',
+    error: '#f87171',
+    warning: '#fbbf24',
+    success: '#4ade80',
+    accent: '#38bdf8',
+    accentAlt: '#c084fc',
+    muted: '#94a3b8',
+    border: '#475569',
+    selectionBg: '#1e3a5f',
+    userBg: '#153e52',
+    diffAdd: '#86efac',
+    diffDel: '#fca5a5',
+    diffAddBg: '#052e16',
+    diffDelBg: '#450a0a',
+    codeKeyword: '#c084fc',
+    codeString: '#86efac',
+    codeComment: '#64748b',
+    codeNumber: '#fbbf24',
+    codePunct: '#94a3b8',
+    gradientStart: '#22d3ee',
+    gradientEnd: '#c084fc',
   };
 }
 
@@ -85,6 +191,25 @@ export function getGlyphs(ascii: boolean): Glyphs {
       scrollUp: '^',
       scrollDown: 'v',
       spinner: ['|', '/', '-', '\\'],
+      thinkingFrames: ['*', '+', 'x', '+'],
+      check: '+',
+      cross: 'x',
+      arrow: '->',
+      contextFull: '#',
+      contextEmpty: '-',
+      contextLeft: '[',
+      contextRight: ']',
+      scrollbarThumb: '#',
+      scrollbarTrack: '|',
+      connector: '\\-',
+      box: {
+        topLeft: '+',
+        topRight: '+',
+        bottomLeft: '+',
+        bottomRight: '+',
+        horizontal: '-',
+        vertical: '|',
+      },
     };
   }
   return {
@@ -105,13 +230,38 @@ export function getGlyphs(ascii: boolean): Glyphs {
     scrollUp: '↑',
     scrollDown: '↓',
     spinner: ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'],
+    thinkingFrames: ['✻', '✽', '✢', '✳'],
+    check: '✓',
+    cross: '✗',
+    arrow: '→',
+    contextFull: '▰',
+    contextEmpty: '▱',
+    contextLeft: '',
+    contextRight: '',
+    scrollbarThumb: '█',
+    scrollbarTrack: '│',
+    connector: '└',
+    box: {
+      topLeft: '╭',
+      topRight: '╮',
+      bottomLeft: '╰',
+      bottomRight: '╯',
+      horizontal: '─',
+      vertical: '│',
+    },
   };
 }
 
 export function colorName(theme: Theme, name: string | undefined): string | undefined {
-  return theme.color ? name : undefined;
+  if (!theme.color || !name) return undefined;
+  if (name.startsWith('#')) return quantizeColor(name, theme.colorDepth);
+  return name;
 }
 
 export function roleColor(theme: Theme, role: keyof ThemeRoles): string | undefined {
   return colorName(theme, theme.roles[role]);
+}
+
+export function roleHex(theme: Theme, role: keyof ThemeRoles): string {
+  return theme.roles[role];
 }

@@ -36,6 +36,7 @@ export async function runInteractive(
       version: services.version,
       dispatcher,
       history,
+      theme: services.config.theme,
     });
     if (outcome.type === 'resume') {
       if (options.token === undefined) return;

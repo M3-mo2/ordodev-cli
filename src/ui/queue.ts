@@ -70,7 +70,7 @@ export function queuePreviewLines(
     { kind: 'header', text: `${theme.glyphs.bullet} Queued follow-up inputs` },
   ];
   const safeWidth = Math.max(8, Math.floor(width));
-  const firstPrefix = `  ${theme.glyphs.queueItem} `;
+  const firstPrefix = `  ${theme.glyphs.queueItem} queued: `;
   const restPrefix = '    ';
   const bodyWidth = Math.max(4, safeWidth - Math.max(displayWidth(firstPrefix), displayWidth(restPrefix)));
   for (const item of items) {

@@ -20,6 +20,7 @@ export function StyledLineView({ line, theme }: { line: StyledLine; theme: Theme
         <Text
           key={index}
           color={colorName(theme, segment.color)}
+          backgroundColor={colorName(theme, segment.bg)}
           dimColor={segment.dim}
           bold={segment.bold}
           italic={segment.italic}
@@ -45,7 +46,7 @@ export function StyledLinesView({ lines, theme }: { lines: StyledLine[]; theme: 
 function EntryViewComponent({ entry, width, theme, ...options }: EntryViewProps) {
   const lines = React.useMemo(
     () => renderEntryLines(entry, width, theme, options),
-    [entry, width, theme, options.expanded, options.live, options.reasoningElapsedMs, options.reasoningTokens],
+    [entry, width, theme, options.expanded, options.live, options.reasoningElapsedMs, options.reasoningTokens, options.tick],
   );
   return <StyledLinesView lines={lines} theme={theme} />;
 }

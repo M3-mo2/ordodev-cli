@@ -3,10 +3,13 @@
 import type { TranscriptEntry } from '../core/types.js';
 import {
   renderEntryLines,
+  styledLineText,
+  truncateStyledLine,
   type EntryRenderOptions,
   type StyledLine,
 } from './entryLines.js';
-import type { Theme } from './theme.js';
+import { roleColor, type Theme } from './theme.js';
+import { displayWidth } from './width.js';
 
 export interface LinesViewportOptions {
   height: number;
@@ -123,4 +126,48 @@ export function resetViewportOnResize(
   height: number,
 ): number {
   return clampLinesScrollTop(scrollTop, totalLines, height);
+}
+
+export function scrollbarChars(
+  totalLines: number,
+  height: number,
+  scrollTop: number,
+  ascii = false,
+): string[] {
+  const rows = Math.max(1, Math.floor(height));
+  if (totalLines <= rows) return Array.from({ length: rows }, () => ' ');
+  const thumbSize = Math.max(1, Math.round((rows / totalLines) * rows));
+  const maxScroll = Math.max(1, totalLines - rows);
+  const position = Math.round((Math.max(0, Math.min(maxScroll, scrollTop)) / maxScroll) * (rows - thumbSize));
+  const thumb = ascii ? '#' : '█';
+  const track = ascii ? '|' : '│';
+  return Array.from({ length: rows }, (_, index) =>
+    index >= position && index < position + thumbSize ? thumb : track,
+  );
+}
+
+export function appendScrollbar(
+  lines: readonly StyledLine[],
+  info: { totalLines: number; scrollTop: number },
+  height: number,
+  width: number,
+  theme: Theme,
+): StyledLine[] {
+  const rows = Math.max(1, Math.floor(height));
+  const chars = scrollbarChars(info.totalLines, rows, info.scrollTop, theme.ascii);
+  const available = Math.max(1, width - 2);
+  return lines.slice(0, rows).map((line, index) => {
+    const truncated = truncateStyledLine(line, available, theme.glyphs.ellipsis);
+    const used = displayWidth(styledLineText(truncated));
+    const pad = ' '.repeat(Math.max(0, available - used));
+    const bar = chars[index] ?? ' ';
+    const barColor = bar === ' ' ? undefined : roleColor(theme, 'muted');
+    return {
+      segments: [
+        ...truncated.segments,
+        { text: `${pad} `, dim: true },
+        { text: bar, color: barColor, dim: true },
+      ],
+    };
+  });
 }

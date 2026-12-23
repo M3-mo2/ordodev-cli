@@ -450,7 +450,7 @@ describe('Codex-style components', () => {
     const activityView = render(
       <ActivityBar state={state} startedAt={1000} now={8000} tick={0} theme={theme} width={120} />,
     );
-    expect(activityView.lastFrame()).toMatch(/[•◦] Working \(7s • esc to interrupt\)/);
+    expect(activityView.lastFrame()).toMatch(/⠋ Working \(7s · ↑1\.5k · esc to interrupt\)/);
     activityView.unmount();
     const view = render(
       <StatusBar state={state} startedAt={1000} now={8000} tick={0} theme={theme} width={120} />,
@@ -546,7 +546,7 @@ describe('app composer flows and slash palette', () => {
     await wait();
     const frame = view.lastFrame() ?? '';
     expect(frame).toContain('/sessions');
-    expect(frame).not.toContain('/help');
+    expect(frame).not.toContain('Show commands and keybindings');
     view.stdin.write('\t');
     await wait();
     expect(view.lastFrame()).toContain('/sessions');

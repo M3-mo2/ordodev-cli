@@ -258,7 +258,7 @@
 | Approval list: question title, numbered options with `(y)/(a)/(d)/(n)`, selected `›`, `Press enter to confirm or esc to cancel` (`approval_overlay.rs:284-365`, `890-960`) | **Adapted** — same question/`$ command`/numbered shortcut layout and footer; our decisions are `once`/`always`/`deny` (`y`/`a`/`n` or `d`); `Esc` interrupts. |
 | Footer status line + hints: `? for shortcuts`, `tab to queue message`, `esc to interrupt`, right-aligned `N% context left` (`footer.rs:822-967`) | **Done** — meta row (model · cwd · usage · balance) + hint row with right-aligned `% context left`; hints switch between idle/active/draft/transcript/Ctrl+C states. |
 | Tool rows `• Ran/Read/Edited`, `└` tail previews (last 3 lines), diff `(+A -D)`, line-number/sign gutter (`exec_cell/render.rs:305-345`, `compact.rs:93-130`, `diff_render.rs:425-490`) | **Done** — action labels, `(+A -D)` counts, 4-space diff gutter with line numbers/signs, `└` tail previews for commands, `(no output)` when empty. |
-| Semantic colours, dim bullets, 16/256/truecolor fallback (`style.rs:57-160`) | **Adapted** — 16-colour-safe SGR + `NO_COLOR`/`ORDODEV_ASCII` fallbacks; no truecolor gradients. |
+| Semantic colours, dim bullets, 16/256/truecolor fallback (`style.rs:57-160`) | **Done** — vivid/minimal semantic role palettes, TrueColor/256/NO_COLOR depth resolution, horizontal banner gradients, role-coloured diffs/code/status chips, ASCII fallback. |
 | `Esc` backtrack to edit previous message; full permission rules editor; vim mode; image paste; `Ctrl+O` copy picker (`keymap.rs`, `approval_overlay.rs`) | **Skipped** — not needed for OrdoDev's command surface; documented as future work. |
 
 OrdoDev extras retained: Arabic bidi isolation and grapheme/display-width wrapping

@@ -13,11 +13,18 @@ export interface StoredConfig {
   [key: string]: unknown;
 }
 
+export type ConfigTheme = 'vivid' | 'minimal';
+
 export interface ResolvedConfig {
   apiBase: string;
   tokenOverride: string | null;
   debug: boolean;
+  theme: ConfigTheme;
   raw: StoredConfig;
+}
+
+export function normalizeConfigTheme(value: unknown): ConfigTheme {
+  return typeof value === 'string' && value.trim().toLowerCase() === 'minimal' ? 'minimal' : 'vivid';
 }
 
 export async function loadStoredConfig(paths: AppPaths): Promise<StoredConfig> {
@@ -43,10 +50,12 @@ export async function loadStoredConfig(paths: AppPaths): Promise<StoredConfig> {
 export async function resolveConfig(env: RawEnv = readEnv(), paths: AppPaths = resolvePaths(env)): Promise<ResolvedConfig> {
   const stored = await loadStoredConfig(paths);
   const fileBase = typeof stored.apiBase === 'string' ? stored.apiBase : undefined;
+  const theme = normalizeConfigTheme(env.theme ?? stored.theme);
   return {
     apiBase: stripTrailingSlash(env.apiBase ?? fileBase ?? DEFAULT_API_BASE),
     tokenOverride: env.token ?? null,
     debug: env.debug,
+    theme,
     raw: stored,
   };
 }
@@ -67,6 +76,7 @@ export async function saveStoredConfig(paths: AppPaths, config: StoredConfig): P
 
 export function getConfigValue(config: ResolvedConfig, key: string): string | undefined {
   if (key === 'apiBase') return config.apiBase;
+  if (key === 'theme') return config.theme;
   const value = config.raw[key];
   return value === undefined ? undefined : typeof value === 'string' ? value : JSON.stringify(value);
 }

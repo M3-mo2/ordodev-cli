@@ -94,11 +94,11 @@ describe('queue state machine', () => {
       theme,
     );
     expect(preview[0]?.text).toBe('• Queued follow-up inputs');
-    expect(preview.some((line) => line.text.includes('↳ follow up'))).toBe(true);
+    expect(preview.some((line) => line.text.includes('↳ queued: follow up'))).toBe(true);
     expect(preview.some((line) => line.kind === 'overflow' && line.text.includes('…'))).toBe(true);
     expect(preview.at(-1)?.text).toContain('⇧← edit last queued message');
     const ascii = queuePreviewLines(['hi'], 40, resolveTheme({ ORDODEV_ASCII: '1' }, true));
-    expect(ascii.some((line) => line.text.includes('-> hi'))).toBe(true);
+    expect(ascii.some((line) => line.text.includes('-> queued: hi'))).toBe(true);
     expect(ascii.at(-1)?.text).toContain('Shift+Left edit last queued message');
   });
 });
@@ -200,7 +200,7 @@ describe('status, spinner and ASCII formatting', () => {
   it('formats activity, usage, balance, cwd and status footer', () => {
     const streaming = state({ startedAt: 1000 } as never);
     const activity = formatActivityLine(streaming, { startedAt: 1000, now: 8000, tick: 0 });
-    expect(activity).toMatch(/[•◦] Working \(7s • esc to interrupt\)/);
+    expect(activity).toMatch(/⠋ Working \(7s · ↑1\.5k · esc to interrupt\)/);
     expect(formatElapsed(3_600_000 + 60_000 + 1_000)).toBe('1h 01m 01s');
     expect(formatContextLeft({ promptTokens: 1200, completionTokens: 340 })).toBe('99% context left');
     expect(formatUsageSummary({ promptTokens: 3400, completionTokens: 0 }, 5000)).toBe(
@@ -243,7 +243,7 @@ describe('status, spinner and ASCII formatting', () => {
       state({ status: 'streaming' }),
       { startedAt: 1000, now: 7000, tick: 0, ascii: true },
     );
-    expect(activity).toContain('* Working (6s | esc to interrupt)');
+    expect(activity).toContain('| Working (6s | ^1.5k | esc to interrupt)');
     expect(activity).not.toContain('…');
     expect(activity).toContain('|');
     const reasoning = renderEntryLines(

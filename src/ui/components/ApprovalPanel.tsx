@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { Box, Text, useInput } from 'ink';
 import type { ApprovalDecision, ApprovalRequest } from '../../core/types.js';
-import type { Theme } from '../theme.js';
+import { roleColor, type Theme } from '../theme.js';
 
 export const APPROVAL_OPTIONS: readonly ApprovalDecision[] = ['once', 'always', 'deny'];
 export const APPROVAL_OPTION_LABELS: Record<ApprovalDecision, string> = {
@@ -16,7 +16,7 @@ export const APPROVAL_OPTION_SHORTCUTS: Record<ApprovalDecision, string> = {
   always: 'a',
   deny: 'n',
 };
-export const APPROVAL_OVERLAY_ROWS = 7;
+export const APPROVAL_OVERLAY_ROWS = 11;
 
 export function decisionForChar(ch: string): ApprovalDecision | null {
   const lower = ch.toLowerCase();
@@ -100,16 +100,38 @@ export function ApprovalPanel({
       ? `$ ${request.target}`
       : openFileTarget(request);
   return (
-    <Box flexDirection="column" width={width} paddingX={1}>
-      <Text bold>{question}</Text>
+    <Box
+      flexDirection="column"
+      width={width}
+      paddingX={1}
+      borderStyle={theme.ascii ? 'classic' : 'round'}
+      borderColor={roleColor(theme, 'warning')}
+    >
+      <Text bold color={roleColor(theme, 'warning')}>
+        {question}
+      </Text>
       <Text> </Text>
-      <Text dimColor={isEdit ? false : true}>{subject}</Text>
+      <Text dimColor={isEdit ? false : true} color={isEdit ? undefined : roleColor(theme, 'muted')}>
+        {subject}
+      </Text>
       <Text> </Text>
       {APPROVAL_OPTIONS.map((decision, index) => {
         const selected = index === selection;
         const label = `${index + 1}. ${approvalOptionLabel(decision, request)} (${APPROVAL_OPTION_SHORTCUTS[decision]})`;
+        const optionColor =
+          decision === 'once'
+            ? roleColor(theme, 'success')
+            : decision === 'always'
+              ? roleColor(theme, 'accent')
+              : roleColor(theme, 'error');
         return (
-          <Text key={decision} inverse={selected} bold={selected}>
+          <Text
+            key={decision}
+            inverse={selected}
+            bold={selected}
+            color={optionColor}
+            backgroundColor={selected ? roleColor(theme, 'selectionBg') : undefined}
+          >
             {selected ? `${theme.glyphs.user} ` : '  '}
             {label}
           </Text>
@@ -118,9 +140,13 @@ export function ApprovalPanel({
       <Text> </Text>
       <Text>
         <Text dimColor>Press </Text>
-        <Text bold>enter</Text>
+        <Text bold color={roleColor(theme, 'accent')}>
+          enter
+        </Text>
         <Text dimColor> to confirm or </Text>
-        <Text bold>esc</Text>
+        <Text bold color={roleColor(theme, 'accent')}>
+          esc
+        </Text>
         <Text dimColor> to cancel</Text>
       </Text>
     </Box>

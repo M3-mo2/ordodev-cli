@@ -83,12 +83,13 @@ export function toolStatusColor(
     case 'done':
       return 'green';
     case 'error':
-    case 'denied':
       return 'red';
+    case 'denied':
+      return 'magenta';
     case 'awaiting_approval':
       return 'yellow';
     default:
-      return 'cyan';
+      return 'yellow';
   }
 }
 

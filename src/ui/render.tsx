@@ -7,11 +7,13 @@ import type { CommandDispatcher } from '../cli/commands/types.js';
 import type { HistoryStore } from '../cli/history.js';
 import { App, type InkOutcome } from './app.js';
 import { createTerminalSession } from './terminal.js';
+import { resolveTheme, type ThemeMode } from './theme.js';
 
 export interface RunInkAppOptions {
   version: string;
   dispatcher: CommandDispatcher;
   history?: HistoryStore;
+  theme?: ThemeMode;
 }
 
 export function resolveUiMode(
@@ -28,6 +30,7 @@ export async function runInkApp(
   const stdout = process.stdout;
   const mode = resolveUiMode(process.env, Boolean(stdout.isTTY));
   const useAltScreen = mode === 'fullscreen';
+  const theme = resolveTheme(process.env, Boolean(stdout.isTTY), { theme: options.theme });
 
   const terminal = createTerminalSession((data) => stdout.write(data), useAltScreen);
   let outcome: InkOutcome = { type: 'quit' };
@@ -61,6 +64,7 @@ export async function runInkApp(
         dispatcher: options.dispatcher,
         version: options.version,
         history: options.history,
+        theme,
         mode,
         onOutcome: (next: InkOutcome) => {
           outcome = next;
