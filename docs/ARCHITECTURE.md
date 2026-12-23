@@ -108,8 +108,8 @@ Methods: `hello`, `ping`, `status`, `list`, `create { cwd, yolo?, approve? }`,
 streams subsequent events. Each session has a monotonically increasing event
 log: `snapshot` (full `AgentState`), `transcript` (reset), `entry` (append),
 `delta` (assistant/reasoning text suffix), `entry-update` (tool/edited entry),
-and `status` (status/pendingApproval/model/usage/balance patch). A client that
-detaches closes its socket; the daemon turn is unaffected. Reconnecting or a
+and `status` (status/pendingApproval/model/usage/balance patch). A client that leaves explicitly stops its owned turns per the exit lifecycle below;
+an abrupt socket close/drop leaves the daemon turn unaffected. Reconnecting or a
 new client replays from seq 0 (snapshot + entries/deltas) or from any mid-seq
 and continues live from there. Sequence dedup makes replay/push overlap safe.
 
@@ -151,21 +151,59 @@ tokens/context/balance, updatedAt) with persisted idle sessions.
   displays its transcript and approval panel; the decision is forwarded via
   `approve` and unblocks the daemon turn.
 - `Ctrl+C` while idle exits cleanly (restoring the scroll region/cursor/raw mode,
-  leaving daemon sessions running and printing a short goodbye line, exit code 0).
-  While a turn is running, the first `Ctrl+C` cancels/interrupts the viewed
-  session's turn and a second `Ctrl+C` within ~1.5 s exits; `Esc` still interrupts
-  the turn. `SIGINT`/`SIGTERM` are handled directly so the process always exits and
-  restores the terminal even if stdin is raw. `Ctrl+Z` resets the scroll region and
-  restores the cursor before suspending. `Ctrl+Q` and `/quit`/`/exit` only detach:
-  the TUI unsubscribes from events and exits, while all daemon sessions keep
-  streaming; closing the Terminal/shell does not stop the detached daemon. `Esc`
-  keeps its approval / transcript behavior.
+  printing a short goodbye line, exit code 0), stopping running turns of sessions
+  this client owns/attached to. While a turn is running, the first `Ctrl+C`
+  cancels/interrupts the viewed session's turn and a second `Ctrl+C` within ~1.5 s
+  exits; `Esc` still interrupts the turn. `SIGINT`/`SIGTERM`/`SIGHUP`/`SIGBREAK`
+  are handled directly so the process always exits and restores the terminal even if
+  stdin is raw. `Ctrl+Z` resets the scroll region and restores the cursor before
+  suspending. `Ctrl+Q` and `/quit`/`/exit` quit with the same stop semantics (no
+  longer detach-only); `ORDODEV_KEEP_SESSIONS=1` restores the old detach behavior.
+  `Esc` keeps its approval / transcript behavior.
+- **Exit lifecycle and ownership.** On TUI exit the client calls `leave` on the
+  daemon. The daemon records client attachments from `watch`/`subscribe`/`create`;
+  for every running session owned/attached to the leaving client that has no other
+  attached client it aborts the stream/tools, clears the queue, appends a persisted
+  `Interrupted: the OrdoDev client exited while this session was running...` notice
+  and marks the session `idle`. If no attached client remains, the daemon cancels
+  every still-live turn, persists its records/state, and shuts down (its shutdown
+  hook closes the socket server). If another client is still attached, the daemon
+  stays up and that client's sessions keep running; the leaving client's own
+  sessions stop. `/new` keeps the previous session running while the TUI is alive
+  (owned by the same client, so it also stops when that client exits). With
+  `ORDODEV_KEEP_SESSIONS=1` (`readEnv().keepSessions`) `leave` only detaches: no turn
+  is cancelled and the daemon stays up even with zero attached clients.
 - Background session events update only the compact live-session summary
   (running count / other approval indicator) and the picker, never re-rendering
   the viewed transcript wholesale. The viewed session still uses the v0.5-v0.8
   render cache, throttled deltas, static flushing, markdown/RTL/tables,
   composer/paste/@-mentions, parallel tool rows, truncation, resize reflow and
   token/context/balance hydration per session.
+
+### Transcript identity, dedupe and notice keys
+
+- Every transcript entry has a stable `id` (`user-N`, `assistant-N`, `tool:<callId>`,
+  `notice:<key>` for record notices, `daemon-notice-<key>` for client notices).
+  User entries also carry the app-generated `clientMessageId`; optimistic local
+  echoes and canonical controller/daemon echoes share it. `src/core/transcript.ts`
+  is the single dedupe rule: by `id`, by `(role, user, clientMessageId)`, and by
+  `noticeKey`; first-seen order wins, latest content for the same identity is kept.
+- The UI renders one combined transcript (`mergedEntries`) plus committed static
+  entries. An entry identity (id/clientMessageId/noticeKey) is committed to
+  scrollback exactly once (`flushedKeysRef`, stable scroll keys); the live renderer
+  filters out anything already committed, so a transient ordering change (for
+  example a daemon `entry` event before its `status` patch) can never draw the same
+  user row in both live and scrollback. Optimistic echoes are hidden from the
+  composer while the same text is still displayed there, and the daemon emits the
+  `status` patch before the transcript diff on state transitions.
+- System/error notices use stable keys: `Interrupted:` record notice text hash,
+  `client-exit`/daemon record notices deduped by text, `daemon-unreachable`,
+  `sessions-list-error`, `send-error`, `balance-notice`, and `network-<userId>`.
+  Each event appends/updates exactly one entry with its key; replay/reconnect and
+  duplicate recovery never append a second copy.
+- `/new` and session attach/switch clear scrollback and static committed state
+  (`resetForSessionSwitch`), reset flushed keys/optimistic entries, and replay the
+  new transcript from a clean generation.
 
 ### Crash recovery and atomicity
 
@@ -379,13 +417,13 @@ One-shot `-p` is untouched.
 
 | Situation | Behaviour |
 | --- | --- |
-| Idle + `Ctrl+C` | quit cleanly (detach daemon sessions, reset region/cursor/raw mode, goodbye line, exit 0) |
+| Idle + `Ctrl+C` | quit cleanly (cancel owned/attached running turns, persist interrupted notices, stop daemon if last attached client, reset region/cursor/raw mode, goodbye line, exit 0) |
 | Turn running + first `Ctrl+C` | interrupt current turn, arm exit for ~1.5 s |
 | Turn running + second `Ctrl+C` within 1.5 s | quit cleanly as above |
 | `Esc` while running | interrupt turn (no exit); approval/transcript/newline behaviour unchanged |
-| `Ctrl+Q` / `/quit` / `/exit` | detach/exit cleanly, daemon sessions keep running |
+| `Ctrl+Q` / `/quit` / `/exit` | quit cleanly (same stop semantics; `ORDODEV_KEEP_SESSIONS=1` restores detach-only) |
 | `Ctrl+Z` | reset scroll region, restore cursor/autowrap, suspend; re-establishes region on resume/input |
-| `SIGINT` / `SIGTERM` | quit controller, unmount UI, reset region/cursor/raw mode, exit |
+| `SIGINT` / `SIGTERM` / `SIGHUP` / `SIGBREAK` | quit controller (cancel owned/attached turns, leave daemon), unmount UI, reset region/cursor/raw mode, exit |
 
 ### Full-screen opt-in renderer (`ORDODEV_FULLSCREEN=1`)
 

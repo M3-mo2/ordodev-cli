@@ -30,6 +30,7 @@ import {
   type SubscribeResult,
 } from './protocol.js';
 import { traceEnd, traceStart } from '../system/perfTrace.js';
+import { CLIENT_EXIT_NOTICE } from '../engine/agentController.js';
 
 export interface DaemonCoreOptions {
   version: string;
@@ -63,6 +64,11 @@ interface Subscription {
   lastSentSeq: number;
 }
 
+interface ClientState {
+  attached: boolean;
+  sessions: Set<string>;
+}
+
 interface InternalSession {
   id: string;
   controller: AgentController;
@@ -80,6 +86,7 @@ interface InternalSession {
   inflight: boolean;
   lastState: AgentState;
   signature: string;
+  turnPromise: Promise<void> | null;
 }
 
 type WithoutSeq<T> = T extends { seq: number } ? Omit<T, 'seq'> : never;
@@ -106,6 +113,7 @@ export class DaemonCore {
   private recoveredInterrupted: LiveSessionSummary[] = [];
   private shutdownHook: (() => void) | undefined;
   private shuttingDown = false;
+  private readonly clients = new Map<(push: DaemonPush) => void, ClientState>();
 
   private constructor(options: DaemonCoreOptions) {
     this.version = options.version;
@@ -157,7 +165,7 @@ export class DaemonCore {
       }
       if (record) {
         const notices = record.notices ?? [];
-        if (notices[notices.length - 1] !== INTERRUPTED_NOTICE) {
+        if (!notices.includes(INTERRUPTED_NOTICE)) {
           record.notices = [...notices, INTERRUPTED_NOTICE];
         }
         record.updatedAt = this.clock.now().toISOString();
@@ -259,9 +267,9 @@ export class DaemonCore {
       case 'list':
         return { sessions: await this.listSummaries() };
       case 'create':
-        return this.create(params);
+        return this.create(params, sendToClient);
       case 'send':
-        return this.send(params);
+        return this.send(params, sendToClient);
       case 'cancel':
         return this.cancel(params);
       case 'approve':
@@ -278,6 +286,8 @@ export class DaemonCore {
         return this.getSession(params);
       case 'watch':
         return this.watch(sendToClient);
+      case 'leave':
+        return this.leave(params, sendToClient);
       case 'shutdown':
         return this.shutdown();
       default:
@@ -412,7 +422,10 @@ export class DaemonCore {
     };
   }
 
-  private async create(params: Record<string, unknown>): Promise<{ id: string; session: LiveSessionSummary }> {
+  private async create(
+    params: Record<string, unknown>,
+    sendToClient?: (push: DaemonPush) => void,
+  ): Promise<{ id: string; session: LiveSessionSummary }> {
     if (this.live.size >= this.maxSessions) {
       throw new DaemonRpcError(
         'session_limit',
@@ -446,6 +459,7 @@ export class DaemonCore {
       autoApprove,
     });
     const session = this.register(controller, record);
+    this.noteClientSession(sendToClient, id);
     this.persistState(id, session.state);
     await this.flushMeta();
     this.broadcastSessions();
@@ -480,6 +494,7 @@ export class DaemonCore {
       inflight: false,
       lastState: initialState,
       signature: '',
+      turnPromise: null,
     };
     this.live.set(record.id, session);
     this.pushEvent(session, {
@@ -537,14 +552,20 @@ export class DaemonCore {
 
   private async send(
     params: Record<string, unknown>,
+    sendToClient?: (push: DaemonPush) => void,
   ): Promise<{ queued: boolean; steered?: boolean }> {
     const sessionId = this.requireSessionId(params);
     const text = params.text;
     if (typeof text !== 'string' || text.trim() === '') {
       throw new DaemonRpcError('invalid_params', 'text is required.');
     }
+    const clientMessageId =
+      typeof params.clientMessageId === 'string' && params.clientMessageId !== ''
+        ? params.clientMessageId
+        : undefined;
     const hold = params.hold === true;
     const session = await this.ensureLive(sessionId);
+    this.noteClientSession(sendToClient, sessionId);
     const active =
       session.inflight ||
       session.state === 'running' ||
@@ -553,13 +574,13 @@ export class DaemonCore {
       session.controller.getState().status === 'awaiting_approval';
     if (active) {
       if (!hold && typeof session.controller.steer === 'function') {
-        if (session.controller.steer(text)) {
+        if (session.controller.steer(text, clientMessageId ? { clientMessageId } : undefined)) {
           await this.flushMeta();
           return { queued: false, steered: true };
         }
         const nowStatus = session.controller.getState().status;
         if (nowStatus !== 'streaming' && nowStatus !== 'awaiting_approval' && !session.inflight) {
-          this.startTurn(session, text);
+          this.startTurn(session, text, clientMessageId);
           await this.flushMeta();
           return { queued: false };
         }
@@ -567,30 +588,34 @@ export class DaemonCore {
       session.queue.push(text);
       return { queued: true };
     }
-    this.startTurn(session, text);
+    this.startTurn(session, text, clientMessageId);
     await this.flushMeta();
     return { queued: false };
   }
 
-  private startTurn(session: InternalSession, text: string): void {
+  private startTurn(session: InternalSession, text: string, clientMessageId?: string): void {
     if (!this.live.has(session.id)) return;
     session.inflight = true;
     let result: Promise<void>;
     try {
-      result = Promise.resolve(session.controller.submit(text));
+      result = Promise.resolve(
+        session.controller.submit(text, clientMessageId ? { clientMessageId } : undefined),
+      );
     } catch (error) {
       session.inflight = false;
       this.appendDaemonError(session, error);
       return;
     }
-    void result
+    const settled = result
       .catch((error: unknown) => {
         this.appendDaemonError(session, error);
       })
       .finally(() => {
         session.inflight = false;
+        session.turnPromise = null;
         this.scheduleDrain(session);
       });
+    session.turnPromise = settled;
   }
 
   private appendDaemonError(session: InternalSession, error: unknown): void {
@@ -655,6 +680,8 @@ export class DaemonCore {
     const sinceSeq =
       typeof sinceRaw === 'number' && Number.isFinite(sinceRaw) ? Math.max(0, Math.floor(sinceRaw)) : 0;
     const session = await this.ensureLive(sessionId);
+    this.noteClientSession(sendToClient, sessionId);
+    if (sendToClient) this.clientState(sendToClient).attached = true;
     const subscriptionId = randomUUID();
     const send = sendToClient ?? ((): void => undefined);
     const subscription: Subscription = {
@@ -687,7 +714,118 @@ export class DaemonCore {
   private watch(sendToClient?: (push: DaemonPush) => void): { ok: true } {
     if (!sendToClient) return { ok: true };
     this.watchers.add(sendToClient);
+    const client = this.clientState(sendToClient);
+    client.attached = true;
     return { ok: true };
+  }
+
+  private clientState(send: (push: DaemonPush) => void): ClientState {
+    let client = this.clients.get(send);
+    if (!client) {
+      client = { attached: false, sessions: new Set() };
+      this.clients.set(send, client);
+    }
+    return client;
+  }
+
+  private noteClientSession(
+    send: ((push: DaemonPush) => void) | undefined,
+    sessionId: string,
+  ): void {
+    if (!send) return;
+    this.clientState(send).sessions.add(sessionId);
+  }
+
+  private removeClient(send: (push: DaemonPush) => void): void {
+    this.watchers.delete(send);
+    this.clients.delete(send);
+    for (const [id, subscription] of this.subscriptions) {
+      if (subscription.send === send) this.subscriptions.delete(id);
+    }
+  }
+
+  private attachedClientCount(): number {
+    let count = 0;
+    for (const client of this.clients.values()) {
+      if (client.attached) count += 1;
+    }
+    return count;
+  }
+
+  private otherClientTracksSession(sessionId: string, except: ((push: DaemonPush) => void) | undefined): boolean {
+    for (const [send, client] of this.clients) {
+      if (send === except) continue;
+      if (client.sessions.has(sessionId)) return true;
+    }
+    return false;
+  }
+
+  private async leave(
+    params: Record<string, unknown>,
+    sendToClient?: (push: DaemonPush) => void,
+  ): Promise<{ ok: true }> {
+    const keepSessions = params.keepSessions === true;
+    const sessionIds = new Set<string>();
+    if (sendToClient) {
+      const client = this.clients.get(sendToClient);
+      if (client) {
+        for (const id of client.sessions) sessionIds.add(id);
+      }
+      this.removeClient(sendToClient);
+    } else if (typeof params.sessionId === 'string' && params.sessionId !== '') {
+      sessionIds.add(params.sessionId);
+    }
+    if (typeof params.sessionId === 'string' && params.sessionId !== '') {
+      sessionIds.add(params.sessionId);
+    }
+    if (keepSessions) return { ok: true };
+    for (const sessionId of sessionIds) {
+      const session = this.live.get(sessionId);
+      if (!session) continue;
+      if (this.otherClientTracksSession(sessionId, sendToClient)) continue;
+      await this.stopSessionTurn(session, CLIENT_EXIT_NOTICE);
+    }
+    if (this.attachedClientCount() === 0) {
+      for (const session of this.live.values()) {
+        await this.stopSessionTurn(session, CLIENT_EXIT_NOTICE);
+      }
+      await this.shutdown();
+    }
+    return { ok: true };
+  }
+
+  private async stopSessionTurn(session: InternalSession, notice: string | null): Promise<boolean> {
+    const state = session.controller.getState();
+    const active =
+      session.inflight ||
+      session.queue.length > 0 ||
+      session.state === 'running' ||
+      session.state === 'waiting_approval' ||
+      state.status === 'streaming' ||
+      state.status === 'awaiting_approval';
+    session.queue = [];
+    if (!active) return false;
+    if (notice) {
+      const notices = session.record.notices ?? [];
+      if (!notices.includes(notice)) {
+        session.record.notices = [...notices, notice];
+        session.record.updatedAt = this.clock.now().toISOString();
+      }
+    }
+    const turn = session.turnPromise;
+    try {
+      session.controller.interrupt();
+    } catch {
+      // ignore
+    }
+    if (turn) await turn.catch(() => undefined);
+    try {
+      await this.sessionsStore.save(session.record);
+    } catch {
+      // best effort
+    }
+    await this.flushMeta();
+    return true;
   }
 
   unwatch(send: (push: DaemonPush) => void): void {
@@ -695,10 +833,7 @@ export class DaemonCore {
   }
 
   detachClient(send: (push: DaemonPush) => void): void {
-    this.watchers.delete(send);
-    for (const [id, subscription] of this.subscriptions) {
-      if (subscription.send === send) this.subscriptions.delete(id);
-    }
+    this.removeClient(send);
   }
 
   private async rename(params: Record<string, unknown>): Promise<{ ok: true; title: string }> {
@@ -776,7 +911,7 @@ export class DaemonCore {
       }
       session.unsubscribeController();
       try {
-        session.controller.quit();
+        session.controller.quit({ notice: null });
       } catch {
         // ignore
       }
@@ -816,7 +951,6 @@ export class DaemonCore {
       if (firstUser) session.title = deriveSessionTitle(firstUser.content);
     }
 
-    this.emitTranscriptDiff(session, previous.transcript, next.transcript);
     const patch = statePatch(previous, next);
     if (Object.keys(patch).length > 0) {
       this.pushEvent(session, {
@@ -826,6 +960,7 @@ export class DaemonCore {
         updatedAt: now,
       });
     }
+    this.emitTranscriptDiff(session, previous.transcript, next.transcript);
 
     if (previousDaemonState !== daemonState || previous.status !== next.status) {
       this.persistState(session.id, daemonState);

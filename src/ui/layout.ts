@@ -227,10 +227,10 @@ export function formatFooterHint(width: number, options: FooterHintOptions = {})
   const sep = options.ascii ? ' | ' : ' · ';
   const detach = options.detach
     ? options.ascii
-      ? ' | Ctrl+Q detach'
-      : ' · Ctrl+Q detach'
+      ? ' | Ctrl+Q quit'
+      : ' · Ctrl+Q quit'
     : '';
-  if (options.ctrlCArmed) return options.detach ? 'Ctrl+C cancels · Ctrl+Q detaches' : 'Ctrl+C cancels turn';
+  if (options.ctrlCArmed) return options.detach ? 'Ctrl+C cancels · Ctrl+Q quits' : 'Ctrl+C cancels turn';
   if (options.transcript) {
     return options.ascii
       ? 'Up/Down scroll | PgUp/PgDn page | Home top | End latest | q close'

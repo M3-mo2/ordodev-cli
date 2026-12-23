@@ -102,6 +102,8 @@ export async function runInkApp(
 
   process.on('SIGINT', onSignal);
   process.on('SIGTERM', onSignal);
+  process.on('SIGHUP', onSignal);
+  process.on('SIGBREAK', onSignal);
   process.on('SIGTSTP', onSigTstp);
   process.on('exit', onExit);
 
@@ -131,6 +133,8 @@ export async function runInkApp(
   } finally {
     process.off('SIGINT', onSignal);
     process.off('SIGTERM', onSignal);
+    process.off('SIGHUP', onSignal);
+    process.off('SIGBREAK', onSignal);
     process.off('SIGTSTP', onSigTstp);
     process.off('SIGCONT', continueFromSuspend);
     process.off('exit', onExit);
@@ -140,6 +144,9 @@ export async function runInkApp(
       // Already unmounted by useApp().exit().
     }
     restore();
+    if (outcome.type === 'quit') {
+      await controller.shutdown?.().catch(() => undefined);
+    }
     if (useAltScreen) {
       const state = controller.getState();
       const count = state.transcript.length;

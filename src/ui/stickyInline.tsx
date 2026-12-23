@@ -37,6 +37,7 @@ export interface StickyInlineProps {
   expanded: boolean;
   expandedPastes: boolean;
   liveLines: StyledLine[];
+  liveTail?: boolean;
   scrollItems: StickyScrollItem[];
   clearToken: number;
   bannerRevealed: boolean;
@@ -136,7 +137,8 @@ export function StickyInline(props: StickyInlineProps) {
 
     const maxReserved = rows >= 2 ? rows - 1 : 1;
     const active =
-      current.state.status === 'streaming' || current.state.status === 'awaiting_approval';
+      current.liveTail ??
+      (current.state.status === 'streaming' || current.state.status === 'awaiting_approval');
     const animating = !current.bannerRevealed && current.animateBanner;
     const available = Math.max(0, maxReserved - footer.height);
 

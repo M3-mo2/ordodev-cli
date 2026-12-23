@@ -1,6 +1,7 @@
 /** Line-based viewport math for inline transcript mode (wrap, slice, resize). */
 
 import type { TranscriptEntry } from '../core/types.js';
+import { dedupeTranscriptEntries } from '../core/transcript.js';
 import {
   renderEntryLines,
   styledLineText,
@@ -103,21 +104,8 @@ export function transcriptHeight(
 }
 
 
-/** Id-based transcript dedupe: keep first-seen order, latest content for repeated ids. */
-export function dedupeTranscriptEntries(entries: readonly TranscriptEntry[]): TranscriptEntry[] {
-  const indexById = new Map<string, number>();
-  const out: TranscriptEntry[] = [];
-  for (const entry of entries) {
-    const existing = indexById.get(entry.id);
-    if (existing === undefined) {
-      indexById.set(entry.id, out.length);
-      out.push(entry);
-    } else {
-      out[existing] = entry;
-    }
-  }
-  return out;
-}
+/** Transcript dedupe by id, (role, clientMessageId) and notice key (core rules). */
+export { dedupeTranscriptEntries };
 
 export interface EntrySplit {
   finalized: TranscriptEntry[];

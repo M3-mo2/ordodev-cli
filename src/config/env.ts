@@ -10,6 +10,7 @@ export interface RawEnv {
   daemonSocket?: string;
   noDaemon?: boolean;
   maxSessions?: number;
+  keepSessions?: boolean;
 }
 
 export function readEnv(): RawEnv {
@@ -23,6 +24,8 @@ export function readEnv(): RawEnv {
     daemonSocket: process.env.ORDODEV_DAEMON_SOCKET?.trim() || undefined,
     noDaemon: process.env.ORDODEV_NO_DAEMON === '1' || process.env.ORDODEV_NO_DAEMON === 'true',
     maxSessions: parsePositiveInt(process.env.ORDODEV_MAX_SESSIONS),
+    keepSessions:
+      process.env.ORDODEV_KEEP_SESSIONS === '1' || process.env.ORDODEV_KEEP_SESSIONS === 'true',
   };
 }
 

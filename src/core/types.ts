@@ -229,6 +229,10 @@ export interface TranscriptEntry {
   id: string;
   kind: 'user' | 'assistant' | 'reasoning' | 'tool' | 'error' | 'system' | 'help';
   text: string;
+  /** Stable per-send id shared by optimistic and canonical user echoes. */
+  clientMessageId?: string;
+  /** Stable key for system/error notices; duplicates collapse to one entry. */
+  noticeKey?: string;
   tool?: {
     name: string;
     arguments: JsonValue;
@@ -257,15 +261,27 @@ export interface AgentState {
   loading?: boolean;
 }
 
+export interface SubmitOptions {
+  /** Stable id so optimistic and daemon/replayed echoes dedupe to one entry. */
+  clientMessageId?: string;
+}
+
+export interface QuitOptions {
+  /** Override the persisted interruption notice; null skips it. */
+  notice?: string | null;
+}
+
 export interface AgentController {
   getState(): AgentState;
   subscribe(listener: (state: AgentState) => void): () => void;
   /** Start a turn when idle, or deliver a user message mid-turn (steering) when active. */
-  submit(text: string): Promise<void>;
+  submit(text: string, options?: SubmitOptions): Promise<void>;
   /** Inject a user message into the running turn right now; returns false when idle. */
-  steer?(text: string): boolean;
+  steer?(text: string, options?: SubmitOptions): boolean;
   approve(id: string, decision: ApprovalDecision): void;
   interrupt(): void;
   newSession(): Promise<void>;
-  quit(): void;
+  quit(options?: QuitOptions): void;
+  /** Flush exit-time cancellation/persistence (daemon leave, local interrupted save). */
+  shutdown?(): Promise<void>;
 }

@@ -42,6 +42,11 @@ export class DaemonServer {
   static async start(core: DaemonCore, options: DaemonServerOptions = {}): Promise<DaemonServer> {
     const server = new DaemonServer(core, options);
     await server.listen();
+    core.setShutdownHook(() => {
+      setTimeout(() => {
+        void server.close();
+      }, 20);
+    });
     return server;
   }
 

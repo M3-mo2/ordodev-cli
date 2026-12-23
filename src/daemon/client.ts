@@ -6,8 +6,11 @@ import type {
   AgentController,
   AgentState,
   ApprovalDecision,
+  SubmitOptions,
   TranscriptEntry,
 } from '../core/types.js';
+import { dedupeTranscriptEntries, entryIdentityKeys } from '../core/transcript.js';
+import { readEnv } from '../config/env.js';
 import {
   DaemonRpcError,
   JsonLineDecoder,
@@ -347,6 +350,7 @@ export class DaemonSessionController implements MultiSessionController {
   private readonly offReconnectAttempt: (() => void) | undefined;
   private resubscribeChain: Promise<void> = Promise.resolve();
   private disconnectNoticeShown = false;
+  private leavePromise: Promise<void> | null = null;
 
   private constructor(
     private readonly client: DaemonClientLike,
@@ -441,11 +445,14 @@ export class DaemonSessionController implements MultiSessionController {
     }
   }
 
-  private appendNotice(idSeed: string, text: string): void {
+  private appendNotice(idSeed: string, text: string, kind: TranscriptEntry['kind'] = 'error'): void {
     const id = `daemon-notice-${idSeed}`;
-    if (this.state.transcript.some((entry) => entry.id === id)) {
+    const existing = this.state.transcript.find(
+      (entry) => entry.id === id || entry.noticeKey === idSeed,
+    );
+    if (existing) {
       const transcript = this.state.transcript.map((entry) =>
-        entry.id === id ? { ...entry, text } : entry,
+        entry === existing ? { ...entry, id, kind, text, noticeKey: idSeed } : entry,
       );
       this.state = { ...this.state, transcript };
       this.notify();
@@ -453,8 +460,9 @@ export class DaemonSessionController implements MultiSessionController {
     }
     const entry: TranscriptEntry = {
       id,
-      kind: 'error',
+      kind,
       text,
+      noticeKey: idSeed,
     };
     this.state = { ...this.state, transcript: [...this.state.transcript, entry] };
     this.notify();
@@ -462,6 +470,7 @@ export class DaemonSessionController implements MultiSessionController {
 
   private handleDisconnect(): void {
     if (this.detached) return;
+    this.watched = false;
     this.disconnectNoticeShown = false;
     this.state = { ...this.state, activity: 'daemon unreachable — retrying…' };
     this.notify();
@@ -472,16 +481,11 @@ export class DaemonSessionController implements MultiSessionController {
     this.state = { ...this.state, activity: `daemon unreachable — retrying… (attempt ${attempt})` };
     if (attempt >= 3 && !this.disconnectNoticeShown) {
       this.disconnectNoticeShown = true;
-      const id = 'daemon-unreachable';
-      if (!this.state.transcript.some((entry) => entry.id === id)) {
-        const entry: TranscriptEntry = {
-          id,
-          kind: 'error',
-          text:
-            'Daemon unreachable — could not reconnect. Your last transcript is kept. Run `ordo daemon status` or restart the daemon, then retry.',
-        };
-        this.state = { ...this.state, transcript: [...this.state.transcript, entry] };
-      }
+      this.appendNotice(
+        'daemon-unreachable',
+        'Daemon unreachable — could not reconnect. Your last transcript is kept. Run `ordo daemon status` or restart the daemon, then retry.',
+      );
+      return;
     }
     this.notify();
   }
@@ -577,21 +581,10 @@ export class DaemonSessionController implements MultiSessionController {
           const message = error instanceof Error ? error.message : String(error);
           this.state = { ...this.state, activity: 'daemon unreachable — retrying…' };
           this.notify();
-          const id = 'daemon-unreachable';
-          if (!this.state.transcript.some((entry) => entry.id === id)) {
-            this.state = {
-              ...this.state,
-              transcript: [
-                ...this.state.transcript,
-                {
-                  id,
-                  kind: 'error',
-                  text: `Daemon unreachable — ${message} Run \`ordo daemon status\` to check the daemon.`,
-                },
-              ],
-            };
-            this.notify();
-          }
+          this.appendNotice(
+            'daemon-unreachable',
+            `Daemon unreachable — ${message} Run \`ordo daemon status\` to check the daemon.`,
+          );
         }
       })
       .catch(() => undefined);
@@ -608,26 +601,38 @@ export class DaemonSessionController implements MultiSessionController {
     await this.refreshSessions();
   }
 
-  async submit(text: string): Promise<void> {
+  async submit(text: string, options: SubmitOptions = {}): Promise<void> {
     if (!this.sessionId) return;
     try {
-      await this.client.request('send', { sessionId: this.sessionId, text });
+      await this.client.request('send', {
+        sessionId: this.sessionId,
+        text,
+        ...(options.clientMessageId ? { clientMessageId: options.clientMessageId } : {}),
+      });
     } catch (error) {
       const raw = error instanceof Error ? error.message : String(error);
       const message = raw.includes('ordo daemon status')
         ? raw
         : `${raw} Run \`ordo daemon status\` if the daemon is unreachable, or press Enter on an empty composer to retry.`;
+      const id = 'daemon-notice-send-error';
       const entry: TranscriptEntry = {
-        id: `daemon-local-error-${Date.now()}`,
+        id,
         kind: 'error',
         text: message,
+        noticeKey: 'send-error',
       };
+      const transcript = [
+        ...this.state.transcript.filter(
+          (item) => item.id !== id && item.noticeKey !== 'send-error',
+        ),
+        entry,
+      ];
       this.state = {
         ...this.state,
         status: 'error',
         error: message,
         activity: null,
-        transcript: [...this.state.transcript, entry],
+        transcript,
       };
       this.notify();
     }
@@ -645,21 +650,44 @@ export class DaemonSessionController implements MultiSessionController {
     void this.client.request('cancel', { sessionId: this.sessionId }).catch(() => undefined);
   }
 
-  detach(): void {
-    if (this.detached) return;
+  private initiateLeave(keepSessions: boolean): Promise<void> {
+    if (this.leavePromise) return this.leavePromise;
+    if (this.detached) return Promise.resolve();
     this.detached = true;
-    const sub = this.subscriptionId;
+    const sessionId = this.sessionId;
     this.subscriptionId = null;
-    if (sub) {
-      void this.client.request('unsubscribe', { subscriptionId: sub }).catch(() => undefined);
-    }
     this.offOpen?.();
-    this.state = { ...this.state, status: 'exited' };
+    this.state = {
+      ...this.state,
+      status: 'exited',
+      activity: null,
+      loading: false,
+      pendingApproval: null,
+    };
     this.notify();
+    this.leavePromise = (async () => {
+      try {
+        await this.client.request('leave', {
+          ...(sessionId ? { sessionId } : {}),
+          keepSessions,
+        });
+      } catch {
+        // Daemon already gone or socket closed; nothing left to stop.
+      }
+    })();
+    return this.leavePromise;
+  }
+
+  detach(): void {
+    void this.initiateLeave(true);
   }
 
   quit(): void {
-    this.detach();
+    void this.initiateLeave(readEnv().keepSessions === true);
+  }
+
+  shutdown(): Promise<void> {
+    return this.initiateLeave(readEnv().keepSessions === true);
   }
 
   dispose(): void {
@@ -689,11 +717,12 @@ export class DaemonSessionController implements MultiSessionController {
     const ensureDraft = (): TranscriptEntry[] => {
       if (draftTranscript) return draftTranscript;
       const source = this.state.transcript;
-      draftTranscript = source.slice();
+      draftTranscript = dedupeTranscriptEntries(source);
       draftIndex = new Map();
-      for (let index = 0; index < source.length; index += 1) {
-        const id = source[index]!.id;
-        if (!draftIndex.has(id)) draftIndex.set(id, index);
+      for (let index = 0; index < draftTranscript.length; index += 1) {
+        for (const key of entryIdentityKeys(draftTranscript[index]!)) {
+          if (!draftIndex.has(key)) draftIndex.set(key, index);
+        }
       }
       return draftTranscript;
     };
@@ -706,7 +735,8 @@ export class DaemonSessionController implements MultiSessionController {
     for (const event of events) {
       switch (event.type) {
         case 'snapshot': {
-          this.state = cloneAgentState(event.state);
+          const snapshot = cloneAgentState(event.state);
+          this.state = { ...snapshot, transcript: dedupeTranscriptEntries(snapshot.transcript) };
           draftTranscript = null;
           draftIndex = null;
           this.lastSeq = event.seq;
@@ -716,7 +746,10 @@ export class DaemonSessionController implements MultiSessionController {
         case 'transcript': {
           if (event.seq <= this.lastSeq) break;
           this.lastSeq = event.seq;
-          this.state = { ...this.state, transcript: event.entries.map(cloneEntry) };
+          this.state = {
+            ...this.state,
+            transcript: dedupeTranscriptEntries(event.entries.map(cloneEntry)),
+          };
           draftTranscript = null;
           draftIndex = null;
           changed = true;
@@ -727,13 +760,22 @@ export class DaemonSessionController implements MultiSessionController {
           if (event.seq <= this.lastSeq) break;
           this.lastSeq = event.seq;
           const transcript = ensureDraft();
-          const index = draftIndex!.get(event.entry.id);
+          const keys = entryIdentityKeys(event.entry);
+          let index: number | undefined;
+          for (const key of keys) {
+            const found = draftIndex!.get(key);
+            if (found !== undefined) {
+              index = found;
+              break;
+            }
+          }
           if (index === undefined) {
-            draftIndex!.set(event.entry.id, transcript.length);
+            index = transcript.length;
             transcript.push(cloneEntry(event.entry));
           } else {
             transcript[index] = cloneEntry(event.entry);
           }
+          for (const key of keys) draftIndex!.set(key, index);
           changed = true;
           break;
         }
@@ -741,7 +783,7 @@ export class DaemonSessionController implements MultiSessionController {
           if (event.seq <= this.lastSeq) break;
           this.lastSeq = event.seq;
           const transcript = ensureDraft();
-          const index = draftIndex!.get(event.id);
+          const index = draftIndex!.get(`id:${event.id}`);
           if (index === undefined) {
             changed = true;
             break;
@@ -811,7 +853,7 @@ export class DaemonSessionController implements MultiSessionController {
       case 'entry': {
         if (event.seq <= this.lastSeq) return false;
         this.lastSeq = event.seq;
-        const existing = this.state.transcript.findIndex((entry) => entry.id === event.entry.id);
+        const existing = findEntryIndex(this.state.transcript, event.entry);
         if (existing === -1) {
           this.state = { ...this.state, transcript: [...this.state.transcript, cloneEntry(event.entry)] };
         } else {
@@ -822,7 +864,7 @@ export class DaemonSessionController implements MultiSessionController {
       case 'entry-update': {
         if (event.seq <= this.lastSeq) return false;
         this.lastSeq = event.seq;
-        const existing = this.state.transcript.findIndex((entry) => entry.id === event.entry.id);
+        const existing = findEntryIndex(this.state.transcript, event.entry);
         if (existing === -1) {
           this.state = { ...this.state, transcript: [...this.state.transcript, cloneEntry(event.entry)] };
         } else {
@@ -865,18 +907,15 @@ export class DaemonSessionController implements MultiSessionController {
 }
 
 function dedupeEntries(entries: readonly TranscriptEntry[]): TranscriptEntry[] {
-  const indexById = new Map<string, number>();
-  const out: TranscriptEntry[] = [];
-  for (const entry of entries) {
-    const existing = indexById.get(entry.id);
-    if (existing === undefined) {
-      indexById.set(entry.id, out.length);
-      out.push(entry);
-    } else {
-      out[existing] = entry;
-    }
+  return dedupeTranscriptEntries(entries);
+}
+
+function findEntryIndex(entries: readonly TranscriptEntry[], target: TranscriptEntry): number {
+  const keys = new Set(entryIdentityKeys(target));
+  for (let index = 0; index < entries.length; index += 1) {
+    if (entryIdentityKeys(entries[index]!).some((key) => keys.has(key))) return index;
   }
-  return out;
+  return -1;
 }
 
 function baseAgentState(cwd: string, sessionId = ''): AgentState {
