@@ -47,7 +47,7 @@ Rules enforced by convention and code review:
 | `src/tools/` | Minimal handler registry (no descriptions/schemas), executor, output-budget temp files, path safety, and `impl/<tool>.ts` files |
 | `src/engine/` | Turn loop, safe parallel tool scheduler, approval policy, `OrdoAgentController` |
 | `src/system/` | Node implementations of filesystem, cross-platform shell process runner, clock, logger |
-| `src/ui/` | Ink/React full-screen-by-default app (inline fallback), components, pure helpers (`width`, `textLayout`, `bidi` facade, `entryLines` with per-entry render cache + GFM tables, `viewport`, `transcript`, `queue`, `banner`, `logo`, `gradient`, `layout`, `markdown`, `diff`, `spinner`, `inputModel`, `theme`), `fullscreen.ts`/`fullscreenHost.tsx` renderer (alt-screen viewport, frame scheduler, diff painter, reflow cache, anchors, inline fallback) |
+| `src/ui/` | Ink/React inline-chat app with normal scrollback + sticky bottom composer footer (DECSTBM scroll region) and explicit full-screen opt-in, components, pure helpers (`width`, `textLayout`, `bidi` facade, `entryLines` with per-entry render cache + GFM tables, `viewport`, `transcript`, `queue`, `banner`, `logo`, `gradient`, `layout`, `markdown`, `diff`, `spinner`, `inputModel`, `theme`), `stickyFooter.ts`/`stickyInline.tsx` scroll-region host, `fullscreen.ts`/`fullscreenHost.tsx` opt-in alt-screen renderer (frame scheduler, diff painter, reflow cache, anchors) |
 | `src/cli/` | Commander program, subcommands (`daemon`, `attach`, `resume`, `sessions`, ...), slash registry (`slashCommands.ts`), command dispatcher/handlers (`commands/*`), daemon CLI glue, history store, one-shot mode |
 | `src/daemon/` | Local daemon core (`DaemonCore` owns concurrent sessions and event logs), socket server, IPC client/`DaemonSessionController`, detached lifecycle/lock/version handshake |
 | `src/main.ts` | Composition root |
@@ -149,11 +149,16 @@ tokens/context/balance, updatedAt) with persisted idle sessions.
   the selected session from seq 0. Switching to a `waiting_approval` session
   displays its transcript and approval panel; the decision is forwarded via
   `approve` and unblocks the daemon turn.
-- `Ctrl+C` / `Esc` cancel the current input or interrupt the viewed session's
-  turn (never exit/kill). `Ctrl+Q` and `/quit` only detach: the TUI unsubscribes
-  from events and exits, while all daemon sessions keep streaming; closing the
-  Terminal/shell does not stop the detached daemon. `Esc` keeps its approval /
-  transcript behavior.
+- `Ctrl+C` while idle exits cleanly (restoring the scroll region/cursor/raw mode,
+  leaving daemon sessions running and printing a short goodbye line, exit code 0).
+  While a turn is running, the first `Ctrl+C` cancels/interrupts the viewed
+  session's turn and a second `Ctrl+C` within ~1.5 s exits; `Esc` still interrupts
+  the turn. `SIGINT`/`SIGTERM` are handled directly so the process always exits and
+  restores the terminal even if stdin is raw. `Ctrl+Z` resets the scroll region and
+  restores the cursor before suspending. `Ctrl+Q` and `/quit`/`/exit` only detach:
+  the TUI unsubscribes from events and exits, while all daemon sessions keep
+  streaming; closing the Terminal/shell does not stop the detached daemon. `Esc`
+  keeps its approval / transcript behavior.
 - Background session events update only the compact live-session summary
   (running count / other approval indicator) and the picker, never re-rendering
   the viewed transcript wholesale. The viewed session still uses the v0.5-v0.8
@@ -247,19 +252,21 @@ See `docs/CODEX-STUDY.md` for the Codex CLI TUI study that drives the visual lan
 
 ```text
 src/ui/
-  render.tsx          Ink render entry: full-screen alt buffer by default on TTYs; ORDODEV_INLINE=1/non-TTY/CI fall back; summary line on restore
-  terminal.ts         alternate-screen/cursor/autowrap ANSI sequences + clean restore helper
-  fullscreen.ts       pure full-screen renderer: FrameScheduler, FramePainter (diff + synchronized update), ReflowCache/layoutTranscriptViewport,
-                      buildFullscreenFrame (banner/header, virtualized transcript, overlays, queue, composer, status), overlay box builders
+  render.tsx          Ink render entry: inline chat with sticky footer by default; ORDODEV_FULLSCREEN=1 opts into alt-screen; summary/goodbye on restore
+  terminal.ts         alt-screen/cursor/autowrap/scroll-region ANSI sequences + clean restore helpers (sticky session)
+  stickyFooter.ts     DECSTBM scroll-region controller: footer reserved rows, relative-only footer redraws, scrollback writes, resize/restore
+  stickyInline.tsx    React host for default inline chat: scrollback items once, live throbber/approval/queue above pinned composer+status
+  fullscreen.ts       pure opt-in full-screen renderer: FrameScheduler, FramePainter (diff + synchronized update), ReflowCache/layoutTranscriptViewport,
+                      buildFullscreenFrame (banner/header, virtualized transcript, overlays, queue, composer, status), sticky footer builder
   fullscreenHost.tsx  imperative FramePainter host: stdout/SIGWINCH subscribers, same-tick leading paint, trailing frame, anchor/scroll sync
-  app.tsx             state/input/slash/queue orchestration; full-screen host in full-screen mode, inline <Static> frame in fallback mode
+  app.tsx             state/input/slash/queue orchestration; sticky footer in default inline mode, <Static> fallback when sticky is off, full-screen host on opt-in
   banner.ts           pure startup banner: figlet wordmark rows + tagline + bordered welcome panel (responsive/ASCII)
   logo.ts             lazy figlet ANSI Shadow/Standard "OrdoDev" wordmark, compact/ASCII variants,
                       gradient styling, pure finite reveal-animation frames
   gradient.ts         pure TrueColor/256 colour depth, RGB gradients, xterm-256 quantisation, shimmer, ANSI SGR
   useAgentState.ts    subscribe to AgentController, coalesce streaming deltas (~40ms)
-  useTerminalInput.ts raw key parser (escape sequences, bracketed paste, burst-paste fallback, Ctrl/Alt keys)
-  useTerminalSize.ts  instant stdout/SIGWINCH resize-aware columns/rows (no debounce; frame coalescing in renderer)
+  useTerminalInput.ts raw key parser (escape sequences, bracketed paste, burst-paste fallback, Ctrl/Alt incl. Ctrl+C/Z)
+  useTerminalSize.ts  instant stdout/SIGWINCH resize-aware columns/rows (no debounce; frame coalescing in renderer, sticky region recompute)
   inkReset.ts         best-effort Ink static-output reset for inline-mode /new and width resize clears (not used in full-screen mode)
   width.ts            pure grapheme segmentation (Intl.Segmenter), display width (string-width),
                       word wrap, ANSI-aware wrap/slice (wrap-ansi/slice-ansi), truncation
@@ -297,13 +304,79 @@ src/ui/
                       (above composer), ConfirmLogoutPanel, Header (legacy helper)
 ```
 
-### Full-screen renderer (default) and inline fallback
+### Inline chat default (sticky footer) and full-screen opt-in
 
-Default mode on an interactive TTY is **full-screen**: `resolveUiMode` returns `fullscreen`
-unless stdout is not a TTY, `ORDODEV_INLINE=1`, `ORDODEV_NO_ALT_SCREEN=1`, or
-`ORDODEV_FULLSCREEN=0`. `render.tsx` enters the alternate screen (`\x1b[?1049h`), disables
-autowrap, hides the cursor, and on exit restores autowrap/cursor/alternate screen
-(`\x1b[?1049l`) and prints a one-line session summary. One-shot `-p` is untouched.
+Default mode on an interactive TTY is **inline terminal chat** (like v0.8–v0.10 /
+Codex / Claude Code): transcript, banner and tool output are printed into the terminal's
+**normal scrollback**, terminal scrollbar/mouse-wheel/selection keep working, and no
+alternate screen buffer is entered (`\x1b[?1049h` only appears on explicit opt-in).
+`resolveUiMode` returns `inline` unless the terminal is a TTY and `ORDODEV_FULLSCREEN=1`
+(and not `ORDODEV_INLINE=1`/CI/`ORDODEV_NO_ALT_SCREEN=1`). The full-screen renderer below is
+kept as an explicit opt-in only.
+
+`render.tsx` selects inline sticky mode when `resolveStickyFooter` says the terminal supports
+scroll regions (`TERM` not `dumb`/`unknown`, not CI/non-TTY, not legacy `win32` without
+`WT_SESSION`, and not `ORDODEV_STICKY=0`). Otherwise it falls back to the original v0.8
+inline renderer (composer right after content, no scroll region), never crashing or
+leaving garbage. `ORDODEV_STICKY=0` is also supported on capable terminals as an escape hatch.
+One-shot `-p` is untouched.
+
+### Inline sticky footer via terminal scroll region (default)
+
+- **Normal scrollback transcript** — `StickyInline` (`src/ui/stickyInline.tsx`) prints the
+  launch banner, welcome panel, finalized entries and local command/error/help output once
+  into the top scroll region with normal newline scrolling. The banner is the same animated
+  ANSI Shadow figlet wordmark + welcome panel from v0.5 (`banner.ts`/`logo.ts`, width math
+  kept from v0.11.1: panel/composer use one consistent content width with right edges intact,
+  narrow terminals use the compact wordmark). On colour TTYs the pure finite gradient-sweep
+  reveal runs in the live region then settles to the static banner (skipped on
+  non-TTY/`NO_COLOR`/ASCII/`ORDODEV_NO_ANIMATION=1`); after the first message the banner scrolls
+  away naturally. There is no pinned top header and no `/logo` command.
+- **Sticky bottom footer** — `StickyTerminal` (`src/ui/stickyFooter.ts`) reserves the bottom
+  rows with DECSTBM (`CSI 1;<top>r`), anchored to the bottom of the terminal. The composer box + status/shortcut rows (plus activity/overlay/queue and the streaming live tail when
+  present) are repainted in place with **relative cursor moves only** inside the reserved
+  bottom rows; content printed above scrolls inside `1..<top>` and never clears/scrolls the
+  footer. The live tail stays above the composer and is flushed once to scrollback when the
+  turn idle/finalizes; typing only repaints the footer, never the transcript. Completed
+  entries use `splitFinalizedEntries` + flushed-key tracking so duplicates cannot re-emit.
+- **Height/width clamping** — composer box total height is clamped to 1–5 rows; the shortcut
+  line is hidden first when height < 12 (meta status still shown), then rows shrink, but the
+  composer stays visible for `H >= 4` and at least one scroll row is preserved. Below width 30
+  (and at borderless sizes) the box borders drop to a one-line prompt showing the current
+  line. Overlays/queue are fitted above the composer and sliced if space is tight.
+- **Resize** — `useTerminalSize` fires on stdout resize/`SIGWINCH`; inline mode does not reflow
+  or duplicate transcript scrollback (normal terminal behavior). The footer and live region
+  are rebuilt at the new width, footer rows are cleared/repainted, and the scroll region top is
+  recomputed so the footer never floats or breaks; height changes clear only old/new footer
+  rows, never scrollback.
+- **`/new`, attach/replay, `/clear`** — `/new` and session attach reset the scroll region,
+  clear screen + scrollback (`CSI 2J`/`3J`/`H`), reset Ink/sticky print keys and reprint the
+  banner then the new/replayed transcript into scrollback; the footer is re-established
+  immediately. `/clear` resets static generation without clearing existing terminal scrollback.
+- **Exit/signal cleanup** — `StickyTerminal.restore()` resets the scroll region (`CSI r`),
+  clears only the footer rows, restores autowrap and shows the cursor; `Ctrl+C`/`/quit`/
+  `Ctrl+Q`, `SIGINT`/`SIGTERM`, and unmount all run it (plus `setRawMode(false)` from
+  `useTerminalInput`). `Ctrl+Z` suspends the same way. After exit the alternate screen was
+  never entered, cursor is visible, and the terminal is left clean; a short `Goodbye.` line is
+  printed on inline quit, and the full-screen opt-in keeps its session summary line.
+
+### Ctrl+C / exit table
+
+| Situation | Behaviour |
+| --- | --- |
+| Idle + `Ctrl+C` | quit cleanly (detach daemon sessions, reset region/cursor/raw mode, goodbye line, exit 0) |
+| Turn running + first `Ctrl+C` | interrupt current turn, arm exit for ~1.5 s |
+| Turn running + second `Ctrl+C` within 1.5 s | quit cleanly as above |
+| `Esc` while running | interrupt turn (no exit); approval/transcript/newline behaviour unchanged |
+| `Ctrl+Q` / `/quit` / `/exit` | detach/exit cleanly, daemon sessions keep running |
+| `Ctrl+Z` | reset scroll region, restore cursor/autowrap, suspend; re-establishes region on resume/input |
+| `SIGINT` / `SIGTERM` | quit controller, unmount UI, reset region/cursor/raw mode, exit |
+
+### Full-screen opt-in renderer (`ORDODEV_FULLSCREEN=1`)
+
+With `ORDODEV_FULLSCREEN=1` on a TTY (not inline/CI), `render.tsx` enters the alternate
+screen (`\x1b[?1049h`), disables autowrap, hides the cursor, and on exit restores
+autowrap/cursor/alternate screen (`\x1b[?1049l`) and prints a one-line session summary.
 
 Renderer design (`src/ui/fullscreen.ts` + `fullscreenHost.tsx`):
 
@@ -354,11 +427,10 @@ Renderer design (`src/ui/fullscreen.ts` + `fullscreenHost.tsx`):
 - **Scroll anchor** — when scrolled up, the top visible entry id + line offset is preserved
   across width changes (off-screen heights are estimates; the anchor entry is laid out exactly
   and placed at the top), and new output below never moves the view.
-- **Inline fallback** — with `ORDODEV_INLINE=1`, non-TTY, CI, or `ORDODEV_FULLSCREEN=0`
-  (`resolveUiMode`), the original inline renderer below is used; `inkReset`/static-reset paths
-  are only touched in inline mode. The alternate screen is never entered on the inline path, so
-  terminal scrollback, mouse-wheel scrolling, selection/copy, and the terminal scrollbar keep
-  working.
+- **Inline default** — without `ORDODEV_FULLSCREEN=1` (the default) the inline sticky-footer
+  path above is used; `inkReset`/static-reset paths are only touched in the non-sticky inline
+  fallback. The alternate screen is never entered on the inline path, so terminal scrollback,
+  mouse-wheel scrolling, selection/copy, and the terminal scrollbar keep working.
 
 ### Weak-network retry policy and daemon reconnect
 
@@ -388,10 +460,13 @@ Transport failures are retried only when it is safe (the server charges per comp
   with the `ordo daemon status` hint and rejects the command so the UI shows the failure
   instead of offering an empty picker.
 
-### Inline rendering, static flushing and bounded live region
+### Inline fallback rendering, static flushing and bounded live region
 
-In **inline** fallback mode (see above) the alternate screen is never entered, so terminal
-scrollback, mouse-wheel scrolling, selection/copy, and the terminal scrollbar all keep working.
+When the terminal cannot use scroll regions (non-TTY/CI/`TERM=dumb`/legacy Windows or
+`ORDODEV_STICKY=0`) the alternate screen is still never entered; the original Ink `<Static>`
+inline renderer below is used (composer right after content, no scroll region). It also keeps
+normal terminal scrollback, mouse-wheel scrolling, selection/copy, and the terminal scrollbar
+working.
 
 Rendering split:
 
@@ -657,12 +732,13 @@ Long-session performance:
   and finalize once; entries over 50k chars fold with `… +N chars`.
 - Timers run only while a turn/animation is active; `useAgentState` coalesces updates (~40 ms).
 
-### Full-screen vs inline summary
+### Inline vs full-screen summary
 
-`src/ui/fullscreen.ts`/`fullscreenHost.tsx` own the default alternate-screen viewport and diff
-loop; the inline path remains available for scripts, CI, Windows PowerShell fallback, and
-`ORDODEV_INLINE=1`. All pure modules (`entryLines`, `composer`, `markdown`, `textLayout`,
-`banner`, `spinner`, `palette`) are shared by both renderers.
+Default `src/ui/stickyFooter.ts`/`stickyInline.tsx` own the normal-scrollback transcript and
+DECSTBM sticky bottom footer (with the `<Static>` inline fallback when scroll regions are
+unavailable). `ORDODEV_FULLSCREEN=1` opts into `src/ui/fullscreen.ts`/`fullscreenHost.tsx`
+(alternate-screen viewport + diff loop). All pure modules (`entryLines`, `composer`,
+`markdown`, `textLayout`, `banner`, `spinner`, `palette`) are shared by both renderers.
 
 ## Command dispatcher
 

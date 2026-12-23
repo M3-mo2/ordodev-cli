@@ -62,6 +62,7 @@ const CTRL_CHARS: Record<string, string> = {
   '\x12': 'r',
   '\x14': 't',
   '\x15': 'u',
+  '\x1a': 'z',
 };
 
 export const BRACKETED_PASTE_ENABLE = '\x1b[?2004h';

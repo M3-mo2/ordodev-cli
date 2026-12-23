@@ -95,8 +95,12 @@ afterEach(() => {
 });
 
 describe('fullscreen mode resolution and terminal lifecycle', () => {
-  it('defaults to fullscreen on TTYs and supports inline fallback', () => {
-    expect(resolveUiMode({}, true)).toBe('fullscreen');
+  it('defaults to inline on TTYs with ORDODEV_FULLSCREEN=1 opt-in', () => {
+    expect(resolveUiMode({}, true)).toBe('inline');
+    expect(resolveUiMode({ ORDODEV_FULLSCREEN: '1' }, true)).toBe('fullscreen');
+    expect(resolveUiMode({ ORDODEV_FULLSCREEN: 'true' }, true)).toBe('fullscreen');
+    expect(resolveUiMode({ ORDODEV_FULLSCREEN: '1' }, false)).toBe('inline');
+    expect(resolveUiMode({ ORDODEV_FULLSCREEN: '1', ORDODEV_INLINE: '1' }, true)).toBe('inline');
     expect(resolveUiMode({ ORDODEV_INLINE: '1' }, true)).toBe('inline');
     expect(resolveUiMode({ ORDODEV_INLINE: 'true' }, true)).toBe('inline');
     expect(resolveUiMode({ ORDODEV_FULLSCREEN: '0' }, true)).toBe('inline');

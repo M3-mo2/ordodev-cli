@@ -1,4 +1,4 @@
-/** Ink render entry point: full-screen alternate buffer by default, inline with ORDODEV_INLINE=1, clean restore. */
+/** Ink render entry point: inline terminal chat by default, full-screen only with ORDODEV_FULLSCREEN=1, clean restore. */
 
 import React from 'react';
 import { render } from 'ink';
@@ -6,7 +6,8 @@ import type { AgentController, SessionRecord } from '../core/types.js';
 import type { CommandDispatcher } from '../cli/commands/types.js';
 import type { HistoryStore } from '../cli/history.js';
 import { App, type InkOutcome } from './app.js';
-import { createTerminalSession } from './terminal.js';
+import { createStickyTerminalSession, createTerminalSession } from './terminal.js';
+import { resolveStickyFooter } from './stickyFooter.js';
 import { resolveTheme, type ThemeMode } from './theme.js';
 
 export interface RunInkAppOptions {
@@ -14,6 +15,10 @@ export interface RunInkAppOptions {
   dispatcher: CommandDispatcher;
   history?: HistoryStore;
   theme?: ThemeMode;
+  /** Test seams; production uses process.stdout/stdin/env. */
+  stdout?: NodeJS.WriteStream;
+  stdin?: NodeJS.ReadStream;
+  env?: NodeJS.ProcessEnv;
 }
 
 export function resolveUiMode(
@@ -24,49 +29,82 @@ export function resolveUiMode(
   if (env.CI === '1' || env.CI === 'true') return 'inline';
   if (env.ORDODEV_INLINE === '1' || env.ORDODEV_INLINE === 'true') return 'inline';
   if (env.ORDODEV_FULLSCREEN === '0' || env.ORDODEV_NO_ALT_SCREEN === '1') return 'inline';
-  return 'fullscreen';
+  if (env.ORDODEV_FULLSCREEN === '1' || env.ORDODEV_FULLSCREEN === 'true') return 'fullscreen';
+  return 'inline';
 }
 
 export async function runInkApp(
   controller: AgentController,
   options: RunInkAppOptions,
 ): Promise<InkOutcome> {
-  const stdout = process.stdout;
-  const mode = resolveUiMode(process.env, Boolean(stdout.isTTY));
+  const stdout = options.stdout ?? process.stdout;
+  const stdin = options.stdin ?? process.stdin;
+  const env = options.env ?? process.env;
+  const mode = resolveUiMode(env, Boolean(stdout.isTTY));
   const useAltScreen = mode === 'fullscreen';
-  const theme = resolveTheme(process.env, Boolean(stdout.isTTY), { theme: options.theme });
+  const sticky =
+    mode === 'inline' &&
+    resolveStickyFooter({
+      env,
+      isTTY: Boolean(stdout.isTTY),
+    });
+  const theme = resolveTheme(env, Boolean(stdout.isTTY), { theme: options.theme });
   const animateBanner =
     mode === 'inline' &&
     Boolean(stdout.isTTY) &&
     theme.color &&
     !theme.ascii &&
-    process.env.ORDODEV_NO_ANIMATION !== '1';
+    env.ORDODEV_NO_ANIMATION !== '1';
 
-  const terminal = createTerminalSession((data) => stdout.write(data), useAltScreen);
+  const terminal = useAltScreen
+    ? createTerminalSession((data) => stdout.write(data), true)
+    : createStickyTerminalSession((data) => stdout.write(data), sticky);
   let outcome: InkOutcome = { type: 'quit' };
   let restored = false;
   const restore = () => {
-    if (restored) return;
-    restored = true;
+    if (!restored) {
+      restored = true;
+    }
     terminal.restore();
   };
 
-  if (useAltScreen) terminal.enter();
+  if (useAltScreen || sticky) terminal.enter();
 
   const onSignal = () => {
     controller.quit();
-    instance?.unmount();
+    try {
+      instance?.unmount();
+    } catch {
+      // Already unmounted.
+    }
     restore();
+    process.exitCode = 0;
   };
   const onExit = () => {
     terminal.restore();
   };
 
+  let instance: ReturnType<typeof render> | undefined;
+
+  const continueFromSuspend = () => {
+    process.on('SIGTSTP', onSigTstp);
+    if (useAltScreen || sticky) terminal.enter();
+  };
+  const suspend = () => {
+    terminal.restore();
+    process.removeListener('SIGTSTP', onSigTstp);
+    process.once('SIGCONT', continueFromSuspend);
+    process.kill(process.pid, 'SIGTSTP');
+  };
+  const onSigTstp = () => {
+    suspend();
+  };
+
   process.on('SIGINT', onSignal);
   process.on('SIGTERM', onSignal);
+  process.on('SIGTSTP', onSigTstp);
   process.on('exit', onExit);
 
-  let instance: ReturnType<typeof render> | undefined;
   try {
     instance = render(
       React.createElement(App, {
@@ -76,17 +114,25 @@ export async function runInkApp(
         history: options.history,
         theme,
         mode,
+        sticky,
         animateBanner,
+        onSuspend: suspend,
         onOutcome: (next: InkOutcome) => {
           outcome = next;
         },
       }),
-      { exitOnCtrlC: false },
+      {
+        exitOnCtrlC: false,
+        ...(options.stdout ? { stdout: options.stdout } : {}),
+        ...(options.stdin ? { stdin: options.stdin } : {}),
+      },
     );
     await instance.waitUntilExit();
   } finally {
     process.off('SIGINT', onSignal);
     process.off('SIGTERM', onSignal);
+    process.off('SIGTSTP', onSigTstp);
+    process.off('SIGCONT', continueFromSuspend);
     process.off('exit', onExit);
     try {
       instance?.unmount();
@@ -101,6 +147,8 @@ export async function runInkApp(
       stdout.write(
         `OrdoDev ${options.version} · session ${shortId} · ${count} ${count === 1 ? 'entry' : 'entries'}\n`,
       );
+    } else if (outcome.type === 'quit') {
+      stdout.write('Goodbye.\n');
     }
   }
 

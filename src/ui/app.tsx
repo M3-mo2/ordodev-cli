@@ -68,6 +68,9 @@ import { createMentionResolver, listMentionCandidates } from './mentionFs.js';
 import { ActivityBar, ConfirmLogoutPanel, CONFIRM_LOGOUT_ROWS, StatusBar } from './components/StatusBar.js';
 import { formatBannerLines } from './banner.js';
 import { CLEAR_SCREEN_AND_SCROLLBACK } from './terminal.js';
+import { resolveStickyFooter } from './stickyFooter.js';
+import { StickyInline } from './stickyInline.js';
+import type { StickyTerminal } from './stickyFooter.js';
 import { preloadInkInstances, resetInkStaticOutput } from './inkReset.js';
 import { BANNER_REVEAL_FRAME_MS, logoRevealFrames } from './logo.js';
 import {
@@ -117,8 +120,10 @@ export interface AppProps {
   theme?: Theme;
   size?: Partial<TerminalSize>;
   mode?: 'fullscreen' | 'inline';
+  sticky?: boolean;
   animateBanner?: boolean;
   onOutcome?: (outcome: InkOutcome) => void;
+  onSuspend?: () => void;
 }
 
 type StaticItem =
@@ -133,13 +138,22 @@ export function App({
   theme: themeProp,
   size,
   mode = 'inline',
+  sticky,
   animateBanner = false,
   onOutcome,
+  onSuspend,
 }: AppProps) {
   const state = useAgentState(controller, mode === 'fullscreen' ? { throttleMs: 0 } : undefined);
   const { columns, rows } = useTerminalSize(size);
   const { exit } = useApp();
   const { write: writeAbove, stdout } = useStdout();
+  const stickyEnabled =
+    mode === 'inline' &&
+    (sticky ??
+      resolveStickyFooter({
+        env: process.env,
+        isTTY: Boolean((stdout as unknown as { isTTY?: boolean }).isTTY),
+      }));
   const theme = useMemo(() => themeProp ?? resolveTheme(), [themeProp]);
   const [input, setInput] = useState<InputState>(() => createInputState());
   const [historyEntries, setHistoryEntries] = useState<string[]>([]);
@@ -161,6 +175,7 @@ export function App({
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [staticEntries, setStaticEntries] = useState<TranscriptEntry[]>([]);
   const [staticGeneration, setStaticGeneration] = useState(0);
+  const [inlineClearToken, setInlineClearToken] = useState(0);
   const [sessionSwitching, setSessionSwitching] = useState<'new' | 'attach' | null>(null);
   const [transcriptState, setTranscriptState] = useState<TranscriptState>(() => createTranscriptState());
   const [queue, setQueue] = useState<QueueState>(() => createQueue());
@@ -185,6 +200,9 @@ export function App({
   queueRef.current = queue;
   const transcriptStateRef = useRef(transcriptState);
   transcriptStateRef.current = transcriptState;
+  const ctrlCArmedAtRef = useRef(0);
+  const ctrlCTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const stickyTerminalRef = useRef<StickyTerminal | null>(null);
 
   const finish = (outcome: InkOutcome) => {
     if (finishedRef.current) return;
@@ -421,6 +439,16 @@ export function App({
     return () => clearInterval(timer);
   }, [active]);
 
+  useEffect(
+    () => () => {
+      if (ctrlCTimerRef.current !== null) {
+        clearTimeout(ctrlCTimerRef.current);
+        ctrlCTimerRef.current = null;
+      }
+    },
+    [],
+  );
+
   useEffect(() => {
     if (!shouldAnimateBanner) {
       setBannerRevealed(true);
@@ -446,7 +474,7 @@ export function App({
       }
     }, BANNER_REVEAL_FRAME_MS);
     return () => clearInterval(timer);
-  }, [shouldAnimateBanner, revealFrames.length]);
+  }, [shouldAnimateBanner, revealFrames.length, staticGeneration]);
 
   useEffect(() => {
     setApprovalSelection(0);
@@ -501,11 +529,11 @@ export function App({
   useEffect(() => {
     if (lastWidthRef.current === layout.width) return;
     lastWidthRef.current = layout.width;
-    if (mode !== 'inline') return;
+    if (mode !== 'inline' || stickyEnabled) return;
     writeAbove?.(CLEAR_SCREEN_AND_SCROLLBACK);
     resetInkStaticOutput(stdout);
     resetStatic();
-  }, [layout.width, mode]);
+  }, [layout.width, mode, stickyEnabled]);
 
   useEffect(() => {
     const wasActive = prevActiveRef.current;
@@ -588,8 +616,24 @@ export function App({
     }
   };
 
+  const disarmCtrlC = () => {
+    ctrlCArmedAtRef.current = 0;
+    if (ctrlCTimerRef.current !== null) {
+      clearTimeout(ctrlCTimerRef.current);
+      ctrlCTimerRef.current = null;
+    }
+    setCtrlCArmed(false);
+  };
+
+  const quitNow = () => {
+    disarmCtrlC();
+    clearQueueWithNote();
+    controller.quit();
+    finish({ type: 'quit' });
+  };
+
   const resetForSessionSwitch = () => {
-    if (mode === 'inline') {
+    if (mode === 'inline' && !stickyEnabled) {
       writeAbove?.(CLEAR_SCREEN_AND_SCROLLBACK);
       resetInkStaticOutput(stdout);
     }
@@ -598,7 +642,7 @@ export function App({
     setTranscriptState(createTranscriptState());
     setPicker(null);
     setConfirmLogout(false);
-    setCtrlCArmed(false);
+    disarmCtrlC();
     setStartedAt(null);
     setPaletteDismissed(false);
     setPaletteSelection(0);
@@ -606,6 +650,9 @@ export function App({
     setBannerFrame(0);
     updateQueue((current) => clearQueue(current));
     resetStatic();
+    if (mode === 'inline' && stickyEnabled) {
+      setInlineClearToken((value) => value + 1);
+    }
   };
 
   const applyCommandResult = async (result: CommandResult, invocation?: SlashInvocation) => {
@@ -726,7 +773,7 @@ export function App({
     replaceInput(createInputState());
     setPaletteDismissed(false);
     setPaletteSelection(0);
-    setCtrlCArmed(false);
+    disarmCtrlC();
     setHistoryNav(createHistoryNav());
     leavesTranscript();
     void (async () => {
@@ -758,7 +805,7 @@ export function App({
     replaceInput(createInputState());
     setPaletteDismissed(false);
     setPaletteSelection(0);
-    setCtrlCArmed(false);
+    disarmCtrlC();
     setHistoryNav(createHistoryNav());
     leavesTranscript();
     void (async () => {
@@ -813,24 +860,36 @@ export function App({
 
   const handleKey = (key: ParsedKey) => {
     if (key.type === 'ctrl' && key.key === 'q') {
-      clearQueueWithNote();
-      controller.quit();
-      finish({ type: 'quit' });
+      quitNow();
+      return;
+    }
+
+    if (key.type === 'ctrl' && key.key === 'z') {
+      disarmCtrlC();
+      stickyTerminalRef.current?.suspend();
+      onSuspend?.();
       return;
     }
 
     if (key.type === 'ctrl' && key.key === 'c') {
-      setCtrlCArmed(true);
       if (active) {
+        const now = Date.now();
+        if (ctrlCArmedAtRef.current > 0 && now - ctrlCArmedAtRef.current <= 1500) {
+          quitNow();
+          return;
+        }
+        ctrlCArmedAtRef.current = now;
+        setCtrlCArmed(true);
+        if (ctrlCTimerRef.current !== null) clearTimeout(ctrlCTimerRef.current);
+        ctrlCTimerRef.current = setTimeout(() => {
+          ctrlCArmedAtRef.current = 0;
+          ctrlCTimerRef.current = null;
+          setCtrlCArmed(false);
+        }, 1500);
         controller.interrupt();
-      } else if (inputRef.current.text.length > 0) {
-        replaceInput(createInputState());
-        setPaletteDismissed(false);
-        setPaletteSelection(0);
-        setHistoryNav(createHistoryNav());
-      } else if (transcriptState.mode === 'scroll') {
-        setTranscriptState(exitTranscript(transcriptState));
+        return;
       }
+      quitNow();
       return;
     }
 
@@ -1113,7 +1172,7 @@ export function App({
         stateRef.current.status === 'error' &&
         lastPromptRef.current
       ) {
-        setCtrlCArmed(false);
+        disarmCtrlC();
         setHistoryNav(createHistoryNav());
         leavesTranscript();
         void controller.submit(lastPromptRef.current);
@@ -1313,6 +1372,51 @@ export function App({
     />
   ) : null;
 
+  const overlayState = {
+    pendingApproval: state.pendingApproval,
+    approvalSelection,
+    picker,
+    confirmLogout,
+    paletteOpen: showPalette,
+    paletteSelection,
+    mentionCandidates,
+    mentionSelection,
+    mentionQuery: mentionQuery ? { query: mentionQuery.query } : null,
+  };
+
+  if (mode === 'inline' && stickyEnabled) {
+    return (
+      <StickyInline
+        state={state}
+        version={version}
+        theme={theme}
+        columns={columns}
+        rows={rows}
+        input={input}
+        queue={queue}
+        overlay={overlayState}
+        expanded={expanded}
+        expandedPastes={expandedPastes}
+        liveLines={liveLines}
+        scrollItems={staticItems}
+        clearToken={inlineClearToken}
+        bannerRevealed={bannerRevealed}
+        animateBanner={shouldAnimateBanner}
+        bannerFrame={bannerFrame}
+        startedAt={startedAt}
+        clockTick={clockTick}
+        ctrlCArmed={ctrlCArmed}
+        activityLabel={activityLabel}
+        background={backgroundStatus}
+        detach={multiSession}
+        reasoningTimes={reasoningTimes.current}
+        onTerminal={(terminal) => {
+          stickyTerminalRef.current = terminal;
+        }}
+      />
+    );
+  }
+
   if (mode === 'inline') {
     return (
       <Box flexDirection="column" width={layout.width}>
@@ -1359,17 +1463,6 @@ export function App({
 
   const liveCount = active ? splitEntries.live.length : 0;
   const liveFromIndex = Math.max(0, transcriptEntries.length - liveCount);
-  const overlayState = {
-    pendingApproval: state.pendingApproval,
-    approvalSelection,
-    picker,
-    confirmLogout,
-    paletteOpen: showPalette,
-    paletteSelection,
-    mentionCandidates,
-    mentionSelection,
-    mentionQuery: mentionQuery ? { query: mentionQuery.query } : null,
-  };
   return (
     <FullscreenHost
       state={state}
