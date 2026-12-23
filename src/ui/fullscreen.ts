@@ -19,7 +19,7 @@ import {
 } from './components/ApprovalPanel.js';
 import { formatSessionAge, MAX_PICKER_ROWS, sessionPickerOverlayRows } from './components/SessionPicker.js';
 import { MAX_MENTION_ROWS, mentionCandidateLabel, mentionOverlayRows } from './components/MentionPopup.js';
-import { CONFIRM_LOGOUT_ROWS } from './components/StatusBar.js';
+import { CONFIRM_LOGOUT_ROWS, type BackgroundStatus } from './components/StatusBar.js';
 import { formatFooterHint, formatHeaderLine, truncateEnd, clamp } from './layout.js';
 import type { MentionCandidate } from './mentions.js';
 import { commandUsage, matchCommands } from '../cli/slashCommands.js';
@@ -1098,7 +1098,7 @@ function composerContent(
         ]),
       );
     }
-    if (layout.hiddenAbove > 0 && layout.hiddenBelow === 0) {
+    if (maxRows > 1 && layout.hiddenAbove > 0 && layout.hiddenBelow === 0) {
       content.push(
         lineFromSegments([segment(continuation, { color: accent }), segment(overflowText, { dim: true })]),
       );
@@ -1106,7 +1106,7 @@ function composerContent(
     visibleRows.forEach((row, offset) => {
       content.push(renderRow(row, layout.visibleStart + offset));
     });
-    if (layout.hiddenBelow > 0) {
+    if (maxRows > 1 && layout.hiddenBelow > 0) {
       content.push(
         lineFromSegments([segment(continuation, { color: accent }), segment(overflowText, { dim: true })]),
       );
@@ -1165,7 +1165,7 @@ function composerContent(
   return lines;
 }
 
-function buildMetaParts(state: AgentState, width: number, theme: Theme) {
+function buildMetaParts(state: AgentState, width: number, theme: Theme, background?: BackgroundStatus) {
   const ascii = theme.ascii;
   const sep = ascii ? ' | ' : ' · ';
   const model = displayModel();
@@ -1188,6 +1188,22 @@ function buildMetaParts(state: AgentState, width: number, theme: Theme) {
   if (bar) {
     parts.push({ text: ' ' }, { text: bar, color: roleHex(theme, barRole) });
   }
+  if (background && background.running > 0) {
+    parts.push(
+      { text: sep, dim: true },
+      {
+        text: `${theme.ascii ? '*' : '●'} ${background.running} running`,
+        color: roleHex(theme, 'accent'),
+        bold: true,
+      },
+    );
+  }
+  if (background?.otherApproval) {
+    parts.push(
+      { text: sep, dim: true },
+      { text: `${theme.ascii ? '*' : '●'} needs approval`, color: roleHex(theme, 'warning'), bold: true },
+    );
+  }
   parts.push({ text: sep, dim: true }, { text: balance, color: roleHex(theme, 'warning'), bold: true });
   return parts;
 }
@@ -1205,13 +1221,16 @@ function statusLines(
     viewportHeight: number;
     newLines: number;
     showMeta: boolean;
+    showHint?: boolean;
+    background?: BackgroundStatus;
+    detach?: boolean;
     resendHint?: boolean;
   },
 ): StyledLine[] {
   const safeWidth = Math.max(1, Math.floor(width));
   const lines: StyledLine[] = [];
   if (options.showMeta) {
-    const parts = buildMetaParts(state, safeWidth, theme);
+    const parts = buildMetaParts(state, safeWidth, theme, options.background);
     const fitted: StyledSegment[] = [];
     let used = 0;
     for (const part of parts) {
@@ -1244,6 +1263,7 @@ function statusLines(
     ctrlCArmed: options.ctrlCArmed,
     transcript: options.scrolled,
     ascii: theme.ascii,
+    detach: options.detach,
   });
   if (options.scrolled) {
     const top = options.scrollTop + 1;
@@ -1254,9 +1274,11 @@ function statusLines(
   } else if (options.resendHint) {
     hint = `${theme.ascii ? 'Enter resend last prompt' : 'Enter resend last prompt'} · ${hint}`;
   }
-  lines.push(
-    lineFromSegments([segment(truncateEnd(hint, safeWidth, theme.glyphs.ellipsis), { dim: true })]),
-  );
+  if (options.showHint !== false) {
+    lines.push(
+      lineFromSegments([segment(truncateEnd(hint, safeWidth, theme.glyphs.ellipsis), { dim: true })]),
+    );
+  }
   return lines;
 }
 
@@ -1615,6 +1637,232 @@ export function buildFullscreenFrame(input: FullscreenFrameInput): FullscreenFra
     viewport,
     cursor: null,
     scrolled,
+  };
+}
+
+export interface StickyFooterInput {
+  state: AgentState;
+  columns: number;
+  rows: number;
+  theme: Theme;
+  input: InputState;
+  queue: QueueState;
+  overlay: FullscreenOverlayState;
+  expandedPastes: boolean;
+  startedAt: number | null;
+  clockTick: number;
+  ctrlCArmed: boolean;
+  activityLabel?: string;
+  now?: number;
+  background?: BackgroundStatus;
+  detach?: boolean;
+}
+
+export interface StickyFooterResult {
+  lines: StyledLine[];
+  width: number;
+  height: number;
+  contentWidth: number;
+  margin: number;
+  composerRows: number;
+  statusRows: number;
+}
+
+export const MAX_STICKY_COMPOSER_ROWS = 5;
+
+function fitStickyComposer(
+  input: InputState,
+  contentWidth: number,
+  theme: Theme,
+  expandedPastes: boolean,
+  budget: number,
+  bordered: boolean,
+): StyledLine[] {
+  const safeBudget = Math.max(1, budget);
+  if (!bordered) {
+    const maxRows = Math.min(safeBudget, MAX_STICKY_COMPOSER_ROWS);
+    const lines = composerContent(input, contentWidth, theme, expandedPastes, maxRows, {
+      bordered: false,
+    });
+    return lines.length <= safeBudget ? lines : lines.slice(0, safeBudget);
+  }
+  for (
+    let maxRows = Math.min(MAX_INPUT_ROWS, MAX_STICKY_COMPOSER_ROWS - 2, Math.max(1, safeBudget - 2));
+    maxRows >= 1;
+    maxRows -= 1
+  ) {
+    const lines = composerContent(input, contentWidth, theme, expandedPastes, maxRows, {
+      bordered: true,
+    });
+    if (lines.length <= safeBudget) return lines;
+  }
+  return composerContent(input, contentWidth, theme, expandedPastes, 1, { bordered: false }).slice(
+    0,
+    safeBudget,
+  );
+}
+
+/** Pure sticky-footer builder: activity/overlay/queue + composer + status, clamped to the terminal. */
+export function buildStickyFooter(input: StickyFooterInput): StickyFooterResult {
+  const columns = Math.max(1, Math.floor(input.columns) || 80);
+  const rows = Math.max(1, Math.floor(input.rows) || 24);
+  const theme = input.theme;
+  const margin = columns >= 14 ? 1 : 0;
+  const contentWidth = Math.max(1, columns - margin * 2);
+  const now = input.now ?? Date.now();
+  const active = input.state.status === 'streaming' || input.state.status === 'awaiting_approval';
+
+  let showShortcut = rows >= 12;
+  let showMeta = rows >= 4;
+  if (rows <= 1) {
+    showShortcut = false;
+    showMeta = false;
+  }
+  let statusRows = (showMeta ? 1 : 0) + (showShortcut ? 1 : 0);
+  const maxTotal = rows >= 2 ? rows - 1 : 1;
+  if (statusRows > maxTotal - 1) {
+    showShortcut = false;
+    statusRows = showMeta ? 1 : 0;
+    if (statusRows > maxTotal - 1) {
+      showMeta = false;
+      statusRows = 0;
+    }
+  }
+
+  const composerBudget = Math.max(1, maxTotal - statusRows);
+  const narrowOneLine = columns < 30;
+  const bordered = !narrowOneLine && contentWidth >= 40 && composerBudget >= 3;
+  const composerLines = fitStickyComposer(
+    input.input,
+    contentWidth,
+    theme,
+    input.expandedPastes,
+    narrowOneLine ? 1 : composerBudget,
+    bordered,
+  );
+
+  const overlayLines: StyledLine[] = [];
+  if (input.overlay.pendingApproval) {
+    overlayLines.push(
+      ...renderApprovalOverlay(
+        input.overlay.pendingApproval,
+        input.overlay.approvalSelection,
+        contentWidth,
+        theme,
+      ),
+    );
+  } else if (input.overlay.picker) {
+    overlayLines.push(...renderPickerOverlay(input.overlay.picker, contentWidth, theme));
+  } else if (input.overlay.confirmLogout) {
+    overlayLines.push(...renderConfirmLogoutOverlay(contentWidth, theme));
+  } else if (input.overlay.paletteOpen) {
+    overlayLines.push(
+      ...renderPaletteOverlay(input.input.text, input.overlay.paletteSelection, contentWidth, theme),
+    );
+  } else if (input.overlay.mentionCandidates.length > 0 || input.overlay.mentionQuery) {
+    overlayLines.push(
+      ...renderMentionOverlay(
+        input.overlay.mentionCandidates,
+        input.overlay.mentionSelection,
+        contentWidth,
+        theme,
+        input.overlay.mentionQuery?.query,
+      ),
+    );
+  }
+
+  const queuePreview = queuePreviewLines(input.queue.items, contentWidth, theme);
+  const queueLines = queuePreview.map((line) =>
+    lineFromSegments([
+      segment(line.text, {
+        color:
+          line.kind === 'header'
+            ? roleColor(theme, 'accent')
+            : line.kind === 'item'
+              ? roleColor(theme, 'assistant')
+              : undefined,
+        dim: line.kind !== 'header',
+        italic: line.kind === 'item',
+      }),
+    ]),
+  );
+
+  const activityText = input.state.activity
+    ? input.state.activity
+    : active
+      ? formatActivityLine(input.state, {
+          startedAt: input.startedAt,
+          now,
+          tick: input.clockTick,
+          ascii: theme.ascii,
+          label: input.activityLabel,
+          model: displayModel(),
+        })
+      : '';
+  const activityLines: StyledLine[] =
+    activityText !== ''
+      ? [
+          lineFromSegments([
+            segment(truncateEnd(activityText, contentWidth, theme.glyphs.ellipsis), {
+              color: roleColor(theme, active ? 'assistant' : 'warning'),
+              bold: Boolean(input.state.activity),
+            }),
+          ]),
+        ]
+      : [];
+
+  let extraBudget = Math.max(
+    0,
+    maxTotal - composerLines.length - statusRows,
+  );
+  const overlayAllowed = overlayLines.slice(0, extraBudget);
+  extraBudget -= overlayAllowed.length;
+  const activityAllowed = activityLines.slice(0, Math.min(1, extraBudget));
+  extraBudget -= activityAllowed.length;
+  const queueAllowed = queueLines.slice(0, Math.min(3, extraBudget));
+  extraBudget -= queueAllowed.length;
+
+  const status = statusLines(input.state, contentWidth, theme, {
+    hasDraft: input.input.text.trim() !== '',
+    ctrlCArmed: input.ctrlCArmed,
+    scrolled: false,
+    scrollTop: 0,
+    totalLines: 0,
+    viewportHeight: 1,
+    newLines: 0,
+    showMeta,
+    showHint: showShortcut,
+    background: input.background,
+    detach: input.detach,
+    resendHint: input.state.status === 'error' && input.input.text.trim() === '',
+  }).slice(0, statusRows);
+
+  const body: StyledLine[] = [
+    ...activityAllowed,
+    ...overlayAllowed,
+    ...queueAllowed,
+    ...composerLines,
+    ...status,
+  ];
+  const clipped = body.slice(0, maxTotal);
+  const lines = clipped.map((line) => {
+    const base = lineWidth(line) > contentWidth ? fitStyledLine(line, contentWidth) : line;
+    if (margin > 0) {
+      return fitStyledLine(
+        lineFromSegments([segment(' '.repeat(margin)), ...base.segments]),
+        columns,
+      );
+    }
+    return fitStyledLine(base, columns);
+  });
+  return {
+    lines,
+    width: columns,
+    height: lines.length,
+    contentWidth,
+    margin,
+    composerRows: composerLines.length,
+    statusRows,
   };
 }
 

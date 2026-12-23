@@ -20,7 +20,7 @@ export const KEYBINDINGS_HELP: readonly string[] = [
   '↑/↓ history (or move lines) · ←/→/Home/End cursor · Backspace/Delete edit',
   'Ctrl+T transcript overlay · PgUp/PgDn/Ctrl+U/D/wheel scroll · Home top · End/Esc/q return · Ctrl+O/R expand',
   'Shift+Left / Alt+Up edit last queued message',
-  'Esc / Ctrl+C interrupts the current turn or cancels input (never exits) · Ctrl+Q detaches (sessions keep running)',
+  'Esc interrupts the current turn · Ctrl+C cancels the turn (second Ctrl+C within 1.5s, or Ctrl+C while idle, exits) · Ctrl+Q detaches (sessions keep running)',
   'Approval: y allow once · a always this session · n or d deny · arrows + Enter; typing still queues',
   'Daemon: /new starts another session without stopping the running one · /sessions shows live state and attaches',
 ];
@@ -36,6 +36,7 @@ export function helpHandler(): HandlerResult {
   out.push('', 'Daemon / environment:');
   out.push('  Sessions run in a background daemon: Ctrl+Q or /quit only detaches; /new keeps the old session running.');
   out.push('  ORDODEV_DAEMON_SOCKET=<path> · ORDODEV_MAX_SESSIONS=8 · ORDODEV_NO_DAEMON=1 (direct legacy TUI)');
+  out.push('  ORDODEV_FULLSCREEN=1 (opt-in full-screen alt buffer) · ORDODEV_STICKY=0 (fall back to plain inline composer)');
   return { ok: true, out, err: [] };
 }
 

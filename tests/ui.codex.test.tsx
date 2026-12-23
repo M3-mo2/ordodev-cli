@@ -96,8 +96,8 @@ afterEach(() => {
 });
 
 describe('fullscreen default and inline fallback', () => {
-  it('resolves fullscreen by default on TTYs and inline behind ORDODEV_INLINE / non-TTY', () => {
-    expect(resolveUiMode({}, true)).toBe('fullscreen');
+  it('resolves inline by default on TTYs and fullscreen behind ORDODEV_FULLSCREEN=1', () => {
+    expect(resolveUiMode({}, true)).toBe('inline');
     expect(resolveUiMode({ ORDODEV_INLINE: '1' }, true)).toBe('inline');
     expect(resolveUiMode({ ORDODEV_NO_ALT_SCREEN: '1' }, true)).toBe('inline');
     expect(resolveUiMode({ ORDODEV_FULLSCREEN: '0' }, true)).toBe('inline');
@@ -518,7 +518,7 @@ describe('app composer flows and slash palette', () => {
     view.unmount();
   });
 
-  it('cancels input/turn with Ctrl+C and detaches with Ctrl+Q', async () => {
+  it('quits on Ctrl+C when idle and detaches with Ctrl+Q', async () => {
     const controller = new FakeController();
     const view = render(
       <App
@@ -530,13 +530,48 @@ describe('app composer flows and slash palette', () => {
       />,
     );
     await wait();
-    view.stdin.write('draft');
+    view.stdin.write('\x03');
+    await wait();
+    expect(controller.quitCalls).toBe(1);
+    view.unmount();
+  });
+
+  it('cancels the running turn on first Ctrl+C and exits on the second', async () => {
+    const controller = new FakeController();
+    controller.setState({ status: 'streaming' });
+    const view = render(
+      <App
+        controller={controller}
+        dispatcher={new FakeDispatcher()}
+        version="0.3.0"
+        theme={theme}
+        history={createMemoryHistoryStore()}
+      />,
+    );
     await wait();
     view.stdin.write('\x03');
     await wait();
-    expect(view.lastFrame()).toContain('Ctrl+C cancels turn');
-    expect(view.lastFrame()).not.toContain('draft');
+    expect(controller.interrupted).toBe(1);
     expect(controller.quitCalls).toBe(0);
+    expect(view.lastFrame()).toContain('Ctrl+C cancels turn');
+    view.stdin.write('\x03');
+    await wait();
+    expect(controller.quitCalls).toBe(1);
+    view.unmount();
+  });
+
+  it('detaches with Ctrl+Q', async () => {
+    const controller = new FakeController();
+    const view = render(
+      <App
+        controller={controller}
+        dispatcher={new FakeDispatcher()}
+        version="0.3.0"
+        theme={theme}
+        history={createMemoryHistoryStore()}
+      />,
+    );
+    await wait();
     view.stdin.write('\x11');
     await wait();
     expect(controller.quitCalls).toBe(1);
