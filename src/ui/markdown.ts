@@ -1,0 +1,350 @@
+/** Small markdown tokenizer + code highlighting tokens (pure, no dependencies). */
+
+export type InlineToken =
+  | { type: 'text'; text: string }
+  | { type: 'bold'; text: string }
+  | { type: 'italic'; text: string }
+  | { type: 'code'; text: string }
+  | { type: 'link'; text: string; href: string };
+
+export type MarkdownBlock =
+  | { type: 'heading'; level: number; text: string }
+  | { type: 'paragraph'; text: string }
+  | { type: 'code'; lang: string; code: string }
+  | { type: 'list'; ordered: boolean; items: string[]; start: number }
+  | { type: 'quote'; text: string }
+  | { type: 'hr' };
+
+export function parseMarkdown(source: string): MarkdownBlock[] {
+  const lines = normalizeNewlines(source).split('\n');
+  const blocks: MarkdownBlock[] = [];
+  let index = 0;
+
+  while (index < lines.length) {
+    const line = lines[index]!;
+
+    if (line.trim() === '') {
+      index += 1;
+      continue;
+    }
+
+    const fence = /^\s*```\s*([\w.+#-]*)\s*$/.exec(line);
+    if (fence) {
+      const lang = fence[1] ?? '';
+      const codeLines: string[] = [];
+      index += 1;
+      while (index < lines.length && !/^\s*```\s*$/.test(lines[index]!)) {
+        codeLines.push(lines[index]!);
+        index += 1;
+      }
+      if (index < lines.length) index += 1;
+      blocks.push({ type: 'code', lang, code: codeLines.join('\n') });
+      continue;
+    }
+
+    const heading = /^\s{0,3}(#{1,6})\s+(.*)$/.exec(line);
+    if (heading) {
+      blocks.push({ type: 'heading', level: heading[1]!.length, text: heading[2]!.trim() });
+      index += 1;
+      continue;
+    }
+
+    if (/^\s{0,3}([-*_])(\s*\1){2,}\s*$/.test(line)) {
+      blocks.push({ type: 'hr' });
+      index += 1;
+      continue;
+    }
+
+    if (/^\s{0,3}>\s?/.test(line)) {
+      const quoteLines: string[] = [];
+      while (index < lines.length && /^\s{0,3}>\s?/.test(lines[index]!)) {
+        quoteLines.push(lines[index]!.replace(/^\s{0,3}>\s?/, ''));
+        index += 1;
+      }
+      blocks.push({ type: 'quote', text: quoteLines.join('\n') });
+      continue;
+    }
+
+    const listMatch = /^\s{0,3}([-*+]|\d+[.)])\s+(.*)$/.exec(line);
+    if (listMatch) {
+      const marker = listMatch[1]!;
+      const ordered = /\d/.test(marker);
+      const start = ordered ? Number.parseInt(marker, 10) || 1 : 1;
+      const items: string[] = [];
+      while (index < lines.length) {
+        const current = lines[index]!;
+        const itemMatch = /^\s{0,3}([-*+]|\d+[.)])\s+(.*)$/.exec(current);
+        if (!itemMatch) break;
+        if (/\d/.test(itemMatch[1]!) !== ordered) break;
+        let item = itemMatch[2]!;
+        index += 1;
+        while (
+          index < lines.length &&
+          /^\s{2,}\S/.test(lines[index]!) &&
+          !/^\s{0,3}([-*+]|\d+[.)])\s+/.test(lines[index]!)
+        ) {
+          item += `\n${lines[index]!.trim()}`;
+          index += 1;
+        }
+        items.push(item);
+      }
+      blocks.push({ type: 'list', ordered, items, start });
+      continue;
+    }
+
+    const paragraphLines: string[] = [];
+    while (index < lines.length) {
+      const current = lines[index]!;
+      if (
+        current.trim() === '' ||
+        /^\s*```/.test(current) ||
+        /^\s{0,3}#{1,6}\s+/.test(current) ||
+        /^\s{0,3}([-*+]|\d+[.)])\s+/.test(current) ||
+        /^\s{0,3}>\s?/.test(current)
+      ) {
+        break;
+      }
+      paragraphLines.push(current);
+      index += 1;
+    }
+    blocks.push({ type: 'paragraph', text: paragraphLines.join('\n') });
+  }
+
+  return blocks;
+}
+
+export function parseInline(text: string): InlineToken[] {
+  const tokens: InlineToken[] = [];
+  let plain = '';
+  let index = 0;
+
+  const flush = () => {
+    if (plain.length > 0) {
+      tokens.push({ type: 'text', text: plain });
+      plain = '';
+    }
+  };
+
+  while (index < text.length) {
+    const ch = text[index]!;
+
+    if (ch === '`') {
+      const end = text.indexOf('`', index + 1);
+      if (end !== -1 && end > index + 1) {
+        flush();
+        tokens.push({ type: 'code', text: text.slice(index + 1, end) });
+        index = end + 1;
+        continue;
+      }
+    }
+
+    if (text.startsWith('**', index) || text.startsWith('__', index)) {
+      const marker = text.slice(index, index + 2);
+      const end = text.indexOf(marker, index + 2);
+      if (end !== -1 && end > index + 2) {
+        flush();
+        tokens.push({ type: 'bold', text: text.slice(index + 2, end) });
+        index = end + 2;
+        continue;
+      }
+    }
+
+    if (ch === '*' || ch === '_') {
+      const end = text.indexOf(ch, index + 1);
+      if (end !== -1 && end > index + 1) {
+        const before = index === 0 ? ' ' : text[index - 1]!;
+        const after = end + 1 >= text.length ? ' ' : text[end + 1]!;
+        const validBoundary = ch === '*' || (!/\w/.test(before) && !/\w/.test(after));
+        if (validBoundary) {
+          flush();
+          tokens.push({ type: 'italic', text: text.slice(index + 1, end) });
+          index = end + 1;
+          continue;
+        }
+      }
+    }
+
+    if (ch === '[') {
+      const close = text.indexOf(']', index + 1);
+      if (close !== -1 && text[close + 1] === '(') {
+        const end = text.indexOf(')', close + 2);
+        if (end !== -1) {
+          flush();
+          const label = text.slice(index + 1, close);
+          tokens.push({ type: 'link', text: label, href: text.slice(close + 2, end) });
+          index = end + 1;
+          continue;
+        }
+      }
+    }
+
+    plain += ch;
+    index += 1;
+  }
+  flush();
+  return tokens;
+}
+
+export type CodeTokenType = 'plain' | 'keyword' | 'string' | 'comment' | 'number' | 'punct';
+
+export interface CodeToken {
+  type: CodeTokenType;
+  text: string;
+}
+
+export interface CodeLine {
+  tokens: CodeToken[];
+}
+
+const KEYWORDS = new Set([
+  'async',
+  'await',
+  'break',
+  'case',
+  'catch',
+  'class',
+  'const',
+  'continue',
+  'def',
+  'default',
+  'do',
+  'elif',
+  'else',
+  'enum',
+  'export',
+  'extends',
+  'false',
+  'finally',
+  'for',
+  'from',
+  'function',
+  'if',
+  'import',
+  'in',
+  'interface',
+  'let',
+  'new',
+  'nil',
+  'none',
+  'None',
+  'null',
+  'of',
+  'package',
+  'pass',
+  'private',
+  'protected',
+  'public',
+  'raise',
+  'return',
+  'self',
+  'static',
+  'struct',
+  'super',
+  'switch',
+  'this',
+  'throw',
+  'true',
+  'True',
+  'False',
+  'try',
+  'type',
+  'typeof',
+  'undefined',
+  'var',
+  'void',
+  'while',
+  'yield',
+]);
+
+const HASH_COMMENT_LANGS = new Set(['py', 'python', 'sh', 'bash', 'shell', 'zsh', 'rb', 'ruby', 'yaml', 'yml']);
+
+export function tokenizeCodeLine(line: string, lang = ''): CodeToken[] {
+  const tokens: CodeToken[] = [];
+  const language = lang.toLowerCase();
+  const hashComment = HASH_COMMENT_LANGS.has(language) || language === '';
+  let index = 0;
+  let plain = '';
+
+  const flush = () => {
+    if (plain.length > 0) {
+      tokens.push({ type: 'plain', text: plain });
+      plain = '';
+    }
+  };
+
+  while (index < line.length) {
+    const ch = line[index]!;
+
+    if (line.startsWith('//', index) || (hashComment && ch === '#')) {
+      flush();
+      tokens.push({ type: 'comment', text: line.slice(index) });
+      index = line.length;
+      continue;
+    }
+
+    if (ch === '"' || ch === "'" || ch === '`') {
+      const quote = ch;
+      let end = index + 1;
+      while (end < line.length) {
+        if (line[end] === '\\') {
+          end += 2;
+          continue;
+        }
+        if (line[end] === quote) {
+          end += 1;
+          break;
+        }
+        end += 1;
+      }
+      flush();
+      tokens.push({ type: 'string', text: line.slice(index, end) });
+      index = end;
+      continue;
+    }
+
+    if (/[0-9]/.test(ch) && (index === 0 || !/[\w$]/.test(line[index - 1]!))) {
+      let end = index + 1;
+      while (end < line.length && /[0-9a-fA-F._xX]/.test(line[end]!)) end += 1;
+      flush();
+      tokens.push({ type: 'number', text: line.slice(index, end) });
+      index = end;
+      continue;
+    }
+
+    if (/[A-Za-z_$]/.test(ch)) {
+      let end = index + 1;
+      while (end < line.length && /[\w$]/.test(line[end]!)) end += 1;
+      const word = line.slice(index, end);
+      if (KEYWORDS.has(word)) {
+        flush();
+        tokens.push({ type: 'keyword', text: word });
+      } else {
+        plain += word;
+      }
+      index = end;
+      continue;
+    }
+
+    if (/[{}()[\].,;:<>+\-*/%=&|!?]/.test(ch)) {
+      flush();
+      tokens.push({ type: 'punct', text: ch });
+      index += 1;
+      continue;
+    }
+
+    plain += ch;
+    index += 1;
+  }
+  flush();
+  return tokens.length > 0 ? tokens : [{ type: 'plain', text: line }];
+}
+
+export function tokenizeCode(code: string, lang = ''): CodeLine[] {
+  return normalizeNewlines(code)
+    .split('\n')
+    .map((line) => ({ tokens: tokenizeCodeLine(line, lang) }));
+}
+
+function normalizeNewlines(text: string): string {
+  return text.replace(/\r\n?/g, '\n');
+}

@@ -2,10 +2,10 @@
 
 import { hostname, platform } from 'node:os';
 import { Command, CommanderError } from 'commander';
-import { formatMoney } from '../core/errors.js';
 import type { AgentController, SessionRecord } from '../core/types.js';
 import { parseApproveList } from '../engine/approval.js';
 import { requireToken } from './authToken.js';
+import { configHandler, loadResumeRecord, logoutHandler, sessionsHandler, whoamiHandler } from './commands/handlers.js';
 import type { CliServices } from './context.js';
 import { formatCliError } from './errorFormat.js';
 import { runInteractive } from './interactive.js';
@@ -51,6 +51,11 @@ export async function runCli(argv: string[], services: CliServices): Promise<num
     services.io.errLine(formatCliError(error, services.debug));
     return 1;
   }
+}
+
+function emit(services: CliServices, result: { out: string[]; err: string[] }): void {
+  for (const line of result.out) services.io.outLine(line);
+  for (const line of result.err) services.io.errLine(line);
 }
 
 export function buildProgram(services: CliServices, exit: ExitSetter): Command {
@@ -173,15 +178,21 @@ async function startInteractive(
 ): Promise<number> {
   const token = await requireToken(services);
   if (!token) return 1;
+  const autoApprove = parseApproveList(input.options.approve);
   const controller = services.makeController({
     token,
     record: input.record,
     cwd: input.cwd,
     approvalMode: 'interactive',
     yolo: input.options.yolo === true,
-    autoApprove: parseApproveList(input.options.approve),
+    autoApprove,
   });
-  await runInteractive(services, controller, { yolo: input.options.yolo === true });
+  await runInteractive(services, controller, {
+    yolo: input.options.yolo === true,
+    token,
+    autoApprove,
+    cwd: input.cwd,
+  });
   return 0;
 }
 
@@ -233,47 +244,21 @@ async function login(services: CliServices): Promise<number> {
 }
 
 async function logout(services: CliServices): Promise<number> {
-  const token = await services.credentials.getToken();
-  if (!token) {
-    services.io.outLine('Not logged in.');
-    return 0;
-  }
-  try {
-    await services.api(token).logout();
-  } catch (error) {
-    services.io.errLine(`Warning: could not revoke token on the server: ${formatCliError(error, services.debug)}`);
-  }
-  await services.credentials.deleteToken();
-  services.io.outLine('Logged out.');
-  return 0;
+  const result = await logoutHandler(services);
+  emit(services, result);
+  return result.ok ? 0 : 1;
 }
 
 async function whoami(services: CliServices): Promise<number> {
-  const token = await requireToken(services);
-  if (!token) return 1;
-  const me = await services.api(token).me();
-  const username = me.user.username ? `@${me.user.username}` : me.user.first_name ?? 'user';
-  const display = me.user.first_name && me.user.username ? `${username} (${me.user.first_name})` : username;
-  services.io.outLine(
-    `${display} · telegram_id ${me.user.telegram_id} · balance ${formatMoney(me.balance_cents)} ${me.currency}`,
-  );
-  return 0;
+  const result = await whoamiHandler(services);
+  emit(services, result);
+  return result.ok ? 0 : 1;
 }
 
 async function listSessions(services: CliServices): Promise<number> {
-  const summaries = await services.sessions.list();
-  if (summaries.length === 0) {
-    services.io.outLine('No saved sessions.');
-    return 0;
-  }
-  services.io.outLine('ID  TITLE  UPDATED  MESSAGES');
-  for (const summary of summaries) {
-    const count = summary.messageCount;
-    services.io.outLine(
-      `${summary.id}  ${summary.title}  ${summary.updatedAt}  ${count} message${count === 1 ? '' : 's'}`,
-    );
-  }
-  return 0;
+  const result = await sessionsHandler(services);
+  emit(services, result);
+  return result.ok ? 0 : 1;
 }
 
 async function resumeSession(
@@ -281,28 +266,12 @@ async function resumeSession(
   id: string | undefined,
   options: AuthOptions,
 ): Promise<number> {
-  let record: SessionRecord | null;
-  if (id) {
-    record = await services.sessions.load(id);
-    if (!record) {
-      services.io.errLine(`Session not found: ${id}`);
-      return 1;
-    }
-  } else {
-    const summaries = await services.sessions.list();
-    const latest = summaries[0];
-    if (!latest) {
-      services.io.errLine('No saved sessions. Run `ordo` to start a new one.');
-      return 1;
-    }
-    record = await services.sessions.load(latest.id);
-    if (!record) {
-      services.io.errLine(`Could not load session: ${latest.id}`);
-      return 1;
-    }
+  const result = await loadResumeRecord(services, id);
+  if (!result.ok || !result.record) {
+    emit(services, result);
+    return 1;
   }
-  const code = await startInteractive(services, { record, cwd: record.cwd, options });
-  return code;
+  return startInteractive(services, { record: result.record, cwd: result.record.cwd, options });
 }
 
 async function configCommand(
@@ -311,41 +280,9 @@ async function configCommand(
   key: string | undefined,
   value: string | undefined,
 ): Promise<number> {
-  const verb = action ?? 'list';
-  if (verb === 'list') {
-    const all = await services.listConfig();
-    const keys = Object.keys(all).sort();
-    if (keys.length === 0) {
-      services.io.outLine('(empty config)');
-      return 0;
-    }
-    for (const name of keys) services.io.outLine(`${name} = ${all[name]}`);
-    return 0;
-  }
-  if (verb === 'get') {
-    if (!key) {
-      services.io.errLine('Usage: ordo config get <key>');
-      return 1;
-    }
-    const found = await services.getConfig(key);
-    if (found === undefined) {
-      services.io.errLine(`${key} is not set.`);
-      return 1;
-    }
-    services.io.outLine(found);
-    return 0;
-  }
-  if (verb === 'set') {
-    if (!key || value === undefined) {
-      services.io.errLine('Usage: ordo config set <key> <value>');
-      return 1;
-    }
-    await services.setConfig(key, value);
-    services.io.outLine(`Set ${key} = ${value}`);
-    return 0;
-  }
-  services.io.errLine('Usage: ordo config [get <key> | set <key> <value>]');
-  return 1;
+  const result = await configHandler(services, action, key, value);
+  emit(services, result);
+  return result.ok ? 0 : 1;
 }
 
 export type { AgentController };

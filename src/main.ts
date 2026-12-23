@@ -24,6 +24,7 @@ import {
   setConfigValue,
 } from './config/config.js';
 import { runCli } from './cli/program.js';
+import { createFileHistoryStore } from './cli/history.js';
 import type { CliIO, CliServices } from './cli/context.js';
 import { VERSION } from './version.js';
 
@@ -103,6 +104,7 @@ async function main(): Promise<void> {
     setConfig: async (key, value) => {
       await setConfigValue(paths, key, value);
     },
+    history: createFileHistoryStore({ file: paths.historyFile, fs }),
     listConfig: async () => {
       const fresh = await resolveConfig(readEnv(), paths);
       const raw = await loadStoredConfig(paths);
