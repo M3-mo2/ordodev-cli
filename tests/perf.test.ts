@@ -92,4 +92,26 @@ describe('rendering performance regressions', () => {
     expect(text).toContain('+1234 chars');
     for (const line of lines) expect(displayWidth(styledLinesText([line]))).toBeLessThanOrEqual(80);
   });
+  it('lays out a 2,000-char Arabic markdown message alongside 1,000 entries within budget', () => {
+    const arabicParagraph =
+      'مرحبا بالعالم هذا نص عربي طويل مع npm test و`src/code.py` و @src/util.ts. ';
+    const arabicMessage = `## عنوان\n\n- ${arabicParagraph.repeat(40).slice(0, 1900)}\n\n| اسم | قيمة |\n| --- | --- |\n| مرحبا | 42 |`;
+    const entries: TranscriptEntry[] = Array.from({ length: 1000 }, (_, index) => ({
+      id: `ar-${index}`,
+      kind: index % 2 === 0 ? 'user' : 'assistant',
+      text: index % 2 === 0 ? `سؤال ${index} npm test` : `## جواب ${index}\n\n- عنصر ${index}`,
+    }));
+    const started = performance.now();
+    const lines = buildTranscriptLines(
+      [...entries, { id: 'arabic-big', kind: 'assistant', text: arabicMessage }],
+      100,
+      theme,
+      { expanded: false },
+    );
+    const elapsed = performance.now() - started;
+    expect(arabicMessage.length).toBeGreaterThanOrEqual(1900);
+    expect(lines.length).toBeGreaterThan(1000);
+    expect(elapsed).toBeLessThan(8000);
+  });
+
 });

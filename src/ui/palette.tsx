@@ -4,9 +4,9 @@ import React from 'react';
 import { Box, Text } from 'ink';
 import { commandUsage, matchCommands, type SlashCommandSpec } from '../cli/slashCommands.js';
 import { clamp } from './layout.js';
-import { bidiText } from './bidi.js';
+import { layoutStyledRuns } from './textLayout.js';
 import { displayWidth, truncateDisplay } from './width.js';
-import { roleColor, selectionColors, type Theme } from './theme.js';
+import { colorName, roleColor, selectionColors, type Theme } from './theme.js';
 
 export const MAX_PALETTE_ROWS = 8;
 
@@ -125,27 +125,43 @@ function PaletteRow({
   const pad = ' '.repeat(Math.max(2, nameColumn - displayWidth(usage) + 2));
   const prefix = styles.marker;
   const available = Math.max(8, width - displayWidth(prefix) - nameColumn - 2);
-  const description = truncateDisplay(
-    bidiText(spec.description, { direction: 'ltr' }),
-    available,
-    theme.glyphs.ellipsis,
-  );
+  const description = truncateDisplay(spec.description, available, theme.glyphs.ellipsis);
+  const runs = [
+    { text: prefix, style: { color: styles.markerColor, bg: styles.backgroundColor, bold: styles.bold } },
+    { text: usage, style: { color: styles.nameColor, bg: styles.backgroundColor, bold: styles.bold } },
+    { text: pad, style: { bg: styles.backgroundColor } },
+    {
+      text: description,
+      style: {
+        color: styles.descriptionColor,
+        bg: styles.backgroundColor,
+        dim: styles.dimDescription,
+      },
+    },
+  ];
+  const layout = layoutStyledRuns(runs, width, { align: 'auto' });
   return (
-    <Text
-      bold={styles.bold}
-      backgroundColor={styles.backgroundColor}
-      color={styles.foregroundColor}
-    >
-      <Text color={styles.markerColor} bold={styles.bold}>
-        {prefix}
-      </Text>
-      <Text color={styles.nameColor} bold={styles.bold}>
-        {usage}
-      </Text>
-      {pad}
-      <Text color={styles.descriptionColor} dimColor={styles.dimDescription}>
-        {description}
-      </Text>
-    </Text>
+    <Box flexDirection="column">
+      {layout.lines.map((line, lineIndex) => (
+        <Text
+          key={lineIndex}
+          bold={styles.bold}
+          backgroundColor={styles.backgroundColor}
+          color={styles.foregroundColor}
+        >
+          {line.map((grapheme, index) => (
+            <Text
+              key={index}
+              color={colorName(theme, grapheme.style.color)}
+              backgroundColor={colorName(theme, grapheme.style.bg)}
+              bold={grapheme.style.bold}
+              dimColor={grapheme.style.dim}
+            >
+              {grapheme.text}
+            </Text>
+          ))}
+        </Text>
+      ))}
+    </Box>
   );
 }

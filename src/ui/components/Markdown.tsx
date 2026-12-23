@@ -1,4 +1,4 @@
-/** Renders parsed markdown blocks with simple syntax colouring for code fences. */
+/** Renders parsed markdown blocks through the shared styled-cluster layout pipeline. */
 
 import React from 'react';
 import { Box, Text } from 'ink';
@@ -10,58 +10,143 @@ import {
   type InlineToken,
   type MarkdownBlock,
 } from '../markdown.js';
+import { layoutStyledRuns, type StyledGrapheme, type TextStyle } from '../textLayout.js';
+import { renderMarkdownTableLines, type StyledLine } from '../entryLines.js';
 import { colorName, roleColor, roleHex, type Theme } from '../theme.js';
+import { displayWidth } from '../width.js';
 
 export interface MarkdownProps {
   text: string;
   theme: Theme;
+  width?: number;
 }
 
-export function Markdown({ text, theme }: MarkdownProps) {
+interface Run {
+  text: string;
+  style?: TextStyle;
+}
+
+function inlineRuns(tokens: InlineToken[], theme: Theme, base: TextStyle = {}): Run[] {
+  const runs: Run[] = [];
+  for (const token of tokens) {
+    switch (token.type) {
+      case 'bold':
+        runs.push({ text: token.text, style: { ...base, bold: true } });
+        break;
+      case 'italic':
+        runs.push({ text: token.text, style: { ...base, italic: true } });
+        break;
+      case 'code':
+        runs.push({ text: token.text, style: { ...base, color: roleHex(theme, 'accent') } });
+        break;
+      case 'link':
+        runs.push({ text: token.text, style: { ...base, color: roleHex(theme, 'accentAlt') } });
+        break;
+      default:
+        runs.push({ text: token.text, style: base });
+    }
+  }
+  return runs;
+}
+
+function renderGraphemes(line: readonly StyledGrapheme[], theme: Theme) {
+  return line.map((grapheme, index) => (
+    <Text
+      key={index}
+      color={colorName(theme, grapheme.style.color)}
+      backgroundColor={colorName(theme, grapheme.style.bg)}
+      dimColor={grapheme.style.dim}
+      bold={grapheme.style.bold}
+      italic={grapheme.style.italic}
+      inverse={grapheme.style.inverse}
+    >
+      {grapheme.text}
+    </Text>
+  ));
+}
+
+function LayoutRuns({
+  runs,
+  width,
+  theme,
+  options,
+}: {
+  runs: Run[];
+  width: number;
+  theme: Theme;
+  options?: Parameters<typeof layoutStyledRuns>[2];
+}) {
+  const layout = layoutStyledRuns(runs, width, options);
+  return (
+    <>
+      {layout.lines.map((line, index) => (
+        <Text key={index}>{renderGraphemes(line, theme)}</Text>
+      ))}
+    </>
+  );
+}
+
+export function Markdown({ text, theme, width = 80 }: MarkdownProps) {
   const blocks = React.useMemo(() => parseMarkdown(text), [text]);
   return (
     <Box flexDirection="column">
       {blocks.map((block, index) => (
-        <Block key={index} block={block} theme={theme} />
+        <Block key={index} block={block} theme={theme} width={width} />
       ))}
     </Box>
   );
 }
 
-function Block({ block, theme }: { block: MarkdownBlock; theme: Theme }) {
+function Block({ block, theme, width }: { block: MarkdownBlock; theme: Theme; width: number }) {
   if (block.type === 'heading') {
-    return (
-      <Text bold color={block.level <= 2 ? roleColor(theme, 'accent') : undefined}>
-        <Inline tokens={parseInline(block.text)} theme={theme} />
-      </Text>
-    );
+    const base: TextStyle = {
+      bold: true,
+      color: block.level <= 2 ? roleHex(theme, 'accent') : undefined,
+    };
+    return <LayoutRuns runs={inlineRuns(parseInline(block.text), theme, base)} width={width} theme={theme} />;
   }
   if (block.type === 'paragraph') {
-    return (
-      <Text>
-        <Inline tokens={parseInline(block.text)} theme={theme} />
-      </Text>
-    );
+    return <LayoutRuns runs={inlineRuns(parseInline(block.text), theme)} width={width} theme={theme} />;
   }
   if (block.type === 'quote') {
+    const prefix = theme.ascii ? '| ' : '│ ';
+    const base: TextStyle = { dim: true, italic: true };
+    const runs = [
+      { text: prefix, style: base },
+      ...inlineRuns(parseInline(block.text), theme, base),
+    ];
     return (
-      <Text dimColor italic>
-        {theme.ascii ? '| ' : '│ '}
-        <Inline tokens={parseInline(block.text)} theme={theme} />
-      </Text>
+      <LayoutRuns
+        runs={runs}
+        width={width}
+        theme={theme}
+        options={{ continuationIndent: displayWidth(prefix) }}
+      />
     );
   }
   if (block.type === 'hr') {
     return <Text dimColor>{theme.ascii ? '---' : '────'}</Text>;
   }
   if (block.type === 'table') {
+    const lines = renderMarkdownTableLines(block, width, theme);
     return (
       <Box flexDirection="column">
-        <Text bold color={roleColor(theme, 'accent')}>
-          {block.header.join(' | ')}
-        </Text>
-        {block.rows.map((row, index) => (
-          <Text key={index}>{row.join(' | ')}</Text>
+        {lines.map((line: StyledLine, index: number) => (
+          <Text key={index}>
+            {line.segments.map((segment, segmentIndex) => (
+              <Text
+                key={segmentIndex}
+                color={colorName(theme, segment.color)}
+                backgroundColor={colorName(theme, segment.bg)}
+                dimColor={segment.dim}
+                bold={segment.bold}
+                italic={segment.italic}
+                inverse={segment.inverse}
+              >
+                {segment.text}
+              </Text>
+            ))}
+          </Text>
         ))}
       </Box>
     );
@@ -70,21 +155,28 @@ function Block({ block, theme }: { block: MarkdownBlock; theme: Theme }) {
     return (
       <Box flexDirection="column">
         {block.items.map((item, index) => {
-          const prefix = block.ordered
-            ? `${block.start + index}. `
-            : `${theme.glyphs.bullet} `;
+          const marker = block.ordered ? `${block.start + index}. ` : `${theme.glyphs.bullet} `;
           const [first, ...rest] = item.split('\n');
+          const firstRuns = [
+            { text: marker, style: { color: roleHex(theme, 'accent') } },
+            ...inlineRuns(parseInline(first ?? ''), theme),
+          ];
           return (
             <Box key={index} flexDirection="column">
-              <Text>
-                <Text color={roleColor(theme, 'accent')}>{prefix}</Text>
-                <Inline tokens={parseInline(first ?? '')} theme={theme} />
-              </Text>
+              <LayoutRuns
+                runs={firstRuns}
+                width={width}
+                theme={theme}
+                options={{ continuationIndent: displayWidth(marker) }}
+              />
               {rest.map((line, lineIndex) => (
-                <Text key={lineIndex}>
-                  {'  '}
-                  <Inline tokens={parseInline(line)} theme={theme} />
-                </Text>
+                <LayoutRuns
+                  key={lineIndex}
+                  runs={[{ text: '  ' }, ...inlineRuns(parseInline(line), theme)]}
+                  width={width}
+                  theme={theme}
+                  options={{ continuationIndent: 2 }}
+                />
               ))}
             </Box>
           );
@@ -98,11 +190,17 @@ function Block({ block, theme }: { block: MarkdownBlock; theme: Theme }) {
       {lines.map((line, index) => (
         <Text key={index}>
           <Text dimColor>{theme.glyphs.box.vertical} </Text>
-          {line.tokens.length === 0 ? ' ' : line.tokens.map((token, tokenIndex) => (
-            <Text key={tokenIndex} color={colorName(theme, codeColor(token.type, theme))} dimColor={token.type === 'comment'}>
-              {token.text}
-            </Text>
-          ))}
+          {line.tokens.length === 0
+            ? ' '
+            : line.tokens.map((token, tokenIndex) => (
+                <Text
+                  key={tokenIndex}
+                  color={colorName(theme, codeColor(token.type, theme))}
+                  dimColor={token.type === 'comment'}
+                >
+                  {token.text}
+                </Text>
+              ))}
         </Text>
       ))}
     </Box>
@@ -124,41 +222,4 @@ function codeColor(type: CodeTokenType, theme: Theme): string | undefined {
     default:
       return undefined;
   }
-}
-
-function Inline({ tokens, theme }: { tokens: InlineToken[]; theme: Theme }) {
-  return (
-    <>
-      {tokens.map((token, index) => {
-        switch (token.type) {
-          case 'bold':
-            return (
-              <Text key={index} bold>
-                {token.text}
-              </Text>
-            );
-          case 'italic':
-            return (
-              <Text key={index} italic>
-                {token.text}
-              </Text>
-            );
-          case 'code':
-            return (
-              <Text key={index} color={roleColor(theme, 'accent')}>
-                {token.text}
-              </Text>
-            );
-          case 'link':
-            return (
-              <Text key={index} color={roleColor(theme, 'accentAlt')}>
-                {token.text}
-              </Text>
-            );
-          default:
-            return <Text key={index}>{token.text}</Text>;
-        }
-      })}
-    </>
-  );
 }

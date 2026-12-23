@@ -2,7 +2,7 @@
 
 import { displayModel } from '../core/modelLabel.js';
 import type { AgentState } from '../core/types.js';
-import { bidiText } from './bidi.js';
+import { reorderText } from './textLayout.js';
 import { displayWidth, truncateDisplay, truncateMiddleDisplay } from './width.js';
 
 const BRAILLE_FRAMES = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'] as const;
@@ -219,7 +219,7 @@ export function formatStatusMeta(
   const ascii = options.ascii === true;
   let cwd = shortenCwd(state.cwd, Math.max(10, Math.min(28, Math.floor((options.width ?? 80) * 0.3))));
   if (ascii) cwd = cwd.replace(/…/g, '...');
-  cwd = bidiText(cwd, { direction: 'ltr' });
+  cwd = reorderText(cwd, { direction: 'ltr' });
   const usage = formatUsageSummary(state, undefined, ascii);
   const balance = formatBalance(state.balanceCents, ascii);
   const separator = ascii ? ' | ' : ' · ';

@@ -5,8 +5,8 @@ import { Box, Text } from 'ink';
 import type { SessionSummary } from '../../core/types.js';
 import { clamp, truncateEnd } from '../layout.js';
 import { displayWidth } from '../width.js';
-import { bidiText } from '../bidi.js';
-import { colorName, roleColor, selectionColors, type Theme } from '../theme.js';
+import { layoutStyledRuns, type StyledGrapheme } from '../textLayout.js';
+import { colorName, roleColor, roleHex, selectionColors, type Theme } from '../theme.js';
 
 export const MAX_PICKER_ROWS = 8;
 
@@ -65,21 +65,63 @@ export function SessionPicker({
         const age = formatSessionAge(session.updatedAt, now);
         const meta = `${age}${theme.ascii ? ' | ' : ' · '}${session.messageCount} msg`;
         const titleWidth = Math.max(8, innerWidth - displayWidth(session.id) - displayWidth(meta) - 6);
-        const title = truncateEnd(bidiText(session.title || '(untitled)'), titleWidth, theme.glyphs.ellipsis);
+        const title = truncateEnd(session.title || '(untitled)', titleWidth, theme.glyphs.ellipsis);
         const selection = selectionColors(theme, isSelected);
+        const runs = [
+          {
+            text: isSelected ? `${theme.glyphs.user} ` : '  ',
+            style: {
+              color: selection.foreground ?? roleHex(theme, 'accent'),
+              bg: selection.background,
+              bold: selection.bold,
+            },
+          },
+          {
+            text: session.id,
+            style: {
+              color: selection.foreground,
+              bg: selection.background,
+              bold: isSelected,
+            },
+          },
+          {
+            text: ` ${title}`,
+            style: {
+              color: selection.foreground,
+              bg: selection.background,
+            },
+          },
+          {
+            text: ` ${meta}`,
+            style: {
+              color: selection.foreground,
+              bg: selection.background,
+              dim: !isSelected,
+            },
+          },
+        ];
+        const layout = layoutStyledRuns(runs, innerWidth, { align: 'auto' });
         return (
-          <Text
-            key={session.id}
-            color={selection.foreground}
-            backgroundColor={selection.background}
-          >
-            <Text color={selection.foreground ?? colorName(theme, theme.roles.accent)} bold={selection.bold}>
-              {isSelected ? `${theme.glyphs.user} ` : '  '}
-            </Text>
-            <Text bold={isSelected}>{session.id}</Text>
-            <Text> {title}</Text>
-            <Text dimColor={!isSelected}> {meta}</Text>
-          </Text>
+          <Box key={session.id} flexDirection="column">
+            {layout.lines.map((line, lineIndex) => (
+              <Text
+                key={lineIndex}
+                color={selection.foreground}
+                backgroundColor={selection.background}
+              >
+                {line.map((grapheme, index) => (
+                  <Text
+                    key={index}
+                    color={colorName(theme, grapheme.style.color)}
+                    bold={grapheme.style.bold}
+                    dimColor={grapheme.style.dim}
+                  >
+                    {grapheme.text}
+                  </Text>
+                ))}
+              </Text>
+            ))}
+          </Box>
         );
       })}
       <Text dimColor>

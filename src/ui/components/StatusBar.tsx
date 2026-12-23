@@ -18,7 +18,7 @@ import {
 import { gradientColors } from '../gradient.js';
 import { colorName, roleColor, roleHex, type Theme, type ThemeRoles } from '../theme.js';
 import { displayWidth } from '../width.js';
-import { bidiText } from '../bidi.js';
+import { layoutStyledRuns, type StyledGrapheme } from '../textLayout.js';
 
 export const CONFIRM_LOGOUT_ROWS = 4;
 
@@ -79,16 +79,34 @@ export function ActivityBar({
       : activeLine
         ? roleColor(theme, 'assistant')
         : roleColor(theme, 'muted');
+  const available = Math.max(1, width - 2);
+  const runs = activeLine && glyph
+    ? [
+        { text: glyph, style: { color: roleHex(theme, 'accent'), bold: true } },
+        {
+          text: truncateEnd(rest, Math.max(1, available - displayWidth(glyph)), theme.glyphs.ellipsis),
+          style: {},
+        },
+      ]
+    : [{ text: truncateEnd(rest || line, available, theme.glyphs.ellipsis), style: {} }];
+  const laid = layoutStyledRuns(runs, available, { align: 'auto' });
   return (
-    <Box paddingX={1} width={width}>
-      <Text color={color} dimColor={!activeLine}>
-        {activeLine && glyph ? (
-          <Text color={glyphColor} bold>
-            {glyph}
-          </Text>
-        ) : null}
-        {truncateEnd(rest, Math.max(1, width - displayWidth(glyph)), theme.glyphs.ellipsis)}
-      </Text>
+    <Box paddingX={1} width={width} flexDirection="column">
+      {laid.lines.map((lineGraphemes, lineIndex) => (
+        <Text key={lineIndex} color={color} dimColor={!activeLine}>
+          {lineGraphemes.map((grapheme, index) => (
+            <Text
+              key={index}
+              color={colorName(theme, grapheme.style.color)}
+              bold={grapheme.style.bold}
+              dimColor={grapheme.style.dim}
+              italic={grapheme.style.italic}
+            >
+              {grapheme.text}
+            </Text>
+          ))}
+        </Text>
+      ))}
     </Box>
   );
 }
@@ -104,12 +122,9 @@ function buildMetaParts(state: AgentState, width: number, theme: Theme): MetaPar
   const ascii = theme.ascii;
   const sep = ascii ? ' | ' : ' · ';
   const model = displayModel();
-  const cwd = bidiText(
-    shortenCwd(state.cwd, Math.max(10, Math.min(28, Math.floor((width || 80) * 0.3)))).replace(
-      /…/g,
-      ascii ? '...' : '…',
-    ),
-    { direction: 'ltr' },
+  const cwd = shortenCwd(state.cwd, Math.max(10, Math.min(28, Math.floor((width || 80) * 0.3)))).replace(
+    /…/g,
+    ascii ? '...' : '…',
   );
   const usage = formatUsageSummary(state, undefined, ascii);
   const bar = formatContextBar(state, undefined, { ascii });
@@ -182,30 +197,66 @@ export function StatusBar({
     transcript,
     ascii: theme.ascii,
   });
+  const metaRuns = metaParts.map((part) => ({
+    text: part.text,
+    style: {
+      color: part.color ? roleHex(theme, part.color) : undefined,
+      dim: part.dim,
+      bold: part.bold,
+    },
+  }));
+  const metaLayout = layoutStyledRuns(metaRuns, width, { align: 'auto' });
+  const hintLayout = layoutStyledRuns(
+    [{ text: truncateEnd(hint, Math.max(8, width), theme.glyphs.ellipsis), style: { dim: true } }],
+    width,
+    { align: 'auto' },
+  );
+  const renderLine = (line: readonly StyledGrapheme[], dimDefault: boolean) =>
+    line.map((grapheme, index) => (
+      <Text
+        key={index}
+        color={colorName(theme, grapheme.style.color)}
+        dimColor={grapheme.style.dim ?? dimDefault}
+        bold={grapheme.style.bold}
+        italic={grapheme.style.italic}
+      >
+        {grapheme.text}
+      </Text>
+    ));
   return (
     <Box flexDirection="column" width={width}>
       {showMeta && (
-        <Text color={state.status === 'error' ? roleColor(theme, 'error') : undefined}>
-          {metaParts.map((part, index) => (
-            <Text
-              key={index}
-              color={part.color ? roleColor(theme, part.color) : undefined}
-              dimColor={part.dim || (state.status === 'idle' && !ctrlCArmed)}
-              bold={part.bold}
-            >
-              {part.text}
+        <Box flexDirection="column" width={width}>
+          {metaLayout.lines.map((line, lineIndex) => (
+            <Text key={lineIndex} color={state.status === 'error' ? roleColor(theme, 'error') : undefined}>
+              {renderLine(line, state.status === 'idle' && !ctrlCArmed)}
             </Text>
           ))}
-        </Text>
+        </Box>
       )}
-      <Box flexDirection="row" width={width}>
-        <Text dimColor>{truncateEnd(hint, Math.max(8, width), theme.glyphs.ellipsis)}</Text>
+      <Box flexDirection="column" width={width}>
+        {hintLayout.lines.map((line, lineIndex) => (
+          <Text key={lineIndex} dimColor>
+            {line.map((grapheme) => grapheme.text).join('')}
+          </Text>
+        ))}
       </Box>
     </Box>
   );
 }
 
 export function ConfirmLogoutPanel({ width, theme }: { width: number; theme: Theme }) {
+  const innerWidth = Math.max(8, width - 4);
+  const question = layoutStyledRuns(
+    [{ text: 'Log out of Ordo? This revokes and deletes the saved token.', style: { bold: true, color: roleHex(theme, 'warning') } }],
+    innerWidth,
+    { align: 'auto' },
+  );
+  const hint = layoutStyledRuns(
+    [{ text: theme.ascii ? '[y] yes | [n] cancel | Esc cancel' : '[y] yes · [n] cancel · Esc cancel', style: { dim: true } }],
+    innerWidth,
+    { align: 'auto' },
+  );
   return (
     <Box
       flexDirection="column"
@@ -214,12 +265,16 @@ export function ConfirmLogoutPanel({ width, theme }: { width: number; theme: The
       borderStyle={theme.ascii ? 'classic' : 'round'}
       borderColor={roleColor(theme, 'warning')}
     >
-      <Text bold color={roleColor(theme, 'warning')}>
-        Log out of Ordo? This revokes and deletes the saved token.
-      </Text>
-      <Text dimColor>
-        {theme.ascii ? '[y] yes | [n] cancel | Esc cancel' : '[y] yes · [n] cancel · Esc cancel'}
-      </Text>
+      {question.lines.map((line, index) => (
+        <Text key={`q${index}`} bold color={roleColor(theme, 'warning')}>
+          {line.map((grapheme) => grapheme.text).join('')}
+        </Text>
+      ))}
+      {hint.lines.map((line, index) => (
+        <Text key={`h${index}`} dimColor>
+          {line.map((grapheme) => grapheme.text).join('')}
+        </Text>
+      ))}
     </Box>
   );
 }

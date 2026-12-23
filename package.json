@@ -1,6 +1,6 @@
 {
   "name": "ordodev",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "OrdoDev - interactive terminal agent for Ordo",
   "type": "module",
   "license": "MIT",
@@ -27,7 +27,7 @@
     "prepack": "npm run build"
   },
   "dependencies": {
-    "bidi-js": "^1.1.0",
+    "@bidiscope/core": "^0.1.0",
     "commander": "^12.1.0",
     "figlet": "^1.13.1",
     "ink": "^5.2.1",

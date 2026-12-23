@@ -1,6 +1,7 @@
 /** Pure queued-message state machine for typing while a turn is running. */
 
-import { displayWidth, wrapText } from './width.js';
+import { layoutText } from './textLayout.js';
+import { displayWidth } from './width.js';
 
 export interface QueueState {
   readonly items: readonly string[];
@@ -72,15 +73,20 @@ export function queuePreviewLines(
   const safeWidth = Math.max(8, Math.floor(width));
   const firstPrefix = `  ${theme.glyphs.queueItem} queued: `;
   const restPrefix = '    ';
-  const bodyWidth = Math.max(4, safeWidth - Math.max(displayWidth(firstPrefix), displayWidth(restPrefix)));
   for (const item of items) {
     const wrapped: string[] = [];
     for (const rawLine of item.split('\n')) {
-      wrapped.push(...wrapText(rawLine, bodyWidth));
+      const prefix = wrapped.length === 0 ? firstPrefix : restPrefix;
+      const laid = layoutText(`${prefix}${rawLine}`, safeWidth, {
+        continuationIndent: displayWidth(restPrefix),
+      });
+      for (const visualLine of laid.lines) {
+        wrapped.push(visualLine.map((grapheme) => grapheme.text).join(''));
+      }
     }
     const shown = wrapped.slice(0, MAX_QUEUE_PREVIEW_LINES_PER_ITEM);
-    shown.forEach((line, index) => {
-      lines.push({ kind: 'item', text: `${index === 0 ? firstPrefix : restPrefix}${line}` });
+    shown.forEach((line) => {
+      lines.push({ kind: 'item', text: line });
     });
     if (wrapped.length > shown.length) {
       lines.push({ kind: 'overflow', text: `${restPrefix}${theme.glyphs.ellipsis}` });
