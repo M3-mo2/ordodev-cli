@@ -1,14 +1,188 @@
-/** Shared transcript identity and dedupe rules (ids, optimistic echoes, notice keys). */
+/** Shared transcript identity, dedupe and notice normalization rules. */
 
-import type { TranscriptEntry } from './types.js';
+import type { SessionRecord, TranscriptEntry } from './types.js';
 
-/** Stable key for a system/error notice line, derived from its text. */
-export function noticeKeyForText(text: string): string {
-  let hash = 5381;
-  for (let index = 0; index < text.length; index += 1) {
-    hash = ((hash << 5) + hash + text.charCodeAt(index)) >>> 0;
+export function normalizeNoticeText(text: string): string {
+  return text.replace(/\s+/g, ' ').trim();
+}
+
+export function sameNoticeText(a: string, b: string): boolean {
+  return normalizeNoticeText(a) === normalizeNoticeText(b);
+}
+
+function isNoticeKind(kind: TranscriptEntry['kind']): boolean {
+  return kind === 'system' || kind === 'error';
+}
+
+export function isSameNoticeEntry(a: TranscriptEntry, b: TranscriptEntry): boolean {
+  if (a.kind !== b.kind || !isNoticeKind(a.kind)) return false;
+  if (a.text === b.text) return true;
+  if (a.noticeKey && b.noticeKey && a.noticeKey === b.noticeKey && sameNoticeText(a.text, b.text)) {
+    return true;
   }
-  return `text-${hash.toString(36)}-${text.length}`;
+  return sameNoticeText(a.text, b.text);
+}
+
+/** Stable key for a system/error notice line, derived from its normalized text. */
+export function noticeKeyForText(text: string): string {
+  const normalized = normalizeNoticeText(text);
+  let hash = 5381;
+  for (let index = 0; index < normalized.length; index += 1) {
+    hash = ((hash << 5) + hash + normalized.charCodeAt(index)) >>> 0;
+  }
+  return `text-${hash.toString(36)}-${normalized.length}`;
+}
+
+export function collapseAdjacentNoticeEntries(
+  entries: readonly TranscriptEntry[],
+): TranscriptEntry[] {
+  const out: TranscriptEntry[] = [];
+  for (const entry of entries) {
+    const previous = out[out.length - 1];
+    if (previous && isSameNoticeEntry(previous, entry)) continue;
+    out.push(entry);
+  }
+  return out;
+}
+
+export function nextNoticeKey(text: string, entries: readonly TranscriptEntry[]): string {
+  const base = noticeKeyForText(text);
+  let occurrence = 1;
+  let candidate = base;
+  const keys = new Set<string>();
+  for (const entry of entries) {
+    if (entry.noticeKey) keys.add(entry.noticeKey);
+  }
+  while (keys.has(candidate)) {
+    occurrence += 1;
+    candidate = `${base}#${occurrence}`;
+  }
+  return candidate;
+}
+
+export interface NormalizedSessionRecord {
+  record: SessionRecord;
+  changed: boolean;
+}
+
+function hasValidAnchors(record: SessionRecord): record is SessionRecord & { noticeAnchors: number[] } {
+  return (
+    Array.isArray(record.noticeAnchors) &&
+    Array.isArray(record.notices) &&
+    record.noticeAnchors.length === record.notices.length
+  );
+}
+
+export function normalizeSessionRecord(record: SessionRecord): NormalizedSessionRecord {
+  let changed = false;
+  let messages = record.messages;
+  const normalizedMessages: SessionRecord['messages'] = [];
+  for (const message of messages) {
+    const previous = normalizedMessages[normalizedMessages.length - 1];
+    if (
+      previous &&
+      previous.role === 'system' &&
+      message.role === 'system' &&
+      sameNoticeText(previous.content, message.content)
+    ) {
+      changed = true;
+      continue;
+    }
+    normalizedMessages.push(message);
+  }
+  if (normalizedMessages.length !== messages.length) {
+    messages = normalizedMessages;
+  }
+
+  const notices = record.notices;
+  let nextNotices = notices;
+  let nextAnchors = record.noticeAnchors;
+  if (notices && notices.length > 0) {
+    const validAnchors = hasValidAnchors(record);
+    const keptNotices: string[] = [];
+    const keptAnchors: number[] = [];
+    notices.forEach((notice, index) => {
+      const previousNotice = keptNotices[keptNotices.length - 1];
+      const previousAnchor = validAnchors ? keptAnchors[keptAnchors.length - 1] : undefined;
+      const anchor = validAnchors ? record.noticeAnchors[index]! : undefined;
+      if (
+        previousNotice !== undefined &&
+        sameNoticeText(previousNotice, notice) &&
+        (!validAnchors || previousAnchor === anchor)
+      ) {
+        changed = true;
+        return;
+      }
+      keptNotices.push(notice);
+      if (validAnchors) keptAnchors.push(anchor!);
+    });
+    if (keptNotices.length !== notices.length) {
+      nextNotices = keptNotices;
+      if (validAnchors) nextAnchors = keptAnchors;
+    }
+  }
+
+  if (!changed) return { record, changed: false };
+  const nextRecord: SessionRecord = {
+    ...record,
+    messages,
+  };
+  if (nextNotices === undefined) {
+    delete nextRecord.notices;
+  } else {
+    nextRecord.notices = nextNotices;
+  }
+  if (nextAnchors === undefined) {
+    delete nextRecord.noticeAnchors;
+  } else {
+    nextRecord.noticeAnchors = nextAnchors;
+  }
+  return { record: nextRecord, changed: true };
+}
+
+export function appendNoticeToRecord(
+  record: SessionRecord,
+  notice: string,
+  options: { lastTranscriptEntry?: TranscriptEntry } = {},
+): boolean {
+  const lastTranscript = options.lastTranscriptEntry;
+  if (lastTranscript && isNoticeKind(lastTranscript.kind)) {
+    if (
+      sameNoticeText(lastTranscript.text, notice) ||
+      (lastTranscript.noticeKey !== undefined &&
+        lastTranscript.noticeKey === noticeKeyForText(notice))
+    ) {
+      return false;
+    }
+  }
+  const notices = record.notices ?? [];
+  const lastNotice = notices[notices.length - 1];
+  const validAnchors = hasValidAnchors(record);
+  if (lastNotice !== undefined && sameNoticeText(lastNotice, notice)) {
+    if (!lastTranscript) {
+      if (!validAnchors) return false;
+      if (record.messages.length <= record.noticeAnchors[record.noticeAnchors.length - 1]!) {
+        return false;
+      }
+    }
+  }
+  const lastMessage = record.messages[record.messages.length - 1];
+  if (
+    !lastTranscript &&
+    notices.length === 0 &&
+    lastMessage?.role === 'system' &&
+    sameNoticeText(lastMessage.content, notice)
+  ) {
+    return false;
+  }
+  const anchors = validAnchors
+    ? [...record.noticeAnchors, record.messages.length]
+    : notices.length > 0
+      ? [...notices.map(() => Math.max(0, record.messages.length - 1)), record.messages.length]
+      : [record.messages.length];
+  record.notices = [...notices, notice];
+  record.noticeAnchors = anchors;
+  return true;
 }
 
 export function entryIdentityKeys(entry: TranscriptEntry): string[] {
@@ -25,7 +199,9 @@ export function entryIdentityKeys(entry: TranscriptEntry): string[] {
 /**
  * Dedupe transcript entries by stable id, by (role, clientMessageId) for
  * optimistic echoes, and by notice key for system notices. First-seen order
- * wins; the latest content for the same identity is kept.
+ * wins; the latest content for the same identity is kept. Adjacent duplicate
+ * system/error notices are also collapsed by normalized text, even when they
+ * have no notice key.
  */
 export function dedupeTranscriptEntries(entries: readonly TranscriptEntry[]): TranscriptEntry[] {
   const out: TranscriptEntry[] = [];
@@ -48,7 +224,7 @@ export function dedupeTranscriptEntries(entries: readonly TranscriptEntry[]): Tr
     }
     for (const key of keys) indexByKey.set(key, target);
   }
-  return out;
+  return collapseAdjacentNoticeEntries(out);
 }
 
 export function isDuplicateEntry(

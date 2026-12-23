@@ -18,6 +18,10 @@ import type {
 import type { DaemonPaths } from '../config/paths.js';
 import { deriveSessionTitle } from '../core/title.js';
 import {
+  appendNoticeToRecord,
+  normalizeSessionRecord,
+} from '../core/transcript.js';
+import {
   DaemonRpcError,
   DEFAULT_MAX_SESSIONS,
   PROTOCOL_VERSION,
@@ -164,10 +168,8 @@ export class DaemonCore {
         record = null;
       }
       if (record) {
-        const notices = record.notices ?? [];
-        if (!notices.includes(INTERRUPTED_NOTICE)) {
-          record.notices = [...notices, INTERRUPTED_NOTICE];
-        }
+        record = normalizeSessionRecord(record).record;
+        appendNoticeToRecord(record, INTERRUPTED_NOTICE);
         record.updatedAt = this.clock.now().toISOString();
         try {
           await this.sessionsStore.save(record);
@@ -529,6 +531,7 @@ export class DaemonCore {
       );
     }
     if (!record) throw new DaemonRpcError('not_found', `Session not found: ${sessionId}`);
+    record = normalizeSessionRecord(record).record;
     const token = await this.requireToken();
     const controller = this.makeController({
       token,
@@ -806,9 +809,11 @@ export class DaemonCore {
     session.queue = [];
     if (!active) return false;
     if (notice) {
-      const notices = session.record.notices ?? [];
-      if (!notices.includes(notice)) {
-        session.record.notices = [...notices, notice];
+      const last = state.transcript[state.transcript.length - 1];
+      const added = appendNoticeToRecord(session.record, notice, {
+        ...(last ? { lastTranscriptEntry: last } : {}),
+      });
+      if (added) {
         session.record.updatedAt = this.clock.now().toISOString();
       }
     }
@@ -906,7 +911,14 @@ export class DaemonCore {
     this.shuttingDown = true;
     const interrupted: LiveSessionSummary[] = [];
     for (const session of this.live.values()) {
-      if (session.state === 'running' || session.state === 'waiting_approval' || session.inflight) {
+      const active =
+        session.state === 'running' || session.state === 'waiting_approval' || session.inflight;
+      if (active) {
+        const last = session.lastState.transcript[session.lastState.transcript.length - 1];
+        const added = appendNoticeToRecord(session.record, INTERRUPTED_NOTICE, {
+          ...(last ? { lastTranscriptEntry: last } : {}),
+        });
+        if (added) session.record.updatedAt = this.clock.now().toISOString();
         interrupted.push(this.summaryOf(session));
       }
       session.unsubscribeController();

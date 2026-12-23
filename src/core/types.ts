@@ -150,6 +150,7 @@ export interface SessionRecord {
   contextWindow?: number | null;
   balanceCents?: number | null;
   notices?: string[];
+  noticeAnchors?: number[];
 }
 
 export interface SessionSummary {
