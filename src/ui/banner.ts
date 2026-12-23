@@ -1,5 +1,6 @@
 /** Big OrdoDev startup banner + bordered welcome panel (printed once, scrolls away inline). */
 
+import { displayModel } from '../core/modelLabel.js';
 import { renderLogoLines } from './logo.js';
 import { shortenCwd } from './spinner.js';
 import { wrapStyledSegments, type StyledLine, type StyledSegment } from './entryLines.js';
@@ -80,7 +81,7 @@ export function formatBannerLines(input: BannerInput): StyledLine[] {
   const theme = input.theme;
   const glyphs = theme.glyphs;
   const maxWidth = Math.max(16, Math.floor(input.width) - 2);
-  const model = input.model || 'auto';
+  const model = displayModel(input.model);
   const shortSession = input.sessionId.slice(0, 8) || (theme.ascii ? '-' : '—');
   const sep = theme.ascii ? ' | ' : ' · ';
   const balance =

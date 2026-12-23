@@ -67,25 +67,24 @@ describe('bidi direction helper', () => {
     expect(hasRtl('npm مرحبا')).toBe(true);
   });
 
-  it('isolates LTR runs in RTL paragraphs and RTL runs in LTR paragraphs', () => {
-    const ascii = bidiText('npm test');
-    expect(ascii).toBe('npm test');
-
-    const mixed = bidiText('شغّل npm test');
-    expect(mixed).toContain('\u200E');
-    expect(stripBidiMarks(mixed)).toBe('شغّل npm test');
-
-    const ltrMixed = bidiText('run مرحبا now');
-    expect(ltrMixed).toContain('\u200F');
-    expect(stripBidiMarks(ltrMixed)).toBe('run مرحبا now');
-
-    const code = bidiText('npm test --watch', { forceLtr: true });
-    expect(code).toBe('npm test --watch');
+  it('reorders mixed-direction runs with the Unicode Bidi Algorithm', () => {
+    expect(bidiText('npm test')).toBe('npm test');
+    expect(bidiText('npm test --watch', { forceLtr: true })).toBe('npm test --watch');
     expect(bidiText('name: C:\\Users\\test')).toBe('name: C:\\Users\\test');
 
-    const rtlPunct = bidiText('مرحبا.');
-    expect(rtlPunct.endsWith('\u200F')).toBe(true);
-    expect(stripBidiMarks(rtlPunct)).toBe('مرحبا.');
+    const mixed = bidiText('شغّل npm test');
+    expect(stripBidiMarks(mixed)).toBe('npm test لغّش');
+    expect(bidiText('مرحبا npm test.')).toBe('.npm test ابحرم');
+    expect(bidiText('run مرحبا now')).toBe('run ابحرم now');
+
+    expect(bidiText('(مرحبا)')).toBe('(ابحرم)');
+    expect(bidiText('مرحبا.')).toBe('.ابحرم');
+    expect(bidiText('مرحبا 123')).toBe('123 ابحرم');
+    expect(bidiText('السعر (12) دولار')).toBe('رالود (12) رعسلا');
+
+    const multi = bidiText('hello\nمرحبا npm');
+    expect(multi.split('\n')).toEqual(['hello', 'npm ابحرم']);
+    expect(bidiText('شغّل npm test')).not.toContain('\u200E');
   });
 });
 

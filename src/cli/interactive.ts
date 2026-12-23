@@ -28,10 +28,7 @@ export async function runInteractive(
   const history = services.history ?? createMemoryHistoryStore();
   let current = controller;
   for (;;) {
-    const dispatcher = new CliCommandDispatcher({
-      services,
-      getModel: () => current.getState().model,
-    });
+    const dispatcher = new CliCommandDispatcher({ services });
     const outcome = await runInkApp(current, {
       version: services.version,
       dispatcher,

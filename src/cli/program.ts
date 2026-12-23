@@ -2,6 +2,7 @@
 
 import { hostname, platform } from 'node:os';
 import { Command, CommanderError } from 'commander';
+import { sanitizeModelText } from '../core/modelLabel.js';
 import type { AgentController, SessionRecord } from '../core/types.js';
 import { parseApproveList } from '../engine/approval.js';
 import { requireToken } from './authToken.js';
@@ -54,8 +55,8 @@ export async function runCli(argv: string[], services: CliServices): Promise<num
 }
 
 function emit(services: CliServices, result: { out: string[]; err: string[] }): void {
-  for (const line of result.out) services.io.outLine(line);
-  for (const line of result.err) services.io.errLine(line);
+  for (const line of result.out) services.io.outLine(sanitizeModelText(line));
+  for (const line of result.err) services.io.errLine(sanitizeModelText(line));
 }
 
 export function buildProgram(services: CliServices, exit: ExitSetter): Command {

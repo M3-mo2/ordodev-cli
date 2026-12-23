@@ -1,6 +1,7 @@
 /** UI-agnostic AgentController implementation: owns state, history, approval and turn loop. */
 
 import { AbortedError, OrdoError } from '../core/errors.js';
+import { sanitizeModelText } from '../core/modelLabel.js';
 import type { ApiClient, Clock, SessionStore, ToolExecutor } from '../core/interfaces.js';
 import { deriveSessionTitle } from '../core/title.js';
 import type {
@@ -17,6 +18,9 @@ import type {
 } from '../core/types.js';
 import { SessionApprover, type ApprovalMode } from './approval.js';
 import { runTurn, type ToolUpdate } from './turnLoop.js';
+
+const DELTA_FLUSH_MS = 30;
+const BACKGROUND_SAVE_MS = 1500;
 
 export interface AgentControllerOptions {
   api: ApiClient;
@@ -43,7 +47,15 @@ export class OrdoAgentController implements AgentController {
   private entryCounter = 0;
   private activeAssistantId: string | null = null;
   private activeAssistantText = '';
+  private activeAssistantLength = 0;
   private activeReasoningId: string | null = null;
+  private pendingLiveId: string | null = null;
+  private pendingLiveKind: 'assistant' | 'reasoning' | null = null;
+  private pendingChunks: string[] = [];
+  private deltaTimer: ReturnType<typeof setTimeout> | null = null;
+  private lastDeltaFlush = 0;
+  private saveTimer: ReturnType<typeof setTimeout> | null = null;
+  private saveChain: Promise<void> = Promise.resolve();
   private currentAbort: AbortController | null = null;
   private pendingResolve: ((decision: ApprovalDecision) => void) | null = null;
   private state: AgentState;
@@ -112,9 +124,14 @@ export class OrdoAgentController implements AgentController {
     record.messages.push({ role: 'user', content: text });
     record.updatedAt = now;
 
+    this.cancelTimers();
     this.activeAssistantId = null;
     this.activeAssistantText = '';
+    this.activeAssistantLength = 0;
     this.activeReasoningId = null;
+    this.pendingLiveId = null;
+    this.pendingLiveKind = null;
+    this.pendingChunks = [];
 
     const userEntry: TranscriptEntry = { id: this.makeId('user'), kind: 'user', text };
     this.setState({
@@ -146,6 +163,8 @@ export class OrdoAgentController implements AgentController {
           onUsage: (usage) => this.handleUsage(usage, record),
         },
       );
+      this.flushLivePending();
+      this.clearDeltaTimer();
       record.updatedAt = this.clock.now().toISOString();
       const saveError = await this.trySave(record);
       if (saveError) {
@@ -157,12 +176,14 @@ export class OrdoAgentController implements AgentController {
     } catch (error) {
       if (this.state.status === 'exited') return;
       if (error instanceof AbortedError) {
+        this.flushLivePending();
         this.appendEntry({ id: this.makeId('system'), kind: 'system', text: 'Interrupted.' });
         record.updatedAt = this.clock.now().toISOString();
         await this.trySave(record);
         this.setState({ status: 'idle', pendingApproval: null });
       } else {
-        const message = errorMessage(error);
+        this.flushLivePending();
+        const message = sanitizeModelText(errorMessage(error), [this.state.model]);
         const balanceCents =
           error instanceof OrdoError && error.balanceCents !== undefined ? error.balanceCents : this.state.balanceCents;
         this.appendEntry({ id: this.makeId('error'), kind: 'error', text: message });
@@ -176,6 +197,8 @@ export class OrdoAgentController implements AgentController {
         });
       }
     } finally {
+      this.clearDeltaTimer();
+      this.cancelSaveTimer();
       if (this.currentAbort === abort) this.currentAbort = null;
       this.pendingResolve = null;
     }
@@ -201,9 +224,14 @@ export class OrdoAgentController implements AgentController {
 
   async newSession(): Promise<void> {
     this.interrupt();
+    this.cancelTimers();
+    this.pendingLiveId = null;
+    this.pendingLiveKind = null;
+    this.pendingChunks = [];
     this.record = null;
     this.activeAssistantId = null;
     this.activeAssistantText = '';
+    this.activeAssistantLength = 0;
     this.activeReasoningId = null;
     this.entryCounter = 0;
     const cwd = this.state.cwd;
@@ -223,6 +251,7 @@ export class OrdoAgentController implements AgentController {
 
   quit(): void {
     this.currentAbort?.abort();
+    this.cancelTimers();
     this.setState({ status: 'exited' });
   }
 
@@ -238,8 +267,14 @@ export class OrdoAgentController implements AgentController {
   private handleEvent(event: ServerEvent): void {
     switch (event.type) {
       case 'started':
+        this.flushLivePending();
+        this.clearDeltaTimer();
+        this.pendingLiveId = null;
+        this.pendingLiveKind = null;
+        this.pendingChunks = [];
         this.activeAssistantId = null;
         this.activeAssistantText = '';
+        this.activeAssistantLength = 0;
         this.activeReasoningId = null;
         if (event.model) this.setState({ model: event.model });
         break;
@@ -255,8 +290,9 @@ export class OrdoAgentController implements AgentController {
   }
 
   private handleAssistantMessage(message: Message): void {
+    this.flushLivePending();
     if (message.role !== 'assistant' || !message.content) return;
-    if (this.activeAssistantText.length > 0) return;
+    if (this.activeAssistantLength > 0) return;
     if (this.activeAssistantId) return;
     const id = this.makeId('assistant');
     this.activeAssistantId = id;
@@ -265,6 +301,7 @@ export class OrdoAgentController implements AgentController {
   }
 
   private handleToolUpdate(update: ToolUpdate): void {
+    this.flushLivePending();
     const entryId = `tool:${update.id}`;
     const existingIndex = this.state.transcript.findIndex((entry) => entry.id === entryId);
     if (existingIndex === -1) {
@@ -313,37 +350,107 @@ export class OrdoAgentController implements AgentController {
   private appendAssistantDelta(text: string): void {
     if (!text) return;
     this.activeAssistantText += text;
-    if (!this.activeAssistantId) {
-      const id = this.makeId('assistant');
-      this.activeAssistantId = id;
-      this.setState({
-        transcript: [...this.state.transcript, { id, kind: 'assistant', text }],
-      });
-      return;
-    }
-    const activeId = this.activeAssistantId;
-    this.setState({
-      transcript: this.state.transcript.map((entry) =>
-        entry.id === activeId ? { ...entry, text: entry.text + text } : entry,
-      ),
-    });
+    this.activeAssistantLength += text.length;
+    this.enqueueDelta('assistant', text);
   }
 
   private appendReasoningDelta(text: string): void {
-    if (!this.activeReasoningId) {
-      const id = this.makeId('reasoning');
-      this.activeReasoningId = id;
+    if (!text) return;
+    this.enqueueDelta('reasoning', text);
+  }
+
+  private enqueueDelta(kind: 'assistant' | 'reasoning', text: string): void {
+    if (this.pendingLiveKind !== null && this.pendingLiveKind !== kind) {
+      this.flushLivePending();
+      this.pendingLiveId = null;
+      this.pendingLiveKind = null;
+      this.pendingChunks = [];
+    }
+    let created = false;
+    if (this.pendingLiveId === null) {
+      const id =
+        kind === 'assistant'
+          ? this.activeAssistantId ?? this.makeId('assistant')
+          : this.activeReasoningId ?? this.makeId('reasoning');
+      if (kind === 'assistant') this.activeAssistantId = id;
+      else this.activeReasoningId = id;
+      this.pendingLiveId = id;
+      this.pendingLiveKind = kind;
+      this.pendingChunks = [];
+      created = true;
+    }
+    this.pendingChunks.push(text);
+    const now = Date.now();
+    if (created || now - this.lastDeltaFlush >= DELTA_FLUSH_MS) {
+      this.flushLivePending();
+    } else {
+      this.scheduleDeltaFlush();
+    }
+    this.scheduleBackgroundSave();
+  }
+
+  private scheduleDeltaFlush(): void {
+    if (this.deltaTimer !== null) return;
+    this.deltaTimer = setTimeout(() => {
+      this.deltaTimer = null;
+      this.flushLivePending();
+    }, DELTA_FLUSH_MS);
+    if (typeof this.deltaTimer.unref === 'function') this.deltaTimer.unref();
+  }
+
+  private clearDeltaTimer(): void {
+    if (this.deltaTimer !== null) {
+      clearTimeout(this.deltaTimer);
+      this.deltaTimer = null;
+    }
+  }
+
+  private flushLivePending(): void {
+    if (this.pendingLiveId === null || this.pendingChunks.length === 0) return;
+    const id = this.pendingLiveId;
+    const kind = this.pendingLiveKind ?? 'assistant';
+    const appended = this.pendingChunks.join('');
+    this.pendingChunks = [];
+    this.lastDeltaFlush = Date.now();
+    const index = this.state.transcript.findIndex((entry) => entry.id === id);
+    if (index === -1) {
       this.setState({
-        transcript: [...this.state.transcript, { id, kind: 'reasoning', text }],
+        transcript: [...this.state.transcript, { id, kind, text: appended }],
       });
       return;
     }
-    const activeId = this.activeReasoningId;
-    this.setState({
-      transcript: this.state.transcript.map((entry) =>
-        entry.id === activeId ? { ...entry, text: entry.text + text } : entry,
-      ),
-    });
+    const transcript = this.state.transcript.slice();
+    const existing = transcript[index]!;
+    transcript[index] = { ...existing, text: existing.text + appended };
+    this.setState({ transcript });
+  }
+
+  private scheduleBackgroundSave(): void {
+    if (this.saveTimer !== null || !this.record) return;
+    const record = this.record;
+    this.saveTimer = setTimeout(() => {
+      this.saveTimer = null;
+      if (this.state.status !== 'streaming' && this.state.status !== 'awaiting_approval') return;
+      const snapshot: SessionRecord = {
+        ...record,
+        messages: record.messages.map((message) => ({ ...message })),
+        usage: { ...record.usage },
+      };
+      void this.queueSave(snapshot).catch(() => undefined);
+    }, BACKGROUND_SAVE_MS);
+    if (typeof this.saveTimer.unref === 'function') this.saveTimer.unref();
+  }
+
+  private cancelSaveTimer(): void {
+    if (this.saveTimer !== null) {
+      clearTimeout(this.saveTimer);
+      this.saveTimer = null;
+    }
+  }
+
+  private cancelTimers(): void {
+    this.clearDeltaTimer();
+    this.cancelSaveTimer();
   }
 
   private promptApproval(request: ApprovalRequest): Promise<ApprovalDecision> {
@@ -353,12 +460,23 @@ export class OrdoAgentController implements AgentController {
     });
   }
 
+  private queueSave(record: SessionRecord): Promise<void> {
+    const snapshot: SessionRecord = {
+      ...record,
+      messages: record.messages.map((message) => ({ ...message })),
+      usage: { ...record.usage },
+    };
+    const task = this.saveChain.then(() => this.sessions.save(snapshot));
+    this.saveChain = task.catch(() => undefined);
+    return task;
+  }
+
   private async trySave(record: SessionRecord): Promise<string | null> {
     try {
-      await this.sessions.save(record);
+      await this.queueSave(record);
       return null;
     } catch (error) {
-      return `Could not save session: ${errorMessage(error)}`;
+      return sanitizeModelText(`Could not save session: ${errorMessage(error)}`, [this.state.model]);
     }
   }
 

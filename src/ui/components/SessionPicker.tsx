@@ -5,7 +5,8 @@ import { Box, Text } from 'ink';
 import type { SessionSummary } from '../../core/types.js';
 import { clamp, truncateEnd } from '../layout.js';
 import { displayWidth } from '../width.js';
-import { colorName, roleColor, type Theme } from '../theme.js';
+import { bidiText } from '../bidi.js';
+import { colorName, roleColor, selectionColors, type Theme } from '../theme.js';
 
 export const MAX_PICKER_ROWS = 8;
 
@@ -64,19 +65,20 @@ export function SessionPicker({
         const age = formatSessionAge(session.updatedAt, now);
         const meta = `${age}${theme.ascii ? ' | ' : ' · '}${session.messageCount} msg`;
         const titleWidth = Math.max(8, innerWidth - displayWidth(session.id) - displayWidth(meta) - 6);
-        const title = truncateEnd(session.title || '(untitled)', titleWidth, theme.glyphs.ellipsis);
+        const title = truncateEnd(bidiText(session.title || '(untitled)'), titleWidth, theme.glyphs.ellipsis);
+        const selection = selectionColors(theme, isSelected);
         return (
           <Text
             key={session.id}
-            color={isSelected ? roleColor(theme, 'accent') : undefined}
-            backgroundColor={isSelected ? roleColor(theme, 'selectionBg') : undefined}
+            color={selection.foreground}
+            backgroundColor={selection.background}
           >
-            <Text color={colorName(theme, isSelected ? theme.roles.accent : undefined)}>
+            <Text color={selection.foreground ?? colorName(theme, theme.roles.accent)} bold={selection.bold}>
               {isSelected ? `${theme.glyphs.user} ` : '  '}
             </Text>
             <Text bold={isSelected}>{session.id}</Text>
             <Text> {title}</Text>
-            <Text dimColor> {meta}</Text>
+            <Text dimColor={!isSelected}> {meta}</Text>
           </Text>
         );
       })}

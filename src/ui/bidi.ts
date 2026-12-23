@@ -1,6 +1,9 @@
-/** Small pure bidi/direction helper using RLM/LRM isolation marks. */
+/** Unicode Bidi Algorithm (UAX #9) via bidi-js, with grapheme-safe reordering and mirroring. */
 
+import bidiFactory from 'bidi-js';
 import { splitGraphemes } from './width.js';
+
+const bidi = bidiFactory();
 
 export const LRM = '\u200E';
 export const RLM = '\u200F';
@@ -63,59 +66,10 @@ export function getParagraphDirection(text: string): Direction {
   return 'neutral';
 }
 
+const RTL_CHAR = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/u;
+
 export function hasRtl(text: string): boolean {
-  for (const grapheme of splitGraphemes(text)) {
-    if (graphemeDirection(grapheme) === 'rtl') return true;
-  }
-  return false;
-}
-
-function classify(text: string): Array<{ grapheme: string; dir: Direction }> {
-  const graphemes = splitGraphemes(text);
-  const dirs: Direction[] = graphemes.map((g) => graphemeDirection(g));
-  const result: Direction[] = [...dirs];
-  for (let index = 0; index < result.length; index += 1) {
-    if (dirs[index] !== 'neutral') continue;
-    let prev: Direction = 'neutral';
-    for (let back = index - 1; back >= 0; back -= 1) {
-      if (dirs[back] !== 'neutral') {
-        prev = dirs[back]!;
-        break;
-      }
-    }
-    let next: Direction = 'neutral';
-    for (let ahead = index + 1; ahead < dirs.length; ahead += 1) {
-      if (dirs[ahead] !== 'neutral') {
-        next = dirs[ahead]!;
-        break;
-      }
-    }
-    if (prev !== 'neutral' && prev === next) result[index] = prev;
-  }
-  return graphemes.map((grapheme, index) => ({ grapheme, dir: result[index] ?? 'neutral' }));
-}
-
-function isolate(text: string, base: 'ltr' | 'rtl'): string {
-  const classified = classify(text);
-  const markerFor = (dir: Direction) => (dir === 'ltr' ? LRM : RLM);
-  let output = '';
-  let index = 0;
-  while (index < classified.length) {
-    const current = classified[index]!;
-    if (current.dir === 'neutral' || current.dir === base) {
-      output += current.grapheme;
-      index += 1;
-      continue;
-    }
-    let run = '';
-    while (index < classified.length && classified[index]!.dir === current.dir) {
-      run += classified[index]!.grapheme;
-      index += 1;
-    }
-    const marker = markerFor(current.dir);
-    output += `${marker}${run}${marker}`;
-  }
-  return output;
+  return RTL_CHAR.test(text);
 }
 
 export interface BidiOptions {
@@ -124,23 +78,143 @@ export interface BidiOptions {
   forceLtr?: boolean;
 }
 
+export interface BidiClusterResult {
+  order: number[];
+  mirrored: Map<number, string>;
+  direction: Direction;
+  changed: boolean;
+}
+
+function resolveBase(options: BidiOptions): 'ltr' | 'rtl' | undefined {
+  if (options.forceLtr) return 'ltr';
+  if (options.direction === 'ltr' || options.direction === 'rtl') return options.direction;
+  return undefined;
+}
+
+/**
+ * Reorder pre-split grapheme clusters with the real Unicode Bidi Algorithm.
+ * The returned `order` indexes into the original cluster array; `mirrored`
+ * maps original cluster indices to mirrored glyph text when required.
+ */
+export function bidiClusters(clusters: readonly string[], options: BidiOptions = {}): BidiClusterResult {
+  const count = clusters.length;
+  const identity = Array.from({ length: count }, (_, index) => index);
+  if (count === 0) return { order: identity, mirrored: new Map(), direction: 'neutral', changed: false };
+  const text = clusters.join('');
+  const base = resolveBase(options);
+  if (base !== 'rtl' && !RTL_CHAR.test(text)) {
+    return {
+      order: identity,
+      mirrored: new Map(),
+      direction: base === 'ltr' ? 'ltr' : getParagraphDirection(text),
+      changed: false,
+    };
+  }
+  const paragraphDirection: Direction =
+    base ?? (getParagraphDirection(text) === 'rtl' ? 'rtl' : getParagraphDirection(text) === 'ltr' ? 'ltr' : 'neutral');
+  const embedding = bidi.getEmbeddingLevels(text, base);
+  const levels: number[] = [];
+  const clusterStarts: number[] = [];
+  let offset = 0;
+  for (const cluster of clusters) {
+    clusterStarts.push(offset);
+    let level = embedding.levels[offset] ?? 0;
+    for (let index = 1; index < cluster.length; index += 1) {
+      level = Math.max(level, embedding.levels[offset + index] ?? level);
+    }
+    levels.push(level);
+    offset += cluster.length;
+  }
+  const order = [...identity];
+  let maxLevel = 0;
+  let minOdd = Number.POSITIVE_INFINITY;
+  for (const level of levels) {
+    maxLevel = Math.max(maxLevel, level);
+    if (level % 2 === 1) minOdd = Math.min(minOdd, level);
+  }
+  let changed = false;
+  if (Number.isFinite(minOdd)) {
+    for (let level = maxLevel; level >= minOdd; level -= 1) {
+      let start = 0;
+      while (start < order.length) {
+        if (levels[order[start]!]! < level) {
+          start += 1;
+          continue;
+        }
+        let end = start;
+        while (end + 1 < order.length && levels[order[end + 1]!]! >= level) end += 1;
+        if (end > start) {
+          let left = start;
+          let right = end;
+          while (left < right) {
+            const temp = order[left]!;
+            order[left] = order[right]!;
+            order[right] = temp;
+            left += 1;
+            right -= 1;
+          }
+          changed = true;
+        }
+        start = end + 1;
+      }
+    }
+  }
+  const mirrored = new Map<number, string>();
+  for (let index = 0; index < count; index += 1) {
+    if (levels[index]! % 2 !== 1) continue;
+    const cluster = clusters[index]!;
+    let replaced = '';
+    let any = false;
+    for (const ch of Array.from(cluster)) {
+      const mirror = bidi.getMirroredCharacter(ch);
+      if (mirror) {
+        replaced += mirror;
+        any = true;
+      } else {
+        replaced += ch;
+      }
+    }
+    if (any) mirrored.set(index, replaced);
+  }
+  for (let index = 0; index < order.length; index += 1) {
+    if (order[index] !== index) changed = true;
+  }
+  if (mirrored.size > 0) changed = true;
+  void clusterStarts;
+  return { order, mirrored, direction: paragraphDirection, changed };
+}
+
+/**
+ * Convert logical text to terminal visual order using UAX #9. Pure LTR text
+ * without RTL runs is returned unchanged.
+ */
 export function bidiText(text: string, options: BidiOptions = {}): string {
   if (!text) return text;
-  const base: Direction = options.forceLtr
-    ? 'ltr'
-    : options.direction && options.direction !== 'auto'
-      ? options.direction
-      : getParagraphDirection(text);
-  if (base === 'neutral') return text;
-  if (base === 'ltr' && !hasRtl(text)) return text;
-  let output = isolate(text, base);
-  if (base === 'rtl' && /[\s.,;:!?)\]}،؛؟]$/u.test(output)) {
-    output += RLM;
+  if (text.includes('\n')) {
+    return text
+      .split('\n')
+      .map((line) => bidiText(line, options))
+      .join('\n');
+  }
+  const clusters = splitGraphemes(text);
+  const result = bidiClusters(clusters, options);
+  if (!result.changed) return text;
+  let output = '';
+  for (const index of result.order) {
+    output += result.mirrored.get(index) ?? clusters[index] ?? '';
   }
   return output;
 }
 
-/** Strip the invisible bidi marks emitted by bidiText (useful in tests). */
+/** Return true when a logical string should be right-aligned as an RTL paragraph. */
+export function isRtlParagraph(text: string, options: BidiOptions = {}): boolean {
+  const base = resolveBase(options);
+  if (base === 'rtl') return true;
+  if (base === 'ltr') return false;
+  return getParagraphDirection(text) === 'rtl';
+}
+
+/** Strip invisible bidi control marks (kept for callers/tests that normalize text). */
 export function stripBidiMarks(text: string): string {
   return text.replace(/[\u200E\u200F\u2066\u2067\u2069]/g, '');
 }

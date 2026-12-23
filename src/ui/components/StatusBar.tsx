@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { Box, Text } from 'ink';
+import { displayModel } from '../../core/modelLabel.js';
 import type { AgentState } from '../../core/types.js';
 import { formatFooterHint, truncateEnd } from '../layout.js';
 import {
@@ -59,6 +60,7 @@ export function ActivityBar({
     tick: effectiveTick,
     ascii: theme.ascii,
     label,
+    model: displayModel(),
   });
   if (line === '') return null;
   const thinking = label === 'Thinking';
@@ -102,7 +104,7 @@ interface MetaPart {
 function buildMetaParts(state: AgentState, width: number, theme: Theme): MetaPart[] {
   const ascii = theme.ascii;
   const sep = ascii ? ' | ' : ' · ';
-  const model = state.model || 'auto';
+  const model = displayModel();
   const cwd = shortenCwd(state.cwd, Math.max(10, Math.min(28, Math.floor((width || 80) * 0.3)))).replace(
     /…/g,
     ascii ? '...' : '…',

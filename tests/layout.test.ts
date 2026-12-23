@@ -43,7 +43,8 @@ describe('layout helpers', () => {
       balance: '$10.00',
       width: 80,
     });
-    expect(parts.left).toContain('model-x');
+    expect(parts.left).toContain('Ordo');
+    expect(parts.left).not.toContain('model-x');
     expect(parts.left).toContain('abcdef12');
     expect(parts.left).toContain('ordodev');
     expect(parts.right).toBe('$10.00');

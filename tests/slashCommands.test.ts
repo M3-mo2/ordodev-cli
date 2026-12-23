@@ -17,7 +17,6 @@ describe('slash command registry', () => {
       'new',
       'resume',
       'clear',
-      'model',
       'whoami',
       'logout',
       'config',
@@ -32,6 +31,8 @@ describe('slash command registry', () => {
     expect(findCommand('logo')?.name).toBe('logo');
     expect(findCommand('banner')?.name).toBe('logo');
     expect(commandUsage(findCommand('resume')!)).toBe('/resume [id]');
+    expect(findCommand('model')).toBeUndefined();
+    expect(matchCommands('/mod')).toEqual([]);
   });
 
   it('parses names, arguments, quotes and rejects non-slash input', () => {
@@ -52,6 +53,8 @@ describe('slash command registry', () => {
 
   it('matches palette prefixes and aliases, returning all for bare slash', () => {
     expect(matchCommands('/')).toHaveLength(SLASH_COMMANDS.length);
+    expect(matchCommands('/').some((command) => command.name === 'model')).toBe(false);
+    expect(matchCommands('/model')).toEqual([]);
     expect(matchCommands('/con').map((c) => c.name)).toEqual(['config']);
     expect(matchCommands('/se').map((c) => c.name)).toEqual(['sessions']);
     expect(matchCommands('/ex').map((c) => c.name)).toEqual(['quit']);

@@ -14,7 +14,6 @@ export const SLASH_COMMANDS: readonly SlashCommandSpec[] = [
   { name: 'resume', args: '[id]', description: 'Resume a session by id (picker if omitted)' },
   { name: 'clear', description: 'Clear the visible transcript (session continues)' },
   { name: 'logo', aliases: ['banner'], description: 'Print the OrdoDev startup banner again' },
-  { name: 'model', description: 'Show the model in use' },
   { name: 'whoami', description: 'Show signed-in user and balance' },
   { name: 'logout', description: 'Log out and delete stored credentials' },
   { name: 'config', args: '[key value]', description: 'Show or set config values' },

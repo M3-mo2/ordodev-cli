@@ -1,5 +1,9 @@
 /** Unicode-aware display width, grapheme segmentation and word wrapping. */
 
+import sliceAnsi from 'slice-ansi';
+import stringWidth from 'string-width';
+import wrapAnsi from 'wrap-ansi';
+
 const graphemeSegmenter =
   typeof Intl !== 'undefined' && 'Segmenter' in Intl
     ? new Intl.Segmenter(undefined, { granularity: 'grapheme' })
@@ -61,21 +65,25 @@ export function codePointWidth(codePoint: number): number {
 export function graphemeWidth(grapheme: string): number {
   if (grapheme === '') return 0;
   if (grapheme.includes('\u200d') || EMOJI.test(grapheme)) return 2;
-  let width = 0;
-  let sawZero = false;
-  for (const ch of Array.from(grapheme)) {
-    const w = codePointWidth(ch.codePointAt(0)!);
-    if (w === 0) sawZero = true;
-    width += w;
-  }
-  if (width === 0 && sawZero) return 0;
-  return Math.min(width, 2);
+  return Math.max(0, stringWidth(grapheme));
 }
 
 export function displayWidth(text: string): number {
-  let width = 0;
-  for (const grapheme of splitGraphemes(text)) width += graphemeWidth(grapheme);
-  return width;
+  if (text === '') return 0;
+  if (/^[\x20-\x7e]*$/.test(text)) return text.length;
+  return Math.max(0, stringWidth(text));
+}
+
+/** ANSI-aware wrap (used for already-styled strings and table/terminal output). */
+export function wrapAnsiText(text: string, width: number): string[] {
+  if (width <= 0) return [text];
+  if (!text.includes('\x1b')) return wrapText(text, width);
+  return wrapAnsi(text, width, { hard: true, trim: false, wordWrap: true }).split('\n');
+}
+
+/** ANSI-aware column slice. */
+export function sliceAnsiText(text: string, start: number, end: number): string {
+  return sliceAnsi(text, start, end);
 }
 
 export function takeWidth(text: string, maxWidth: number): string {
@@ -97,6 +105,9 @@ export function truncateDisplay(text: string, width: number, ellipsis = '…'): 
   const ellipsisWidth = displayWidth(ellipsis);
   if (width <= ellipsisWidth) return takeWidth(ellipsis, width);
   const available = width - ellipsisWidth;
+  if (text.includes('\x1b')) {
+    return `${sliceAnsi(text, 0, available)}${ellipsis}`;
+  }
   const prefix = takeWidth(text, available);
   return `${prefix}${ellipsis}`;
 }
@@ -157,6 +168,9 @@ function splitLongToken(token: string, width: number): string[] {
 
 export function wrapText(text: string, width: number): string[] {
   if (width <= 0) return [text];
+  if (text.includes('\x1b')) {
+    return wrapAnsi(text, width, { hard: true, trim: false, wordWrap: true }).split('\n');
+  }
   const normalized = text.replace(/\r\n?/g, '\n');
   const output: string[] = [];
   for (const rawLine of normalized.split('\n')) {

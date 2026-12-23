@@ -38,7 +38,7 @@ function makeRecord(id: string, updatedAt: string): SessionRecord {
   };
 }
 
-function makeHarness(options: { token?: string | null; records?: SessionRecord[]; model?: string } = {}) {
+function makeHarness(options: { token?: string | null; records?: SessionRecord[] } = {}) {
   const records = new Map<string, SessionRecord>();
   for (const record of options.records ?? []) records.set(record.id, record);
   const sessions: SessionStore = {
@@ -110,10 +110,7 @@ function makeHarness(options: { token?: string | null; records?: SessionRecord[]
     },
     listConfig: async () => ({ apiBase: 'http://test', ...config }),
   };
-  const dispatcher = new CliCommandDispatcher({
-    services,
-    getModel: () => options.model ?? 'mock-model',
-  });
+  const dispatcher = new CliCommandDispatcher({ services });
   return { dispatcher, services, credentials, records, getLogoutCalled: () => logoutCalled };
 }
 
@@ -138,7 +135,9 @@ describe('CliCommandDispatcher', () => {
     expect(help.lines.join('\n')).toContain('Ctrl+O');
 
     const model = await run(h.dispatcher, '/model');
-    expect(model.lines[0]).toContain('mock-model');
+    expect(model.error).toBe(true);
+    expect(model.lines[0]).toMatch(/unknown command/i);
+    expect(model.lines[0]).not.toContain('mock-model');
 
     const who = await run(h.dispatcher, '/whoami');
     expect(who.lines[0]).toContain('@tester');

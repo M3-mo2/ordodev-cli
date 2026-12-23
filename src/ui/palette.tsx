@@ -5,7 +5,7 @@ import { Box, Text } from 'ink';
 import { commandUsage, matchCommands, type SlashCommandSpec } from '../cli/slashCommands.js';
 import { clamp } from './layout.js';
 import { displayWidth, truncateDisplay } from './width.js';
-import { roleColor, type Theme } from './theme.js';
+import { roleColor, selectionColors, type Theme } from './theme.js';
 
 export const MAX_PALETTE_ROWS = 8;
 
@@ -19,6 +19,33 @@ export function paletteOverlayRows(query: string): number {
   const matches = matchCommands(query);
   if (matches.length === 0) return 1 + 2;
   return Math.min(matches.length, MAX_PALETTE_ROWS) + 2;
+}
+
+export interface PaletteRowStyle {
+  marker: string;
+  markerColor?: string;
+  nameColor?: string;
+  descriptionColor?: string;
+  backgroundColor?: string;
+  foregroundColor?: string;
+  bold: boolean;
+  dimDescription: boolean;
+  inverse: boolean;
+}
+
+export function paletteRowStyle(theme: Theme, selected: boolean): PaletteRowStyle {
+  const selection = selectionColors(theme, selected);
+  return {
+    marker: selected ? `${theme.glyphs.user} ` : '  ',
+    markerColor: selected ? selection.foreground : roleColor(theme, 'accentAlt'),
+    nameColor: selected ? selection.foreground : roleColor(theme, 'accent'),
+    descriptionColor: selected ? selection.foreground : roleColor(theme, 'description'),
+    backgroundColor: selection.background,
+    foregroundColor: selection.foreground,
+    bold: selection.bold,
+    dimDescription: !selected,
+    inverse: selection.inverse,
+  };
 }
 
 export interface CommandPaletteProps {
@@ -93,24 +120,25 @@ function PaletteRow({
   theme: Theme;
 }) {
   const usage = commandUsage(spec);
+  const styles = paletteRowStyle(theme, selected);
   const pad = ' '.repeat(Math.max(2, nameColumn - displayWidth(usage) + 2));
-  const prefix = selected ? `${theme.glyphs.user} ` : '  ';
+  const prefix = styles.marker;
   const available = Math.max(8, width - displayWidth(prefix) - nameColumn - 2);
   const description = truncateDisplay(spec.description, available, theme.glyphs.ellipsis);
   return (
     <Text
-      inverse={selected}
-      bold={selected}
-      backgroundColor={selected ? roleColor(theme, 'selectionBg') : undefined}
+      bold={styles.bold}
+      backgroundColor={styles.backgroundColor}
+      color={styles.foregroundColor}
     >
-      <Text color={roleColor(theme, selected ? 'accent' : 'muted')} bold={selected} inverse={selected}>
+      <Text color={styles.markerColor} bold={styles.bold}>
         {prefix}
       </Text>
-      <Text color={selected ? roleColor(theme, 'accent') : undefined} bold={selected} inverse={selected}>
+      <Text color={styles.nameColor} bold={styles.bold}>
         {usage}
       </Text>
       {pad}
-      <Text dimColor={!selected} inverse={selected}>
+      <Text color={styles.descriptionColor} dimColor={styles.dimDescription}>
         {description}
       </Text>
     </Text>
