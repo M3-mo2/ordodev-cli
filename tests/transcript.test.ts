@@ -54,7 +54,8 @@ function state(overrides: Partial<import('../src/core/types.js').AgentState> = {
     sessionId: 'sess-1',
     cwd: '/work',
     model: 'mock-model',
-    balanceCents: 36,
+    balanceCredits: 12,
+    costCredits: 0,
     promptTokens: 1200,
     completionTokens: 340,
     lastPromptTokens: 1200,
@@ -212,17 +213,17 @@ describe('status, spinner and ASCII formatting', () => {
     expect(formatUsageSummary({ lastPromptTokens: 12300, promptTokens: 12300, completionTokens: 0 }, 18100)).toBe(
       '12.3k / 18.1k ctx · 68% used',
     );
-    expect(formatBalance(36)).toBe('$0.36');
-    expect(formatBalance(null)).toContain('balance');
+    expect(formatBalance(12)).toBe('12.00 cr');
+    expect(formatBalance(null)).toBe('—');
     expect(shortenCwd('C:\\Users\\shrif\\Desktop\\projectlap', 28)).toContain('projectlap');
     expect(shortenCwd('/home/user/projects/ordodev', 28)).toContain('projects/ordodev');
-    const meta = formatStatusMeta(state({ model: 'model-x', balanceCents: 36 }), { width: 100 });
+    const meta = formatStatusMeta(state({ model: 'model-x', balanceCredits: 12 }), { width: 100 });
     expect(meta).toContain('Ordo');
     expect(meta).not.toContain('model-x');
     expect(meta).toContain('/work');
     expect(meta).toContain('1.2k tok');
     expect(meta).not.toContain('%');
-    expect(meta).toContain('$0.36');
+    expect(meta).toContain('12.00 cr');
     const line = formatStatusLine(state(), {
       startedAt: 1000,
       now: 8000,

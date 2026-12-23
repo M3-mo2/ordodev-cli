@@ -185,7 +185,7 @@ export function StickyInline(props: StickyInlineProps) {
           model: displayModel(),
           cwd: current.state.cwd,
           sessionId: current.state.sessionId,
-          balanceCents: current.state.balanceCents,
+          balanceCredits: current.state.balanceCredits,
           width: footer.contentWidth + 2,
           theme: current.theme,
         });

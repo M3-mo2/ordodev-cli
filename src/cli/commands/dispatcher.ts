@@ -1,10 +1,12 @@
 /** CLI implementation of CommandDispatcher: maps slash commands to shared handlers. */
 
 import { sanitizeModelText } from '../../core/modelLabel.js';
+import type { AgentState } from '../../core/types.js';
 import type { CliServices } from '../context.js';
 import { findCommand } from '../slashCommands.js';
 import {
   configSlashHandler,
+  costHandler,
   helpHandler,
   logoutHandler,
   sessionsHandler,
@@ -15,17 +17,22 @@ import type { CommandDispatcher, CommandResult, SlashInvocation } from './types.
 export interface CliCommandDispatcherOptions {
   services: CliServices;
   listSessions?: () => Promise<import('../../core/types.js').SessionSummary[]>;
+  getState?: () => Pick<AgentState, 'costCredits' | 'promptTokens' | 'completionTokens'>;
   daemonAttach?: boolean;
 }
 
 export class CliCommandDispatcher implements CommandDispatcher {
   private readonly services: CliServices;
   private readonly listSessions: (() => Promise<import('../../core/types.js').SessionSummary[]>) | undefined;
+  private readonly getState:
+    | (() => Pick<AgentState, 'costCredits' | 'promptTokens' | 'completionTokens'>)
+    | undefined;
   private readonly daemonAttach: boolean;
 
   constructor(options: CliCommandDispatcherOptions) {
     this.services = options.services;
     this.listSessions = options.listSessions;
+    this.getState = options.getState;
     this.daemonAttach = options.daemonAttach === true;
   }
 
@@ -69,6 +76,13 @@ export class CliCommandDispatcher implements CommandDispatcher {
         return { lines: ['Transcript cleared (session continues).'], effect: { type: 'clear' } };
       case 'whoami': {
         const result = await whoamiHandler(this.services);
+        return {
+          lines: [...result.out, ...result.err],
+          error: !result.ok,
+        };
+      }
+      case 'cost': {
+        const result = costHandler(this.getState?.());
         return {
           lines: [...result.out, ...result.err],
           error: !result.ok,

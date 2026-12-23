@@ -17,6 +17,7 @@ import {
 } from '../daemon/lifecycle.js';
 import { parseApproveList } from '../engine/approval.js';
 import type { SessionSummary } from '../core/types.js';
+import { formatBalanceCredits, formatCostCredits } from '../core/credits.js';
 import { formatCliError } from './errorFormat.js';
 import { requireToken } from './authToken.js';
 import { CliCommandDispatcher } from './commands/dispatcher.js';
@@ -203,15 +204,19 @@ export function stateLabel(state: DaemonSessionState | undefined): string {
 
 export function daemonSessionTable(sessions: readonly SessionSummary[]): string[] {
   if (sessions.length === 0) return ['No saved sessions.'];
-  const out = ['ID  STATE  TITLE  UPDATED  MESSAGES  TOKENS  BALANCE'];
+  const out = ['ID  STATE  TITLE  UPDATED  MESSAGES  TOKENS  COST  BALANCE'];
   for (const session of sessions) {
     const state = stateLabel(session.state);
     const tokens = `${session.promptTokens ?? 0}/${session.completionTokens ?? 0}`;
+    const cost =
+      typeof session.costCredits === 'number' ? formatCostCredits(session.costCredits) : '—';
     const balance =
-      typeof session.balanceCents === 'number' ? `$${(session.balanceCents / 100).toFixed(2)}` : '-';
+      typeof session.balanceCredits === 'number'
+        ? formatBalanceCredits(session.balanceCredits)
+        : '—';
     const count = session.messageCount;
     out.push(
-      `${session.id}  ${state}  ${session.title}  ${session.updatedAt}  ${count} message${count === 1 ? '' : 's'}  ${tokens}  ${balance}`,
+      `${session.id}  ${state}  ${session.title}  ${session.updatedAt}  ${count} message${count === 1 ? '' : 's'}  ${tokens}  ${cost}  ${balance}`,
     );
   }
   return out;
@@ -311,6 +316,7 @@ export async function startDaemonInteractive(
     const dispatcher = new CliCommandDispatcher({
       services,
       listSessions: () => controller!.listSessions(),
+      getState: () => controller!.getState(),
       daemonAttach: true,
     });
     await runInteractive(services, controller, {

@@ -15,7 +15,8 @@ function isUrgent(previous: AgentState | null, next: AgentState): boolean {
     next.pendingApproval !== previous.pendingApproval ||
     next.sessionId !== previous.sessionId ||
     next.model !== previous.model ||
-    next.balanceCents !== previous.balanceCents ||
+    next.balanceCredits !== previous.balanceCredits ||
+    next.costCredits !== previous.costCredits ||
     next.error !== previous.error ||
     next.transcript.length !== previous.transcript.length
   );

@@ -7,6 +7,7 @@ import {
   networkFailureMessage,
   OrdoError,
 } from '../core/errors.js';
+import { resolveCredits } from '../core/credits.js';
 import { sanitizeModelText } from '../core/modelLabel.js';
 import { noticeKeyForText } from '../core/transcript.js';
 import type { ApiClient, Clock, SessionStore, ToolExecutor } from '../core/interfaces.js';
@@ -94,6 +95,7 @@ export class OrdoAgentController implements AgentController {
       prompt: (request) => this.promptApproval(request),
     });
 
+    if (this.record) this.hydrateLegacyRecordCredits(this.record);
     const id = this.record?.id ?? this.generateId();
     const cwd = this.record?.cwd ?? options.cwd;
     const transcript = this.record ? this.reconstructTranscript(this.record.messages) : [];
@@ -124,25 +126,45 @@ export class OrdoAgentController implements AgentController {
       transcript,
       pendingApproval: null,
       error: null,
-      balanceCents:
-        typeof this.record?.balanceCents === 'number' ? this.record.balanceCents : null,
+      balanceCredits:
+        typeof this.record?.balanceCredits === 'number' ? this.record.balanceCredits : null,
+      costCredits: this.record?.usage.costCredits ?? 0,
     };
     if (
       this.record &&
       this.record.messages.length > 0 &&
-      (this.record.balanceCents === undefined || this.record.balanceCents === null)
+      (this.record.balanceCredits === undefined || this.record.balanceCredits === null)
     ) {
       void this.refreshBalance();
     }
   }
 
+  private hydrateLegacyRecordCredits(record: SessionRecord): void {
+    const legacy = record as SessionRecord & {
+      balanceCents?: number | null;
+      usage: SessionRecord['usage'] & { costCents?: number };
+    };
+    const costCredits =
+      resolveCredits(legacy.usage?.costCredits, legacy.usage?.costCents) ?? 0;
+    legacy.usage.costCredits = costCredits;
+    if (legacy.balanceCredits === undefined) {
+      const balance = resolveCredits(undefined, legacy.balanceCents);
+      if (balance !== undefined) legacy.balanceCredits = balance;
+    }
+  }
+
   private async refreshBalance(): Promise<void> {
-    if (this.state.balanceCents !== null) return;
+    if (this.state.balanceCredits !== null) return;
     try {
       const me = await this.api.me();
-      if (this.state.status !== 'exited' && this.state.balanceCents === null) {
-        this.setState({ balanceCents: me.balance_cents });
-        if (this.record) this.record.balanceCents = me.balance_cents;
+      const balanceCredits = resolveCredits(me.balance_credits, me.balance_cents);
+      if (
+        this.state.status !== 'exited' &&
+        this.state.balanceCredits === null &&
+        balanceCredits !== undefined
+      ) {
+        this.setState({ balanceCredits });
+        if (this.record) this.record.balanceCredits = balanceCredits;
       }
     } catch (error) {
       if (this.state.status === 'exited') return;
@@ -184,7 +206,7 @@ export class OrdoAgentController implements AgentController {
         createdAt: now,
         updatedAt: now,
         messages: [],
-        usage: { promptTokens: 0, completionTokens: 0, costCents: 0 },
+        usage: { promptTokens: 0, completionTokens: 0, costCredits: 0 },
       };
     } else if (!this.record.messages.some((message) => message.role === 'user')) {
       this.record.title = deriveSessionTitle(text);
@@ -364,17 +386,19 @@ export class OrdoAgentController implements AgentController {
         this.flushPendingSteers(record);
         this.removeEntry(retryEntryId);
         const message = sanitizeModelText(errorMessage(error), [this.state.model]);
-        const balanceCents =
-          error instanceof OrdoError && error.balanceCents !== undefined ? error.balanceCents : this.state.balanceCents;
+        const balanceCredits =
+          error instanceof OrdoError && error.balanceCredits !== undefined
+            ? error.balanceCredits
+            : this.state.balanceCredits;
         this.appendEntry({ id: this.makeId('error'), kind: 'error', text: message });
-        if (typeof balanceCents === 'number') record.balanceCents = balanceCents;
+        if (typeof balanceCredits === 'number') record.balanceCredits = balanceCredits;
         record.updatedAt = this.clock.now().toISOString();
         await this.trySave(record);
         this.setState({
           status: 'error',
           pendingApproval: null,
           error: message,
-          balanceCents,
+          balanceCredits,
           activity: null,
         });
       }
@@ -545,7 +569,8 @@ export class OrdoAgentController implements AgentController {
       sessionId,
       cwd,
       model: '',
-      balanceCents: null,
+      balanceCredits: null,
+      costCredits: 0,
       promptTokens: 0,
       completionTokens: 0,
       lastPromptTokens: 0,
@@ -705,19 +730,20 @@ export class OrdoAgentController implements AgentController {
     const completionTokens = usage.completion_tokens ?? 0;
     record.usage.promptTokens += promptTokens;
     record.usage.completionTokens += completionTokens;
-    record.usage.costCents += usage.cost_cents ?? 0;
+    record.usage.costCredits += resolveCredits(usage.cost_credits, usage.cost_cents) ?? 0;
     record.lastPromptTokens = promptTokens;
     record.lastCompletionTokens = completionTokens;
     record.contextWindow = this.state.contextWindow;
-    const balanceCents =
-      typeof usage.balance_cents === 'number' ? usage.balance_cents : this.state.balanceCents;
-    if (typeof balanceCents === 'number') record.balanceCents = balanceCents;
+    const balanceCredits =
+      resolveCredits(usage.balance_credits, usage.balance_cents) ?? this.state.balanceCredits;
+    if (typeof balanceCredits === 'number') record.balanceCredits = balanceCredits;
     this.setState({
       promptTokens: record.usage.promptTokens,
       completionTokens: record.usage.completionTokens,
       lastPromptTokens: promptTokens,
       lastCompletionTokens: completionTokens,
-      balanceCents,
+      costCredits: record.usage.costCredits,
+      balanceCredits,
     });
   }
 

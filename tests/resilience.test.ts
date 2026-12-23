@@ -151,11 +151,11 @@ describe('session hydration and /new persistence', () => {
         { role: 'user', content: 'old' },
         { role: 'assistant', content: 'old reply' },
       ],
-      usage: { promptTokens: 1234, completionTokens: 500, costCents: 9 },
+      usage: { promptTokens: 1234, completionTokens: 500, costCredits: 3 },
       lastPromptTokens: 800,
       lastCompletionTokens: 200,
       contextWindow: 8000,
-      balanceCents: 4200,
+      balanceCredits: 1400,
     };
     await sessions.save(record);
     const loaded = await sessions.load('stored-hydrate');
@@ -165,16 +165,16 @@ describe('session hydration and /new persistence', () => {
     expect(state.completionTokens).toBe(500);
     expect(state.lastPromptTokens).toBe(800);
     expect(state.contextWindow).toBe(8000);
-    expect(state.balanceCents).toBe(4200);
+    expect(state.balanceCredits).toBe(1400);
     expect(formatUsageSummary(state)).toBe('800 / 8k ctx · 10% used');
-    expect(formatBalance(state.balanceCents)).toBe('$42.00');
+    expect(formatBalance(state.balanceCredits)).toBe('1400.00 cr');
     const reloaded = await sessions.load('stored-hydrate');
     expect(reloaded!.lastPromptTokens).toBe(800);
     expect(reloaded!.contextWindow).toBe(8000);
-    expect(reloaded!.balanceCents).toBe(4200);
+    expect(reloaded!.balanceCredits).toBe(1400);
   });
 
-  it('persists lastPromptTokens/contextWindow/balanceCents when saving a turn', async () => {
+  it('persists lastPromptTokens/contextWindow/balanceCredits when saving a turn', async () => {
     const api = new ScriptedApiClient();
     api.enqueueChat({
       events: [
@@ -191,7 +191,8 @@ describe('session hydration and /new persistence', () => {
     expect(saved!.lastPromptTokens).toBe(500);
     expect(saved!.lastCompletionTokens).toBe(100);
     expect(saved!.contextWindow).toBe(1000);
-    expect(saved!.balanceCents).toBe(1234);
+    expect(saved!.balanceCredits).toBeCloseTo(1234 / 3, 6);
+    expect(saved!.usage.costCredits).toBeCloseTo(2 / 3, 6);
   });
 
   it('fetches a fresh balance from /me when a resumed session has no stored balance', async () => {
@@ -204,11 +205,11 @@ describe('session hydration and /new persistence', () => {
       createdAt: clock.now().toISOString(),
       updatedAt: clock.now().toISOString(),
       messages: [{ role: 'user', content: 'hi' }],
-      usage: { promptTokens: 10, completionTokens: 2, costCents: 0 },
+      usage: { promptTokens: 10, completionTokens: 2, costCredits: 0 },
     };
     const controller = makeController(api, fakeToolExecutor(), record);
-    await waitFor(() => controller.getState().balanceCents === 777);
-    expect(controller.getState().balanceCents).toBe(777);
+    await waitFor(() => controller.getState().balanceCredits === 777 / 3);
+    expect(controller.getState().balanceCredits).toBe(777 / 3);
   });
 
   it('/new resets state and keeps the previous session file on disk', async () => {
@@ -236,7 +237,8 @@ describe('session hydration and /new persistence', () => {
     expect(state.completionTokens).toBe(0);
     expect(state.lastPromptTokens).toBe(0);
     expect(state.contextWindow).toBeNull();
-    expect(state.balanceCents).toBeNull();
+    expect(state.balanceCredits).toBeNull();
+    expect(state.costCredits).toBe(0);
     expect(cleanupOutputs).toHaveBeenCalled();
 
     const old = await sessions.load('old-session');

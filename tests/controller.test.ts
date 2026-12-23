@@ -77,7 +77,8 @@ describe('OrdoAgentController', () => {
     const state = controller.getState();
     expect(state.status).toBe('idle');
     expect(state.model).toBe('mock-model');
-    expect(state.balanceCents).toBe(1234);
+    expect(state.balanceCredits).toBe(1234 / 3);
+    expect(state.costCredits).toBe(1 / 3);
     expect(state.promptTokens).toBe(4);
     expect(state.completionTokens).toBe(2);
     expect(state.transcript.map((entry) => entry.kind)).toEqual(['user', 'reasoning', 'assistant']);
@@ -92,7 +93,8 @@ describe('OrdoAgentController', () => {
       { role: 'user', content: 'First line\nsecond line' },
       { role: 'assistant', content: 'Hello world' },
     ]);
-    expect(saved!.usage).toEqual({ promptTokens: 4, completionTokens: 2, costCents: 1 });
+    expect(saved!.usage).toEqual({ promptTokens: 4, completionTokens: 2, costCredits: 0.333333 });
+    expect(saved!.balanceCredits).toBe(411.333333);
   });
 
   it('waits for approval, executes once approved and saves tool messages', async () => {
@@ -267,7 +269,7 @@ describe('OrdoAgentController', () => {
         { role: 'tool', tool_call_id: 'c1', tool_name: 'read_file', content: 'ok: 1: a' },
         { role: 'assistant', content: 'old answer' },
       ],
-      usage: { promptTokens: 7, completionTokens: 3, costCents: 2 },
+      usage: { promptTokens: 7, completionTokens: 3, costCredits: 0.666667 },
     };
     const controller = makeController(new ScriptedApiClient(), fakeToolExecutor(), record);
     const state = controller.getState();

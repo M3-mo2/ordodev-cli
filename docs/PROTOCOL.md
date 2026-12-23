@@ -54,10 +54,13 @@ Response `200`:
 ```json
 {
   "user": { "telegram_id": 1, "username": "alice", "first_name": "Alice" },
-  "balance_cents": 1000,
+  "balance_credits": 49.85,
+  "balance_cents": 1495.5,
   "currency": "USD"
 }
 ```
+
+`balance_credits` is the current balance in decimal **credits** (1 credit = $0.03). `balance_cents` is kept for old clients; new clients prefer `balance_credits` and fall back to `balance_cents / 3` when talking to an old server.
 
 ### `POST /dev/v1/auth/logout` (auth)
 
@@ -121,16 +124,16 @@ Events:
 | `delta` | `{ "text": "..." }` | Assistant text chunk |
 | `reasoning` | `{ "text": "..." }` | Optional reasoning chunk (rendered dimmed; may be empty) |
 | `tool_calls` | `{ "calls": [{ "id"?: "...", "name": "...", "arguments": ... }] }` | Complete calls; if `id` is missing the CLI generates one client-side |
-| `usage` | `{ "prompt_tokens": 10, "completion_tokens": 5, "reasoning_tokens"?: 0, "cost_cents": 1, "balance_cents": 999 }` | Cumulative session totals; `prompt_tokens` of the most recent request is also the context meter's `lastPromptTokens` |
+| `usage` | `{ "prompt_tokens": 10, "completion_tokens": 5, "reasoning_tokens"?: 0, "cost_credits": 0.0003, "balance_credits": 49.8497, "cost_cents"?: 1, "balance_cents"?: 999 }` | Cumulative session totals; costs/balances are decimal credits (1 credit = $0.03), with deprecated cents fields kept for old clients. `prompt_tokens` of the most recent request is also the context meter's `lastPromptTokens` |
 | `done` | `{ "finish_reason": "stop" \| "tool_calls" \| "length" \| "error" }` | Terminates the streamed request |
-| `error` | `{ "code": "...", "message": "...", "balance_cents"?: 999 }` | Error event; codes below |
+| `error` | `{ "code": "...", "message": "...", "balance_credits"?: 0, "balance_cents"?: 0 }` | Error event; codes below |
 
 Error codes: `unauthorized`, `insufficient_balance`, `rate_limited`, `provider_error`, `invalid_request`.
 
-Errors may also arrive as non-2xx HTTP responses with JSON `{ "code": "...", "message": "...", "balance_cents"?: ... }` before streaming starts:
+Errors may also arrive as non-2xx HTTP responses with JSON `{ "code": "...", "message": "...", "balance_credits"?: ..., "balance_cents"?: ... }` before streaming starts:
 
 - `401` / `unauthorized`: CLI says token is invalid and to run `ordo login`.
-- `402` / `insufficient_balance`: CLI shows balance and how to top up in the Telegram bot.
+- `402` / `insufficient_balance`: CLI shows the credits balance and how to top up in the Telegram bot.
 - `429` / `rate_limited`: CLI asks the user to wait and retry.
 - `5xx`: CLI shows a clear server error message (no stack trace unless `ORDODEV_DEBUG=1`).
 

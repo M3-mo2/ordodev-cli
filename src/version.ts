@@ -1,3 +1,3 @@
 /** Package version exposed to CLI and auth requests. */
 
-export const VERSION = '0.12.3';
+export const VERSION = '0.13.0';

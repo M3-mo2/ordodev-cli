@@ -24,7 +24,8 @@ function baseState(overrides: Partial<AgentState> = {}): AgentState {
     sessionId: 'sess-1',
     cwd: '/work',
     model: 'mock-model',
-    balanceCents: 1234,
+    balanceCredits: 411.333333,
+    costCredits: 0,
     promptTokens: 0,
     completionTokens: 0,
     lastPromptTokens: 0,
@@ -61,7 +62,8 @@ class FakeController implements AgentController {
       baseState({
         sessionId: 'sess-2',
         transcript: [],
-        balanceCents: null,
+        balanceCredits: null,
+        costCredits: 0,
         promptTokens: 0,
         completionTokens: 0,
         lastPromptTokens: 0,
@@ -101,7 +103,8 @@ describe('/new clears the visible conversation', () => {
       promptTokens: 900,
       lastPromptTokens: 900,
       contextWindow: 4000,
-      balanceCents: 1234,
+      balanceCredits: 411.333333,
+      costCredits: 0,
     });
     const dispatcher = new FakeDispatcher();
     const view = render(

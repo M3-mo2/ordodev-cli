@@ -45,8 +45,8 @@ describe('system notice dedupe', () => {
       createdAt: now,
       updatedAt: now,
       messages: [],
-      usage: { promptTokens: 0, completionTokens: 0, costCents: 0 },
-      balanceCents: 0,
+      usage: { promptTokens: 0, completionTokens: 0, costCredits: 0 },
+      balanceCredits: 0,
       notices: [INTERRUPTED_NOTICE, INTERRUPTED_NOTICE, 'Another notice'],
     };
     const controller = new OrdoAgentController({

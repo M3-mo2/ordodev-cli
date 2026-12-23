@@ -19,7 +19,8 @@ function weirdState(): AgentState {
     sessionId: 'sess-1',
     cwd: '/work',
     model: 'deepseek-v4.1-flash',
-    balanceCents: 36,
+    balanceCredits: 12,
+    costCredits: 0,
     promptTokens: 120,
     completionTokens: 30,
     lastPromptTokens: 120,
@@ -69,7 +70,7 @@ describe('model label hiding', () => {
       model: state.model,
       cwd: state.cwd,
       sessionId: state.sessionId,
-      balanceCents: state.balanceCents,
+      balanceCredits: state.balanceCredits,
       width: 100,
       theme,
     })

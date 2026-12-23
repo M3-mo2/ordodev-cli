@@ -27,7 +27,8 @@ function baseState(transcript: TranscriptEntry[]): AgentState {
     sessionId: 's1',
     cwd: '/repo',
     model: 'mock',
-    balanceCents: null,
+    balanceCredits: null,
+    costCredits: 0,
     promptTokens: 0,
     completionTokens: 0,
     lastPromptTokens: 0,
@@ -168,7 +169,7 @@ describe('performance regression fixes', () => {
           { role: 'user' as const, content: 'hello' },
           { role: 'assistant' as const, content: 'world' },
         ],
-        usage: { promptTokens: 1, completionTokens: 2, costCents: 0 },
+        usage: { promptTokens: 1, completionTokens: 2, costCredits: 0 },
       };
       await store.save(record);
       expect(store.listRecords).toBeTypeOf('function');
@@ -176,7 +177,14 @@ describe('performance regression fixes', () => {
       expect(records).toHaveLength(1);
       expect(records[0]!.messages).toEqual(record.messages);
       expect(await store.list()).toEqual([
-        { id: 'session-1', title: 'Big', updatedAt: '2026-01-02T00:00:00.000Z', messageCount: 2 },
+        {
+          id: 'session-1',
+          title: 'Big',
+          updatedAt: '2026-01-02T00:00:00.000Z',
+          messageCount: 2,
+          balanceCredits: null,
+          costCredits: 0,
+        },
       ]);
     } finally {
       await temp.cleanup();

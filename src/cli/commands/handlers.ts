@@ -1,8 +1,8 @@
 /** Shared command implementations used by both subcommands and REPL slash commands. */
 
-import { formatMoney } from '../../core/errors.js';
+import { formatCredits, resolveCredits } from '../../core/credits.js';
 import { displayModel } from '../../core/modelLabel.js';
-import type { SessionRecord, SessionSummary } from '../../core/types.js';
+import type { AgentState, SessionRecord, SessionSummary } from '../../core/types.js';
 import type { CliServices } from '../context.js';
 import { formatCliError } from '../errorFormat.js';
 import { commandUsage, SLASH_COMMANDS } from '../slashCommands.js';
@@ -38,6 +38,8 @@ export function helpHandler(): HandlerResult {
   out.push('  ORDODEV_KEEP_SESSIONS=1 restores the old detach-only behaviour (sessions keep running after you exit).');
   out.push('  ORDODEV_DAEMON_SOCKET=<path> · ORDODEV_MAX_SESSIONS=8 · ORDODEV_NO_DAEMON=1 (direct legacy TUI)');
   out.push('  ORDODEV_FULLSCREEN=1 (opt-in full-screen alt buffer) · ORDODEV_STICKY=0 (fall back to plain inline composer)');
+  out.push('', 'Billing:');
+  out.push('  Balances and usage costs are shown in credits (1 credit = $0.03; displayed as “cr”).');
   return { ok: true, out, err: [] };
 }
 
@@ -46,11 +48,13 @@ export async function sessionsHandler(services: CliServices): Promise<HandlerRes
   if (summaries.length === 0) {
     return { ok: true, out: ['No saved sessions.'], err: [], summaries };
   }
-  const out = ['ID  TITLE  UPDATED  MESSAGES'];
+  const out = ['ID  TITLE  UPDATED  MESSAGES  BALANCE'];
   for (const summary of summaries) {
     const count = summary.messageCount;
+    const balance =
+      summary.balanceCredits === undefined ? '—' : formatCredits(summary.balanceCredits, { decimals: 2 });
     out.push(
-      `${summary.id}  ${summary.title}  ${summary.updatedAt}  ${count} message${count === 1 ? '' : 's'}`,
+      `${summary.id}  ${summary.title}  ${summary.updatedAt}  ${count} message${count === 1 ? '' : 's'}  ${balance}`,
     );
   }
   return { ok: true, out, err: [], summaries };
@@ -68,10 +72,25 @@ export async function whoamiHandler(services: CliServices): Promise<HandlerResul
   const me = await services.api(token).me();
   const username = me.user.username ? `@${me.user.username}` : me.user.first_name ?? 'user';
   const display = me.user.first_name && me.user.username ? `${username} (${me.user.first_name})` : username;
+  const balance = resolveCredits(me.balance_credits, me.balance_cents);
+  const amount = formatCredits(balance, { decimals: 2, suffix: false });
+  return {
+    ok: true,
+    out: [`${display} · telegram_id ${me.user.telegram_id} · balance ${amount} credits`],
+    err: [],
+  };
+}
+
+export function costHandler(
+  state?: Pick<AgentState, 'costCredits' | 'promptTokens' | 'completionTokens'>,
+): HandlerResult {
+  if (!state) {
+    return { ok: false, out: [], err: ['Session cost is unavailable.'] };
+  }
   return {
     ok: true,
     out: [
-      `${display} · telegram_id ${me.user.telegram_id} · balance ${formatMoney(me.balance_cents)} ${me.currency}`,
+      `Session cost ${formatCredits(state.costCredits)} · ${state.promptTokens} in / ${state.completionTokens} out tokens`,
     ],
     err: [],
   };

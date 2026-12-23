@@ -1,5 +1,6 @@
 /** Big OrdoDev startup banner + bordered welcome panel (printed once, scrolls away inline). */
 
+import { formatBalanceCredits } from '../core/credits.js';
 import { displayModel } from '../core/modelLabel.js';
 import { renderLogoLines } from './logo.js';
 import { shortenCwd } from './spinner.js';
@@ -12,7 +13,7 @@ export interface BannerInput {
   model: string;
   cwd: string;
   sessionId: string;
-  balanceCents: number | null;
+  balanceCredits?: number | null;
   width: number;
   theme: Theme;
   /** Set false to omit the figlet wordmark (full-screen header uses the tagline + panel only). */
@@ -82,8 +83,7 @@ export function formatBannerLines(input: BannerInput): StyledLine[] {
   const model = displayModel(input.model);
   const shortSession = input.sessionId.slice(0, 8) || (theme.ascii ? '-' : '—');
   const sep = theme.ascii ? ' | ' : ' · ';
-  const balance =
-    input.balanceCents === null ? (theme.ascii ? '-' : '—') : `$${(input.balanceCents / 100).toFixed(2)}`;
+  const balance = formatBalanceCredits(input.balanceCredits ?? null, theme.ascii);
 
   const lines: StyledLine[] = [];
   if (input.logo !== false) {

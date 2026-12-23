@@ -4,6 +4,7 @@
  */
 
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
+import { resolveCredits, roundCredits } from '../core/credits.js';
 import { SessionStoreError } from '../core/errors.js';
 import type { SessionKeyProvider, SessionStore } from '../core/interfaces.js';
 import type { FileSystem, SessionRecord, SessionSummary } from '../core/types.js';
@@ -34,6 +35,8 @@ export class EncryptedFileSessionStore implements SessionStore {
       title: record.title,
       updatedAt: record.updatedAt,
       messageCount: record.messages.length,
+      balanceCredits: record.balanceCredits ?? null,
+      costCredits: record.usage.costCredits,
     }));
     summaries.sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : a.updatedAt > b.updatedAt ? -1 : 0));
     traceEnd(trace, 'session.list', { sessions: summaries.length });
@@ -71,26 +74,28 @@ export class EncryptedFileSessionStore implements SessionStore {
     if (!isSessionRecord(parsed)) {
       throw new SessionStoreError(`Session file ${path} has an unexpected structure.`);
     }
+    const record = normalizeSessionRecord(parsed);
     traceEnd(trace, 'session.load.decryptParse', {
       ids: id.length,
       bytes: raw.length,
-      messages: parsed.messages.length,
+      messages: record.messages.length,
     });
-    return parsed;
+    return record;
   }
 
   async save(record: SessionRecord): Promise<void> {
     if (!isSafeId(record.id)) throw new SessionStoreError(`Invalid session id: ${JSON.stringify(record.id)}`);
+    const normalized = normalizeSessionRecord(record);
     const key = await this.options.keyProvider.getOrCreateDataKey();
     const dir = this.options.sessionsDir;
     await this.options.fs.mkdir(dir, { recursive: true, mode: 0o700 });
     const trace = traceStart();
-    const encrypted = encrypt(Buffer.from(JSON.stringify(record), 'utf8'), key);
+    const encrypted = encrypt(Buffer.from(JSON.stringify(normalized), 'utf8'), key);
     traceEnd(trace, 'session.save.serializeEncrypt', {
-      messages: record.messages.length,
+      messages: normalized.messages.length,
       bytes: encrypted.length,
     });
-    const target = this.filePath(record.id);
+    const target = this.filePath(normalized.id);
     const temp = `${target}.tmp-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2)}`;
     await this.options.fs.writeFile(temp, encrypted, { mode: 0o600 });
     await this.options.fs.rename(temp, target);
@@ -168,4 +173,56 @@ function isSessionRecord(value: unknown): value is SessionRecord {
     record.usage !== null &&
     typeof record.usage === 'object'
   );
+}
+
+interface LegacySessionRecordShape {
+  id: string;
+  cwd: string;
+  title: string;
+  createdAt: string;
+  updatedAt: string;
+  messages: SessionRecord['messages'];
+  usage: SessionRecord['usage'] & { costCents?: number; cost_credits?: number };
+  lastPromptTokens?: number;
+  lastCompletionTokens?: number;
+  contextWindow?: number | null;
+  balanceCredits?: number | null;
+  balanceCents?: number | null;
+  notices?: string[];
+}
+
+/**
+ * Normalize a stored record to decimal credits (6dp), reading legacy cents records by
+ * converting cents / 3 and dropping the old cents fields from the canonical shape.
+ */
+export function normalizeSessionRecord(input: SessionRecord | LegacySessionRecordShape): SessionRecord {
+  const raw = input as LegacySessionRecordShape;
+  const rawUsage = (raw.usage ?? {}) as LegacySessionRecordShape['usage'] & Record<string, unknown>;
+  const costCredits =
+    resolveCredits(rawUsage.costCredits ?? rawUsage.cost_credits, rawUsage.costCents ?? rawUsage.cost_cents) ?? 0;
+  const rawBalanceCredits =
+    raw.balanceCredits !== undefined
+      ? raw.balanceCredits
+      : (rawUsage as Record<string, unknown>).balanceCredits;
+  let balanceCredits: number | null | undefined;
+  if (rawBalanceCredits === null) {
+    balanceCredits = null;
+  } else {
+    const resolved = resolveCredits(rawBalanceCredits, raw.balanceCents);
+    balanceCredits = resolved === undefined ? undefined : roundCredits(resolved);
+  }
+  const {
+    balanceCents: _balanceCents,
+    usage: _usage,
+    ...rest
+  } = raw as LegacySessionRecordShape & { balanceCents?: unknown };
+  return {
+    ...rest,
+    usage: {
+      promptTokens: typeof rawUsage.promptTokens === 'number' ? rawUsage.promptTokens : 0,
+      completionTokens: typeof rawUsage.completionTokens === 'number' ? rawUsage.completionTokens : 0,
+      costCredits: roundCredits(costCredits),
+    },
+    ...(balanceCredits === undefined ? {} : { balanceCredits }),
+  };
 }

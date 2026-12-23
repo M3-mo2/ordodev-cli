@@ -127,14 +127,17 @@ export interface Usage {
   prompt_tokens: number;
   completion_tokens: number;
   reasoning_tokens?: number;
+  /** Deprecated legacy cents fields; prefer *_credits. */
   cost_cents?: number;
   balance_cents?: number;
+  cost_credits?: number;
+  balance_credits?: number;
 }
 
 export interface SessionUsageTotals {
   promptTokens: number;
   completionTokens: number;
-  costCents: number;
+  costCredits: number;
 }
 
 export interface SessionRecord {
@@ -148,7 +151,7 @@ export interface SessionRecord {
   lastPromptTokens?: number;
   lastCompletionTokens?: number;
   contextWindow?: number | null;
-  balanceCents?: number | null;
+  balanceCredits?: number | null;
   notices?: string[];
 }
 
@@ -167,7 +170,8 @@ export interface SessionSummary {
   lastPromptTokens?: number;
   lastCompletionTokens?: number;
   contextWindow?: number | null;
-  balanceCents?: number | null;
+  balanceCredits?: number | null;
+  costCredits?: number;
 }
 
 export interface DeviceStartRequest {
@@ -196,7 +200,9 @@ export type TokenPollResult =
 
 export interface MeResponse {
   user: OrdoUser;
-  balance_cents: number;
+  balance_credits?: number;
+  /** Deprecated legacy cents field; prefer balance_credits. */
+  balance_cents?: number;
   currency: 'USD' | string;
 }
 
@@ -214,9 +220,17 @@ export type ServerEvent =
       reasoning_tokens?: number;
       cost_cents?: number;
       balance_cents?: number;
+      cost_credits?: number;
+      balance_credits?: number;
     }
   | { type: 'done'; finish_reason: FinishReason }
-  | { type: 'error'; code: string; message: string; balance_cents?: number };
+  | {
+      type: 'error';
+      code: string;
+      message: string;
+      balance_cents?: number;
+      balance_credits?: number;
+    };
 
 export interface ChatStreamHandlers {
   onEvent(event: ServerEvent): void;
@@ -246,7 +260,8 @@ export interface AgentState {
   sessionId: string;
   cwd: string;
   model: string;
-  balanceCents: number | null;
+  balanceCredits: number | null;
+  costCredits: number;
   promptTokens: number;
   completionTokens: number;
   lastPromptTokens: number;

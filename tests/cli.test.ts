@@ -200,7 +200,7 @@ describe('CLI', () => {
       const who = await runCli(['whoami'], h.services);
       expect(who).toBe(0);
       expect(h.io.out).toContain('@mockuser');
-      expect(h.io.out).toContain('$10.00');
+      expect(h.io.out).toContain('balance 49.85 credits');
 
       const out = await runCli(['logout'], h.services);
       expect(out).toBe(0);
@@ -248,7 +248,7 @@ describe('CLI', () => {
       expect(h.io.out).toBe('');
       expect(h.io.err).toMatch(/insufficient balance/i);
       expect(h.io.err).toMatch(/top up/i);
-      expect(h.io.err).toContain('$0.00');
+      expect(h.io.err).toContain('0.00 cr');
     } finally {
       await h.cleanup();
     }
@@ -290,7 +290,7 @@ describe('CLI', () => {
         createdAt: '2026-01-01T00:00:00.000Z',
         updatedAt: '2026-01-02T00:00:00.000Z',
         messages: [{ role: 'user', content: 'hello' }],
-        usage: { promptTokens: 0, completionTokens: 0, costCents: 0 },
+        usage: { promptTokens: 0, completionTokens: 0, costCredits: 0 },
       };
       await h.services.sessions.save(record);
       const listCode = await runCli(['sessions'], h.services);

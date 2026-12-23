@@ -434,11 +434,11 @@ export function App({
         model: displayModel(),
         cwd: state.cwd,
         sessionId: state.sessionId,
-        balanceCents: state.balanceCents,
+        balanceCredits: state.balanceCredits,
         width: layout.width,
         theme,
       }),
-    [version, state.cwd, state.sessionId, state.balanceCents, layout.width, theme],
+    [version, state.cwd, state.sessionId, state.balanceCredits, layout.width, theme],
   );
   const revealFrames = useMemo(
     () => (shouldAnimateBanner ? logoRevealFrames(layout.width, theme) : []),
