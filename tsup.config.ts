@@ -8,7 +8,7 @@ export default defineConfig({
   outDir: 'dist',
   clean: true,
   sourcemap: false,
-  splitting: false,
+  splitting: true,
   banner: {
     js: '#!/usr/bin/env node',
   },

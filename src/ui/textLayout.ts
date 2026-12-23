@@ -1,6 +1,7 @@
 /** Terminal-aware text layout: styled grapheme clusters -> library bidi -> cluster reorder -> wrap -> align. */
 
 import { resolveBidi, shapeArabic } from '@bidiscope/core';
+import { traceEnd, traceStart } from '../system/perfTrace.js';
 import { displayWidth, graphemeWidth, splitGraphemes } from './width.js';
 
 export type TextDirection = 'ltr' | 'rtl';
@@ -62,7 +63,14 @@ const BIDI_MARKS = /[\u200E\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g;
 const RTL_CHAR = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/u;
 
 export function stripBidiMarks(text: string): string {
-  return text.replace(BIDI_MARKS, '');
+  if (text.length === 0) return text;
+  for (let index = 0; index < text.length; index += 1) {
+    const code = text.charCodeAt(index);
+    if (code === 0xfeff || (code >= 0x200e && code <= 0x2069)) {
+      return text.replace(BIDI_MARKS, '');
+    }
+  }
+  return text;
 }
 
 export function hasRtl(text: string): boolean {
@@ -96,7 +104,11 @@ function isStrongLtrCodePoint(cp: number): boolean {
   );
 }
 
+const ASCII_TEXT = /^[\x00-\x7f]*$/;
+const ASCII_LETTER = /[A-Za-z]/;
+
 export function getParagraphDirection(text: string): 'ltr' | 'rtl' | 'neutral' {
+  if (ASCII_TEXT.test(text)) return ASCII_LETTER.test(text) ? 'ltr' : 'neutral';
   for (const grapheme of splitGraphemes(text)) {
     for (const ch of Array.from(grapheme)) {
       const cp = ch.codePointAt(0) ?? 0;
@@ -193,10 +205,15 @@ function hasRtlLocale(env: NodeJS.ProcessEnv): boolean {
   return /(^|[\s_.@-])(ar|he|iw|fa|ur|ps|sd|yi)([\s_.@-]|$)/.test(locale);
 }
 
+const policyCache = new Map<string, TextRenderPolicy>();
+
 export function resolveTextRenderPolicy(
   env: NodeJS.ProcessEnv = process.env,
   platform: NodeJS.Platform = process.platform,
 ): TextRenderPolicy {
+  const cacheKey = `${platform}\u0000${env.ORDODEV_BIDI ?? ''}\u0000${env.ORDODEV_SHAPING ?? ''}\u0000${env.WT_SESSION ?? ''}\u0000${env.TERM_PROGRAM ?? ''}\u0000${env.TERM ?? ''}\u0000${env.LC_ALL ?? ''}\u0000${env.LC_CTYPE ?? ''}\u0000${env.LANG ?? ''}`;
+  const cached = policyCache.get(cacheKey);
+  if (cached) return cached;
   const bidiOverride = (env.ORDODEV_BIDI ?? 'auto').toLowerCase();
   const shapingOverride = (env.ORDODEV_SHAPING ?? 'auto').toLowerCase();
 
@@ -245,7 +262,10 @@ export function resolveTextRenderPolicy(
     shaping = false;
   }
 
-  return { softwareBidi, shaping, reason };
+  const policy = { softwareBidi, shaping, reason };
+  if (policyCache.size >= 32) policyCache.clear();
+  policyCache.set(cacheKey, policy);
+  return policy;
 }
 
 function baseDirectionOption(options: ParagraphLayoutOptions): 'auto' | 'ltr' | 'rtl' {
@@ -324,6 +344,9 @@ function resolveClusterLevels(
 ): { levels: number[]; direction: TextDirection } {
   const plain = clusters.map((cluster) => cluster.text).join('');
   if (plain === '') return { levels: clusters.map(() => 0), direction: baseDirection === 'rtl' ? 'rtl' : 'ltr' };
+  if (baseDirection !== 'rtl' && ASCII_TEXT.test(plain)) {
+    return { levels: clusters.map(() => 0), direction: 'ltr' };
+  }
   const result = resolveBidi(plain, {
     baseDirection,
     codeContext,
@@ -487,6 +510,7 @@ export function layoutParagraph(
   width: number,
   options: ParagraphLayoutOptions = {},
 ): ParagraphLayout {
+  const trace = traceStart();
   const policy = resolveTextRenderPolicy();
   const softwareBidi = options.softwareBidi ?? policy.softwareBidi;
   const shaping = options.shaping ?? policy.shaping;
@@ -497,6 +521,10 @@ export function layoutParagraph(
   for (const grapheme of styledGraphemes) {
     const text = stripBidiMarks(grapheme.text);
     if (text === '') continue;
+    if (text === grapheme.text && grapheme.width > 0) {
+      clusters.push(grapheme);
+      continue;
+    }
     clusters.push({
       text,
       width: grapheme.width > 0 ? grapheme.width : graphemeWidth(text),
@@ -551,6 +579,12 @@ export function layoutParagraph(
         : requestedAlign;
   const effectiveAlign = requestedAlign === 'none' ? 'none' : align;
   const aligned = lines.map((line) => alignLine(line, width, effectiveAlign));
+  traceEnd(trace, 'text.layoutParagraph', {
+    width,
+    direction,
+    lines: aligned.length,
+    clusters: styledGraphemes.length,
+  });
   return { lines: aligned, direction, align };
 }
 
@@ -726,11 +760,49 @@ export interface StyledRun {
   style?: TextStyle;
 }
 
+const styledRunsCache = new Map<string, ParagraphLayout>();
+
+function styleCacheKey(style: TextStyle | undefined): string {
+  if (!style) return '';
+  return [
+    style.color ?? '',
+    style.bg ?? '',
+    style.dim ? 1 : 0,
+    style.bold ? 1 : 0,
+    style.italic ? 1 : 0,
+    style.inverse ? 1 : 0,
+  ].join(',');
+}
+
+function styledRunsKey(runs: readonly StyledRun[], width: number, options: ParagraphLayoutOptions): string {
+  const policy = resolveTextRenderPolicy();
+  const parts = [
+    `${width}`,
+    options.forceLtr ? '1' : '0',
+    options.direction ?? '',
+    options.align ?? '',
+    options.codeContext === undefined ? '' : options.codeContext ? '1' : '0',
+    options.softwareBidi === undefined ? '' : options.softwareBidi ? '1' : '0',
+    options.shaping === undefined ? '' : options.shaping ? '1' : '0',
+    `${options.continuationIndent ?? 0}`,
+    `${policy.softwareBidi ? 1 : 0}${policy.shaping ? 1 : 0}`,
+  ];
+  for (const run of runs) {
+    parts.push(run.text);
+    parts.push(styleCacheKey(run.style));
+  }
+  return parts.join('\u0000');
+}
+
 export function layoutStyledRuns(
   runs: readonly StyledRun[],
   width: number,
   options: ParagraphLayoutOptions = {},
 ): ParagraphLayout {
+  const cacheKey = styledRunsKey(runs, width, options);
+  const cached = styledRunsCache.get(cacheKey);
+  if (cached) return cached;
+  const trace = traceStart();
   const logicalLines: StyledGrapheme[][] = [[]];
   for (const run of runs) {
     const clean = stripBidiMarks(run.text);
@@ -767,5 +839,15 @@ export function layoutStyledRuns(
     align = layout.align;
   }
   if (lines.length === 0) lines.push([]);
-  return { lines, direction, align };
+  traceEnd(trace, 'text.layoutStyledRuns', {
+    width,
+    runs: runs.length,
+    chars: runs.reduce((sum, run) => sum + run.text.length, 0),
+    lines: lines.length,
+    direction,
+  });
+  const result = { lines, direction, align };
+  if (styledRunsCache.size >= 64) styledRunsCache.clear();
+  styledRunsCache.set(cacheKey, result);
+  return result;
 }

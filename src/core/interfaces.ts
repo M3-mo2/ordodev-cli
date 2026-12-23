@@ -52,6 +52,7 @@ export interface SessionKeyProvider {
 
 export interface SessionStore {
   list(): Promise<SessionSummary[]>;
+  listRecords?(): Promise<SessionRecord[]>;
   load(id: string): Promise<SessionRecord | null>;
   save(record: SessionRecord): Promise<void>;
   delete?(id: string): Promise<void>;

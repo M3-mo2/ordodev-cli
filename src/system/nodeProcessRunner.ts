@@ -169,6 +169,7 @@ export class NodeProcessRunner implements ProcessRunner {
 
       let stdout = '';
       let stderr = '';
+      let usedBytes = 0;
       let truncated = false;
       let timedOut = false;
       let aborted = false;
@@ -180,18 +181,18 @@ export class NodeProcessRunner implements ProcessRunner {
       const appendText = (stream: 'stdout' | 'stderr', text: string): void => {
         if (text === '') return;
         options.onOutput?.(stream, text);
-        const used = Buffer.byteLength(stdout, 'utf8') + Buffer.byteLength(stderr, 'utf8');
-        const remaining = cap - used;
+        const remaining = cap - usedBytes;
         if (remaining <= 0) {
           truncated = true;
           return;
         }
-        const bytes = Buffer.from(text, 'utf8');
+        const byteLength = Buffer.byteLength(text, 'utf8');
         let piece = text;
-        if (bytes.byteLength > remaining) {
-          piece = bytes.subarray(0, remaining).toString('utf8');
+        if (byteLength > remaining) {
+          piece = Buffer.from(text, 'utf8').subarray(0, remaining).toString('utf8');
           truncated = true;
         }
+        usedBytes += Buffer.byteLength(piece, 'utf8');
         if (stream === 'stdout') stdout += piece;
         else stderr += piece;
       };

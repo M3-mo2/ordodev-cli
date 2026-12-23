@@ -1,4 +1,5 @@
 /** Newline-delimited JSON IPC protocol shared by the daemon server and clients. */
+import { traceEnd, traceStart } from '../system/perfTrace.js';
 
 import type {
   AgentState,
@@ -130,16 +131,24 @@ export class JsonLineDecoder<T = unknown> {
   private buffer = '';
 
   feed(chunk: string | Buffer): T[] {
-    this.buffer += typeof chunk === 'string' ? chunk : chunk.toString('utf8');
+    const trace = traceStart();
+    const text = typeof chunk === 'string' ? chunk : chunk.toString('utf8');
+    const combined = this.buffer.length === 0 ? text : this.buffer + text;
     const out: T[] = [];
-    for (;;) {
-      const newline = this.buffer.indexOf('\n');
-      if (newline === -1) break;
-      const line = this.buffer.slice(0, newline).replace(/\r$/u, '');
-      this.buffer = this.buffer.slice(newline + 1);
-      if (line.trim() === '') continue;
-      out.push(JSON.parse(line) as T);
+    let cursor = 0;
+    let newline = combined.indexOf('\n', cursor);
+    while (newline !== -1) {
+      const line = combined.slice(cursor, newline).replace(/\r$/u, '');
+      cursor = newline + 1;
+      if (line.trim() !== '') out.push(JSON.parse(line) as T);
+      newline = combined.indexOf('\n', cursor);
     }
+    this.buffer = cursor === 0 ? combined : combined.slice(cursor);
+    traceEnd(trace, 'ipc.decode', {
+      chunkChars: typeof chunk === 'string' ? chunk.length : chunk.length,
+      messages: out.length,
+      buffered: this.buffer.length,
+    });
     return out;
   }
 

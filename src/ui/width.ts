@@ -9,8 +9,11 @@ const graphemeSegmenter =
     ? new Intl.Segmenter(undefined, { granularity: 'grapheme' })
     : null;
 
+const ASCII_NO_CR = /^[^\r\x80-\uffff]*$/;
+
 export function splitGraphemes(text: string): string[] {
   if (text === '') return [];
+  if (ASCII_NO_CR.test(text)) return text.split('');
   if (graphemeSegmenter) {
     const result: string[] = [];
     for (const part of graphemeSegmenter.segment(text)) result.push(part.segment);
@@ -64,6 +67,10 @@ export function codePointWidth(codePoint: number): number {
 
 export function graphemeWidth(grapheme: string): number {
   if (grapheme === '') return 0;
+  if (grapheme.length === 1) {
+    const code = grapheme.charCodeAt(0);
+    if (code >= 0x20 && code <= 0x7e) return 1;
+  }
   if (grapheme.includes('\u200d') || EMOJI.test(grapheme)) return 2;
   return Math.max(0, stringWidth(grapheme));
 }

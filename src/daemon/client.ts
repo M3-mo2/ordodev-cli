@@ -21,6 +21,7 @@ import {
   type SubscribeResult,
 } from './protocol.js';
 import type { DaemonCore } from './core.js';
+import { traceEnd, traceStart } from '../system/perfTrace.js';
 
 export interface DaemonClientLike {
   request<T = unknown>(method: string, params?: Record<string, unknown>): Promise<T>;
@@ -681,14 +682,116 @@ export class DaemonSessionController implements MultiSessionController {
   }
 
   private applyEvents(events: readonly DaemonSessionEvent[], notify: boolean): void {
+    const trace = traceStart();
     let changed = false;
+    let draftTranscript: TranscriptEntry[] | null = null;
+    let draftIndex: Map<string, number> | null = null;
+    const ensureDraft = (): TranscriptEntry[] => {
+      if (draftTranscript) return draftTranscript;
+      const source = this.state.transcript;
+      draftTranscript = source.slice();
+      draftIndex = new Map();
+      for (let index = 0; index < source.length; index += 1) {
+        const id = source[index]!.id;
+        if (!draftIndex.has(id)) draftIndex.set(id, index);
+      }
+      return draftTranscript;
+    };
+    const flushDraft = (): void => {
+      if (!draftTranscript) return;
+      this.state = { ...this.state, transcript: draftTranscript };
+      draftTranscript = null;
+      draftIndex = null;
+    };
     for (const event of events) {
-      if (this.applyEvent(event)) changed = true;
+      switch (event.type) {
+        case 'snapshot': {
+          this.state = cloneAgentState(event.state);
+          draftTranscript = null;
+          draftIndex = null;
+          this.lastSeq = event.seq;
+          changed = true;
+          break;
+        }
+        case 'transcript': {
+          if (event.seq <= this.lastSeq) break;
+          this.lastSeq = event.seq;
+          this.state = { ...this.state, transcript: event.entries.map(cloneEntry) };
+          draftTranscript = null;
+          draftIndex = null;
+          changed = true;
+          break;
+        }
+        case 'entry':
+        case 'entry-update': {
+          if (event.seq <= this.lastSeq) break;
+          this.lastSeq = event.seq;
+          const transcript = ensureDraft();
+          const index = draftIndex!.get(event.entry.id);
+          if (index === undefined) {
+            draftIndex!.set(event.entry.id, transcript.length);
+            transcript.push(cloneEntry(event.entry));
+          } else {
+            transcript[index] = cloneEntry(event.entry);
+          }
+          changed = true;
+          break;
+        }
+        case 'delta': {
+          if (event.seq <= this.lastSeq) break;
+          this.lastSeq = event.seq;
+          const transcript = ensureDraft();
+          const index = draftIndex!.get(event.id);
+          if (index === undefined) {
+            changed = true;
+            break;
+          }
+          const existing = transcript[index]!;
+          transcript[index] = { ...existing, text: existing.text + event.text };
+          changed = true;
+          break;
+        }
+        case 'status': {
+          if (event.seq <= this.lastSeq) break;
+          this.lastSeq = event.seq;
+          if ('transcript' in event.patch) {
+            this.state = { ...this.state, ...event.patch };
+            draftTranscript = null;
+            draftIndex = null;
+          } else {
+            this.state = { ...this.state, ...event.patch };
+          }
+          changed = true;
+          break;
+        }
+        default:
+          break;
+      }
     }
+    flushDraft();
     if (changed && notify) this.notify();
+    traceEnd(trace, 'daemonClient.applyEvents', {
+      events: events.length,
+      notify,
+      changed,
+      transcript: this.state.transcript.length,
+    });
   }
 
   private applyEvent(event: DaemonSessionEvent): boolean {
+    const trace = traceStart();
+    const changed = this.applyEventInner(event);
+    traceEnd(trace, 'daemonClient.applyEvent', {
+      type: event.type,
+      seq: event.seq,
+      changed,
+      transcript: this.state.transcript.length,
+      entryChars: event.type === 'delta' ? event.text.length : undefined,
+    });
+    return changed;
+  }
+
+  private applyEventInner(event: DaemonSessionEvent): boolean {
     switch (event.type) {
       case 'snapshot': {
         this.state = cloneAgentState(event.state);

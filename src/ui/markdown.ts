@@ -1,4 +1,30 @@
 /** Small markdown tokenizer + code highlighting tokens (pure, no dependencies). */
+import { traceEnd, traceStart } from '../system/perfTrace.js';
+
+class BoundedMemo<T> {
+  private readonly map = new Map<string, T>();
+  constructor(private readonly limit: number, private readonly maxKeyLength: number) {}
+  getOrCompute(key: string, compute: () => T): T {
+    if (key.length > this.maxKeyLength) return compute();
+    const cached = this.map.get(key);
+    if (cached !== undefined) {
+      this.map.delete(key);
+      this.map.set(key, cached);
+      return cached;
+    }
+    const value = compute();
+    if (this.map.size >= this.limit) {
+      const oldest = this.map.keys().next().value as string | undefined;
+      if (oldest !== undefined) this.map.delete(oldest);
+    }
+    this.map.set(key, value);
+    return value;
+  }
+}
+
+const markdownMemo = new BoundedMemo<MarkdownBlock[]>(16, 200_000);
+const inlineMemo = new BoundedMemo<InlineToken[]>(256, 16_384);
+const codeMemo = new BoundedMemo<CodeLine[]>(32, 200_000);
 
 export type InlineToken =
   | { type: 'text'; text: string }
@@ -90,6 +116,11 @@ function isTableStart(lines: readonly string[], index: number): boolean {
 }
 
 export function parseMarkdown(source: string): MarkdownBlock[] {
+  return markdownMemo.getOrCompute(source, () => parseMarkdownUncached(source));
+}
+
+function parseMarkdownUncached(source: string): MarkdownBlock[] {
+  const trace = traceStart();
   const lines = normalizeNewlines(source).split('\n');
   const blocks: MarkdownBlock[] = [];
   let index = 0;
@@ -202,10 +233,16 @@ export function parseMarkdown(source: string): MarkdownBlock[] {
     blocks.push({ type: 'paragraph', text: paragraphLines.join('\n') });
   }
 
+  traceEnd(trace, 'markdown.parse', { chars: source.length, blocks: blocks.length });
   return blocks;
 }
 
 export function parseInline(text: string): InlineToken[] {
+  return inlineMemo.getOrCompute(text, () => parseInlineUncached(text));
+}
+
+function parseInlineUncached(text: string): InlineToken[] {
+  const trace = traceStart();
   const tokens: InlineToken[] = [];
   let plain = '';
   let index = 0;
@@ -274,6 +311,7 @@ export function parseInline(text: string): InlineToken[] {
     index += 1;
   }
   flush();
+  traceEnd(trace, 'markdown.inline', { chars: text.length, tokens: tokens.length });
   return tokens;
 }
 
@@ -495,9 +533,14 @@ export function tokenizeCodeLine(line: string, lang = ''): CodeToken[] {
 }
 
 export function tokenizeCode(code: string, lang = ''): CodeLine[] {
-  return normalizeNewlines(code)
-    .split('\n')
-    .map((line) => ({ tokens: tokenizeCodeLine(line, lang) }));
+  return codeMemo.getOrCompute(`${lang}\u0000${code}`, () => {
+    const trace = traceStart();
+    const lines = normalizeNewlines(code)
+      .split('\n')
+      .map((line) => ({ tokens: tokenizeCodeLine(line, lang) }));
+    traceEnd(trace, 'markdown.tokenize', { chars: code.length, lines: lines.length, lang });
+    return lines;
+  });
 }
 
 function normalizeNewlines(text: string): string {

@@ -29,6 +29,7 @@ import {
   type LiveSessionSummary,
   type SubscribeResult,
 } from './protocol.js';
+import { traceEnd, traceStart } from '../system/perfTrace.js';
 
 export interface DaemonCoreOptions {
   version: string;
@@ -323,45 +324,67 @@ export class DaemonCore {
   }
 
   private async listSummaries(): Promise<LiveSessionSummary[]> {
+    const trace = traceStart();
     const summaries = new Map<string, LiveSessionSummary>();
     for (const session of this.live.values()) {
       summaries.set(session.id, this.summaryOf(session));
     }
-    let stored: SessionSummary[] = [];
-    try {
-      stored = await this.sessionsStore.list();
-    } catch {
-      stored = [];
-    }
-    for (const item of stored) {
-      if (summaries.has(item.id)) continue;
-      let record: SessionRecord | null = null;
+    let storedCount = 0;
+    if (this.sessionsStore.listRecords) {
+      let records: SessionRecord[] = [];
       try {
-        record = await this.sessionsStore.load(item.id);
+        records = await this.sessionsStore.listRecords();
       } catch {
-        record = null;
+        records = [];
       }
-      if (record) {
+      storedCount = records.length;
+      for (const record of records) {
+        if (summaries.has(record.id)) continue;
         summaries.set(record.id, summaryFromRecord(record, 'idle'));
-      } else {
-        summaries.set(item.id, {
-          id: item.id,
-          title: item.title,
-          updatedAt: item.updatedAt,
-          messageCount: item.messageCount,
-          cwd: '',
-          state: 'idle',
-          createdAt: item.updatedAt,
-          lastActivity: item.updatedAt,
-          promptTokens: 0,
-          completionTokens: 0,
-          lastPromptTokens: 0,
-          lastCompletionTokens: 0,
-          contextWindow: null,
-          balanceCents: null,
-        });
+      }
+    } else {
+      let stored: SessionSummary[] = [];
+      try {
+        stored = await this.sessionsStore.list();
+      } catch {
+        stored = [];
+      }
+      storedCount = stored.length;
+      for (const item of stored) {
+        if (summaries.has(item.id)) continue;
+        let record: SessionRecord | null = null;
+        try {
+          record = await this.sessionsStore.load(item.id);
+        } catch {
+          record = null;
+        }
+        if (record) {
+          summaries.set(record.id, summaryFromRecord(record, 'idle'));
+        } else {
+          summaries.set(item.id, {
+            id: item.id,
+            title: item.title,
+            updatedAt: item.updatedAt,
+            messageCount: item.messageCount,
+            cwd: '',
+            state: 'idle',
+            createdAt: item.updatedAt,
+            lastActivity: item.updatedAt,
+            promptTokens: 0,
+            completionTokens: 0,
+            lastPromptTokens: 0,
+            lastCompletionTokens: 0,
+            contextWindow: null,
+            balanceCents: null,
+          });
+        }
       }
     }
+    traceEnd(trace, 'daemon.listSummaries', {
+      live: this.live.size,
+      stored: storedCount,
+      result: summaries.size,
+    });
     return [...summaries.values()].sort((a, b) =>
       a.updatedAt < b.updatedAt ? 1 : a.updatedAt > b.updatedAt ? -1 : 0,
     );
@@ -611,6 +634,7 @@ export class DaemonCore {
     params: Record<string, unknown>,
     sendToClient?: (push: DaemonPush) => void,
   ): Promise<SubscribeResult> {
+    const trace = traceStart();
     const sessionId = this.requireSessionId(params);
     const sinceRaw = params.sinceSeq;
     const sinceSeq =
@@ -629,6 +653,13 @@ export class DaemonCore {
     if (events.length > 0) {
       subscription.lastSentSeq = events[events.length - 1]!.seq;
     }
+    traceEnd(trace, 'daemon.subscribe', {
+      sessionId,
+      sinceSeq,
+      events: events.length,
+      logSize: session.events.length,
+      replayBytes: trace !== null ? JSON.stringify(events).length : undefined,
+    });
     return { subscriptionId, events, latestSeq: session.seq };
   }
 
@@ -750,6 +781,7 @@ export class DaemonCore {
 
   private onControllerState(session: InternalSession, next: AgentState): void {
     if (!this.live.has(session.id) || this.shuttingDown) return;
+    const trace = traceStart();
     const previous = session.lastState;
     if (previous === next) return;
     const now = this.clock.now().toISOString();
@@ -789,6 +821,12 @@ export class DaemonCore {
       session.signature = signature;
       this.broadcastSessions(session);
     }
+    traceEnd(trace, 'daemon.onControllerState', {
+      sessionId: session.id,
+      transcript: next.transcript.length,
+      daemonState,
+      logSize: session.events.length,
+    });
   }
 
   private emitTranscriptDiff(

@@ -47,40 +47,45 @@ export function buildDiff(
   if (!record) return null;
   const path = typeof record.path === 'string' ? record.path : '';
 
+  const limit = Math.max(1, maxLines);
+
   if (toolName === 'write_file') {
     if (typeof record.content !== 'string') return null;
-    const all: DiffLine[] = splitLines(record.content).map((text, index) => ({
+    const allLines = splitLines(record.content);
+    const visible = allLines.length <= limit ? allLines : allLines.slice(0, limit);
+    const lines: DiffLine[] = visible.map((text, index) => ({
       kind: 'add',
       text,
       lineNumber: index + 1,
     }));
-    return capDiff(path, all, maxLines, all.length, 0);
+    return { path, lines, hidden: Math.max(0, allLines.length - limit), added: allLines.length, removed: 0 };
   }
 
   if (toolName === 'edit_file') {
     if (typeof record.old_string !== 'string' || typeof record.new_string !== 'string') return null;
     const oldLines = splitLines(record.old_string);
     const newLines = splitLines(record.new_string);
-    const all: DiffLine[] = [
-      ...oldLines.map((text, index): DiffLine => ({ kind: 'del', text, lineNumber: index + 1 })),
-      ...newLines.map((text, index): DiffLine => ({ kind: 'add', text, lineNumber: index + 1 })),
-    ];
-    return capDiff(path, all, maxLines, newLines.length, oldLines.length);
+    const lines: DiffLine[] = [];
+    const oldVisible = Math.min(limit, oldLines.length);
+    for (let index = 0; index < oldVisible; index += 1) {
+      lines.push({ kind: 'del', text: oldLines[index]!, lineNumber: index + 1 });
+    }
+    const remaining = limit - lines.length;
+    const newVisible = Math.min(Math.max(0, remaining), newLines.length);
+    for (let index = 0; index < newVisible; index += 1) {
+      lines.push({ kind: 'add', text: newLines[index]!, lineNumber: index + 1 });
+    }
+    const total = oldLines.length + newLines.length;
+    return {
+      path,
+      lines,
+      hidden: Math.max(0, total - limit),
+      added: newLines.length,
+      removed: oldLines.length,
+    };
   }
 
   return null;
-}
-
-function capDiff(
-  path: string,
-  lines: DiffLine[],
-  maxLines: number,
-  added: number,
-  removed: number,
-): DiffResult {
-  const limit = Math.max(1, maxLines);
-  if (lines.length <= limit) return { path, lines, hidden: 0, added, removed };
-  return { path, lines: lines.slice(0, limit), hidden: lines.length - limit, added, removed };
 }
 
 export function diffNumberWidth(lines: readonly DiffLine[]): number {

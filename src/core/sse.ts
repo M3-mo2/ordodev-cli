@@ -1,4 +1,5 @@
 /** Incremental Server-Sent Events parser with no dependencies. */
+import { traceEnd, traceStart } from '../system/perfTrace.js';
 
 export interface SseEvent {
   event: string | undefined;
@@ -16,16 +17,20 @@ export class SseParser {
   private dataLines: string[] = [];
 
   feed(chunk: string): SseEvent[] {
+    const trace = traceStart();
     const events: SseEvent[] = [];
-    this.buffer += chunk;
-    let newlineIndex = this.buffer.indexOf('\n');
+    const combined = this.buffer.length === 0 ? chunk : this.buffer + chunk;
+    let cursor = 0;
+    let newlineIndex = combined.indexOf('\n', cursor);
     while (newlineIndex !== -1) {
-      let line = this.buffer.slice(0, newlineIndex);
-      this.buffer = this.buffer.slice(newlineIndex + 1);
+      let line = combined.slice(cursor, newlineIndex);
+      cursor = newlineIndex + 1;
       if (line.endsWith('\r')) line = line.slice(0, -1);
       this.processLine(line, events);
-      newlineIndex = this.buffer.indexOf('\n');
+      newlineIndex = combined.indexOf('\n', cursor);
     }
+    this.buffer = cursor === 0 ? combined : combined.slice(cursor);
+    traceEnd(trace, 'sse.feed', { chunkChars: chunk.length, events: events.length });
     return events;
   }
 
