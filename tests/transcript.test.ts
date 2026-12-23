@@ -57,6 +57,9 @@ function state(overrides: Partial<import('../src/core/types.js').AgentState> = {
     balanceCents: 36,
     promptTokens: 1200,
     completionTokens: 340,
+    lastPromptTokens: 1200,
+    lastCompletionTokens: 340,
+    contextWindow: null,
     transcript: [],
     pendingApproval: null,
     error: null,
@@ -202,12 +205,12 @@ describe('status, spinner and ASCII formatting', () => {
     const activity = formatActivityLine(streaming, { startedAt: 1000, now: 8000, tick: 0 });
     expect(activity).toMatch(/⠋ Working \(7s · ↑1\.5k · esc to interrupt\)/);
     expect(formatElapsed(3_600_000 + 60_000 + 1_000)).toBe('1h 01m 01s');
-    expect(formatContextLeft({ promptTokens: 1200, completionTokens: 340 })).toBe('99% context left');
-    expect(formatUsageSummary({ promptTokens: 3400, completionTokens: 0 }, 5000)).toBe(
-      '3.4k tok · 68% ctx',
+    expect(formatContextLeft({ lastPromptTokens: 1200, contextWindow: 128000 })).toBe('99% context left');
+    expect(formatUsageSummary({ lastPromptTokens: 3400, promptTokens: 3400, completionTokens: 0 }, 5000)).toBe(
+      '3.4k / 5k ctx · 68% used',
     );
-    expect(formatUsageSummary({ promptTokens: 12300, completionTokens: 0 }, 18100)).toBe(
-      '12.3k tok · 68% ctx',
+    expect(formatUsageSummary({ lastPromptTokens: 12300, promptTokens: 12300, completionTokens: 0 }, 18100)).toBe(
+      '12.3k / 18.1k ctx · 68% used',
     );
     expect(formatBalance(36)).toBe('$0.36');
     expect(formatBalance(null)).toContain('balance');
@@ -217,8 +220,8 @@ describe('status, spinner and ASCII formatting', () => {
     expect(meta).toContain('Ordo');
     expect(meta).not.toContain('model-x');
     expect(meta).toContain('/work');
-    expect(meta).toContain('1.5k tok');
-    expect(meta).toContain('ctx');
+    expect(meta).toContain('1.2k tok');
+    expect(meta).not.toContain('%');
     expect(meta).toContain('$0.36');
     const line = formatStatusLine(state(), {
       startedAt: 1000,

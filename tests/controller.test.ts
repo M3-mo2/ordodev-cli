@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { SessionRecord } from '../src/core/types.js';
 import type { ToolExecutor } from '../src/core/interfaces.js';
 import { OrdoAgentController } from '../src/engine/agentController.js';
+import { formatContextBar, formatUsageSummary } from '../src/ui/spinner.js';
 import { EncryptedFileSessionStore } from '../src/session/encryptedFileSessionStore.js';
 import { NodeFileSystem } from '../src/system/nodeFs.js';
 import {
@@ -199,6 +200,55 @@ describe('OrdoAgentController', () => {
     const state = controller.getState();
     expect(state.status).toBe('idle');
     expect(state.transcript[state.transcript.length - 1]).toMatchObject({ kind: 'system', text: 'Interrupted.' });
+  });
+
+  it('tracks lastPromptTokens/contextWindow per request for the context meter, not cumulative usage', async () => {
+    const api = new ScriptedApiClient();
+    const prompts = [10_000, 20_000, 40_000];
+    for (const prompt of prompts) {
+      api.enqueueChat({
+        events: [
+          {
+            type: 'started',
+            session_id: 'generated-session-id',
+            model: 'mock-model',
+            context_window: 1_000_000,
+          },
+          { type: 'delta', text: 'ok' },
+          { type: 'usage', prompt_tokens: prompt, completion_tokens: 1000 },
+          { type: 'done', finish_reason: 'stop' },
+        ],
+      });
+    }
+    const controller = makeController(api, fakeToolExecutor());
+    for (const prompt of prompts) await controller.submit(`turn ${prompt}`);
+    const state = controller.getState();
+    expect(state.promptTokens).toBe(70_000);
+    expect(state.completionTokens).toBe(3_000);
+    expect(state.lastPromptTokens).toBe(40_000);
+    expect(state.lastCompletionTokens).toBe(1_000);
+    expect(state.contextWindow).toBe(1_000_000);
+    expect(formatUsageSummary(state)).toBe('40k / 1M ctx · 4% used');
+    expect(formatContextBar(state)).toBe('▰▱▱▱');
+  });
+
+  it('omits context percentage/bar when started.context_window is missing or zero', async () => {
+    const api = new ScriptedApiClient();
+    api.enqueueChat({
+      events: [
+        { type: 'started', session_id: 'generated-session-id', model: 'mock-model' },
+        { type: 'delta', text: 'ok' },
+        { type: 'usage', prompt_tokens: 500, completion_tokens: 100 },
+        { type: 'done', finish_reason: 'stop' },
+      ],
+    });
+    const controller = makeController(api, fakeToolExecutor());
+    await controller.submit('hello');
+    const state = controller.getState();
+    expect(state.contextWindow).toBeNull();
+    expect(state.lastPromptTokens).toBe(500);
+    expect(formatUsageSummary(state)).toBe('500 tok');
+    expect(formatContextBar(state)).toBe('');
   });
 
   it('resumes a stored session into transcript and starts fresh on newSession/quit', async () => {

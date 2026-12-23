@@ -13,7 +13,6 @@ export const SLASH_COMMANDS: readonly SlashCommandSpec[] = [
   { name: 'new', description: 'Start a fresh session' },
   { name: 'resume', args: '[id]', description: 'Resume a session by id (picker if omitted)' },
   { name: 'clear', description: 'Clear the visible transcript (session continues)' },
-  { name: 'logo', aliases: ['banner'], description: 'Print the OrdoDev startup banner again' },
   { name: 'whoami', description: 'Show signed-in user and balance' },
   { name: 'logout', description: 'Log out and delete stored credentials' },
   { name: 'config', args: '[key value]', description: 'Show or set config values' },
@@ -65,6 +64,7 @@ export function matchCommands(input: string): SlashCommandSpec[] {
   const token = body.split(/\s/, 1)[0] ?? '';
   const prefix = token.toLowerCase();
   if (prefix === '') return [...SLASH_COMMANDS];
+  if (prefix === 'logo' || prefix === 'banner' || prefix === 'model') return [];
   const exact: SlashCommandSpec[] = [];
   const partial: SlashCommandSpec[] = [];
   for (const spec of SLASH_COMMANDS) {

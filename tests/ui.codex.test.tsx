@@ -27,6 +27,9 @@ function baseState(): AgentState {
     balanceCents: 36,
     promptTokens: 0,
     completionTokens: 0,
+    lastPromptTokens: 0,
+    lastCompletionTokens: 0,
+    contextWindow: null,
     transcript: [],
     pendingApproval: null,
     error: null,
@@ -153,7 +156,7 @@ describe('static transcript and bounded live region', () => {
     view.unmount();
   });
 
-  it('streams only a bounded live tail while the rest is static', async () => {
+  it('streams the complete assistant answer live while tool output stays bounded', async () => {
     const controller = new FakeController();
     controller.setState({
       status: 'streaming',
@@ -173,8 +176,8 @@ describe('static transcript and bounded live region', () => {
     const frame = view.lastFrame() ?? '';
     expect(frame).toContain('done prompt');
     expect(frame).toContain('stream-line-0');
-    expect(frame).not.toContain('stream-line-24');
-    expect(frame).toContain('+18 lines');
+    expect(frame).toContain('stream-line-24');
+    expect(frame).not.toContain('+18 lines');
     view.unmount();
   });
 });
@@ -406,7 +409,7 @@ describe('Codex-style components', () => {
     const arabic = render(
       <InputBox state={createInputState('مرحبا npm test')} width={60} theme={theme} />,
     );
-    expect(arabic.lastFrame()).toContain('مرحبا npm test');
+    expect(arabic.lastFrame()).toContain('npm test ابحرم');
     expect(arabic.lastFrame()).toContain('›');
     arabic.unmount();
   });
@@ -446,6 +449,9 @@ describe('Codex-style components', () => {
       model: 'model-x',
       promptTokens: 1200,
       completionTokens: 340,
+      lastPromptTokens: 1200,
+      lastCompletionTokens: 340,
+      contextWindow: 128000,
       balanceCents: 36,
     };
     const activityView = render(
@@ -460,11 +466,10 @@ describe('Codex-style components', () => {
     expect(frame).toContain('Ordo');
     expect(frame).not.toContain('model-x');
     expect(frame).toContain('/work/project');
-    expect(frame).toContain('1.5k tok');
-    expect(frame).toContain('ctx');
+    expect(frame).toContain('1.2k / 128k ctx · 1% used');
     expect(frame).toContain('$0.36');
     expect(frame).toContain('esc to interrupt');
-    expect(frame).toContain('99% context left');
+    expect(frame).not.toContain('context left');
     view.unmount();
   });
 

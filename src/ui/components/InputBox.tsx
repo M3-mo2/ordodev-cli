@@ -1,100 +1,43 @@
-/** Pinned inline composer: rounded focal box, prompt glyph, grapheme-aware cursor and width windowing. */
+/** Pinned inline composer: luminous rounded box, visual-order text, grapheme caret and paste/mention chips. */
 
 import React from 'react';
 import { Box, Text } from 'ink';
 import { MAX_INPUT_ROWS } from '../layout.js';
+import { layoutComposer, type ComposerCell } from '../composer.js';
 import type { InputState } from '../inputModel.js';
 import { roleColor, type Theme } from '../theme.js';
-import { displayWidth, graphemeWidth, splitGraphemes, truncateDisplay } from '../width.js';
+import { displayWidth, truncateDisplay } from '../width.js';
 
 export interface InputBoxProps {
   state: InputState;
   width: number;
   theme: Theme;
   placeholder?: string;
+  focused?: boolean;
+  active?: boolean;
+  expandedPastes?: boolean;
 }
 
 export const COMPOSER_PLACEHOLDER = 'Ask OrdoDev to do anything';
 export const COMPOSER_BORDER_MIN_WIDTH = 40;
 
-interface WindowParts {
-  before: string;
-  at: string;
-  after: string;
-  truncatedLeft: boolean;
-  truncatedRight: boolean;
+export interface ComposerBorderStyle {
+  colorRole: 'composerBorder';
+  color?: string;
+  bold: boolean;
+  dim: boolean;
 }
 
-function windowLine(line: string, column: number, available: number): WindowParts {
-  const graphemes = splitGraphemes(line);
-  let offset = 0;
-  let cursorIndex = graphemes.length;
-  for (let index = 0; index < graphemes.length; index += 1) {
-    if (offset === column) {
-      cursorIndex = index;
-      break;
-    }
-    offset += graphemes[index]!.length;
-  }
-  if (offset < column) cursorIndex = graphemes.length;
-  const beforeGraphemes = graphemes.slice(0, cursorIndex);
-  const atGrapheme = graphemes[cursorIndex] ?? '';
-  const afterGraphemes = graphemes.slice(cursorIndex + (atGrapheme === '' ? 0 : 1));
-  const totalWidth = graphemes.reduce((sum, grapheme) => sum + graphemeWidth(grapheme), 0);
-  if (totalWidth <= available) {
-    return {
-      before: beforeGraphemes.join(''),
-      at: atGrapheme,
-      after: afterGraphemes.join(''),
-      truncatedLeft: false,
-      truncatedRight: false,
-    };
-  }
-  const cursorWidth = atGrapheme === '' ? 1 : graphemeWidth(atGrapheme);
-  const budget = Math.max(2, available);
-  let leftBudget = Math.floor((budget - cursorWidth) / 2);
-  if (beforeGraphemes.reduce((sum, g) => sum + graphemeWidth(g), 0) <= leftBudget) {
-    leftBudget = Math.max(0, budget - cursorWidth);
-  }
-  let truncatedLeft = false;
-  const visibleBefore: string[] = [];
-  let usedLeft = 0;
-  for (let index = beforeGraphemes.length - 1; index >= 0; index -= 1) {
-    const grapheme = beforeGraphemes[index]!;
-    const w = graphemeWidth(grapheme);
-    if (usedLeft + w > leftBudget) {
-      truncatedLeft = true;
-      break;
-    }
-    visibleBefore.unshift(grapheme);
-    usedLeft += w;
-  }
-  if (truncatedLeft && usedLeft > 0) {
-    const ellipsisWidth = 1;
-    while (visibleBefore.length > 0 && usedLeft + ellipsisWidth > leftBudget) {
-      const removed = visibleBefore.shift()!;
-      usedLeft -= graphemeWidth(removed);
-    }
-  }
-  const rightBudget = Math.max(0, budget - usedLeft - cursorWidth - (truncatedLeft ? 1 : 0));
-  const visibleAfter: string[] = [];
-  let usedRight = 0;
-  let truncatedRight = false;
-  for (const grapheme of afterGraphemes) {
-    const w = graphemeWidth(grapheme);
-    if (usedRight + w > rightBudget) {
-      truncatedRight = true;
-      break;
-    }
-    visibleAfter.push(grapheme);
-    usedRight += w;
-  }
+export function composerBorderStyle(
+  theme: Theme,
+  focused = false,
+  active = false,
+): ComposerBorderStyle {
   return {
-    before: `${truncatedLeft ? '…' : ''}${visibleBefore.join('')}`,
-    at: atGrapheme,
-    after: `${visibleAfter.join('')}${truncatedRight ? '…' : ''}`,
-    truncatedLeft,
-    truncatedRight,
+    colorRole: 'composerBorder',
+    color: roleColor(theme, 'composerBorder'),
+    bold: true,
+    dim: !(focused || active),
   };
 }
 
@@ -103,30 +46,56 @@ export function InputBox({
   width,
   theme,
   placeholder = COMPOSER_PLACEHOLDER,
+  focused = true,
+  active = false,
+  expandedPastes = false,
 }: InputBoxProps) {
   const bordered = width >= COMPOSER_BORDER_MIN_WIDTH;
   const horizontalChrome = bordered ? 4 : 0;
   const prompt = `${theme.glyphs.prompt} `;
   const promptWidth = displayWidth(prompt);
   const continuation = ' '.repeat(promptWidth);
-  const lines = state.text.split('\n');
-  const beforeCursor = state.text.slice(0, state.cursor);
-  const cursorLine = beforeCursor.split('\n').length - 1;
-  const lastBreak = beforeCursor.lastIndexOf('\n');
-  const cursorColumn = state.cursor - (lastBreak + 1);
-  const windowSize = MAX_INPUT_ROWS;
-  let startLine = 0;
-  if (lines.length > windowSize) {
-    startLine = Math.max(0, Math.min(cursorLine - windowSize + 1, lines.length - windowSize));
-  }
-  const visible = lines.slice(startLine, startLine + windowSize);
   const innerWidth = Math.max(4, width - horizontalChrome - promptWidth);
+  const border = composerBorderStyle(theme, focused, active);
+  const accent = roleColor(theme, 'accent');
+  const accentAlt = roleColor(theme, 'accentAlt');
+  const layout = layoutComposer(state, innerWidth, { maxRows: MAX_INPUT_ROWS });
+  const visibleRows = layout.rows.slice(layout.visibleStart, layout.visibleEnd);
+  const hiddenTotal = layout.hiddenAbove + layout.hiddenBelow;
+  const overflowText = `${theme.glyphs.ellipsis} +${hiddenTotal} lines`;
+
+  const renderRow = (
+    cells: readonly ComposerCell[],
+    rowIndex: number,
+    rowCaretCell: number | undefined,
+  ) => {
+    const parts: React.ReactNode[] = [];
+    const hasCaret = rowIndex === layout.cursorRow && rowCaretCell !== undefined;
+    const caretAtEnd = hasCaret && rowCaretCell! >= cells.length;
+    cells.forEach((cell, index) => {
+      const color = cell.kind === 'mention' ? accent : cell.kind === 'paste' ? accentAlt : undefined;
+      const inverse = hasCaret && rowCaretCell === index;
+      parts.push(
+        <Text key={`${index}-${cell.logicalStart}`} color={color} bold={cell.kind !== 'text'} inverse={inverse}>
+          {cell.text}
+        </Text>,
+      );
+    });
+    if (caretAtEnd) {
+      parts.push(
+        <Text key="caret-end" inverse>
+          {' '}
+        </Text>,
+      );
+    }
+    return parts;
+  };
 
   const content =
     state.text === '' ? (
       <Box flexDirection="column">
         <Box flexDirection="row">
-          <Text bold color={roleColor(theme, 'accent')}>
+          <Text bold color={accent}>
             {prompt}
           </Text>
           <Text inverse>{' '}</Text>
@@ -135,32 +104,52 @@ export function InputBox({
       </Box>
     ) : (
       <Box flexDirection="column">
-        {visible.map((lineText, offset) => {
-          const lineIndex = startLine + offset;
-          const isCursorLine = lineIndex === cursorLine;
-          if (!isCursorLine) {
-            return (
-              <Box key={lineIndex} flexDirection="row">
-                <Text bold color={roleColor(theme, 'accent')}>
-                  {lineIndex === 0 ? prompt : continuation}
-                </Text>
-                <Text>{truncateDisplay(lineText, innerWidth, theme.glyphs.ellipsis)}</Text>
-              </Box>
-            );
-          }
-          const parts = windowLine(lineText, cursorColumn, innerWidth);
-          const at = parts.at === '' ? ' ' : parts.at;
+        {state.notice && (
+          <Box flexDirection="row">
+            <Text color={roleColor(theme, 'warning')}>{continuation}</Text>
+            <Text color={roleColor(theme, 'warning')}>
+              {truncateDisplay(state.notice, innerWidth, theme.glyphs.ellipsis)}
+            </Text>
+          </Box>
+        )}
+        {layout.hiddenAbove > 0 && layout.hiddenBelow === 0 && (
+          <Box flexDirection="row">
+            <Text color={accent}>{continuation}</Text>
+            <Text dimColor>{overflowText}</Text>
+          </Box>
+        )}
+        {visibleRows.map((row, offset) => {
+          const globalRow = layout.visibleStart + offset;
+          const prefix = globalRow === 0 ? prompt : continuation;
+          const padLeft = row.direction === 'rtl' ? Math.max(0, innerWidth - row.width) : 0;
           return (
-            <Box key={lineIndex} flexDirection="row">
-              <Text bold color={roleColor(theme, 'accent')}>
-                {lineIndex === 0 ? prompt : continuation}
+            <Box key={globalRow} flexDirection="row">
+              <Text bold color={accent}>
+                {prefix}
               </Text>
-              <Text>{parts.before}</Text>
-              <Text inverse>{at}</Text>
-              <Text>{parts.after}</Text>
+              {padLeft > 0 && <Text>{' '.repeat(padLeft)}</Text>}
+              {renderRow(row.cells, globalRow, row.caretCell)}
             </Box>
           );
         })}
+        {layout.hiddenBelow > 0 && (
+          <Box flexDirection="row">
+            <Text color={accent}>{continuation}</Text>
+            <Text dimColor>{overflowText}</Text>
+          </Box>
+        )}
+        {expandedPastes && (state.pastes?.length ?? 0) > 0 && (
+          <Box flexDirection="row">
+            <Text color={accentAlt}>{continuation}</Text>
+            <Text dimColor italic>
+              {truncateDisplay(
+                `${state.pastes![0]!.text.split('\n').slice(0, 3).join(' ⏎ ')}${state.pastes![0]!.lines > 3 ? ' …' : ''}`,
+                innerWidth,
+                theme.glyphs.ellipsis,
+              )}
+            </Text>
+          </Box>
+        )}
       </Box>
     );
 
@@ -176,7 +165,8 @@ export function InputBox({
       flexDirection="column"
       width={width}
       borderStyle={theme.ascii ? 'classic' : 'round'}
-      borderColor={roleColor(theme, 'border')}
+      borderColor={border.color}
+      borderDimColor={border.dim}
       paddingX={1}
     >
       {content}

@@ -27,6 +27,9 @@ function baseState(): AgentState {
     balanceCents: 1234,
     promptTokens: 0,
     completionTokens: 0,
+    lastPromptTokens: 0,
+    lastCompletionTokens: 0,
+    contextWindow: null,
     transcript: [],
     pendingApproval: null,
     error: null,
@@ -289,6 +292,9 @@ describe('ActivityBar and StatusBar', () => {
       status: 'streaming' as const,
       promptTokens: 1200,
       completionTokens: 340,
+      lastPromptTokens: 1200,
+      lastCompletionTokens: 340,
+      contextWindow: 128000,
     };
     const activity = render(
       <ActivityBar state={state} startedAt={1000} now={8000} tick={0} theme={theme} width={80} />,
@@ -300,7 +306,8 @@ describe('ActivityBar and StatusBar', () => {
     );
     const frame = view.lastFrame() ?? '';
     expect(frame).toContain('tab to queue message');
-    expect(frame).toContain('99% context left');
+    expect(frame).toContain('1.2k / 128k ctx · 1% used');
+    expect(frame).not.toContain('context left');
     view.unmount();
   });
 });

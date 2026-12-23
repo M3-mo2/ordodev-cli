@@ -83,7 +83,7 @@ describe('bidi direction helper', () => {
     expect(bidiText('السعر (12) دولار')).toBe('رالود (12) رعسلا');
 
     const multi = bidiText('hello\nمرحبا npm');
-    expect(multi.split('\n')).toEqual(['hello', 'npm ابحرم']);
+    expect(multi.split('\n')).toEqual(['hello', 'ابحرم npm']);
     expect(bidiText('شغّل npm test')).not.toContain('\u200E');
   });
 });

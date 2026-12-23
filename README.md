@@ -33,7 +33,7 @@ First run without credentials prints a friendly message asking you to run `ordo 
 
 | Command | Description |
 | --- | --- |
-| `ordo` | Interactive inline REPL (Ink): big OrdoDev banner + welcome panel, static scrollback transcript, bounded live tail, rounded composer, rich status/footer, PgUp/PgDn transcript view with scrollbar |
+| `ordo` | Interactive inline REPL (Ink): big OrdoDev banner + welcome panel, static scrollback transcript, full live assistant answer (bounded tool/reasoning tail), luminous rounded composer, rich status/footer, PgUp/PgDn transcript view with scrollbar |
 | `ordo -p "prompt"` / `ordo --print "prompt"` | Non-interactive one-shot turn loop; prints final assistant text, exits `0`/`1` |
 | `ordo login` | Device flow: calls `/auth/device`, shows link + code, polls `/auth/token` every 2s until authorized or expired (10 min), stores token |
 | `ordo logout` | Revokes token on server and deletes it locally |
@@ -59,11 +59,11 @@ Flags:
 ██║   ██║██╔══██╗██║  ██║██║   ██║██║  ██║██╔══╝  ╚██╗ ██╔╝
 ╚██████╔╝██║  ██║██████╔╝╚██████╔╝██████╔╝███████╗ ╚████╔╝ 
  ╚═════╝ ╚═╝  ╚═╝╚═════╝  ╚═════╝ ╚═════╝ ╚══════╝  ╚═══╝
- OrdoDev 0.5.0 · Ordo
+ OrdoDev 0.6.0 · Ordo
  ╭─ Welcome to OrdoDev ──────────────────────────────────────────────────────╮
  │ Welcome to OrdoDev — your terminal agent for Ordo                         │
- │ • type / for commands · /help lists everything · /logo shows this banner  │
- │ • Esc interrupts · Tab/Enter queues while running · ? for shortcuts       │
+ │ • type / for commands · /help lists everything · ? for shortcuts         │
+ │ • Esc interrupts · Tab/Enter queues while running · /quit exits            │
  │ model Ordo · session sess-1a2b · balance $12.34                           │
  │ cwd ~/projects/app                                                        │
  ╰───────────────────────────────────────────────────────────────────────────╯
@@ -85,8 +85,8 @@ Flags:
  ╭───────────────────────────────────────────────────────────────────────────╮
  │ › Ask OrdoDev to do anything                                              │
  ╰───────────────────────────────────────────────────────────────────────────╯
- Ordo · …/projects/app · 1.5k tok · 1% ctx ▰▱▱▱ · $0.36
- ? for shortcuts · / commands · Ctrl+T transcript                             99% context left
+ Ordo · …/projects/app · 12.3k / 128k ctx · 10% used ▰▱▱▱ · $0.36
+ ? for shortcuts · / commands · Ctrl+T transcript
 ```
 
 The interactive UI renders **inline in the normal terminal buffer by default**. It never enters
@@ -94,7 +94,7 @@ the alternate screen unless `ORDODEV_FULLSCREEN=1` is set, so mouse-wheel/scroll
 copy, and terminal scrollback keep working. The wordmark is figlet **ANSI Shadow** (lazy-loaded,
 `Standard` in ASCII mode) with an accent horizontal gradient (24-bit TrueColor when
 `COLORTERM=truecolor|24bit`, 256-colour fallback otherwise, plain under `NO_COLOR`). On colour
-TTYs an optional ~0.7 s left-to-right gradient reveal plays in the live region, stops cleanly,
+TTYs an optional ~0.5 s left-to-right gradient reveal plays in the live region, stops cleanly,
 and settles to the static banner (skipped on non-TTY/`NO_COLOR`/ASCII, or with
 `ORDODEV_NO_ANIMATION=1`); `-p` never renders it. The banner and rounded welcome panel are
 printed once as the first static lines and scroll away naturally. On terminals narrower than
@@ -107,11 +107,14 @@ stays internal and error/log text is sanitised). The `/model` slash command was 
 
 Completed transcript entries are flushed once via Ink `<Static>` and never re-rendered; markdown
 and highlighting are cached per entry object/id, live delta text is accumulated in a controller
-buffer and throttle-flushed (~30 ms), and the UI subscribes with ~40 ms coalescing. Only a
-bounded live tail (max 8 lines, overflow folded with `… +N lines`), overlays, queue lines,
-composer, and status line re-render. Pathological entries are capped at 50k chars and folded with
-`… +N chars`; session saves are serialized at turn end plus background-debounced during long
-turns; transcript scroll mode caches the full line document and only slices the visible rows.
+buffer and throttle-flushed (~30 ms), and the UI subscribes with ~40 ms coalescing. The live
+assistant answer and user text are never folded: during streaming the complete accumulated
+answer grows in the live region, and on finalize the entire message is flushed to the static
+transcript once (no `+N lines` and no duplication). Only tool outputs and reasoning keep the
+bounded live tail (max 8 lines, overflow folded with `… +N lines`). Pathological entries over
+50k chars are capped with an explicit `… +N chars` marker; session saves are serialized at turn
+end plus background-debounced during long turns; transcript scroll mode caches the full line
+document and only slices the visible rows.
 
 `Ctrl+T` toggles a transcript view (header `/ T R A N S C R I P T`) when history exceeds the
 screen; `PgUp`/`PgDn` (or `Ctrl+U`/`Ctrl+D`) also enter/step it, with a dim
@@ -119,13 +122,27 @@ screen; `PgUp`/`PgDn` (or `Ctrl+U`/`Ctrl+D`) also enter/step it, with a dim
 `q`, or typing/sending a message returns to the live view. Inline wheel scrolling works without
 entering that mode.
 
-The composer is a rounded focal box (borderless below 40 columns) with an accent `›` prompt.
-While a turn runs, the activity row above it shows a colour-cycling braille spinner (star frames
-for Thinking), animated ellipsis, elapsed time and live token counter, e.g.
+The composer is a luminous rounded focal box (borderless below 40 columns) with an accent `›`
+prompt and a dedicated bright `composerBorder` theme role (dimmed slightly when idle, bright
+when focused or while working; plain border under `NO_COLOR`). Arabic/composer text uses the
+same visual-order pipeline as transcripts: it wraps by display width, never clips at either
+edge, maps the logical cursor to the visually correct grapheme/row, and keeps the `›` glyph in
+the left gutter. Bracketed paste (`\x1b[?2004h`) inserts multi-line/large text as one unit and
+collapses it to a `[Pasted text #1 +N lines]` chip (Backspace deletes the whole chip, `Ctrl+E`
+toggles a compact preview, and the full text is still sent on submit; pastes are capped at
+200 KB with a notice). Typing `@` opens an LTR path-completion popup under the session cwd
+(`@src/co` → `src/code.py`, arrows/`Tab`/`Enter`/`Esc`); picked paths become accent `@path`
+tokens and submit expands them into `<file path="...">…</file>` / `<folder path="...">…</folder>`
+attachments (20 KB / 400 lines per file, 200 entries per folder, missing paths show an error).
+While a turn runs, the activity row above the composer shows a colour-cycling braille spinner
+(star frames for Thinking), animated ellipsis, elapsed time and last-request token counter, e.g.
 `⠋ Working (7s · ↑1.5k · esc to interrupt)`; the running tool row shimmers and streaming
 reasoning uses `✻ Thinking… (7s · ↑1.2k)`. Animations only tick inside the live region while a
-turn is active. The status/footer below the composer renders coloured chips (model, cwd, tokens,
-context bar `▰▱▱▱`, balance) plus right-aligned context-left and key hints.
+turn is active. The status/footer below the composer renders coloured chips (model, cwd,
+context, balance) plus key hints. The context meter uses only the `prompt_tokens` of the most
+recent `/dev/v1/chat` request (`lastPromptTokens`), not cumulative session usage: with a positive
+`context_window` from the `started` event it shows `12.3k / 1M ctx · 1% used` and a 4-segment
+bar, and when the window is missing/zero it shows only `12.3k tok` with no percentage or bar.
 
 The composer stays visible and editable while a turn is running (including while a tool is
 awaiting approval). Pressing `Enter` or `Tab` while busy queues the prompt, shown in the
@@ -136,16 +153,23 @@ the running turn and sends the first queued prompt once idle. `/quit` or `Ctrl+C
 the queue (with a note) and exits.
 
 Typography uses real libraries: `bidi-js` runs the Unicode Bidi Algorithm (UAX #9) on grapheme
-clusters so mixed Arabic/English/paths/code/numbers and punctuation/parentheses land in the
-right visual order, RTL paragraphs are right-aligned, and code/paths/commands stay LTR;
-`string-width` provides display widths (with `Intl.Segmenter` graphemes, Arabic harakat/combining
-marks, emoji and East-Asian width); `wrap-ansi`/`slice-ansi` handle ANSI-aware wrapping and
-truncation. GFM markdown tables (`| a | b |` + separator row, escaped pipes, alignment colons,
-empty cells, inline code) render as aligned rounded/ASCII box tables with wrapped cells, header
-emphasis, numeric right-alignment, RTL-aware alignment, and a compact `key: value` fallback on
-narrow terminals. Slash palette selection uses an accent background with contrasting foreground
-(no inverse/white-on-white), dim descriptions, aligned columns, and matching approval/session
-picker colours (see `docs/ARCHITECTURE.md`).
+clusters. Paragraph direction is chosen once from the first strong character of the whole
+paragraph (not per physical line), wrapped lines keep that one direction and alignment (RTL
+paragraphs pad-left/right-align as a block, LTR left-align), embedded LTR runs such as paths,
+`npm test`, numbers and inline code stay intact, trailing punctuation lands on the correct
+visual side, and invisible bidi control marks are stripped from rendered output. The same
+visual-order pipeline drives markdown headings/lists/quotes/table cells, tool rows,
+status/palette/approval/session-picker text, banner text, and the composer with logical↔visual
+cursor mapping. `string-width` provides display widths (with `Intl.Segmenter` graphemes, Arabic
+harakat/combining marks, emoji and East-Asian width); `wrap-ansi`/`slice-ansi` handle ANSI-aware
+wrapping and truncation. GFM markdown tables (`| a | b |` + separator row, escaped pipes,
+alignment colons, empty cells, inline code) render as aligned rounded/ASCII box tables with
+bright bold `tableBorder` frames, a bright header separator, bold accent headers, generous cell
+padding, wrapped cells, numeric and Arabic right-alignment, Latin left-alignment, consistent
+header alignment, and a compact `key: value` fallback on narrow terminals. Slash palette
+selection uses an accent background with contrasting foreground (no inverse/white-on-white),
+dim descriptions, aligned columns, and matching approval/session picker colours (see
+`docs/ARCHITECTURE.md`).
 
 #### Keymap
 
@@ -155,9 +179,10 @@ picker colours (see `docs/ARCHITECTURE.md`).
 | `Tab` | Complete the selected slash command; queue/send the current draft (while running it queues) |
 | `\` + `Enter`, `Ctrl+J`, `Alt+Enter` | Insert a newline (multi-line input) |
 | `/` | Open the slash-command palette (type to filter, descriptions shown) |
-| `↑` / `↓` | Move palette/picker/approval selection; input history (or lines in multi-line text) |
-| `←` / `→`, `Home`/`End` (`Ctrl+A`/`Ctrl+E`) | Move the input cursor (grapheme-aware) |
-| `Backspace` / `Delete` | Edit graphemes before/after the cursor |
+| `@` | Open the path autocomplete popup under the session cwd (`↑`/`↓`, `Tab`/`Enter` pick, `Esc` close) |
+| `↑` / `↓` | Move palette/picker/approval/mention selection; input history (or lines in multi-line text) |
+| `←` / `→`, `Home`/`End` (`Ctrl+A`/`Ctrl+E`) | Move the input cursor (grapheme-aware; `Ctrl+E` toggles a pasted-chip preview when one is present) |
+| `Backspace` / `Delete` | Edit graphemes before/after the cursor; delete `@mention`/`[Pasted text]` units whole |
 | `Ctrl+T` | Toggle transcript view (header `/ T R A N S C R I P T`) |
 | `PgUp`/`PgDn`, `Ctrl+U`/`Ctrl+D` | Enter/step transcript scroll mode; `↑`/`↓` step one line in that mode |
 | `Home` / `End` / `Esc` / `q` | Transcript mode: top / return live / return live / close; otherwise `Esc` interrupts the active turn |
@@ -175,13 +200,12 @@ picker colours (see `docs/ARCHITECTURE.md`).
 | `/resume [id]` | Resume by id, or open the picker when no id is given |
 | `/new` | Start a fresh session and clear the transcript (same as `ordo new`) |
 | `/clear` | Clear the live view without ending the session (inline scrollback above stays); new messages continue in the same session |
-| `/logo`, `/banner` | Print the OrdoDev startup banner again (scrolls away naturally) |
 | `/whoami` | Show the signed-in user and balance (same as `ordo whoami`) |
 | `/logout` | Confirm, revoke + delete credentials, and print the login hint |
 | `/config [key value]` | Show or set config keys (`/config`, `/config get k`, `/config set k v`, or `/config k v`) |
 | `/quit`, `/exit` | Exit cleanly and restore the terminal |
 
-Any unknown `/foo` (including `/model`, which was removed) shows `Unknown command: /foo — type /help`;
+Any unknown `/foo` (including `/model` and `/logo`, which were removed) shows `Unknown command: /foo — type /help`;
 a line starting with `/` is never sent to the model. The model is always displayed as **`Ordo`**. Input history is persisted per session in `~/.ordodev/history.json` (capped,
 plain text, never contains tokens). Colours respect `NO_COLOR` and degrade to no-colour output on
 non-TTY; set `ORDODEV_ASCII=1` (or use a non-UTF-8 locale) for ASCII glyphs, borders, banner art
@@ -190,8 +214,10 @@ is the default; set `ORDODEV_FULLSCREEN=1` to opt into the alternate-screen view
 recommended on Windows PowerShell).
 
 Visual polish includes: semantic role theme with `vivid` (default) and `minimal` palettes;
-restyled slash palette/approval/session picker with accent selection background + contrasting
-foreground (`selectionBg`/`selectionFg`), dim `description` text and no inverse white; rounded-border help box and composer;
+bright `tableBorder` and `composerBorder` glow roles (TrueColor with 256-colour fallback, plain
+under `NO_COLOR`; brighter minimal borders), restyled slash palette/approval/session picker with
+accent selection background + contrasting foreground (`selectionBg`/`selectionFg`), dim
+`description` text and no inverse white; rounded-border help box and composer;
 coloured status bullets (running yellow, done green, error red, denied magenta); fenced-code
 syntax highlighting for python/js/ts/json/bash/unknown (keywords, strings, comments, numbers in
 distinct colours); coloured diffs with subtle add/del backgrounds, line numbers and bold
@@ -235,7 +261,7 @@ main.ts = composition root (only file wiring concrete implementations)
 - `src/tools/` — single registry `src/tools/index.ts` + one file per tool in `src/tools/impl/`.
 - `src/session/`, `src/credentials/`, `src/server/` — concrete external sides behind core interfaces.
 - `~/.ordodev/history.json` — per-session input history (capped; not secret).
-- `src/ui/` — inline-by-default Ink app (`app.tsx`), components (`components/*`), pure helpers (`width.ts`, `bidi.ts`, `entryLines.ts`, `viewport.ts`, `transcript.ts`, `queue.ts`, `banner.ts`, `logo.ts`, `gradient.ts`, `layout.ts`, `markdown.ts`, `diff.ts`, `spinner.ts`, `inputModel.ts`, `theme.ts`, `palette.tsx`), cached entry rendering + GFM tables, and opt-in fullscreen handling (`render.tsx`, `terminal.ts`); `src/core/modelLabel.ts` is the single `Ordo` model display/sanitise helper.
+- `src/ui/` — inline-by-default Ink app (`app.tsx`), components (`components/*`), pure helpers (`width.ts`, `bidi.ts`, `composer.ts`, `entryLines.ts`, `mentions.ts`, `mentionFs.ts`, `viewport.ts`, `transcript.ts`, `queue.ts`, `banner.ts`, `logo.ts`, `gradient.ts`, `layout.ts`, `markdown.ts`, `diff.ts`, `spinner.ts`, `inputModel.ts`, `theme.ts`, `palette.tsx`), cached entry rendering + GFM tables, and opt-in fullscreen handling (`render.tsx`, `terminal.ts`); `src/core/modelLabel.ts` is the single `Ordo` model display/sanitise helper.
 - `src/cli/slashCommands.ts` + `src/cli/commands/` — pure slash registry/parse/match, shared handlers used by subcommands and REPL, and the `CommandDispatcher` implementation.
 - `src/config/` — paths/config/env in one place.
 

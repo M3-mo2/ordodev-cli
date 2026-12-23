@@ -67,10 +67,10 @@ describe('table rendering', () => {
     }
     const arabicLine = lines.find((line) => styledLineText(line).includes('رم'));
     expect(arabicLine).toBeDefined();
-    expect(styledLineText(arabicLine!)).toMatch(/│\s+رم\s│/);
+    expect(styledLineText(arabicLine!)).toMatch(/│\s+رم\s+│/);
     const numberLine = lines.find((line) => styledLineText(line).includes('42'));
     expect(numberLine).toBeDefined();
-    expect(styledLineText(numberLine!)).toMatch(/│\s+42\s│/);
+    expect(styledLineText(numberLine!)).toMatch(/│\s+42\s+│/);
   });
 
   it('wraps wide cells within the terminal width and shrinks columns', () => {

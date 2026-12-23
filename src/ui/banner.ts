@@ -1,6 +1,7 @@
 /** Big OrdoDev startup banner + bordered welcome panel (printed once, scrolls away inline). */
 
 import { displayModel } from '../core/modelLabel.js';
+import { bidiText } from './bidi.js';
 import { renderLogoLines } from './logo.js';
 import { shortenCwd } from './spinner.js';
 import { wrapStyledSegments, type StyledLine, type StyledSegment } from './entryLines.js';
@@ -74,7 +75,9 @@ function panelContent(
 }
 
 function wrapPanelText(text: string, innerWidth: number): string[] {
-  return wrapText(text, Math.max(8, innerWidth));
+  return wrapText(text, Math.max(8, innerWidth)).map((line) =>
+    bidiText(line, { direction: 'ltr' }),
+  );
 }
 
 export function formatBannerLines(input: BannerInput): StyledLine[] {
@@ -125,8 +128,8 @@ export function formatBannerLines(input: BannerInput): StyledLine[] {
   lines.push(...welcome);
 
   const tips = [
-    `type / for commands${sep}/help lists everything${sep}/logo shows this banner`,
-    `Esc interrupts${sep}Tab/Enter queues while running${sep}? for shortcuts`,
+    `type / for commands${sep}/help lists everything${sep}? for shortcuts`,
+    `Esc interrupts${sep}Tab/Enter queues while running${sep}/quit exits`,
   ];
   for (const tip of tips) {
     for (const wrapped of wrapPanelText(tip, Math.max(8, innerWidth - 2))) {

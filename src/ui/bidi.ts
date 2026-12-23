@@ -66,6 +66,13 @@ export function getParagraphDirection(text: string): Direction {
   return 'neutral';
 }
 
+export function resolveParagraphDirection(text: string, options: BidiOptions = {}): Direction {
+  const base = resolveBase(options);
+  if (base === 'ltr') return 'ltr';
+  if (base === 'rtl') return 'rtl';
+  return getParagraphDirection(text);
+}
+
 const RTL_CHAR = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/u;
 
 export function hasRtl(text: string): boolean {
@@ -188,22 +195,36 @@ export function bidiClusters(clusters: readonly string[], options: BidiOptions =
  * Convert logical text to terminal visual order using UAX #9. Pure LTR text
  * without RTL runs is returned unchanged.
  */
-export function bidiText(text: string, options: BidiOptions = {}): string {
-  if (!text) return text;
-  if (text.includes('\n')) {
-    return text
-      .split('\n')
-      .map((line) => bidiText(line, options))
-      .join('\n');
-  }
-  const clusters = splitGraphemes(text);
-  const result = bidiClusters(clusters, options);
-  if (!result.changed) return text;
+function bidiSingleLine(text: string, options: BidiOptions, forcedDirection?: 'ltr' | 'rtl'): string {
+  const clean = stripBidiMarks(text);
+  if (!clean) return '';
+  const clusters = splitGraphemes(clean);
+  const effective: BidiOptions =
+    forcedDirection !== undefined
+      ? { ...options, direction: forcedDirection, forceLtr: false }
+      : options;
+  const result = bidiClusters(clusters, effective);
+  if (!result.changed) return stripBidiMarks(clean);
   let output = '';
   for (const index of result.order) {
     output += result.mirrored.get(index) ?? clusters[index] ?? '';
   }
-  return output;
+  return stripBidiMarks(output);
+}
+
+export function bidiText(text: string, options: BidiOptions = {}): string {
+  if (!text) return text;
+  const clean = stripBidiMarks(text);
+  if (clean.includes('\n')) {
+    const paragraphDirection = resolveParagraphDirection(clean, options);
+    const forced =
+      paragraphDirection === 'rtl' || paragraphDirection === 'ltr' ? paragraphDirection : undefined;
+    return clean
+      .split('\n')
+      .map((line) => bidiSingleLine(line, options, forced))
+      .join('\n');
+  }
+  return bidiSingleLine(clean, options);
 }
 
 /** Return true when a logical string should be right-aligned as an RTL paragraph. */
@@ -214,7 +235,7 @@ export function isRtlParagraph(text: string, options: BidiOptions = {}): boolean
   return getParagraphDirection(text) === 'rtl';
 }
 
-/** Strip invisible bidi control marks (kept for callers/tests that normalize text). */
+/** Strip invisible bidi control marks so final cell output never carries them. */
 export function stripBidiMarks(text: string): string {
-  return text.replace(/[\u200E\u200F\u2066\u2067\u2069]/g, '');
+  return text.replace(/[\u200E\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, '');
 }

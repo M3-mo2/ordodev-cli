@@ -2,7 +2,7 @@
 
 import { sanitizeModelText } from '../core/modelLabel.js';
 import type { TranscriptEntry } from '../core/types.js';
-import { bidiClusters, bidiText, hasRtl } from './bidi.js';
+import { bidiClusters, bidiText, hasRtl, resolveParagraphDirection, stripBidiMarks } from './bidi.js';
 import { buildDiff, diffLineBackground, diffLineColor, diffNumberWidth, formatDiffLine } from './diff.js';
 import { parseInline, parseMarkdown, tokenizeCode, type InlineToken, type MarkdownBlock } from './markdown.js';
 import { animatedEllipsis, formatElapsed, formatTokenCount } from './spinner.js';
@@ -103,7 +103,8 @@ function flattenSegments(segments: StyledSegment[]): Unit[][] {
   const lines: Unit[][] = [[]];
   for (const seg of segments) {
     const style = styleOf(seg);
-    const parts = seg.text.split('\n');
+    const clean = stripBidiMarks(seg.text);
+    const parts = clean.split('\n');
     parts.forEach((part, index) => {
       if (index > 0) lines.push([]);
       for (const grapheme of splitGraphemes(part)) {
@@ -174,7 +175,7 @@ function visualizeLine(
   const units: Unit[] = [];
   for (const seg of line.segments) {
     const style = styleOf(seg);
-    for (const grapheme of splitGraphemes(seg.text)) units.push({ g: grapheme, style });
+    for (const grapheme of splitGraphemes(stripBidiMarks(seg.text))) units.push({ g: grapheme, style });
   }
   const clusters = units.map((unit) => unit.g);
   const result = bidiClusters(clusters, {
@@ -197,15 +198,37 @@ export function wrapStyledSegments(
   options: WrapStyledOptions = {},
 ): StyledLine[] {
   const result: StyledLine[] = [];
-  for (const units of flattenSegments(segments)) {
+  const rawLines = flattenSegments(segments);
+  const paragraphText = rawLines
+    .map((units) => units.map((unit) => unit.g).join(''))
+    .join('\n');
+  const paragraphDirection = resolveParagraphDirection(paragraphText, {
+    forceLtr: options.forceLtr,
+    direction: options.direction,
+  });
+  const fixedDirection: 'ltr' | 'rtl' | undefined =
+    paragraphDirection === 'rtl' || paragraphDirection === 'ltr' ? paragraphDirection : undefined;
+  const effectiveOptions: WrapStyledOptions = {
+    ...options,
+    direction: options.forceLtr
+      ? 'ltr'
+      : fixedDirection ?? (options.direction === 'ltr' || options.direction === 'rtl' ? options.direction : undefined),
+  };
+  for (const units of rawLines) {
     const wrapped = wrapUnits(units, width);
     for (const line of wrapped) {
       const plain = line.segments.map((seg) => seg.text).join('');
-      const needsBidi = options.forceLtr === true || options.direction === 'rtl' || hasRtl(plain);
+      const needsBidi =
+        options.forceLtr === true ||
+        effectiveOptions.direction === 'rtl' ||
+        effectiveOptions.direction === 'ltr' ||
+        paragraphDirection === 'rtl' ||
+        hasRtl(plain);
       const visualized = needsBidi
-        ? visualizeLine(line, options)
+        ? visualizeLine(line, effectiveOptions)
         : { line, direction: 'ltr' as const };
-      if (options.alignRtl && visualized.direction === 'rtl') {
+      const lineDirection = fixedDirection ?? visualized.direction;
+      if (options.alignRtl && lineDirection === 'rtl') {
         const used = displayWidth(styledLineText(visualized.line));
         const pad = Math.max(0, Math.floor(width) - used);
         if (pad > 0) {
@@ -256,10 +279,10 @@ function inlineSegments(tokens: InlineToken[], theme: Theme): StyledSegment[] {
         segments.push(segment(token.text, { italic: true }));
         break;
       case 'code':
-        segments.push(segment(token.text, { color: roleHex(theme, 'accent') }));
+        segments.push(segment(bidiText(token.text, { forceLtr: true }), { color: roleHex(theme, 'accent') }));
         break;
       case 'link':
-        segments.push(segment(token.text, { color: roleHex(theme, 'accentAlt') }));
+        segments.push(segment(bidiText(token.text, { forceLtr: true }), { color: roleHex(theme, 'accentAlt') }));
         break;
       default:
         segments.push(segment(token.text));
@@ -272,9 +295,11 @@ function inlineSegments(tokens: InlineToken[], theme: Theme): StyledSegment[] {
 const NUMERIC_CELL = /^[+-]?[$€£]?\s*[\d٠-٩]+(?:[.,٬\s][\d٠-٩]+)*(?:%|[$€£])?$/u;
 
 function plainInlineText(cell: string): string {
-  return parseInline(cell)
-    .map((token) => token.text)
-    .join('');
+  return stripBidiMarks(
+    parseInline(cell)
+      .map((token) => token.text)
+      .join(''),
+  );
 }
 
 function isNumericCell(cell: string): boolean {
@@ -338,6 +363,8 @@ function padCellLine(
   return { segments: mergeSegments([...line.segments, segment(' '.repeat(missing))]) };
 }
 
+const TABLE_CELL_PADDING = 2;
+
 function tableBorder(
   theme: Theme,
   left: string,
@@ -346,11 +373,11 @@ function tableBorder(
   widths: readonly number[],
 ): StyledLine {
   const table = theme.glyphs.table;
-  const style = { color: roleHex(theme, 'border'), dim: true };
+  const style = { color: roleHex(theme, 'tableBorder'), bold: true };
   const segments: StyledSegment[] = [segment(left, style)];
   widths.forEach((width, index) => {
     if (index > 0) segments.push(segment(mid, style));
-    segments.push(segment(table.horizontal.repeat(width + 2), style));
+    segments.push(segment(table.horizontal.repeat(width + TABLE_CELL_PADDING * 2), style));
   });
   segments.push(segment(right, style));
   return { segments: mergeSegments(segments) };
@@ -363,15 +390,17 @@ function renderTableRow(
   wrapped: readonly StyledLine[][],
   theme: Theme,
   header: boolean,
+  rowIndex = 0,
 ): StyledLine[] {
   const table = theme.glyphs.table;
-  const borderStyle = { color: roleHex(theme, 'border'), dim: true };
+  const borderStyle = { color: roleHex(theme, 'tableBorder'), bold: true };
+  const pad = ' '.repeat(TABLE_CELL_PADDING);
   const height = Math.max(1, ...wrapped.map((lines) => lines.length));
   const output: StyledLine[] = [];
   for (let lineIndex = 0; lineIndex < height; lineIndex += 1) {
     const segments: StyledSegment[] = [segment(table.vertical, borderStyle)];
     cells.forEach((_, column) => {
-      segments.push(segment(' ', borderStyle));
+      segments.push(segment(pad, borderStyle));
       const cellLine = wrapped[column]?.[lineIndex] ?? { segments: [segment('')] };
       const padded = padCellLine(cellLine, widths[column]!, aligns[column]!);
       const styled = header
@@ -384,9 +413,10 @@ function renderTableRow(
           }
         : padded;
       segments.push(...styled.segments);
-      segments.push(segment(' ', borderStyle));
+      segments.push(segment(pad, borderStyle));
       segments.push(segment(table.vertical, borderStyle));
     });
+    void rowIndex;
     output.push({ segments: mergeSegments(segments) });
   }
   return output;
@@ -444,7 +474,7 @@ export function renderMarkdownTableLines(
   const plainRows = block.rows.map((row) =>
     Array.from({ length: columns }, (_, index) => plainInlineText(row[index] ?? '')),
   );
-  const overhead = columns * 3 + 1;
+  const overhead = columns * (TABLE_CELL_PADDING * 2 + 1) + 1;
   const available = safeWidth - overhead;
   if (safeWidth < 32 || columns > 8 || available < columns * 2) {
     return renderCompactTable(block, safeWidth, theme);
@@ -459,7 +489,19 @@ export function renderMarkdownTableLines(
     const cells = plainRows.map((row) => row[column] ?? '').filter((cell) => cell.trim() !== '');
     return cells.length > 0 && cells.every((cell) => isNumericCell(cell));
   });
-  const effectiveAlign = (column: number, rawCell: string): 'left' | 'center' | 'right' => {
+  const columnHasRtl = Array.from({ length: columns }, (_, column) => {
+    const headerText = plainInlineText(block.header[column] ?? '');
+    if (hasRtl(headerText)) return true;
+    return plainRows.some((row) => hasRtl(row[column] ?? ''));
+  });
+  const columnAlign = (column: number): 'left' | 'center' | 'right' => {
+    const explicit = block.alignments[column] ?? null;
+    if (explicit) return explicit;
+    if (numericColumns[column]) return 'right';
+    if (columnHasRtl[column]) return 'right';
+    return 'left';
+  };
+  const cellAlign = (column: number, rawCell: string): 'left' | 'center' | 'right' => {
     const explicit = block.alignments[column] ?? null;
     if (explicit) return explicit;
     if (numericColumns[column]) return 'right';
@@ -488,9 +530,7 @@ export function renderMarkdownTableLines(
   const lines: StyledLine[] = [];
   const table = theme.glyphs.table;
   lines.push(tableBorder(theme, table.topLeft, table.topTee, table.topRight, widths));
-  const headerAligns = Array.from({ length: columns }, (_, column) =>
-    effectiveAlign(column, plainInlineText(block.header[column] ?? '')),
-  );
+  const headerAligns = Array.from({ length: columns }, (_, column) => columnAlign(column));
   const headerWrapped = Array.from({ length: columns }, (_, column) =>
     wrapCell(block.header[column] ?? '', column, true),
   );
@@ -509,7 +549,7 @@ export function renderMarkdownTableLines(
   }
   block.rows.forEach((row) => {
     const cells = Array.from({ length: columns }, (_, column) => row[column] ?? '');
-    const aligns = cells.map((cell, column) => effectiveAlign(column, plainInlineText(cell)));
+    const aligns = cells.map((cell, column) => cellAlign(column, plainInlineText(cell)));
     const wrapped = cells.map((cell, column) => wrapCell(cell, column, false));
     lines.push(...renderTableRow(cells, widths, aligns, wrapped, theme, false));
   });
@@ -558,7 +598,7 @@ function renderMarkdownLines(text: string, width: number, theme: Theme): StyledL
           const itemLines = item.split('\n');
           const first = inlineSegments(parseInline(itemLines[0] ?? ''), theme);
           const markerWidth = displayWidth(marker);
-          const wrapped = wrapStyledSegments(first, Math.max(4, safeWidth - markerWidth));
+          const wrapped = wrapStyledSegments(first, Math.max(4, safeWidth - markerWidth), { alignRtl: true });
           wrapped.forEach((wrappedLine, lineIndex) => {
             const prefix = lineIndex === 0 ? marker : ' '.repeat(markerWidth);
             lines.push({
@@ -570,7 +610,7 @@ function renderMarkdownLines(text: string, width: number, theme: Theme): StyledL
           });
           for (const rest of itemLines.slice(1)) {
             const restSegments = inlineSegments(parseInline(rest), theme);
-            const restWrapped = wrapStyledSegments(restSegments, Math.max(4, safeWidth - 2));
+            const restWrapped = wrapStyledSegments(restSegments, Math.max(4, safeWidth - 2), { alignRtl: true });
             for (const restLine of restWrapped) {
               lines.push({ segments: mergeSegments([segment('  '), ...restLine.segments]) });
             }
@@ -687,18 +727,19 @@ function renderReasoning(entry: TranscriptEntry, width: number, theme: Theme, op
   const short = allLines.length <= 2;
   const showBody = live || expanded || short;
   if (!showBody) return [header];
-  const wrappedBody: string[] = [];
-  for (const rawLine of allLines) {
-    for (const line of wrapText(rawLine, Math.max(4, width - 2))) {
-      wrappedBody.push(bidiText(line));
-    }
-  }
+  const wrappedBody = wrapStyledSegments(
+    [segment(entry.text, { dim: true, italic: true })],
+    Math.max(4, width - 2),
+    { alignRtl: true },
+  );
   const limit = live ? MAX_REASONING_LINES : expanded ? Math.max(MAX_REASONING_LINES, wrappedBody.length) : 2;
   const visible = wrappedBody.slice(0, limit);
   const hidden = Math.max(0, wrappedBody.length - visible.length);
   const lines = [header];
-  for (const rawLine of visible) {
-    lines.push(lineFromText(`  ${rawLine}`, { dim: true, italic: true }));
+  for (const bodyLine of visible) {
+    lines.push({
+      segments: mergeSegments([segment('  '), ...bodyLine.segments]),
+    });
   }
   if (hidden > 0) {
     lines.push(lineFromText(`  ${theme.glyphs.ellipsis} +${hidden} lines`, { dim: true }));
