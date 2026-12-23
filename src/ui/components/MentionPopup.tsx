@@ -76,8 +76,7 @@ export function MentionPopup({
           {
             text: isSelected ? `${theme.glyphs.user} ` : '  ',
             style: {
-              color: selection.foreground ?? roleHex(theme, 'accentAlt'),
-              bg: selection.background,
+              color: roleHex(theme, 'accent'),
               bold: isSelected,
             },
           },
@@ -94,14 +93,14 @@ export function MentionPopup({
         return (
           <Box key={`${candidate.path}-${candidate.isDirectory ? 'd' : 'f'}`} flexDirection="column">
             {layout.lines.map((line, lineIndex) => (
-              <Text
-                key={lineIndex}
-                color={selection.foreground}
-                backgroundColor={selection.background}
-                bold={isSelected}
-              >
+              <Text key={lineIndex} bold={isSelected}>
                 {line.map((grapheme, index) => (
-                  <Text key={index} color={colorName(theme, grapheme.style.color)}>
+                  <Text
+                    key={index}
+                    color={colorName(theme, grapheme.style.color)}
+                    backgroundColor={colorName(theme, grapheme.style.bg)}
+                    bold={grapheme.style.bold}
+                  >
                     {grapheme.text}
                   </Text>
                 ))}

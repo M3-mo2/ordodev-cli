@@ -811,7 +811,6 @@ function renderApprovalOverlay(
             text: styles.marker,
             style: {
               color: styles.markerColor,
-              bg: styles.backgroundColor,
               bold: styles.bold,
             },
           },
@@ -867,9 +866,8 @@ function renderPickerOverlay(
           {
             text: isSelected ? `${theme.glyphs.user} ` : '  ',
             style: {
-              color: selection.foreground ?? roleHex(theme, 'accent'),
-              bg: selection.background,
-              bold: selection.bold,
+              color: roleHex(theme, 'accent'),
+              bold: isSelected,
             },
           },
           {
@@ -952,7 +950,7 @@ function renderPaletteOverlay(
     content.push(
       ...layoutRunsToLines(
         [
-          { text: styles.marker, style: { color: styles.markerColor, bg: styles.backgroundColor, bold: styles.bold } },
+          { text: styles.marker, style: { color: styles.markerColor, bold: styles.bold } },
           { text: usage, style: { color: styles.nameColor, bg: styles.backgroundColor, bold: styles.bold } },
           { text: pad, style: { bg: styles.backgroundColor } },
           {
@@ -1007,8 +1005,7 @@ function renderMentionOverlay(
           {
             text: isSelected ? `${theme.glyphs.user} ` : '  ',
             style: {
-              color: selection.foreground ?? roleHex(theme, 'accentAlt'),
-              bg: selection.background,
+              color: roleHex(theme, 'accent'),
               bold: isSelected,
             },
           },
@@ -1034,9 +1031,10 @@ function composerContent(
   theme: Theme,
   expandedPastes: boolean,
   maxRows: number,
+  options: { bordered?: boolean } = {},
 ): StyledLine[] {
   const safeWidth = Math.max(1, Math.floor(width));
-  const bordered = safeWidth >= 40;
+  const bordered = options.bordered ?? safeWidth >= 40;
   const horizontalChrome = bordered ? 4 : 0;
   const prompt = `${theme.glyphs.prompt} `;
   const promptWidth = displayWidth(prompt);
@@ -1207,6 +1205,7 @@ function statusLines(
     viewportHeight: number;
     newLines: number;
     showMeta: boolean;
+    resendHint?: boolean;
   },
 ): StyledLine[] {
   const safeWidth = Math.max(1, Math.floor(width));
@@ -1252,6 +1251,8 @@ function statusLines(
     const position = `L${top}-${bottom}/${Math.max(1, options.totalLines)}`;
     const newHint = options.newLines > 0 ? ` · ${options.newLines} new lines` : '';
     hint = `${position} · ${hint}${newHint}`;
+  } else if (options.resendHint) {
+    hint = `${theme.ascii ? 'Enter resend last prompt' : 'Enter resend last prompt'} · ${hint}`;
   }
   lines.push(
     lineFromSegments([segment(truncateEnd(hint, safeWidth, theme.glyphs.ellipsis), { dim: true })]),
@@ -1293,6 +1294,7 @@ export interface FullscreenFrameInput {
   cache: ReflowCache;
   newLines?: number;
   now?: number;
+  loadingSession?: boolean;
   reasoningTimes?: ReadonlyMap<string, { start: number; last: number }>;
 }
 
@@ -1314,20 +1316,58 @@ export function buildFullscreenFrame(input: FullscreenFrameInput): FullscreenFra
   const scrolled = input.transcriptState.mode === 'scroll';
   const follow = !scrolled;
   const active = input.state.status === 'streaming' || input.state.status === 'awaiting_approval';
-
-  const statusRowCount = rows >= 4 ? 2 : 1;
+  const loadingSession = input.loadingSession === true || input.state.loading === true;
   const now = input.now ?? Date.now();
+  const entries = input.entries;
 
-  const inputLinesCandidate = composerContent(
-    input.input,
-    contentWidth,
-    theme,
-    input.expandedPastes,
-    MAX_INPUT_ROWS,
-  );
-  const composerLines = inputLinesCandidate.slice(0, Math.max(1, rows - statusRowCount));
-  while (composerLines.length < 1) composerLines.push(emptyLine());
-  const composerRows = composerLines.length;
+  const statusRowCount = rows >= 5 ? 2 : rows >= 2 ? 1 : 0;
+  const composerBudget = Math.max(0, rows - statusRowCount);
+
+  let composerLines: StyledLine[] = [];
+  if (composerBudget >= 1) {
+    if (composerBudget >= 3) {
+      const full = composerContent(
+        input.input,
+        contentWidth,
+        theme,
+        input.expandedPastes,
+        MAX_INPUT_ROWS,
+      );
+      if (full.length <= composerBudget) {
+        composerLines = full;
+      } else {
+        const shrunk = composerContent(
+          input.input,
+          contentWidth,
+          theme,
+          input.expandedPastes,
+          Math.max(1, composerBudget - 2),
+        );
+        if (shrunk.length <= composerBudget) {
+          composerLines = shrunk;
+        } else {
+          composerLines = composerContent(
+            input.input,
+            contentWidth,
+            theme,
+            input.expandedPastes,
+            1,
+            { bordered: false },
+          ).slice(0, composerBudget);
+        }
+      }
+    } else {
+      composerLines = composerContent(
+        input.input,
+        contentWidth,
+        theme,
+        input.expandedPastes,
+        1,
+        { bordered: false },
+      ).slice(0, composerBudget);
+    }
+  }
+  if (composerLines.length === 0 && composerBudget > 0) composerLines = [emptyLine()];
 
   const overlayLines: StyledLine[] = [];
   if (input.overlay.pendingApproval) {
@@ -1375,91 +1415,97 @@ export function buildFullscreenFrame(input: FullscreenFrameInput): FullscreenFra
     ]),
   );
 
-  const activityText = active
-    ? formatActivityLine(input.state, {
-        startedAt: input.startedAt,
-        now,
-        tick: input.clockTick,
-        ascii: theme.ascii,
-        label: input.activityLabel,
-        model: displayModel(),
-      })
-    : '';
+  const activityText = input.state.activity
+    ? input.state.activity
+    : active
+      ? formatActivityLine(input.state, {
+          startedAt: input.startedAt,
+          now,
+          tick: input.clockTick,
+          ascii: theme.ascii,
+          label: input.activityLabel,
+          model: displayModel(),
+        })
+      : '';
   const activityLines: StyledLine[] =
     activityText !== ''
       ? [
           lineFromSegments([
-            segment(
-              truncateEnd(activityText, contentWidth, theme.glyphs.ellipsis),
-              { color: roleColor(theme, active ? 'assistant' : 'muted'), dim: !active },
-            ),
+            segment(truncateEnd(activityText, contentWidth, theme.glyphs.ellipsis), {
+              color: roleColor(theme, active ? 'assistant' : 'warning'),
+              bold: Boolean(input.state.activity),
+            }),
           ]),
         ]
       : [];
 
-  // Reserve header space; collapse at small widths/heights.
+  const compactHeader = (): StyledLine[] => [
+    lineFromSegments([
+      segment(
+        formatHeaderLine({
+          version: input.version,
+          model: displayModel(),
+          cwd: input.state.cwd,
+          sessionId: input.state.sessionId,
+          balance: formatBalance(input.state.balanceCents, theme.ascii),
+          width: contentWidth,
+          ascii: theme.ascii,
+        }),
+        { bold: true, color: roleColor(theme, 'accent') },
+      ),
+    ]),
+  ];
+
+  const baseFooterRows = composerLines.length + statusRowCount;
+  const remainingForTop = Math.max(0, rows - baseFooterRows);
+  const minMiddle = remainingForTop > 0 ? 1 : 0;
   let headerLines: StyledLine[] = [];
-  if (rows >= 14 && columns >= 32) {
-    const banner = formatBannerLines({
+  let welcomeShown = false;
+  const newEmptySession = entries.length === 0 && !loadingSession;
+  const canShowHeader = remainingForTop >= 1 + minMiddle;
+  if (newEmptySession && columns >= 24 && canShowHeader) {
+    const welcome = formatBannerLines({
       version: input.version,
       model: displayModel(),
       cwd: input.state.cwd,
       sessionId: input.state.sessionId,
       balanceCents: input.state.balanceCents,
-      width: columns,
+      width: contentWidth + 2,
       theme,
+      logo: false,
     });
-    const maxHeader = Math.max(2, Math.min(banner.length, Math.floor(rows * 0.38)));
-    headerLines = banner.slice(0, maxHeader).map((line) => fitStyledLine(line, columns));
-  } else if (rows >= 5 && columns >= 18) {
-    headerLines = [
-      lineFromSegments([
-        segment(
-          formatHeaderLine({
-            version: input.version,
-            model: displayModel(),
-            cwd: input.state.cwd,
-            sessionId: input.state.sessionId,
-            balance: formatBalance(input.state.balanceCents, theme.ascii),
-            width: columns,
-            ascii: theme.ascii,
-          }),
-          { bold: true, color: roleColor(theme, 'accent') },
-        ),
-      ]),
-    ];
+    if (welcome.length + minMiddle <= remainingForTop && welcome.length >= 2) {
+      headerLines = welcome.map((line) => fitStyledLine(line, contentWidth));
+      welcomeShown = true;
+    } else {
+      headerLines = compactHeader();
+    }
+  } else if (canShowHeader) {
+    headerLines = compactHeader();
   }
 
-  const fixedCost = statusRowCount + composerRows + Math.min(activityLines.length, 1) + Math.min(queueLines.length, 3) + Math.min(overlayLines.length, Math.max(0, rows));
-  const headerAllowance = Math.min(headerLines.length, Math.max(0, rows - statusRowCount - composerRows - 1));
-  headerLines = headerLines.slice(0, Math.max(0, Math.min(headerAllowance, headerLines.length)));
-  const availableForMiddle = Math.max(0, rows - statusRowCount - composerRows - headerLines.length);
-  const queueAllowed = queueLines.slice(0, Math.min(queueLines.length, 3, availableForMiddle));
-  const activityAllowed = activityLines.slice(
-    0,
-    Math.min(activityLines.length, 1, Math.max(0, availableForMiddle - queueAllowed.length)),
-  );
-  const overlayAllowance = Math.max(
-    0,
-    Math.min(overlayLines.length, availableForMiddle - queueAllowed.length - activityAllowed.length),
-  );
-  const overlayAllowed = overlayLines.slice(0, overlayAllowance);
+  const remainingAfterHeader = Math.max(0, rows - baseFooterRows - headerLines.length);
+  const middleReserve = remainingAfterHeader > 0 ? 1 : 0;
+  let extraBudget = Math.max(0, remainingAfterHeader - middleReserve);
+  const activityAllowed = activityLines.slice(0, Math.min(activityLines.length, 1, extraBudget));
+  extraBudget -= activityAllowed.length;
+  const queueAllowed = queueLines.slice(0, Math.min(queueLines.length, 3, extraBudget));
+  extraBudget -= queueAllowed.length;
+  const overlayAllowed = overlayLines.slice(0, Math.min(overlayLines.length, extraBudget));
   const viewportHeight = Math.max(
     0,
     rows -
-      statusRowCount -
-      composerRows -
       headerLines.length -
-      queueAllowed.length -
       activityAllowed.length -
-      overlayAllowed.length,
+      queueAllowed.length -
+      overlayAllowed.length -
+      composerLines.length -
+      statusRowCount,
   );
 
   const frameEntryOptions = (entry: TranscriptEntry, live: boolean): EntryRenderOptions => {
     const timing = input.reasoningTimes?.get(entry.id);
-    const elapsed = timing
-      ? Math.max(0, (live ? now : timing.last) - timing.start)
-      : undefined;
+    const elapsed = timing ? Math.max(0, (live ? now : timing.last) - timing.start) : undefined;
     return {
       expanded: input.expanded,
       live,
@@ -1468,8 +1514,8 @@ export function buildFullscreenFrame(input: FullscreenFrameInput): FullscreenFra
     };
   };
   const viewport =
-    viewportHeight > 0
-      ? layoutTranscriptViewport(input.cache, input.entries, contentWidth, viewportHeight, {
+    viewportHeight > 0 && entries.length > 0
+      ? layoutTranscriptViewport(input.cache, entries, contentWidth, viewportHeight, {
           expanded: input.expanded,
           entryOptions: frameEntryOptions,
           liveFromIndex: input.liveFromIndex,
@@ -1489,7 +1535,38 @@ export function buildFullscreenFrame(input: FullscreenFrameInput): FullscreenFra
           visibleEntryCount: 0,
         };
 
-  const status = statusLines(input.state, contentWidth, theme, {
+  let middleLines: StyledLine[] = [];
+  if (viewportHeight > 0) {
+    if (entries.length > 0 && viewport.lines.length > 0) {
+      middleLines = viewport.lines.map((line) => fitStyledLine(line, contentWidth));
+    } else if (loadingSession) {
+      middleLines = [
+        lineFromSegments([
+          segment(
+            truncateEnd(theme.ascii ? 'Loading session...' : 'Loading session…', contentWidth, theme.glyphs.ellipsis),
+            { dim: true, italic: true, color: roleColor(theme, 'muted') },
+          ),
+        ]),
+      ];
+    } else if (!welcomeShown) {
+      middleLines = [
+        lineFromSegments([
+          segment(
+            truncateEnd(
+              theme.ascii ? 'No messages yet - type a prompt below.' : 'No messages yet — type a prompt below.',
+              contentWidth,
+              theme.glyphs.ellipsis,
+            ),
+            { dim: true, color: roleColor(theme, 'muted') },
+          ),
+        ]),
+      ];
+    }
+    while (middleLines.length < viewportHeight) middleLines.push(emptyLine());
+    middleLines = middleLines.slice(0, viewportHeight);
+  }
+
+  let status = statusLines(input.state, contentWidth, theme, {
     hasDraft: input.input.text.trim() !== '',
     ctrlCArmed: input.ctrlCArmed,
     scrolled,
@@ -1498,24 +1575,37 @@ export function buildFullscreenFrame(input: FullscreenFrameInput): FullscreenFra
     viewportHeight,
     newLines: input.newLines ?? 0,
     showMeta: statusRowCount >= 2,
+    resendHint: input.state.status === 'error' && input.input.text.trim() === '',
   });
+  status = status.slice(0, statusRowCount);
 
   const body: StyledLine[] = [
     ...headerLines,
-    ...viewport.lines.map((line) => fitStyledLine(line, contentWidth)),
+    ...middleLines,
     ...activityAllowed,
     ...overlayAllowed,
     ...queueAllowed,
     ...composerLines,
     ...status,
   ];
-  const lines = body.slice(0, rows).map((line) => {
-    if (lineWidth(line) > columns) return fitStyledLine(line, columns);
+  const bodyLines = body.slice(0, rows);
+  if (bodyLines.length === 0) {
+    bodyLines.push(
+      lineFromSegments([
+        segment(
+          truncateEnd(theme.ascii ? 'No messages yet - type a prompt below.' : 'No messages yet — type a prompt below.', contentWidth, theme.glyphs.ellipsis),
+          { dim: true },
+        ),
+      ]),
+    );
+  }
+  const lines = bodyLines.map((line) => {
+    const base = lineWidth(line) > contentWidth ? fitStyledLine(line, contentWidth) : line;
     if (margin > 0) {
-      const withMargin = lineFromSegments([segment(' '.repeat(margin)), ...line.segments]);
+      const withMargin = lineFromSegments([segment(' '.repeat(margin)), ...base.segments]);
       return fitStyledLine(withMargin, columns);
     }
-    return fitStyledLine(line, columns);
+    return fitStyledLine(base, columns);
   });
 
   return {

@@ -58,7 +58,7 @@ export function approvalOptionStyle(theme: Theme, selected: boolean, decision: A
         : roleColor(theme, 'error');
   return {
     marker: selected ? `${theme.glyphs.user} ` : '  ',
-    markerColor: selected ? selection.foreground : optionColor,
+    markerColor: selected ? roleColor(theme, 'accent') : optionColor,
     labelColor: selected ? selection.foreground : optionColor,
     backgroundColor: selection.background,
     bold: selection.bold,
@@ -172,7 +172,6 @@ export function ApprovalPanel({
             text: styles.marker,
             style: {
               color: styles.markerColor,
-              bg: styles.backgroundColor,
               bold: styles.bold,
             },
           },
@@ -189,11 +188,7 @@ export function ApprovalPanel({
         return (
           <Box key={decision} flexDirection="column">
             {layout.lines.map((line, lineIndex) => (
-              <Text
-                key={lineIndex}
-                bold={styles.bold}
-                backgroundColor={styles.backgroundColor}
-              >
+              <Text key={lineIndex} bold={styles.bold}>
                 {renderLine(line)}
               </Text>
             ))}

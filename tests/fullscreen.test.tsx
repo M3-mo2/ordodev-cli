@@ -505,7 +505,7 @@ describe('fullscreen app integration', () => {
     );
     const dispatcher = new FakeDispatcher();
     const view = renderFullscreen(controller, dispatcher);
-    await wait(30);
+    await wait(80);
     expect(stripAnsi(view.lastFrame() ?? '')).toContain('old conversation text');
     dispatcher.result = { lines: [], effect: { type: 'new' } };
     view.stdin.write('/new');

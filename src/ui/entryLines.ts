@@ -643,8 +643,7 @@ function renderUser(entry: TranscriptEntry, width: number, theme: Theme): Styled
   const wrapped = wrapStyledSegments(
     [
       segment(prefix, {
-        color: roleHex(theme, 'user'),
-        bg: theme.color ? roleHex(theme, 'userBg') : undefined,
+        color: roleHex(theme, 'accent'),
         bold: true,
       }),
       segment(text),
@@ -967,7 +966,7 @@ function renderEntryLinesUncached(
     case 'assistant': {
       return renderMarkdownLines(entry.text, safeWidth, theme, {
         marker: `${theme.glyphs.assistant} `,
-        markerStyle: {},
+        markerStyle: { color: roleHex(theme, 'accent'), bold: true },
         indentText: '  ',
         indent: 2,
       });

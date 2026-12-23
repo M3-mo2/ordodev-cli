@@ -52,7 +52,7 @@ describe('palette colour roles', () => {
       expect(selected.inverse).toBe(false);
       expect(selected.backgroundColor).toBe(vivid.roles.selectionBg);
       expect(selected.labelColor).toBe(vivid.roles.selectionFg);
-      expect(selected.markerColor).toBe(vivid.roles.selectionFg);
+      expect(selected.markerColor).toBe(vivid.roles.accent);
     }
     const plain = resolveTheme({ NO_COLOR: '1' }, true);
     const selectedPlain = paletteRowStyle(plain, true);

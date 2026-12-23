@@ -53,7 +53,7 @@ export function ActivityBar({
 
   const effectiveNow = now ?? localNow;
   const effectiveTick = tick ?? Math.floor(Math.max(0, startedAt === null ? 0 : effectiveNow - startedAt) / 250);
-  const line = formatActivityLine(state, {
+  const formatted = formatActivityLine(state, {
     startedAt,
     now: effectiveNow,
     tick: effectiveTick,
@@ -61,9 +61,10 @@ export function ActivityBar({
     label,
     model: displayModel(),
   });
+  const line = formatted !== '' ? formatted : state.activity ?? '';
   if (line === '') return null;
   const thinking = label === 'Thinking';
-  const activeLine = active;
+  const activeLine = active || Boolean(state.activity);
   const glyph = activeLine ? activityFrame(effectiveTick, theme.ascii, thinking) : '';
   const rest = activeLine && line.startsWith(glyph) ? line.slice(glyph.length) : line;
   const gradient = gradientColors(

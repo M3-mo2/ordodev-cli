@@ -916,6 +916,8 @@ function statePatch(previous: AgentState, next: AgentState): Partial<AgentState>
   if (previous.contextWindow !== next.contextWindow) patch.contextWindow = next.contextWindow;
   if (previous.pendingApproval !== next.pendingApproval) patch.pendingApproval = next.pendingApproval;
   if (previous.error !== next.error) patch.error = next.error;
+  if (previous.activity !== next.activity) patch.activity = next.activity ?? null;
+  if (previous.loading !== next.loading) patch.loading = next.loading ?? false;
   return patch;
 }
 
