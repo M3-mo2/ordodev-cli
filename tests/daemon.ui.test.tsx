@@ -87,7 +87,7 @@ describe('daemon TUI smoke tests', () => {
     let frame = view.lastFrame() ?? '';
     expect(frame).toContain('● 1 running');
     expect(frame).toContain('needs approval');
-    expect(frame).toContain('Ctrl+Q detach');
+    expect(frame).toContain('Ctrl+Q quit');
     expect(frame).not.toContain('deepseek');
 
     await h.client.request('cancel', { sessionId: approvalId });
@@ -192,13 +192,13 @@ describe('daemon TUI smoke tests', () => {
     view.unmount();
   });
 
-  it('Ctrl+Q detaches without stopping the daemon session and a later attach sees the finished result', async () => {
+  it('Ctrl+Q stops the running daemon session, persists an interrupted notice and shuts the daemon down when the last client leaves', async () => {
     const h = await harness();
     const gate = new Deferred();
-    h.api.enqueue('detach me', streamingBehavior(['one-', 'two-', 'three'], { gate: gate.promise, splitAt: 1 }));
+    h.api.enqueue('stop me', streamingBehavior(['one-', 'two-', 'three'], { gate: gate.promise, splitAt: 1 }));
     const controller = await DaemonSessionController.createAndAttach(h.client, { cwd: h.dir });
     const id = controller.attachedSessionId;
-    await controller.submit('detach me');
+    await controller.submit('stop me');
     await waitFor(() => controller.getState().transcript.some((entry) => entry.text.includes('one-')));
     const view = render(
       <App
@@ -212,24 +212,18 @@ describe('daemon TUI smoke tests', () => {
     );
     await waitFor(() => (view.lastFrame() ?? '').includes('one-'));
     view.stdin.write('\x11');
-    await wait(50);
-    expect(controller.getState().status).toBe('exited');
-    const stillRunning = await h.client.request<{ sessions: LiveSessionSummary[] }>('list');
-    expect(stillRunning.sessions.find((session) => session.id === id)?.state).toBe('running');
-
+    await waitFor(() => controller.getState().status === 'exited');
+    await waitFor(
+      async () =>
+        (await h.client.request<{ running: boolean }>('status')).running === false,
+    );
     gate.resolve();
     await h.core.waitForIdle(id);
+    const record = await h.sessions.load(id);
+    expect(record?.notices?.some((notice) => /Interrupted/i.test(notice))).toBe(true);
     const after = await h.client.request<{ sessions: LiveSessionSummary[] }>('list');
     expect(after.sessions.find((session) => session.id === id)?.state).toBe('idle');
-
-    const reattached = await DaemonSessionController.attach(h.client, id, { cwd: h.dir });
-    cleanups.push(async () => reattached.dispose());
-    const text = reattached
-      .getState()
-      .transcript.filter((entry) => entry.kind === 'assistant')
-      .map((entry) => entry.text)
-      .join('');
-    expect(text).toBe('one-two-three');
     view.unmount();
+    controller.dispose();
   });
 });

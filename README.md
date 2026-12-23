@@ -39,10 +39,10 @@ First run without credentials prints a friendly message asking you to run `ordo 
 | `ordo logout` | Revokes token on server and deletes it locally |
 | `ordo whoami` | Shows signed-in user and balance |
 | `ordo sessions` | Lists sessions from the daemon (id, live state, title, updated, messages, tokens, balance; auto-starts the daemon) |
-| `ordo resume [id]` | Attaches to a stored/running daemon session interactively (no id = most recent) |
-| `ordo attach [id]` | Attaches to a daemon session (same live stream; no id = most recent) |
+| `ordo resume [id]` | Attaches to a stored/running daemon session interactively (no id = most recent; exits stop the work you own) |
+| `ordo attach [id]` | Attaches to a daemon session (same live stream; no id = most recent; exits stop the work you own) |
 | `ordo daemon [status\|stop\|restart]` | Inspect/control the background session daemon (`ordo daemon` starts it) |
-| `ordo new` | Starts a fresh interactive session while older daemon sessions keep running |
+| `ordo new` | Starts a fresh interactive session while older daemon sessions keep running until you exit |
 | `ordo config [get <key> \| set <key> <value>]` | Reads/writes `~/.ordodev/config.json` |
 | `ordo --version` | Prints version |
 | `ordo --help` | Prints help |
@@ -55,14 +55,15 @@ Flags:
 ### Background & concurrent sessions (daemon)
 
 Interactive `ordo` is a thin client over a per-user local daemon, so opening a
-new conversation no longer stops a running one and closing the CLI no longer
-ends your work.
+new conversation does not stop a running one. Exiting the CLI stops the running
+work it owns and shuts the daemon down when no client remains attached, unless
+`ORDODEV_KEEP_SESSIONS=1` is set.
 
 ```bash
 ordo                 # starts/attaches a new session via the daemon
 /new                 # new session; the old one keeps streaming in the daemon
 /sessions            # live picker: running / idle / needs approval; Enter attaches
-Ctrl+Q               # detach only (same as /quit) — sessions keep running
+Ctrl+Q               # quit (same as /quit) — stops this client's running sessions
 ordo sessions        # daemon table: id, state, title, updated, messages, tokens, balance
 ordo attach <id>     # attach to a running/idle session from another terminal
 ordo daemon status   # pid, version, socket, live/active session counts
@@ -78,16 +79,22 @@ blocks another. Up to **8** live sessions are allowed by default.
 
 Key semantics:
 
-- **Ctrl+C** while idle exits cleanly (leaving daemon sessions running, resetting the
-  scroll region/cursor/raw mode, exit 0). While a turn is running the first `Ctrl+C`
+- **Exiting stops running sessions** (any path: `Ctrl+Q`, `/quit`, `/exit`, `Ctrl+C`
+  while idle, second `Ctrl+C` while running, window close / `SIGHUP` / `SIGTERM`).
+  On exit the client cancels running turns of sessions it owns/attached to, marks them
+  interrupted with a persisted notice, and the daemon shuts down once no client remains
+  attached (another attached client keeps the daemon and its own sessions alive).
+  Set `ORDODEV_KEEP_SESSIONS=1` to opt back into the old detach-only behaviour where
+  sessions keep running after exit.
+- **Ctrl+C** while idle exits cleanly (stopping owned sessions, resetting the scroll
+  region/cursor/raw mode, exit 0). While a turn is running the first `Ctrl+C`
   cancels/interrupts the viewed session's turn and a second `Ctrl+C` within ~1.5s exits;
   `Esc` still interrupts the turn.
-- **Ctrl+Q / `/quit` / `/exit`** detach from the TUI only. Sessions keep streaming in
-  the daemon; a second `ordo` launch (or `ordo attach`, `/sessions`) shows and
-  reattaches to them.
+- **Ctrl+Q / `/quit` / `/exit`** quit (same stop semantics as above; not a detach).
 - `/new` switches the view to a fresh session while the previous session keeps
-  running; the status bar shows e.g. `● 1 running` and a subtle
-  `● needs approval` indicator when another session is waiting for a decision.
+  running in the background until you exit; the status bar shows e.g. `● 1 running`
+  and a subtle `● needs approval` indicator when another session is waiting for a
+  decision.
 - Attaching to a `waiting_approval` session shows its approval panel and
   forwards the decision to the daemon.
 - `/sessions` picker stays live while open (per-row `running` spinner / `idle` /
@@ -106,6 +113,7 @@ Environment overrides:
 | `ORDODEV_DAEMON_SOCKET` | Override the daemon socket/named-pipe path (useful tests/debugging) |
 | `ORDODEV_MAX_SESSIONS` | Maximum live daemon sessions (default `8`) |
 | `ORDODEV_NO_DAEMON=1` | Escape hatch: run the legacy direct in-process TUI (no daemon) |
+| `ORDODEV_KEEP_SESSIONS=1` | Escape hatch: exiting detaches only; daemon sessions keep running (old behaviour) |
 | `ORDODEV_FULLSCREEN=1` | Opt into the alternate-screen full-screen renderer (default is inline scrollback + sticky footer) |
 | `ORDODEV_STICKY=0` | Disable the scroll-region sticky footer; fall back to plain inline output (composer after content) |
 | `ORDODEV_INLINE=1` | Force inline mode (also disables the full-screen opt-in) |
@@ -128,7 +136,7 @@ See `docs/ARCHITECTURE.md` for the full daemon/IPC/session state-machine design.
  ╭─ Welcome to OrdoDev ──────────────────────────────────────────────────────╮
  │ Welcome to OrdoDev — your terminal agent for Ordo                         │
  │ • type / for commands · /help lists everything · ? for shortcuts         │
- │ • Esc interrupts · Enter steers while running · Tab holds in queue · Ctrl+Q detaches │
+ │ • Esc interrupts · Enter steers while running · Tab holds in queue · Ctrl+Q quits │
  │ model Ordo · session sess-1a2b · balance $12.34                           │
  │ cwd ~/projects/app                                                        │
  ╰───────────────────────────────────────────────────────────────────────────╯
@@ -332,7 +340,7 @@ dim descriptions, aligned columns, and matching approval/session picker colours 
 | `Home` / `End` / `Esc` / `q` | Transcript mode: top / return live / return live / close; otherwise `Esc` interrupts the active turn |
 | `Shift+Left` / `Alt+Up` | Pop the last held queued message back into the composer |
 | `Ctrl+O` / `Ctrl+R` | Toggle expanded reasoning and tool results |
-| `Ctrl+C` | Idle: exit cleanly (detach daemons). Running: first press interrupts the turn, second press within ~1.5s clears queue and exits |
+| `Ctrl+C` | Idle: exit cleanly (stops owned sessions and shuts the daemon if no other client is attached). Running: first press interrupts the turn, second press within ~1.5s clears queue and exits |
 | `y` / `a` / `n` or `d` (or arrows + `Enter` with empty composer) | Approval panel: allow once / always this session / deny; typing goes to the composer/steering (Tab holds in queue) |
 
 #### Slash commands
@@ -342,12 +350,12 @@ dim descriptions, aligned columns, and matching approval/session picker colours 
 | `/help` | List slash commands and keybindings in a bordered table box |
 | `/sessions` | List local sessions with an interactive picker (↑/↓ + Enter to resume, Esc to cancel) |
 | `/resume [id]` | Resume by id, or open the picker when no id is given |
-| `/new` | Start a fresh session and clear the transcript (same as `ordo new`) |
+| `/new` | Start a fresh session and clear the transcript (same as `ordo new`); the previous session keeps running until you exit |
 | `/clear` | Clear the live view without ending the session (inline scrollback above stays); new messages continue in the same session |
 | `/whoami` | Show the signed-in user and balance (same as `ordo whoami`) |
 | `/logout` | Confirm, revoke + delete credentials, and print the login hint |
 | `/config [key value]` | Show or set config keys (`/config`, `/config get k`, `/config set k v`, or `/config k v`) |
-| `/quit`, `/exit` | Exit cleanly and restore the terminal |
+| `/quit`, `/exit` | Exit cleanly: cancel running turns owned by this client, persist interrupted notices, restore the terminal (daemon stops when the last client leaves) |
 
 Any unknown `/foo` (including `/model` and `/logo`, which were removed) shows `Unknown command: /foo — type /help`;
 a line starting with `/` is never sent to the model. The model is always displayed as **`Ordo`**. Input history is persisted per session in `~/.ordodev/history.json` (capped,

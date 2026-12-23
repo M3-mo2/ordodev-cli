@@ -1,6 +1,7 @@
 /** Inline-by-default interactive app: static scrollback, bounded live area, composer, status. */
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { randomUUID } from 'node:crypto';
 import { Box, Static, Text, useApp, useStdout } from 'ink';
 import type {
   AgentController,
@@ -13,6 +14,7 @@ import type { HistoryStore } from '../cli/history.js';
 import type { LiveSessionSummary } from '../daemon/protocol.js';
 import { isMultiSessionController } from '../daemon/client.js';
 import { pushHistoryEntry } from '../cli/history.js';
+import { entrySessionKeys, entryStableKey, isDuplicateEntry } from '../core/transcript.js';
 import type { CommandDispatcher, CommandResult, SlashInvocation } from '../cli/commands/types.js';
 import { matchCommands, parseSlash } from '../cli/slashCommands.js';
 import {
@@ -164,6 +166,7 @@ export function App({
   const [expanded, setExpanded] = useState(false);
   const [hiddenBefore, setHiddenBefore] = useState(0);
   const [extras, setExtras] = useState<TranscriptEntry[]>([]);
+  const [optimisticEntries, setOptimisticEntries] = useState<TranscriptEntry[]>([]);
   const [picker, setPicker] = useState<{ sessions: SessionSummary[]; selected: number } | null>(null);
   const [liveSessions, setLiveSessions] = useState<LiveSessionSummary[] | null>(null);
   const [confirmLogout, setConfirmLogout] = useState(false);
@@ -192,6 +195,7 @@ export function App({
   const inputRef = useRef(input);
   inputRef.current = input;
   const localIdRef = useRef(0);
+  const nextClientMessageId = () => randomUUID();
   const lastPromptRef = useRef<string | null>(null);
   const finishedRef = useRef(false);
   const flushingRef = useRef(false);
@@ -247,15 +251,68 @@ export function App({
     () => dedupedTranscript.slice(hiddenBefore),
     [dedupedTranscript, hiddenBefore],
   );
+  const optimisticPending = useMemo(
+    () =>
+      optimisticEntries.filter(
+        (pending) =>
+          !state.transcript.some(
+            (entry) =>
+              entry.kind === 'user' &&
+              entry.clientMessageId !== undefined &&
+              entry.clientMessageId === pending.clientMessageId,
+          ),
+      ),
+    [optimisticEntries, state.transcript],
+  );
+  const composerTextHidden = optimisticPending.some(
+    (pending) => input.text !== '' && input.text === pending.text,
+  );
+  const displayInput = composerTextHidden ? createInputState() : input;
+  const mergedEntries = useMemo(
+    () => dedupeTranscriptEntries([...transcriptEntries, ...optimisticPending]),
+    [transcriptEntries, optimisticPending],
+  );
   const allEntries = useMemo(
-    () => dedupeTranscriptEntries([...transcriptEntries, ...extras]),
-    [transcriptEntries, extras],
+    () => dedupeTranscriptEntries([...mergedEntries, ...extras]),
+    [mergedEntries, extras],
   );
+  const staticKeySet = useMemo(() => {
+    const keys = new Set<string>();
+    for (const entry of staticEntries) {
+      for (const key of entrySessionKeys(state.sessionId, entry)) keys.add(key);
+    }
+    return keys;
+  }, [staticEntries, state.sessionId]);
+  const renderActive = active || optimisticPending.length > 0;
   const splitEntries = useMemo(
-    () => splitLiveTail(transcriptEntries, active),
-    [transcriptEntries, active],
+    () => splitLiveTail(mergedEntries, renderActive),
+    [mergedEntries, renderActive],
   );
-  const liveEntries = splitEntries.live;
+  const pendingFinalized = useMemo(
+    () =>
+      splitEntries.finalized.filter(
+        (entry) => !isDuplicateEntry(staticKeySet, entry, `${state.sessionId}:`),
+      ),
+    [splitEntries.finalized, staticKeySet, state.sessionId],
+  );
+  const displayStaticEntries = useMemo(
+    () => dedupeTranscriptEntries([...staticEntries, ...pendingFinalized]),
+    [staticEntries, pendingFinalized],
+  );
+  const committedKeySet = useMemo(() => {
+    const keys = new Set<string>();
+    for (const entry of displayStaticEntries) {
+      for (const key of entrySessionKeys(state.sessionId, entry)) keys.add(key);
+    }
+    return keys;
+  }, [displayStaticEntries, state.sessionId]);
+  const liveEntries = useMemo(
+    () =>
+      splitEntries.live.filter(
+        (entry) => !isDuplicateEntry(committedKeySet, entry, `${state.sessionId}:`),
+      ),
+    [splitEntries.live, committedKeySet, state.sessionId],
+  );
 
   const isExpandedFor = (entry: TranscriptEntry): boolean => {
     if (expanded) return true;
@@ -318,7 +375,7 @@ export function App({
   const composerInnerWidth = Math.max(4, Math.max(20, Math.floor(columns) || 80) - 10);
   const inputRowsCount = Math.max(
     1,
-    composerRowCount(input, composerInnerWidth) + (input.notice ? 1 : 0),
+    composerRowCount(displayInput, composerInnerWidth) + (displayInput.notice ? 1 : 0),
   );
   let rawOverlayRows = 0;
   if (state.pendingApproval) rawOverlayRows = APPROVAL_OVERLAY_ROWS;
@@ -395,8 +452,12 @@ export function App({
   const staticItems: StaticItem[] = [];
   if (mode === 'inline') {
     staticItems.push(...bannerItems);
-    for (const entry of staticEntries) {
-      staticItems.push({ kind: 'entry', key: `${staticGeneration}:${entry.id}`, entry });
+    for (const entry of displayStaticEntries) {
+      staticItems.push({
+        kind: 'entry',
+        key: `${staticGeneration}:${entryStableKey(entry)}`,
+        entry,
+      });
     }
   }
 
@@ -525,9 +586,9 @@ export function App({
     const finalizedEntries = [...splitEntries.finalized, ...extras];
     const pending: TranscriptEntry[] = [];
     for (const entry of finalizedEntries) {
-      const key = `${state.sessionId}:${entry.id}`;
-      if (flushedKeysRef.current.has(key)) continue;
-      flushedKeysRef.current.add(key);
+      const keys = entrySessionKeys(state.sessionId, entry);
+      if (keys.some((key) => flushedKeysRef.current.has(key))) continue;
+      for (const key of keys) flushedKeysRef.current.add(key);
       pending.push(entry);
     }
     if (pending.length > 0) {
@@ -556,7 +617,9 @@ export function App({
     queueRef.current = result.queue;
     setQueue(result.queue);
     setTranscriptState((prev) => (prev.mode === 'live' ? prev : resetOnMessage(prev)));
-    void controller.submit(result.next);
+    const clientMessageId = nextClientMessageId();
+    addOptimisticUser(result.next, clientMessageId);
+    submitToController(result.next, clientMessageId);
   }, [active, controller, state.status]);
 
   useEffect(() => {
@@ -585,6 +648,43 @@ export function App({
     setInput(next);
   };
 
+  const addOptimisticUser = (text: string, clientMessageId: string) => {
+    const entry: TranscriptEntry = {
+      id: `optimistic-${clientMessageId}`,
+      kind: 'user',
+      text,
+      clientMessageId,
+    };
+    setOptimisticEntries((current) => [...current, entry]);
+  };
+
+  const submitToController = (text: string, clientMessageId: string) => {
+    const pruneIfMissing = () => {
+      const hasCanonical = stateRef.current.transcript.some(
+        (entry) => entry.kind === 'user' && entry.clientMessageId === clientMessageId,
+      );
+      if (hasCanonical) return;
+      const status = controller.getState().status;
+      if (status === 'streaming' || status === 'awaiting_approval') return;
+      setOptimisticEntries((current) =>
+        current.filter((entry) => entry.clientMessageId !== clientMessageId),
+      );
+    };
+    void Promise.resolve(controller.submit(text, { clientMessageId }))
+      .catch(() => undefined)
+      .finally(() => {
+        const hasCanonical = stateRef.current.transcript.some(
+          (entry) => entry.kind === 'user' && entry.clientMessageId === clientMessageId,
+        );
+        if (hasCanonical) return;
+        if (isMultiSessionController(controller)) {
+          setTimeout(pruneIfMissing, 50);
+        } else {
+          pruneIfMissing();
+        }
+      });
+  };
+
   const appendLocal = (lines: string[], kind: 'system' | 'error' | 'help') => {
     if (lines.length === 0) return;
     localIdRef.current += 1;
@@ -594,7 +694,9 @@ export function App({
       text: sanitizeModelText(lines.join('\n'), [stateRef.current.model]),
     };
     if (mode === 'inline') {
-      flushedKeysRef.current.add(`${stateRef.current.sessionId}:${entry.id}`);
+      for (const key of entrySessionKeys(stateRef.current.sessionId, entry)) {
+        flushedKeysRef.current.add(key);
+      }
       setStaticEntries((current) => [...current, entry]);
       return;
     }
@@ -648,6 +750,7 @@ export function App({
       resetInkStaticOutput(stdout);
     }
     setExtras([]);
+    setOptimisticEntries([]);
     setHiddenBefore(0);
     setSteeringNotices([]);
     setTranscriptState(createTranscriptState());
@@ -699,6 +802,7 @@ export function App({
     } else if (effect?.type === 'clear') {
       setHiddenBefore(stateRef.current.transcript.length);
       setExtras([]);
+      setOptimisticEntries([]);
       setTranscriptState((prev) => (prev.mode === 'live' ? prev : resetOnMessage(prev)));
       if (mode === 'inline') resetStatic();
     } else if (effect?.type === 'confirm-logout') {
@@ -814,6 +918,8 @@ export function App({
     }
     const current = inputRef.current;
     const wasActive = active;
+    const clientMessageId = nextClientMessageId();
+    addOptimisticUser(current.text, clientMessageId);
     replaceInput(createInputState());
     setPaletteDismissed(false);
     setPaletteSelection(0);
@@ -831,7 +937,7 @@ export function App({
       if (stillActive) {
         setSteeringNotices((items) => [...items, prepared.visibleText]);
       }
-      void controller.submit(prepared.outgoing);
+      submitToController(prepared.outgoing, clientMessageId);
     })();
   };
 
@@ -1197,7 +1303,9 @@ export function App({
         disarmCtrlC();
         setHistoryNav(createHistoryNav());
         leavesTranscript();
-        void controller.submit(lastPromptRef.current);
+        const clientMessageId = nextClientMessageId();
+        addOptimisticUser(lastPromptRef.current, clientMessageId);
+        submitToController(lastPromptRef.current, clientMessageId);
         return;
       }
       submitCurrentInput();
@@ -1261,7 +1369,7 @@ export function App({
   const renderStaticEntry = (entry: TranscriptEntry) => {
     const lines = renderEntryLines(entry, layout.contentWidth, theme, reasoningOptions(entry, false));
     return (
-      <Box key={`${staticGeneration}:${entry.id}`} paddingX={1} marginBottom={1}>
+      <Box key={`${staticGeneration}:${entryStableKey(entry)}`} paddingX={1} marginBottom={1}>
         <StyledLinesView lines={lines} theme={theme} />
       </Box>
     );
@@ -1367,7 +1475,7 @@ export function App({
   const inputBox = (
     <Box paddingX={1}>
       <InputBox
-        state={input}
+        state={displayInput}
         width={layout.contentWidth}
         theme={theme}
         focused={!state.pendingApproval && !picker && !confirmLogout}
@@ -1385,7 +1493,7 @@ export function App({
         theme={theme}
         width={layout.contentWidth}
         ctrlCArmed={ctrlCArmed}
-        hasDraft={input.text.trim() !== ''}
+        hasDraft={displayInput.text.trim() !== ''}
         transcript={transcriptState.mode === 'scroll'}
         detach={multiSession}
         background={backgroundStatus}
@@ -1425,13 +1533,14 @@ export function App({
         theme={theme}
         columns={columns}
         rows={rows}
-        input={input}
+        input={displayInput}
         queue={queue}
         steering={steeringNotices}
         overlay={overlayState}
         expanded={expanded}
         expandedPastes={expandedPastes}
         liveLines={liveLines}
+        liveTail={renderActive}
         scrollItems={staticItems}
         clearToken={inlineClearToken}
         bannerRevealed={bannerRevealed}
@@ -1496,7 +1605,7 @@ export function App({
     );
   }
 
-  const liveCount = active ? splitEntries.live.length : 0;
+  const liveCount = liveEntries.length;
   const liveFromIndex = Math.max(0, transcriptEntries.length - liveCount);
   return (
     <FullscreenHost

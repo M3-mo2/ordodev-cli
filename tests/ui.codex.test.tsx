@@ -519,7 +519,7 @@ describe('app composer flows and slash palette', () => {
     view.unmount();
   });
 
-  it('quits on Ctrl+C when idle and detaches with Ctrl+Q', async () => {
+  it('quits on Ctrl+C when idle and quits with Ctrl+Q', async () => {
     const controller = new FakeController();
     const view = render(
       <App
@@ -561,7 +561,7 @@ describe('app composer flows and slash palette', () => {
     view.unmount();
   });
 
-  it('detaches with Ctrl+Q', async () => {
+  it('quits with Ctrl+Q', async () => {
     const controller = new FakeController();
     const view = render(
       <App

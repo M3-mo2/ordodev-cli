@@ -37,6 +37,10 @@ export async function runInteractive(
       history,
       theme: services.config.theme,
     });
+    if (outcome.type === 'quit') {
+      await current.shutdown?.().catch(() => undefined);
+      return;
+    }
     if (outcome.type === 'resume') {
       if (options.token === undefined) return;
       current = services.makeController({

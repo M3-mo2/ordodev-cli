@@ -8,6 +8,7 @@ import {
   OrdoError,
 } from '../core/errors.js';
 import { sanitizeModelText } from '../core/modelLabel.js';
+import { noticeKeyForText } from '../core/transcript.js';
 import type { ApiClient, Clock, SessionStore, ToolExecutor } from '../core/interfaces.js';
 import { deriveSessionTitle } from '../core/title.js';
 import type {
@@ -17,8 +18,10 @@ import type {
   ApprovalRequest,
   Message,
   Permission,
+  QuitOptions,
   ServerEvent,
   SessionRecord,
+  SubmitOptions,
   TranscriptEntry,
   Usage,
 } from '../core/types.js';
@@ -29,6 +32,9 @@ const DELTA_FLUSH_MS = 30;
 const BACKGROUND_SAVE_MS = 1500;
 const MAX_NETWORK_RETRIES = 3;
 const NETWORK_RETRY_DELAYS_MS = [1000, 2000, 4000] as const;
+
+export const CLIENT_EXIT_NOTICE =
+  'Interrupted: the OrdoDev client exited while this session was running. Send a new message to continue.';
 
 export interface AgentControllerOptions {
   api: ApiClient;
@@ -70,6 +76,7 @@ export class OrdoAgentController implements AgentController {
   private streamAbort: (() => void) | null = null;
   private pendingSteers: string[] = [];
   private pendingResolve: ((decision: ApprovalDecision) => void) | null = null;
+  private quitSavePromise: Promise<void> | null = null;
   private state: AgentState;
 
   constructor(options: AgentControllerOptions) {
@@ -91,8 +98,17 @@ export class OrdoAgentController implements AgentController {
     const cwd = this.record?.cwd ?? options.cwd;
     const transcript = this.record ? this.reconstructTranscript(this.record.messages) : [];
     if (this.record?.notices) {
+      const seen = new Set<string>();
       for (const notice of this.record.notices) {
-        transcript.push({ id: this.makeId('system'), kind: 'system', text: notice });
+        const noticeKey = noticeKeyForText(notice);
+        if (seen.has(noticeKey)) continue;
+        seen.add(noticeKey);
+        transcript.push({
+          id: `notice:${noticeKey}`,
+          kind: 'system',
+          text: notice,
+          noticeKey,
+        });
       }
     }
     this.state = {
@@ -135,6 +151,7 @@ export class OrdoAgentController implements AgentController {
       this.appendEntry({
         id: 'balance-notice',
         kind: 'system',
+        noticeKey: 'balance-notice',
         text: `${detail} Balance could not be refreshed — keep using the last known balance. Check your connection and run \`ordo whoami\` to retry.`,
       });
     }
@@ -151,10 +168,10 @@ export class OrdoAgentController implements AgentController {
     };
   }
 
-  async submit(text: string): Promise<void> {
+  async submit(text: string, options: SubmitOptions = {}): Promise<void> {
     if (text.trim() === '') return;
     if (this.state.status === 'streaming' || this.state.status === 'awaiting_approval') {
-      this.steer(text);
+      this.steer(text, options);
       return;
     }
 
@@ -185,7 +202,12 @@ export class OrdoAgentController implements AgentController {
     this.pendingLiveKind = null;
     this.pendingChunks = [];
 
-    const userEntry: TranscriptEntry = { id: this.makeId('user'), kind: 'user', text };
+    const userEntry: TranscriptEntry = {
+      id: this.makeId('user'),
+      kind: 'user',
+      text,
+      ...(options.clientMessageId ? { clientMessageId: options.clientMessageId } : {}),
+    };
     const retryEntryId = `network-${userEntry.id}`;
     let turnHadOutput = false;
     this.setState({
@@ -366,10 +388,15 @@ export class OrdoAgentController implements AgentController {
     }
   }
 
-  steer(text: string): boolean {
+  steer(text: string, options: SubmitOptions = {}): boolean {
     if (text.trim() === '') return false;
     if (this.state.status !== 'streaming' && this.state.status !== 'awaiting_approval') return false;
-    const userEntry: TranscriptEntry = { id: this.makeId('user'), kind: 'user', text };
+    const userEntry: TranscriptEntry = {
+      id: this.makeId('user'),
+      kind: 'user',
+      text,
+      ...(options.clientMessageId ? { clientMessageId: options.clientMessageId } : {}),
+    };
     this.pendingSteers.push(text);
     this.setState({ transcript: [...this.state.transcript, userEntry] });
     const abortStream = this.streamAbort;
@@ -415,11 +442,11 @@ export class OrdoAgentController implements AgentController {
     const index = transcript.findIndex((entry) => entry.id === id);
     if (index === -1) {
       this.setState({
-        transcript: [...transcript, { id, kind: 'error', text: safeText }],
+        transcript: [...transcript, { id, kind: 'error', text: safeText, noticeKey: id }],
       });
       return;
     }
-    transcript[index] = { ...transcript[index]!, kind: 'error', text: safeText };
+    transcript[index] = { ...transcript[index]!, kind: 'error', text: safeText, noticeKey: id };
     this.setState({ transcript });
   }
 
@@ -532,11 +559,43 @@ export class OrdoAgentController implements AgentController {
     });
   }
 
-  quit(): void {
+  quit(options: QuitOptions = {}): void {
+    const active = this.state.status === 'streaming' || this.state.status === 'awaiting_approval';
     this.currentAbort?.abort();
+    if (this.pendingResolve) {
+      const resolve = this.pendingResolve;
+      this.pendingResolve = null;
+      resolve('deny');
+    }
     this.cancelTimers();
     void this.tools.cleanupOutputs?.().catch(() => undefined);
-    this.setState({ status: 'exited' });
+    if (active && this.record) {
+      const notice = options.notice === undefined ? CLIENT_EXIT_NOTICE : options.notice;
+      if (notice !== null && notice !== '') {
+        const noticeKey = noticeKeyForText(notice);
+        const notices = this.record.notices ?? [];
+        if (!notices.some((existing) => noticeKeyForText(existing) === noticeKey)) {
+          this.record.notices = [...notices, notice];
+        }
+        this.record.updatedAt = this.clock.now().toISOString();
+        if (!this.state.transcript.some((entry) => entry.noticeKey === noticeKey)) {
+          this.appendEntry({
+            id: this.makeId('system'),
+            kind: 'system',
+            text: notice,
+            noticeKey,
+          });
+        }
+      }
+      this.quitSavePromise = this.queueSave(this.record).catch(() => undefined);
+    } else {
+      this.quitSavePromise = this.saveChain;
+    }
+    this.setState({ status: 'exited', pendingApproval: null, activity: null });
+  }
+
+  shutdown(): Promise<void> {
+    return this.quitSavePromise ?? this.saveChain;
   }
 
   private setState(patch: Partial<AgentState>): void {

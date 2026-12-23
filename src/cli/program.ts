@@ -133,7 +133,7 @@ export function buildProgram(services: CliServices, exit: ExitSetter): Command {
   program
     .command('attach')
     .argument('[id]', 'session id (defaults to most recent)')
-    .description('attach to a daemon session (sessions keep running in the background)')
+    .description('attach to a daemon session')
     .option('--yolo', 'auto-approve all write/exec tool actions')
     .option('--approve <permissions>', 'comma-separated permissions to auto-approve')
     .action(async (id: string | undefined, options: AuthOptions) => {

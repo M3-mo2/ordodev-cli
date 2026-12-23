@@ -506,6 +506,40 @@ describe('network resilience (controller + UI)', () => {
     controller.dispose();
   });
 
+  it('dedupes daemon unreachable notices across repeated retry attempts and reconnect replay', async () => {
+    const client = new FakeDaemonClient();
+    client.entries = [
+      { id: 'u1', kind: 'user', text: 'keep this prompt' },
+      { id: 'a1', kind: 'assistant', text: 'keep this reply' },
+    ];
+    const controller = await DaemonSessionController.attach(client, 'sess-old', { cwd: '/work/project' });
+    client.emitDisconnect();
+    client.emitReconnectAttempt(1);
+    client.emitReconnectAttempt(2);
+    client.emitReconnectAttempt(3);
+    client.emitReconnectAttempt(4);
+    await waitFor(() =>
+      controller.getState().transcript.some((entry) => entry.text.includes('Daemon unreachable')),
+    );
+    const unreachableCount = () =>
+      controller
+        .getState()
+        .transcript.filter((entry) => /Daemon unreachable/i.test(entry.text)).length;
+    expect(unreachableCount()).toBe(1);
+    client.emitOpen();
+    await waitFor(() => controller.getState().activity === null);
+    expect(unreachableCount()).toBeLessThanOrEqual(1);
+    client.emitDisconnect();
+    client.emitReconnectAttempt(3);
+    client.emitReconnectAttempt(4);
+    await waitFor(() => controller.getState().activity?.includes('attempt 4') === true);
+    expect(unreachableCount()).toBe(1);
+    expect(
+      controller.getState().transcript.filter((entry) => entry.kind === 'user' && entry.text === 'keep this prompt'),
+    ).toHaveLength(1);
+    controller.dispose();
+  });
+
   it('shows a clear daemon gone error with the status hint while keeping the last transcript', async () => {
     const client = new FakeDaemonClient();
     client.entries = [

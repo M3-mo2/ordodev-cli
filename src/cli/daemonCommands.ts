@@ -325,6 +325,7 @@ export async function startDaemonInteractive(
     services.io.errLine(formatCliError(error, services.debug));
     return 1;
   } finally {
+    await controller?.shutdown?.().catch(() => undefined);
     controller?.dispose();
     client.close();
   }
