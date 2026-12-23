@@ -128,7 +128,7 @@ See `docs/ARCHITECTURE.md` for the full daemon/IPC/session state-machine design.
  ╭─ Welcome to OrdoDev ──────────────────────────────────────────────────────╮
  │ Welcome to OrdoDev — your terminal agent for Ordo                         │
  │ • type / for commands · /help lists everything · ? for shortcuts         │
- │ • Esc interrupts · Tab/Enter queues while running · Ctrl+Q detaches            │
+ │ • Esc interrupts · Enter steers while running · Tab holds in queue · Ctrl+Q detaches │
  │ model Ordo · session sess-1a2b · balance $12.34                           │
  │ cwd ~/projects/app                                                        │
  ╰───────────────────────────────────────────────────────────────────────────╯
@@ -161,8 +161,10 @@ terminal scrollbar, mouse wheel and selection/copy work exactly like Codex/Claud
 the composer box and its status/shortcut line are pinned to the bottom using the terminal
 scroll region (`CSI 1;<top>r`): lines printed above scroll inside the top region while the
 bottom reserved rows redraw in place with relative cursor moves only. The few live rows above
-the composer (spinner/activity, pending approval, queue chips, streaming answer) redraw there
-too; finalized transcript entries are written to scrollback once and never re-rendered. The
+the composer (spinner/activity, pending approval, steering/hold chips, fixed-budget streaming
+tail) redraw there too with relative moves + erase-line; one coalesced frame writer per tick
+keeps geometry stable during streaming (no full clears, no scrollback shifts or duplicate
+prints). Finalized transcript entries are written to scrollback once and never re-rendered. The
 composer is clamped to 1–5 rows, the shortcut line hides first below 12 terminal rows, the
 composer stays visible for height ≥ 4 (keeping at least one scroll row), and below width 30
 the borders drop to a one-line prompt. On resize the footer is repainted and the scroll region
@@ -263,11 +265,17 @@ recent `/dev/v1/chat` request (`lastPromptTokens`), not cumulative session usage
 bar, and when the window is missing/zero it shows only `12.3k tok` with no percentage or bar.
 
 The composer stays visible and editable while a turn is running (including while a tool is
-awaiting approval). Pressing `Enter` or `Tab` while busy queues the prompt, shown in the
-Codex-style `• Queued follow-up inputs` / `  ↳ queued: …` preview with
-`⇧← edit last queued message` (`Shift+Left`/`Alt+Up` pops it back into the composer); queued
+awaiting approval). **Enter while running = steer; Tab = hold in queue.** Pressing `Enter` while
+busy **steers**: the message is injected into the
+current turn as a user entry (shown once immediately, with a small `↳ steering…` indicator) and
+the next model call sees it — mid-stream the in-flight round is aborted and the model is called
+again with the new user message; while a tool is running its result and the steer are sent
+together so `tool_call` pairing stays intact. Pressing `Tab` while busy **holds** the prompt in
+the queue (the explicit old behavior), shown in the Codex-style
+`• Queued follow-up inputs (held)` / `  ↳ queued: …` preview with
+`⇧← edit last queued message` (`Shift+Left`/`Alt+Up` pops it back into the composer); held
 prompts auto-submit one by one when the turn finishes, errors, or is denied. `Esc` interrupts
-the running turn and sends the first queued prompt once idle. `/quit` or `Ctrl+C` twice clears
+the running turn and sends the first held prompt once idle. `/quit` or `Ctrl+C` twice clears
 the queue (with a note) and exits.
 
 Typography uses a real bidi library, **`@bidiscope/core`** (full UAX #9, code-context awareness,
@@ -311,8 +319,8 @@ dim descriptions, aligned columns, and matching approval/session picker colours 
 
 | Key | Action |
 | --- | --- |
-| `Enter` | Send prompt; while running, queue it; run highlighted slash command/approval selection |
-| `Tab` | Complete the selected slash command; queue/send the current draft (while running it queues) |
+| `Enter` | Send prompt; while running, steer it into the current turn; run highlighted slash command/approval selection |
+| `Tab` | Complete the selected slash command; send the draft when idle; while running, hold it in the queue until the turn ends |
 | `\` + `Enter`, `Ctrl+J`, `Alt+Enter` | Insert a newline (multi-line input) |
 | `/` | Open the slash-command palette (type to filter, descriptions shown) |
 | `@` | Open the path autocomplete popup under the session cwd (`↑`/`↓`, `Tab`/`Enter` pick, `Esc` close) |
@@ -322,10 +330,10 @@ dim descriptions, aligned columns, and matching approval/session picker colours 
 | `Ctrl+T` | Toggle transcript view (header `/ T R A N S C R I P T`) |
 | `PgUp`/`PgDn`, `Ctrl+U`/`Ctrl+D`, mouse wheel | Scroll the full-screen transcript viewport (follow-tail at bottom); in inline mode enter/step transcript scroll mode; `↑`/`↓` step one line |
 | `Home` / `End` / `Esc` / `q` | Transcript mode: top / return live / return live / close; otherwise `Esc` interrupts the active turn |
-| `Shift+Left` / `Alt+Up` | Pop the last queued message back into the composer |
+| `Shift+Left` / `Alt+Up` | Pop the last held queued message back into the composer |
 | `Ctrl+O` / `Ctrl+R` | Toggle expanded reasoning and tool results |
 | `Ctrl+C` | Idle: exit cleanly (detach daemons). Running: first press interrupts the turn, second press within ~1.5s clears queue and exits |
-| `y` / `a` / `n` or `d` (or arrows + `Enter` with empty composer) | Approval panel: allow once / always this session / deny; typing goes to the composer/queue |
+| `y` / `a` / `n` or `d` (or arrows + `Enter` with empty composer) | Approval panel: allow once / always this session / deny; typing goes to the composer/steering (Tab holds in queue) |
 
 #### Slash commands
 

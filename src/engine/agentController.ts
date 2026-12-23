@@ -67,6 +67,8 @@ export class OrdoAgentController implements AgentController {
   private saveTimer: ReturnType<typeof setTimeout> | null = null;
   private saveChain: Promise<void> = Promise.resolve();
   private currentAbort: AbortController | null = null;
+  private streamAbort: (() => void) | null = null;
+  private pendingSteers: string[] = [];
   private pendingResolve: ((decision: ApprovalDecision) => void) | null = null;
   private state: AgentState;
 
@@ -151,7 +153,10 @@ export class OrdoAgentController implements AgentController {
 
   async submit(text: string): Promise<void> {
     if (text.trim() === '') return;
-    if (this.state.status === 'streaming' || this.state.status === 'awaiting_approval') return;
+    if (this.state.status === 'streaming' || this.state.status === 'awaiting_approval') {
+      this.steer(text);
+      return;
+    }
 
     const now = this.clock.now().toISOString();
     if (!this.record) {
@@ -218,8 +223,25 @@ export class OrdoAgentController implements AgentController {
               cwd: record.cwd,
               signal: abort.signal,
               maxToolRounds: this.maxToolRounds,
+              steering: {
+                take: () => {
+                  if (this.pendingSteers.length === 0) return [];
+                  const next = this.pendingSteers.splice(0);
+                  record.updatedAt = this.clock.now().toISOString();
+                  queueMicrotask(() => {
+                    void this.queueSave(record).catch(() => undefined);
+                  });
+                  return next;
+                },
+                registerModelAbort: (abortStream) => {
+                  this.streamAbort = abortStream;
+                },
+              },
             },
             {
+              onRoundRestart: () => {
+                this.resetLiveRound();
+              },
               onEvent: (event) => {
                 if (
                   event.type === 'delta' ||
@@ -276,6 +298,7 @@ export class OrdoAgentController implements AgentController {
       this.removeEntry(retryEntryId);
       this.flushLivePending();
       this.clearDeltaTimer();
+      this.flushPendingSteers(record);
       record.updatedAt = this.clock.now().toISOString();
       const saveError = await this.trySave(record);
       if (saveError) {
@@ -288,12 +311,14 @@ export class OrdoAgentController implements AgentController {
       if (this.state.status === 'exited') return;
       if (error instanceof AbortedError) {
         this.flushLivePending();
+        this.flushPendingSteers(record);
         this.appendEntry({ id: this.makeId('system'), kind: 'system', text: 'Interrupted.' });
         record.updatedAt = this.clock.now().toISOString();
         await this.trySave(record);
         this.setState({ status: 'idle', pendingApproval: null, activity: null });
       } else if (isTransientNetworkError(error)) {
         this.flushLivePending();
+        this.flushPendingSteers(record);
         const detail = networkFailureMessage(error);
         let message: string;
         if (turnHadOutput) {
@@ -314,6 +339,7 @@ export class OrdoAgentController implements AgentController {
         });
       } else {
         this.flushLivePending();
+        this.flushPendingSteers(record);
         this.removeEntry(retryEntryId);
         const message = sanitizeModelText(errorMessage(error), [this.state.model]);
         const balanceCents =
@@ -334,8 +360,42 @@ export class OrdoAgentController implements AgentController {
       this.clearDeltaTimer();
       this.cancelSaveTimer();
       if (this.currentAbort === abort) this.currentAbort = null;
+      this.streamAbort = null;
+      this.pendingSteers = [];
       this.pendingResolve = null;
     }
+  }
+
+  steer(text: string): boolean {
+    if (text.trim() === '') return false;
+    if (this.state.status !== 'streaming' && this.state.status !== 'awaiting_approval') return false;
+    const userEntry: TranscriptEntry = { id: this.makeId('user'), kind: 'user', text };
+    this.pendingSteers.push(text);
+    this.setState({ transcript: [...this.state.transcript, userEntry] });
+    const abortStream = this.streamAbort;
+    if (abortStream) abortStream();
+    return true;
+  }
+
+  private flushPendingSteers(record: SessionRecord | null): void {
+    if (!record || this.pendingSteers.length === 0) return;
+    const pending = this.pendingSteers.splice(0);
+    for (const text of pending) {
+      record.messages.push({ role: 'user', content: text });
+    }
+    record.updatedAt = this.clock.now().toISOString();
+  }
+
+  private resetLiveRound(): void {
+    this.flushLivePending();
+    this.clearDeltaTimer();
+    this.pendingLiveId = null;
+    this.pendingLiveKind = null;
+    this.pendingChunks = [];
+    this.activeAssistantId = null;
+    this.activeAssistantText = '';
+    this.activeAssistantLength = 0;
+    this.activeReasoningId = null;
   }
 
   private setActivity(activity: string | null): void {
@@ -443,6 +503,8 @@ export class OrdoAgentController implements AgentController {
     this.pendingLiveId = null;
     this.pendingLiveKind = null;
     this.pendingChunks = [];
+    this.pendingSteers = [];
+    this.streamAbort = null;
     this.record = null;
     this.activeAssistantId = null;
     this.activeAssistantText = '';
@@ -483,7 +545,14 @@ export class OrdoAgentController implements AgentController {
   }
 
   private appendEntry(entry: TranscriptEntry): void {
-    this.setState({ transcript: [...this.state.transcript, entry] });
+    const existing = this.state.transcript.findIndex((item) => item.id === entry.id);
+    if (existing === -1) {
+      this.setState({ transcript: [...this.state.transcript, entry] });
+      return;
+    }
+    const transcript = this.state.transcript.slice();
+    transcript[existing] = entry;
+    this.setState({ transcript });
   }
 
   private handleEvent(event: ServerEvent): void {

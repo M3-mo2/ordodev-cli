@@ -16,12 +16,12 @@ export interface HandlerResult {
 }
 
 export const KEYBINDINGS_HELP: readonly string[] = [
-  'Enter send (queues while running) · Tab queue/send · \\ + Enter / Ctrl+J / Alt+Enter newline',
+  'Enter send (steers mid-turn while running) · Tab hold in queue / send when idle · \\ + Enter / Ctrl+J / Alt+Enter newline',
   '↑/↓ history (or move lines) · ←/→/Home/End cursor · Backspace/Delete edit',
   'Ctrl+T transcript overlay · PgUp/PgDn/Ctrl+U/D/wheel scroll · Home top · End/Esc/q return · Ctrl+O/R expand',
   'Shift+Left / Alt+Up edit last queued message',
   'Esc interrupts the current turn · Ctrl+C cancels the turn (second Ctrl+C within 1.5s, or Ctrl+C while idle, exits) · Ctrl+Q detaches (sessions keep running)',
-  'Approval: y allow once · a always this session · n or d deny · arrows + Enter; typing still queues',
+  'Approval: y allow once · a always this session · n or d deny · arrows + Enter; Enter with text steers, Tab holds in queue',
   'Daemon: /new starts another session without stopping the running one · /sessions shows live state and attaches',
 ];
 

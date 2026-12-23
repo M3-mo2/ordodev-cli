@@ -68,7 +68,7 @@ export function queuePreviewLines(
 ): QueuePreviewLine[] {
   if (items.length === 0) return [];
   const lines: QueuePreviewLine[] = [
-    { kind: 'header', text: `${theme.glyphs.bullet} Queued follow-up inputs` },
+    { kind: 'header', text: `${theme.glyphs.bullet} Queued follow-up inputs (held)` },
   ];
   const safeWidth = Math.max(8, Math.floor(width));
   const firstPrefix = `  ${theme.glyphs.queueItem} queued: `;
@@ -94,6 +94,17 @@ export function queuePreviewLines(
   }
   lines.push({ kind: 'hint', text: `    ${theme.glyphs.editQueued} edit last queued message` });
   return lines;
+}
+
+
+/** Transient indicator for messages delivered into the running turn (steering). */
+export function steeringPreviewLines(
+  items: readonly string[],
+  theme: { glyphs: { queueItem: string } },
+): QueuePreviewLine[] {
+  if (items.length === 0) return [];
+  const suffix = items.length > 1 ? ` (${items.length} messages)` : '';
+  return [{ kind: 'header', text: `${theme.glyphs.queueItem} steering…${suffix}` }];
 }
 
 export interface PopLastResult {

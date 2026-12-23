@@ -41,6 +41,15 @@ export interface RunTurnOptions {
   signal?: AbortSignal;
   /** 0 (default) means unlimited tool rounds. */
   maxToolRounds?: number;
+  /** Mid-turn steering: drain queued user messages and cancel the in-flight model stream. */
+  steering?: SteeringHooks;
+}
+
+export interface SteeringHooks {
+  /** Remove and return pending steer texts in send order. */
+  take(): string[];
+  /** Register a callback that aborts only the current model stream (not the turn). */
+  registerModelAbort(abort: (() => void) | null): void;
 }
 
 export type ToolUpdateStatus =
@@ -63,14 +72,32 @@ export interface RunTurnCallbacks {
   onAssistantMessage?(message: Message): void;
   onToolUpdate?(update: ToolUpdate): void;
   onUsage?(usage: Usage): void;
+  /** Called at a model-round boundary so live streaming state starts a fresh transcript entry. */
+  onRoundRestart?(): void;
 }
 
 export async function runTurn(options: RunTurnOptions, callbacks: RunTurnCallbacks = {}): Promise<void> {
   const maxRounds = options.maxToolRounds ?? readEnv().maxToolRounds ?? 0;
   let round = 0;
 
+  const drainSteers = (): string[] => {
+    const steered = options.steering?.take() ?? [];
+    for (const text of steered) {
+      options.messages.push({ role: 'user', content: text });
+    }
+    return steered;
+  };
+
+  const preservePartialAssistant = (text: string): void => {
+    if (text === '') return;
+    const partial: Message = { role: 'assistant', content: text };
+    options.messages.push(partial);
+    callbacks.onAssistantMessage?.(partial);
+  };
+
   for (;;) {
     if (options.signal?.aborted) throw new AbortedError();
+    drainSteers();
     round += 1;
     if (maxRounds > 0 && round > maxRounds) {
       throw new OrdoError(`Stopped after ${maxRounds} tool rounds to avoid an infinite loop.`, {
@@ -81,46 +108,77 @@ export async function runTurn(options: RunTurnOptions, callbacks: RunTurnCallbac
     let assistantText = '';
     let finishReason: FinishReason | undefined;
     const rawCalls: Array<{ id?: string; name: string; arguments?: JsonValue }> = [];
+    const streamAbort = new AbortController();
+    let steerAborted = false;
+    const onTurnAbort = () => streamAbort.abort();
+    if (options.signal) {
+      if (options.signal.aborted) streamAbort.abort();
+      else options.signal.addEventListener('abort', onTurnAbort, { once: true });
+    }
+    options.steering?.registerModelAbort(() => {
+      steerAborted = true;
+      streamAbort.abort();
+    });
 
-    await options.api.chat(
-      {
-        session_id: options.sessionId,
-        cwd: options.cwd,
-        messages: options.messages.map((message) => ({ ...message })),
-      },
-      {
-        onEvent: (event) => {
-          callbacks.onEvent?.(event);
-          switch (event.type) {
-            case 'delta':
-              assistantText += event.text;
-              break;
-            case 'tool_calls':
-              rawCalls.push(...event.calls);
-              break;
-            case 'usage':
-              callbacks.onUsage?.({
-                prompt_tokens: event.prompt_tokens,
-                completion_tokens: event.completion_tokens,
-                reasoning_tokens: event.reasoning_tokens,
-                cost_cents: event.cost_cents,
-                balance_cents: event.balance_cents,
-              });
-              break;
-            case 'done':
-              finishReason = event.finish_reason;
-              break;
-            case 'error':
-              throw errorFromEvent(event);
-            default:
-              break;
-          }
+    let streamError: unknown;
+    try {
+      await options.api.chat(
+        {
+          session_id: options.sessionId,
+          cwd: options.cwd,
+          messages: options.messages.map((message) => ({ ...message })),
         },
-      },
-      options.signal,
-    );
+        {
+          onEvent: (event) => {
+            callbacks.onEvent?.(event);
+            switch (event.type) {
+              case 'delta':
+                assistantText += event.text;
+                break;
+              case 'tool_calls':
+                rawCalls.push(...event.calls);
+                break;
+              case 'usage':
+                callbacks.onUsage?.({
+                  prompt_tokens: event.prompt_tokens,
+                  completion_tokens: event.completion_tokens,
+                  reasoning_tokens: event.reasoning_tokens,
+                  cost_cents: event.cost_cents,
+                  balance_cents: event.balance_cents,
+                });
+                break;
+              case 'done':
+                finishReason = event.finish_reason;
+                break;
+              case 'error':
+                throw errorFromEvent(event);
+              default:
+                break;
+            }
+          },
+        },
+        streamAbort.signal,
+      );
+    } catch (error) {
+      streamError = error;
+    } finally {
+      options.steering?.registerModelAbort(null);
+      options.signal?.removeEventListener('abort', onTurnAbort);
+    }
 
     if (options.signal?.aborted) throw new AbortedError();
+
+    const streamCompleted = streamError === undefined && finishReason !== undefined;
+    if (!streamCompleted && steerAborted) {
+      // A steer arrived mid-stream: keep the partial answer visible in history, wait for
+      // any in-flight tool work to settle (not applicable here), then call the model again
+      // with the new user message appended.
+      preservePartialAssistant(assistantText);
+      callbacks.onRoundRestart?.();
+      drainSteers();
+      continue;
+    }
+    if (streamError !== undefined) throw streamError;
     if (finishReason === undefined) {
       throw new NetworkError(
         assistantText || rawCalls.length > 0
@@ -143,6 +201,7 @@ export async function runTurn(options: RunTurnOptions, callbacks: RunTurnCallbac
       if (calls.length > 0) {
         await executeToolBatch(options, calls, callbacks);
       }
+      callbacks.onRoundRestart?.();
       continue;
     }
 
@@ -152,6 +211,10 @@ export async function runTurn(options: RunTurnOptions, callbacks: RunTurnCallbac
 
     if (reason === 'error') {
       throw new OrdoError('The model returned an error.', { code: 'provider_error' });
+    }
+    if (drainSteers().length > 0) {
+      callbacks.onRoundRestart?.();
+      continue;
     }
     return;
   }

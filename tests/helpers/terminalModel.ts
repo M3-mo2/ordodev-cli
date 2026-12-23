@@ -20,6 +20,8 @@ export class TerminalModel {
   cursorVisible = true;
   autowrap = true;
   writes: string[] = [];
+  totalBytes = 0;
+  scrollbackAppendCount = 0;
   scrollRegionHistory: Array<{ top: number; bottom: number }> = [];
   sawClearScreen = false;
   sawClearScrollback = false;
@@ -61,6 +63,7 @@ export class TerminalModel {
 
   write(data: string): void {
     this.writes.push(data);
+    this.totalBytes += data.length;
     let index = 0;
     while (index < data.length) {
       const ch = data[index]!;
@@ -236,6 +239,7 @@ export class TerminalModel {
     const removed = this.screen[top];
     if (top === 0 && removed) {
       this.scrollback.push(removed.join('').replace(/\s+$/u, ''));
+      this.scrollbackAppendCount += 1;
     }
     for (let row = top; row < bottom; row += 1) {
       this.screen[row] = this.screen[row + 1]!;

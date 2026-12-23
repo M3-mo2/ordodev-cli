@@ -96,6 +96,7 @@ import {
 import {
   appendScrollbar,
   buildTranscriptLines,
+  dedupeTranscriptEntries,
   sliceLines,
   splitLiveTail,
 } from './viewport.js';
@@ -107,6 +108,7 @@ import {
   popLastQueue,
   queueLength,
   queuePreviewLines,
+  steeringPreviewLines,
   type QueueState,
 } from './queue.js';
 
@@ -179,6 +181,7 @@ export function App({
   const [sessionSwitching, setSessionSwitching] = useState<'new' | 'attach' | null>(null);
   const [transcriptState, setTranscriptState] = useState<TranscriptState>(() => createTranscriptState());
   const [queue, setQueue] = useState<QueueState>(() => createQueue());
+  const [steeringNotices, setSteeringNotices] = useState<string[]>([]);
   const [clockTick, setClockTick] = useState(0);
   const shouldAnimateBanner = animateBanner && mode === 'inline' && theme.color;
   const [bannerRevealed, setBannerRevealed] = useState(!shouldAnimateBanner);
@@ -236,12 +239,16 @@ export function App({
   const activityLabel =
     state.activity ??
     (state.status === 'streaming' && lastTranscriptEntry?.kind === 'reasoning' ? 'Thinking' : undefined);
+  const dedupedTranscript = useMemo(
+    () => dedupeTranscriptEntries(state.transcript),
+    [state.transcript],
+  );
   const transcriptEntries = useMemo(
-    () => state.transcript.slice(hiddenBefore),
-    [state.transcript, hiddenBefore],
+    () => dedupedTranscript.slice(hiddenBefore),
+    [dedupedTranscript, hiddenBefore],
   );
   const allEntries = useMemo(
-    () => [...transcriptEntries, ...extras],
+    () => dedupeTranscriptEntries([...transcriptEntries, ...extras]),
     [transcriptEntries, extras],
   );
   const splitEntries = useMemo(
@@ -429,6 +436,9 @@ export function App({
     const previous = prevStatusRef.current;
     if (state.status === 'streaming' && (previous === 'idle' || previous === 'error')) {
       setStartedAt(Date.now());
+    }
+    if (state.status !== 'streaming' && state.status !== 'awaiting_approval') {
+      setSteeringNotices((current) => (current.length === 0 ? current : []));
     }
     prevStatusRef.current = state.status;
   }, [state.status]);
@@ -639,6 +649,7 @@ export function App({
     }
     setExtras([]);
     setHiddenBefore(0);
+    setSteeringNotices([]);
     setTranscriptState(createTranscriptState());
     setPicker(null);
     setConfirmLogout(false);
@@ -784,9 +795,9 @@ export function App({
     })();
   };
 
-  const submitCurrentInput = () => {
+  const submitCurrentInput = (hold = false) => {
     if (inputRef.current.text.trim() === '') return;
-    if (active) {
+    if (active && hold) {
       queueCurrent(inputRef.current.text);
       return;
     }
@@ -802,6 +813,7 @@ export function App({
       return;
     }
     const current = inputRef.current;
+    const wasActive = active;
     replaceInput(createInputState());
     setPaletteDismissed(false);
     setPaletteSelection(0);
@@ -813,6 +825,12 @@ export function App({
       if (prepared.errors.length > 0) appendLocal(prepared.errors, 'error');
       recordHistory(prepared.visibleText);
       lastPromptRef.current = prepared.outgoing;
+      const statusNow = controller.getState().status;
+      const stillActive =
+        wasActive && (statusNow === 'streaming' || statusNow === 'awaiting_approval');
+      if (stillActive) {
+        setSteeringNotices((items) => [...items, prepared.visibleText]);
+      }
       void controller.submit(prepared.outgoing);
     })();
   };
@@ -934,11 +952,15 @@ export function App({
       }
       if (key.type === 'enter') {
         if (inputRef.current.text.trim() !== '') {
-          queueCurrent(inputRef.current.text);
+          submitCurrentInput();
           return;
         }
         const decision = APPROVAL_OPTIONS[clamp(approvalSelection, 0, 2)] ?? 'deny';
         controller.approve(id, decision);
+        return;
+      }
+      if (key.type === 'tab' && inputRef.current.text.trim() !== '') {
+        submitCurrentInput(true);
         return;
       }
       if (key.type === 'escape') {
@@ -1183,7 +1205,7 @@ export function App({
     }
     if (editInputKey(key)) return;
     if (key.type === 'tab') {
-      submitCurrentInput();
+      submitCurrentInput(true);
       return;
     }
     if (key.type === 'left') {
@@ -1308,6 +1330,17 @@ export function App({
     </>
   );
 
+  const steeringLines = steeringPreviewLines(steeringNotices, theme);
+  const steeringView = steeringLines.length > 0 && (
+    <Box flexDirection="column" paddingX={1}>
+      {steeringLines.map((line, index) => (
+        <Text key={index} color={roleColor(theme, 'accent')} italic>
+          {line.text}
+        </Text>
+      ))}
+    </Box>
+  );
+
   const queueView = queuePreview.length > 0 && (
     <Box flexDirection="column" paddingX={1}>
       {queuePreview.map((line, index) => (
@@ -1394,6 +1427,7 @@ export function App({
         rows={rows}
         input={input}
         queue={queue}
+        steering={steeringNotices}
         overlay={overlayState}
         expanded={expanded}
         expandedPastes={expandedPastes}
@@ -1453,6 +1487,7 @@ export function App({
         )}
         {activityBar}
         {overlay}
+        {steeringView}
         {queueView}
         {rule}
         {inputBox}
@@ -1471,6 +1506,7 @@ export function App({
       theme={theme}
       input={input}
       queue={queue}
+      steering={steeringNotices}
       transcriptState={transcriptState}
       entries={sessionSwitching === 'new' ? [] : allEntries}
       liveFromIndex={liveFromIndex}

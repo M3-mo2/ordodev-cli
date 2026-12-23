@@ -131,10 +131,11 @@ idle ──send──▶ running ──tool needs write/exec──▶ waiting_ap
                    └─ turn/provider failure ─▶ error ──next send──▶ running
 ```
 
-`send` starts a turn only when idle; otherwise the text is queued (one turn at
-a time per session) and drained after the current turn settles. Separate
-sessions run concurrently in one event loop, so a long `run_command` in one
-session never blocks another. `ORDODEV_MAX_SESSIONS` (default 8) caps live
+`send` starts a turn when idle; while a turn is running it **steers** the text
+into the current turn (`controller.steer`, same path as local Enter) unless the
+caller passes `hold: true` (explicit Tab-hold queue), in which case it is queued
+and drained after the current turn settles. Separate sessions run concurrently
+in one event loop, so a long `run_command` in one session never blocks another. `ORDODEV_MAX_SESSIONS` (default 8) caps live
 sessions; the 9th `create`/attach fails with a clear `session_limit` message.
 `sessions` directory and file format stay identical to v0.8; existing records
 load without migration. `list` combines live summaries (state, pendingApproval,
@@ -336,9 +337,23 @@ One-shot `-p` is untouched.
   rows with DECSTBM (`CSI 1;<top>r`), anchored to the bottom of the terminal. The composer box + status/shortcut rows (plus activity/overlay/queue and the streaming live tail when
   present) are repainted in place with **relative cursor moves only** inside the reserved
   bottom rows; content printed above scrolls inside `1..<top>` and never clears/scrolls the
-  footer. The live tail stays above the composer and is flushed once to scrollback when the
-  turn idle/finalizes; typing only repaints the footer, never the transcript. Completed
-  entries use `splitFinalizedEntries` + flushed-key tracking so duplicates cannot re-emit.
+  footer. During a turn the live tail has a **stable row budget** (`STICKY_LIVE_TAIL_ROWS = 8`)
+  above the footer with blank padding; the reserved total height is kept stable across streaming
+  and after finalize so the scroll region top, cursor and footer never move. The live tail shows
+  only its last budget rows in place; the settled entry is flushed once to scrollback when the
+  turn finalizes. All redraws use relative cursor moves + erase-line (`2K`) in a single coalesced
+  frame write per tick (never `2J`/`3J`, never reprinting scrollback). Typing only repaints the
+  footer, never the transcript. Completed entries use `splitFinalizedEntries` + flushed-key
+  tracking + id-based transcript dedupe (`dedupeTranscriptEntries` / daemon client `dedupeEntries`)
+  so a user/assistant entry cannot be emitted twice during local send, streaming, finalize,
+  daemon replay or attach.
+- **Frame writer invariants** — `StickyInline` coalesces React renders through a single
+  `FrameScheduler` and calls `StickyTerminal.paintFrame({ reserved, scrollback })` once per
+  tick: reserved live/footer rows are diffed and updated in place with relative moves +
+  erase-line, and newly settled scrollback lines are appended in the same terminal write.
+  Streaming never emits `2J`/`3J`, absolute cursor jumps, scroll-region changes or repeated
+  transcript lines; every row padded to full terminal width, so footer/status width changes
+  never re-wrap the box.
 - **Height/width clamping** — composer box total height is clamped to 1–5 rows; the shortcut
   line is hidden first when height < 12 (meta status still shown), then rows shrink, but the
   composer stays visible for `H >= 4` and at least one scroll row is preserved. Below width 30
@@ -531,25 +546,54 @@ history is taller than the page; `PgUp`/`PgDn` and `Ctrl+U`/`Ctrl+D` also enter/
   `End`, `Esc`, `q`, or typing/sending a message returns to live view. `Home` jumps to
   the top and `↑`/`↓` step one line in this mode.
 - The composer remains pinned at the bottom and always editable; Enter while a turn is active
-  queues instead of dropping text.
+  steers into the current turn, and Tab holds the draft in the queue instead of dropping text.
 
 ### Queue while streaming
 
 `src/ui/queue.ts` implements `createQueue`, `enqueue`, `dequeue`, `interruptAndTakeFirst`,
 `clearQueue`, `peekQueue`, `queueLength`. While `streaming` or `awaiting_approval`:
 
-- typing edits the composer normally; `Enter` or `Tab` queues the trimmed prompt (unless it is a
-  slash command, which runs immediately) and shows the Codex-style preview above the composer:
-  `• Queued follow-up inputs`, `  ↳ <text>` (dim italic, each message capped at 3 lines with
-  `…`), and `    ⇧← edit last queued message`. `Shift+Left` / `Alt+Up` pops the newest queued
+- typing edits the composer normally. `Enter` while busy **steers** (mid-turn delivery) and
+  runs a slash command immediately; `Tab` while busy **holds** the trimmed prompt in the queue
+  (explicit old behavior) and shows the Codex-style preview above the composer:
+  `• Queued follow-up inputs (held)`, `  ↳ <text>` (dim italic, each message capped at 3 lines
+  with `…`), and `    ⇧← edit last queued message`. `Shift+Left` / `Alt+Up` pops the newest held
   message back into the composer.
 - During approval, `y`/`a`/`n`, arrows, and Enter on an empty composer belong to the approval;
-  other typing goes into the composer; Enter with text queues it.
+  other typing goes into the composer; Enter with text steers the active turn, Tab holds it in
+  the queue.
 - When the controller transitions from active (`streaming`/`awaiting_approval`) to inactive
-  (`idle`/`error`), an effect dequeues the first message and submits it; the next active→idle
-  transition submits the next, until empty. `Esc`/`Ctrl+C` once interrupts; the queued first
-  message is submitted when the controller becomes idle. `/quit` or `Ctrl+C` twice clears the
-  queue (writes a short cleared note) and exits.
+  (`idle`/`error`), an effect dequeues the first held message and submits it; the next
+  active→idle transition submits the next, until empty. `Esc`/`Ctrl+C` once interrupts; the
+  queued first message is submitted when the controller becomes idle. `/quit` or `Ctrl+C` twice
+  clears the queue (writes a short cleared note) and exits.
+
+### Mid-turn steering flow (Enter while running)
+
+```text
+UI Enter (active) ──▶ controller.submit(text) ──▶ steer(text)
+                         │                          ├─ append user entry to transcript (once)
+                         │                          ├─ push text to pendingSteers
+                         │                          └─ abort ONLY the in-flight model stream
+                         ▼
+turnLoop model round (aborted) ──▶ keep partial assistant message in history
+                         │           discard incomplete tool_calls, call onRoundRestart
+                         ├─▶ drain pendingSteers in order → messages.push(user)
+                         └─▶ next /chat request (same turn) sees the new user message
+tool batch in flight ────▶ wait for approval/tool result (never orphans tool_call)
+                         └─▶ append tool results, then drain pendingSteers → same next request
+turn finishes / error ───▶ drain any remaining steers into record.messages (abort-safe)
+```
+
+- Steering keeps a single transcript entry per message (id-based dedupe; replay reconstructs the
+  same order because steers are recorded in `messages` where they were injected). The UI shows a
+  transient `↳ steering…` line without repeating the user text.
+- `Tab` never calls `steer`; held messages stay in the local `queue.ts` state (or daemon
+  `send { hold: true }`) and are submitted after the turn settles.
+- `DaemonCore.send` checks the live session state: active + `hold !== true` calls
+  `controller.steer(text)` and returns `{ queued: false, steered: true }`; `hold: true` or a
+  controller without `steer` falls back to the session queue. Daemon events emit the user entry
+  immediately, so attach/replay from seq 0 reproduces the same order once.
 
 ### Typography: display width and styled-cluster bidi
 
@@ -681,8 +725,8 @@ token counter (`⠋ Working (7s · ↑1.5k · esc to interrupt)`) **above** the 
 run while the controller is active and stop when idle. `StatusBar` below the composer renders
 coloured meta chips (model, cwd, context usage, bar, balance) and a footer hint row; there is
 no duplicate far-right context-left label. Hints switch between `? for shortcuts · / commands ·
-Ctrl+T transcript`, `tab to queue message · esc to interrupt`, `esc to interrupt · Ctrl+C
-twice to quit`, and `Ctrl+C again to quit`. The composer is a luminous rounded box with
+Ctrl+T transcript`, `enter steer · tab hold in queue · esc to interrupt`, `esc to interrupt ·
+Ctrl+C twice to quit`, and `Ctrl+C again to quit`. The composer is a luminous rounded box with
 `composerBorder` (classic ASCII border in ASCII mode, plain under `NO_COLOR`) that collapses
 to borderless below 40 columns.
 

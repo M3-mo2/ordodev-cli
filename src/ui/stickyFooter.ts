@@ -43,13 +43,22 @@ export interface StickyTerminalOptions {
   rows?: number;
 }
 
+export interface StickyFrameInput {
+  /** Reserved live/footer rows, bottom-aligned; length must stay stable during a turn. */
+  reserved: readonly StyledLine[];
+  /** Finalized transcript/local lines committed to scrollback in this frame (once each). */
+  scrollback?: readonly StyledLine[];
+}
+
 /**
  * Owns the bottom scroll region and cursor invariant.
  *
  * Invariant after every operation: the scroll region is `CSI 1;<top>r`, the
  * cursor sits at `(top, 1)` (the last row of scrollback), and the bottom
- * `reservedHeight` rows are free for the footer. All footer redraws use
- * relative cursor moves only and never clear scrollback.
+ * `reservedHeight` rows are free for the live/footer region. Streaming/footer
+ * redraws use relative cursor moves + erase-line only and never clear or
+ * rewrite scrollback; geometry changes are limited to first paint, resize,
+ * session reset or committing a new reserved budget.
  */
 export class StickyTerminal {
   private active = false;
@@ -97,83 +106,107 @@ export class StickyTerminal {
     this.regionTop = this.rows;
     this.renderedFrame = [];
     if (!this.active) return;
-    this.write(RESET_SCROLL_REGION);
-    this.write(enterScrollRegion(this.rows));
-    this.write(`\x1b[${this.rows};1H`);
+    // Clear only old footer rows, never scrollback; geometry is rebuilt on the next paint.
+    this.write(`${RESET_SCROLL_REGION}${enterScrollRegion(this.rows)}\x1b[${this.rows};1H`);
   }
 
   private maxReserved(): number {
     return this.rows >= 2 ? this.rows - 1 : this.rows;
   }
 
-  private eraseRows(fromRow: number, toRow: number): void {
+  private buildGeometryChange(prevTop: number, prevHeight: number, nextTop: number, nextHeight: number): string {
     let out = '';
-    for (let row = Math.max(1, fromRow); row <= Math.min(this.rows, toRow); row += 1) {
-      out += `\x1b[${row};1H\x1b[2K`;
+    if (prevHeight === 0) {
+      out += `${RESET_SCROLL_REGION}${enterScrollRegion(nextTop)}\x1b[${nextTop};1H`;
+    } else if (nextHeight > prevHeight) {
+      const delta = nextHeight - prevHeight;
+      // Grow upward: scroll the old scroll region up to free rows without losing transcript content.
+      out += '\n'.repeat(delta);
+      out += `${RESET_SCROLL_REGION}${enterScrollRegion(nextTop)}\x1b[${nextTop};1H`;
+    } else {
+      // Shrink: erase only the old reserved rows (they were footer/live), never scrollback above them.
+      out += RESET_SCROLL_REGION;
+      for (let row = Math.min(prevTop + 1, this.rows); row <= this.rows; row += 1) {
+        out += `\x1b[${row};1H\x1b[2K`;
+      }
+      out += `${enterScrollRegion(nextTop)}\x1b[${nextTop};1H`;
     }
-    this.write(out);
+    this.regionTop = nextTop;
+    this.reservedHeight = nextHeight;
+    this.renderedFrame = [];
+    return out;
+  }
+
+  private buildReservedDiff(rows: readonly string[], height: number): string {
+    let output = '';
+    let cursorOffset = 0;
+    let changed = false;
+    for (let index = 0; index < height; index += 1) {
+      const row = rows[index] ?? '';
+      if (this.renderedFrame[index] === row) continue;
+      changed = true;
+      const targetOffset = index + 1;
+      const delta = targetOffset - cursorOffset;
+      if (delta > 0) output += `\x1b[${delta}B`;
+      else if (delta < 0) output += `\x1b[${-delta}A`;
+      output += `\r\x1b[2K${row}`;
+      cursorOffset = targetOffset;
+    }
+    if (!changed) return '';
+    if (cursorOffset !== 0) output += `\x1b[${cursorOffset}A`;
+    output += '\r';
+    return output;
+  }
+
+  private buildScrollback(lines: readonly StyledLine[]): string {
+    if (lines.length === 0) return '';
+    const rows = renderFrameRows(lines, this.columns, lines.length, this.options.theme);
+    let output = '';
+    for (const row of rows) output += `${row}\r\n`;
+    return output;
+  }
+
+  /**
+   * Atomically paint one frame: diff the reserved live/footer rows in place and
+   * append newly finalized scrollback lines in a single terminal write.
+   */
+  paintFrame(input: StickyFrameInput): void {
+    if (!this.active) this.enter();
+    const reservedLines = input.reserved;
+    const height = Math.min(Math.max(0, reservedLines.length), this.maxReserved());
+    const nextTop = Math.max(1, this.rows - height);
+    const prevTop = this.regionTop;
+    const prevHeight = this.reservedHeight;
+    let output = '';
+
+    if (height !== prevHeight || nextTop !== prevTop) {
+      output += this.buildGeometryChange(prevTop, prevHeight, nextTop, height);
+    }
+
+    if (height > 0) {
+      const rows = renderFrameRows(reservedLines.slice(0, height), this.columns, height, this.options.theme);
+      output += this.buildReservedDiff(rows, height);
+      this.renderedFrame = rows;
+    } else {
+      this.renderedFrame = [];
+    }
+
+    if (input.scrollback && input.scrollback.length > 0) {
+      output += this.buildScrollback(input.scrollback);
+    }
+    this.write(output);
   }
 
   /** Paint the reserved live/footer rows at the bottom and recompute the scroll region. */
   paintReserved(lines: readonly StyledLine[]): void {
-    if (!this.active) this.enter();
-    const height = Math.min(Math.max(0, lines.length), this.maxReserved());
-    const nextTop = Math.max(1, this.rows - height);
-    const previousTop = this.regionTop;
-    const previousHeight = this.reservedHeight;
-    const regionChanged = height !== previousHeight || nextTop !== previousTop;
-
-    if (regionChanged) {
-      this.write(RESET_SCROLL_REGION);
-      if (height > 0 || previousHeight > 0) {
-        this.eraseRows(Math.min(previousTop, nextTop) + 1, this.rows);
-      }
-      this.regionTop = nextTop;
-      this.reservedHeight = height;
-      this.write(enterScrollRegion(nextTop));
-      this.write(`\x1b[${nextTop};1H`);
-      this.renderedFrame = [];
-    }
-
-    if (height === 0) {
-      this.write(`\x1b[${nextTop};1H`);
-      this.renderedFrame = [];
-      return;
-    }
-
-    const rows = renderFrameRows(lines.slice(0, height), this.columns, height, this.options.theme);
-    let output = '';
-    let changed = false;
-    for (let index = 0; index < height; index += 1) {
-      const row = rows[index] ?? '';
-      if (this.renderedFrame[index] !== row) {
-        changed = true;
-        break;
-      }
-    }
-    if (changed) {
-      // Cursor is at (regionTop, 1); step down one relative row into the footer, then draw.
-      output += '\x1b[1B\r';
-      for (let index = 0; index < height; index += 1) {
-        output += rows[index] ?? '';
-        if (index < height - 1) output += '\x1b[1B\r';
-      }
-      output += `\x1b[${height}A\r`;
-      this.renderedFrame = rows;
-    }
-    this.write(output);
+    this.paintFrame({ reserved: lines });
   }
 
   /** Emit lines into the normal scrollback (top scroll region) without touching the footer. */
   writeScrollback(lines: readonly StyledLine[]): void {
     if (!this.active) this.enter();
     if (lines.length === 0) return;
-    const rows = renderFrameRows(lines, this.columns, lines.length, this.options.theme);
-    let output = '';
-    for (const row of rows) {
-      output += `${row}\r\n`;
-    }
-    this.write(output);
+    this.write(this.buildScrollback(lines));
   }
 
   /** Clear screen and scrollback (used by /new and session attach), then redraw footer. */

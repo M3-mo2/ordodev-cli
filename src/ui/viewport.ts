@@ -102,6 +102,23 @@ export function transcriptHeight(
   return buildTranscriptLines(entries, width, theme, options).length;
 }
 
+
+/** Id-based transcript dedupe: keep first-seen order, latest content for repeated ids. */
+export function dedupeTranscriptEntries(entries: readonly TranscriptEntry[]): TranscriptEntry[] {
+  const indexById = new Map<string, number>();
+  const out: TranscriptEntry[] = [];
+  for (const entry of entries) {
+    const existing = indexById.get(entry.id);
+    if (existing === undefined) {
+      indexById.set(entry.id, out.length);
+      out.push(entry);
+    } else {
+      out[existing] = entry;
+    }
+  }
+  return out;
+}
+
 export interface EntrySplit {
   finalized: TranscriptEntry[];
   live: TranscriptEntry | undefined;

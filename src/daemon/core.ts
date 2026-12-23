@@ -535,12 +535,15 @@ export class DaemonCore {
     return id;
   }
 
-  private async send(params: Record<string, unknown>): Promise<{ queued: boolean }> {
+  private async send(
+    params: Record<string, unknown>,
+  ): Promise<{ queued: boolean; steered?: boolean }> {
     const sessionId = this.requireSessionId(params);
     const text = params.text;
     if (typeof text !== 'string' || text.trim() === '') {
       throw new DaemonRpcError('invalid_params', 'text is required.');
     }
+    const hold = params.hold === true;
     const session = await this.ensureLive(sessionId);
     const active =
       session.inflight ||
@@ -549,6 +552,18 @@ export class DaemonCore {
       session.controller.getState().status === 'streaming' ||
       session.controller.getState().status === 'awaiting_approval';
     if (active) {
+      if (!hold && typeof session.controller.steer === 'function') {
+        if (session.controller.steer(text)) {
+          await this.flushMeta();
+          return { queued: false, steered: true };
+        }
+        const nowStatus = session.controller.getState().status;
+        if (nowStatus !== 'streaming' && nowStatus !== 'awaiting_approval' && !session.inflight) {
+          this.startTurn(session, text);
+          await this.flushMeta();
+          return { queued: false };
+        }
+      }
       session.queue.push(text);
       return { queued: true };
     }
