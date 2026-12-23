@@ -51,7 +51,7 @@ export function useAgentState(controller: AgentController, options: UseAgentStat
 
     const unsubscribe = controller.subscribe((next) => {
       latestRef.current = next;
-      if (isUrgent(currentRef.current, next)) {
+      if (throttleMs <= 0 || isUrgent(currentRef.current, next)) {
         clearTimer();
         currentRef.current = next;
         setState(next);

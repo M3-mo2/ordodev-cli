@@ -182,7 +182,7 @@ describe('parallel tool rows in the UI', () => {
 });
 
 describe('terminal resize', () => {
-  it('debounces stdout resize events', async () => {
+  it('updates terminal dimensions immediately on stdout resize events', async () => {
     function Probe() {
       const { columns, rows } = useTerminalSize();
       return <Text>{`${columns}x${rows}`}</Text>;
@@ -193,9 +193,8 @@ describe('terminal resize', () => {
     Object.defineProperty(view.stdout, 'columns', { value: 40, configurable: true });
     Object.defineProperty(view.stdout, 'rows', { value: 12, configurable: true });
     view.stdout.emit('resize');
-    await wait(RESIZE_DEBOUNCE_MS - 20);
-    expect(view.lastFrame()).toContain('100x24');
-    await wait(60);
+    await wait(0);
+    expect(RESIZE_DEBOUNCE_MS).toBe(0);
     expect(view.lastFrame()).toContain('40x12');
     view.unmount();
   });

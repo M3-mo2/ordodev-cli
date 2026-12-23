@@ -1,0 +1,1551 @@
+/** Full-screen alternate-buffer renderer: frame scheduler, diff painter, reflow cache and pure screen builder. */
+
+import { displayModel } from '../core/modelLabel.js';
+import type { AgentState, ApprovalRequest, SessionSummary, TranscriptEntry } from '../core/types.js';
+import { formatBannerLines } from './banner.js';
+import { layoutComposer, type ComposerCell, type ComposerRow } from './composer.js';
+import {
+  renderEntryLines,
+  styledLineText,
+  type EntryRenderOptions,
+  type StyledLine,
+  type StyledSegment,
+} from './entryLines.js';
+import {
+  APPROVAL_OPTIONS,
+  APPROVAL_OPTION_SHORTCUTS,
+  approvalOptionLabel,
+  approvalOptionStyle,
+} from './components/ApprovalPanel.js';
+import { formatSessionAge, MAX_PICKER_ROWS, sessionPickerOverlayRows } from './components/SessionPicker.js';
+import { MAX_MENTION_ROWS, mentionCandidateLabel, mentionOverlayRows } from './components/MentionPopup.js';
+import { CONFIRM_LOGOUT_ROWS } from './components/StatusBar.js';
+import { formatFooterHint, formatHeaderLine, truncateEnd, clamp } from './layout.js';
+import type { MentionCandidate } from './mentions.js';
+import { commandUsage, matchCommands } from '../cli/slashCommands.js';
+import { paletteOverlayRows, paletteRowStyle, MAX_PALETTE_ROWS } from './palette.js';
+import { MAX_INPUT_ROWS } from './layout.js';
+import type { InputState } from './inputModel.js';
+import type { QueueState } from './queue.js';
+import { queuePreviewLines } from './queue.js';
+import type { TranscriptState } from './transcript.js';
+import { layoutStyledRuns } from './textLayout.js';
+import {
+  activityFrame,
+  formatActivityLine,
+  formatBalance,
+  formatContextBar,
+  formatUsageSummary,
+  shortenCwd,
+  contextPercentUsed,
+} from './spinner.js';
+import {
+  colorName,
+  roleColor,
+  roleHex,
+  selectionColors,
+  type Theme,
+  type ThemeRoles,
+} from './theme.js';
+import { displayWidth, graphemeWidth, splitGraphemes, truncateDisplay } from './width.js';
+
+export const ENTER_ALT_SCREEN = '\x1b[?1049h';
+export const EXIT_ALT_SCREEN = '\x1b[?1049l';
+export const HIDE_CURSOR = '\x1b[?25l';
+export const SHOW_CURSOR = '\x1b[?25h';
+export const SYNC_UPDATE_BEGIN = '\x1b[?2026h';
+export const SYNC_UPDATE_END = '\x1b[?2026l';
+export const CLEAR_SCREEN = '\x1b[2J\x1b[H';
+export const CLEAR_SCREEN_AND_SCROLLBACK = '\x1b[2J\x1b[3J\x1b[H';
+export const DISABLE_AUTOWRAP = '\x1b[?7l';
+export const ENABLE_AUTOWRAP = '\x1b[?7h';
+
+export const DEFAULT_FPS = 60;
+
+export function resolveFrameIntervalMs(env: NodeJS.ProcessEnv = process.env): number {
+  const raw = env.ORDODEV_FPS;
+  const fps = raw === undefined ? DEFAULT_FPS : Number.parseFloat(raw);
+  if (!Number.isFinite(fps) || fps <= 0) return 1000 / DEFAULT_FPS;
+  return 1000 / Math.max(1, Math.min(144, fps));
+}
+
+export interface FrameClock {
+  now(): number;
+  setTimeout(fn: () => void, ms: number): ReturnType<typeof setTimeout>;
+  clearTimeout(handle: ReturnType<typeof setTimeout>): void;
+}
+
+const systemFrameClock: FrameClock = {
+  now: () => Date.now(),
+  setTimeout: (fn, ms) => {
+    const handle = setTimeout(fn, ms);
+    (handle as unknown as { unref?: () => void }).unref?.();
+    return handle;
+  },
+  clearTimeout: (handle) => clearTimeout(handle),
+};
+
+/**
+ * Leading-edge frame coalescer: the first request paints in the same tick, later
+ * requests within the frame window are collapsed into a single trailing paint.
+ */
+export class FrameScheduler {
+  private lastPaint = Number.NEGATIVE_INFINITY;
+  private timer: ReturnType<typeof setTimeout> | null = null;
+  private pending = false;
+  paints = 0;
+
+  constructor(
+    private readonly paint: () => void,
+    private readonly minFrameMs: number = resolveFrameIntervalMs(),
+    private readonly clock: FrameClock = systemFrameClock,
+  ) {}
+
+  request(): boolean {
+    const now = this.clock.now();
+    const elapsed = now - this.lastPaint;
+    if (elapsed >= this.minFrameMs) {
+      this.clearTimer();
+      this.pending = false;
+      this.doPaint(now);
+      return true;
+    }
+    this.pending = true;
+    if (this.timer === null) {
+      const delay = Math.max(0, this.minFrameMs - elapsed);
+      this.timer = this.clock.setTimeout(() => {
+        this.timer = null;
+        if (!this.pending) return;
+        this.pending = false;
+        this.doPaint(this.clock.now());
+      }, delay);
+    }
+    return false;
+  }
+
+  private doPaint(now: number): void {
+    this.lastPaint = now;
+    this.paints += 1;
+    this.paint();
+  }
+
+  private clearTimer(): void {
+    if (this.timer !== null) {
+      this.clock.clearTimeout(this.timer);
+      this.timer = null;
+    }
+  }
+
+  flush(): void {
+    this.clearTimer();
+    if (this.pending) {
+      this.pending = false;
+      this.doPaint(this.clock.now());
+    }
+  }
+
+  cancel(): void {
+    this.clearTimer();
+    this.pending = false;
+  }
+
+  get hasPending(): boolean {
+    return this.pending;
+  }
+}
+
+function segment(text: string, style: Omit<StyledSegment, 'text'> = {}): StyledSegment {
+  return { text, ...style };
+}
+
+function emptyLine(): StyledLine {
+  return { segments: [segment('')] };
+}
+
+function lineFromSegments(segments: StyledSegment[]): StyledLine {
+  const merged: StyledSegment[] = [];
+  for (const item of segments) {
+    if (item.text === '') continue;
+    const previous = merged[merged.length - 1];
+    if (
+      previous &&
+      previous.color === item.color &&
+      previous.bg === item.bg &&
+      previous.dim === item.dim &&
+      previous.bold === item.bold &&
+      previous.italic === item.italic &&
+      previous.inverse === item.inverse
+    ) {
+      previous.text += item.text;
+    } else {
+      merged.push({ ...item });
+    }
+  }
+  return { segments: merged.length > 0 ? merged : [segment('')] };
+}
+
+function lineWidth(line: StyledLine): number {
+  let total = 0;
+  for (const seg of line.segments) total += displayWidth(seg.text);
+  return total;
+}
+
+function plainSegments(line: StyledLine): string {
+  return line.segments.map((seg) => seg.text).join('');
+}
+
+/** Truncate a styled line to exactly `width` display cells (padding with plain spaces). */
+export function fitStyledLine(line: StyledLine, width: number): StyledLine {
+  const limit = Math.max(0, Math.floor(width));
+  if (limit === 0) return emptyLine();
+  const segments: StyledSegment[] = [];
+  let used = 0;
+  let truncated = false;
+  for (const seg of line.segments) {
+    if (truncated) break;
+    let text = '';
+    for (const grapheme of splitGraphemes(seg.text)) {
+      const w = graphemeWidth(grapheme);
+      if (used + w > limit) {
+        truncated = true;
+        break;
+      }
+      text += grapheme;
+      used += w;
+    }
+    if (text !== '') segments.push({ ...seg, text });
+  }
+  if (used < limit) segments.push(segment(' '.repeat(limit - used)));
+  return { segments: segments.length > 0 ? segments : [segment(' '.repeat(limit))] };
+}
+
+export function renderFrameRows(
+  lines: readonly StyledLine[],
+  width: number,
+  height: number,
+  theme: Theme,
+): string[] {
+  const w = Math.max(1, Math.floor(width));
+  const h = Math.max(1, Math.floor(height));
+  const rows: string[] = [];
+  for (let index = 0; index < h; index += 1) {
+    const line = fitStyledLine(lines[index] ?? emptyLine(), w);
+    rows.push(renderLineAnsi(line, theme));
+  }
+  return rows;
+}
+
+function renderLineAnsi(line: StyledLine, theme: Theme): string {
+  let output = '';
+  for (const seg of line.segments) {
+    if (!theme.color) {
+      output += seg.text;
+      continue;
+    }
+    const codes: string[] = [];
+    if (seg.bold) codes.push('1');
+    if (seg.dim) codes.push('2');
+    if (seg.italic) codes.push('3');
+    if (seg.inverse) codes.push('7');
+    const named = seg.color ? colorName(theme, seg.color) : undefined;
+    if (named) {
+      const code = named === 'gray' || named === 'grey' ? '90' : colorNameToAnsi(named);
+      if (code) codes.push(code);
+    }
+    const bg = seg.bg ? colorName(theme, seg.bg) : undefined;
+    if (bg) {
+      const code = colorNameToAnsi(bg, true);
+      if (code) codes.push(code);
+    }
+    if (codes.length === 0) {
+      output += seg.text;
+    } else {
+      output += `\x1b[${codes.join(';')}m${seg.text}\x1b[0m`;
+    }
+  }
+  return output;
+}
+
+function colorNameToAnsi(color: string, background = false): string | null {
+  if (color.startsWith('#')) {
+    const hex = color.slice(1);
+    if (hex.length === 6) {
+      const r = Number.parseInt(hex.slice(0, 2), 16);
+      const g = Number.parseInt(hex.slice(2, 4), 16);
+      const b = Number.parseInt(hex.slice(4, 6), 16);
+      return `${background ? 48 : 38};2;${r};${g};${b}`;
+    }
+    return null;
+  }
+  const table: Record<string, number> = {
+    black: 30,
+    red: 31,
+    green: 32,
+    yellow: 33,
+    blue: 34,
+    magenta: 35,
+    cyan: 36,
+    white: 37,
+    gray: 90,
+    grey: 90,
+  };
+  const base = table[color];
+  if (base === undefined) return null;
+  return String(background ? base + 10 : base);
+}
+
+export interface PaintResult {
+  painted: boolean;
+  changedRows: number;
+  rows: number;
+  bytes: number;
+}
+
+/** Diff/minimal repaint engine: only changed rows are written, wrapped in synchronized update markers. */
+export class FramePainter {
+  private previous: string[] = [];
+  private previousWidth = 0;
+  private previousHeight = 0;
+  frames = 0;
+  rowsPainted = 0;
+  bytesWritten = 0;
+  cleared = 0;
+
+  constructor(
+    private readonly write: (data: string) => void,
+    private readonly theme: Theme,
+    private readonly options: { syncUpdates?: boolean } = {},
+  ) {}
+
+  paint(
+    lines: readonly StyledLine[],
+    width: number,
+    height: number,
+    options: { forceFull?: boolean } = {},
+  ): PaintResult {
+    const w = Math.max(1, Math.floor(width));
+    const h = Math.max(1, Math.floor(height));
+    const forceFull =
+      options.forceFull === true ||
+      w !== this.previousWidth ||
+      h !== this.previousHeight ||
+      this.previous.length === 0;
+    const next = renderFrameRows(lines, w, h, this.theme);
+    const changed: number[] = [];
+    for (let row = 0; row < h; row += 1) {
+      if (forceFull || next[row] !== this.previous[row]) changed.push(row);
+    }
+    if (changed.length === 0 && this.previousHeight === h && this.previousWidth === w) {
+      return { painted: false, changedRows: 0, rows: h, bytes: 0 };
+    }
+    const sync = this.options.syncUpdates !== false;
+    let output = '';
+    if (sync) output += SYNC_UPDATE_BEGIN;
+    let cursorRow = 0;
+    let cursorCol = 1;
+    for (const row of changed) {
+      output += `\x1b[${row + 1};1H${next[row]}`;
+      // Never use a full-screen clear; absolute addressing keeps writes minimal.
+      cursorRow = row + 1;
+      cursorCol = Math.min(w + 1, w);
+    }
+    if (changed.length > 0) {
+      output += `\x1b[${cursorRow};${cursorCol}H`;
+    }
+    if (sync) output += SYNC_UPDATE_END;
+    this.write(output);
+    this.previous = next;
+    this.previousWidth = w;
+    this.previousHeight = h;
+    this.previousHeight = h;
+    this.frames += 1;
+    this.rowsPainted += changed.length;
+    this.bytesWritten += output.length;
+    return { painted: true, changedRows: changed.length, rows: h, bytes: output.length };
+  }
+
+  reset(): void {
+    this.previous = [];
+    this.previousWidth = 0;
+    this.previousHeight = 0;
+  }
+
+  screen(): string[] {
+    return [...this.previous];
+  }
+}
+
+export interface ReflowAnchor {
+  entryId: string;
+  lineOffset: number;
+}
+
+export interface ReflowStats {
+  hits: number;
+  misses: number;
+  entriesLaidOut: number;
+  visibleEntries: number;
+}
+
+export interface EntryLayoutOptions {
+  expanded?: boolean;
+  entryOptions: (entry: TranscriptEntry, live: boolean) => EntryRenderOptions;
+  liveFromIndex?: number;
+}
+
+function optionsCacheKey(options: EntryRenderOptions): string {
+  return `${options.expanded ? 1 : 0}|${options.live ? 1 : 0}|${options.reasoningElapsedMs ?? ''}|${options.reasoningTokens ?? ''}|${options.live ? options.tick ?? 0 : ''}`;
+}
+
+interface EntryRecord {
+  entry: TranscriptEntry;
+  version: string;
+  lines: Map<string, StyledLine[]>;
+  heights: Map<string, number>;
+}
+
+function entryVersion(entry: TranscriptEntry): string {
+  if (!entry.tool) return `${entry.kind}\u0000${entry.text}`;
+  const tool = entry.tool;
+  return `${entry.kind}\u0000${entry.text}\u0000${tool.name}\u0000${tool.status}\u0000${tool.result ?? ''}\u0000${JSON.stringify(tool.arguments ?? null)}`;
+}
+
+function fastLineCount(text: string, width: number): number {
+  const safe = Math.max(1, width);
+  let total = 0;
+  for (const line of text.split('\n')) {
+    // Cheap width proxy for offscreen estimates (exact rendering only happens for visible entries).
+    total += Math.max(1, Math.ceil(line.length / safe));
+  }
+  return total;
+}
+
+/** Per-entry laid-out line cache keyed by content version + width; offscreen entries use cheap estimates. */
+export class ReflowCache {
+  private records = new Map<string, EntryRecord>();
+  private estimates = new WeakMap<TranscriptEntry, Map<string, number>>();
+  stats: ReflowStats = { hits: 0, misses: 0, entriesLaidOut: 0, visibleEntries: 0 };
+
+  constructor(private readonly theme: Theme) {}
+
+  resetStats(): void {
+    this.stats = { hits: 0, misses: 0, entriesLaidOut: 0, visibleEntries: 0 };
+  }
+
+  clear(): void {
+    this.records.clear();
+    this.estimates = new WeakMap();
+  }
+
+  private recordFor(entry: TranscriptEntry): EntryRecord {
+    const version = entryVersion(entry);
+    let record = this.records.get(entry.id);
+    if (!record || record.entry !== entry || record.version !== version) {
+      record = { entry, version, lines: new Map(), heights: new Map() };
+      this.records.set(entry.id, record);
+    }
+    return record;
+  }
+
+  private pruneRecord(entryId: string): void {
+    const record = this.records.get(entryId);
+    if (!record) return;
+    while (record.lines.size > 8) {
+      const first = record.lines.keys().next().value as string | undefined;
+      if (first === undefined) break;
+      record.lines.delete(first);
+    }
+    while (record.heights.size > 8) {
+      const first = record.heights.keys().next().value as string | undefined;
+      if (first === undefined) break;
+      record.heights.delete(first);
+    }
+  }
+
+  getLines(entry: TranscriptEntry, width: number, options: EntryRenderOptions): StyledLine[] {
+    const record = this.recordFor(entry);
+    const safeWidth = Math.max(1, Math.floor(width));
+    const key = `${safeWidth}|${optionsCacheKey(options)}`;
+    const cached = record.lines.get(key);
+    if (cached) {
+      this.stats.hits += 1;
+      return cached;
+    }
+    this.stats.misses += 1;
+    this.stats.entriesLaidOut += 1;
+    const rendered = renderEntryLines(entry, safeWidth, this.theme, options);
+    record.lines.set(key, rendered);
+    if (!options.live) {
+      record.heights.set(`${safeWidth}|${options.expanded ? 1 : 0}`, rendered.length);
+    }
+    this.pruneRecord(entry.id);
+    return rendered;
+  }
+
+  stableHeight(entry: TranscriptEntry, width: number, expanded: boolean): number | null {
+    const record = this.records.get(entry.id);
+    if (!record || record.entry !== entry) return null;
+    return record.heights.get(`${Math.max(1, Math.floor(width))}|${expanded ? 1 : 0}`) ?? null;
+  }
+
+  estimateLines(entry: TranscriptEntry, width: number, expanded: boolean): number {
+    const safeWidth = Math.max(1, Math.floor(width));
+    const estimateKey = `${safeWidth}|${expanded ? 1 : 0}`;
+    const byWidth = this.estimates.get(entry);
+    const cached = byWidth?.get(estimateKey);
+    if (cached !== undefined) return cached;
+    const stable = this.stableHeight(entry, safeWidth, expanded);
+    let height: number;
+    if (stable !== null) {
+      height = Math.max(1, stable);
+    } else if (entry.kind === 'reasoning') {
+      height = expanded ? 1 + Math.min(8, fastLineCount(entry.text, safeWidth - 2)) : 1;
+    } else if (entry.kind === 'tool') {
+      const resultLines = entry.tool?.result ? entry.tool.result.split('\n').length : 0;
+      height = 1 + Math.min(expanded ? 20 : 4, resultLines);
+      if (entry.tool?.name === 'write_file' || entry.tool?.name === 'edit_file') {
+        height += Math.min(expanded ? 30 : 8, 2);
+      }
+    } else if (entry.kind === 'help') {
+      height = Math.min(24, 4 + fastLineCount(entry.text, Math.max(8, safeWidth - 4)));
+    } else {
+      height = fastLineCount(entry.text, Math.max(4, safeWidth - 2));
+    }
+    const safe = Math.max(1, height);
+    let map = this.estimates.get(entry);
+    if (!map) {
+      map = new Map();
+      this.estimates.set(entry, map);
+    }
+    if (map.size > 8) map.clear();
+    map.set(estimateKey, safe);
+    return safe;
+  }
+}
+
+export interface TranscriptViewport {
+  lines: StyledLine[];
+  totalLines: number;
+  maxScrollTop: number;
+  scrollTop: number;
+  follow: boolean;
+  hiddenAbove: number;
+  hiddenBelow: number;
+  anchor: ReflowAnchor | null;
+  visibleEntryCount: number;
+}
+
+function blankLine(): StyledLine {
+  return emptyLine();
+}
+
+function entryBlock(options: EntryRenderOptions): (lines: StyledLine[]) => StyledLine[] {
+  void options;
+  return (lines) => lines;
+}
+
+/** Lay out only the visible transcript entries; offscreen entries contribute cheap heights. */
+export function layoutTranscriptViewport(
+  cache: ReflowCache,
+  entries: readonly TranscriptEntry[],
+  width: number,
+  height: number,
+  options: EntryLayoutOptions & {
+    follow: boolean;
+    scrollTop: number;
+    anchor?: ReflowAnchor | null;
+  },
+): TranscriptViewport {
+  const safeHeight = Math.max(1, Math.floor(height));
+  const safeWidth = Math.max(1, Math.floor(width));
+  const expanded = options.expanded === true;
+  const liveFrom = options.liveFromIndex ?? entries.length;
+  const count = entries.length;
+  cache.stats.visibleEntries = 0;
+  if (count === 0) {
+    return {
+      lines: [],
+      totalLines: 0,
+      maxScrollTop: 0,
+      scrollTop: 0,
+      follow: options.follow,
+      hiddenAbove: 0,
+      hiddenBelow: 0,
+      anchor: null,
+      visibleEntryCount: 0,
+    };
+  }
+
+  const optionsFor = (index: number): EntryRenderOptions => options.entryOptions(entries[index]!, index >= liveFrom);
+  const estimateBlock = (index: number): number => {
+    const entry = entries[index]!;
+    const lines = cache.estimateLines(entry, safeWidth, expanded);
+    return Math.max(1, lines) + (index > 0 ? 1 : 0);
+  };
+  const exactBlockLines = (index: number): StyledLine[] => {
+    const entry = entries[index]!;
+    const rendered = cache.getLines(entry, safeWidth, optionsFor(index));
+    cache.stats.visibleEntries += 1;
+    if (index === 0) return rendered;
+    return [blankLine(), ...rendered];
+  };
+
+  const totalEstimateAdjusted = (exactBlocks: Map<number, number>): number => {
+    let total = 0;
+    for (let index = 0; index < count; index += 1) {
+      const actual = exactBlocks.get(index);
+      total += actual ?? estimateBlock(index);
+    }
+    return total;
+  };
+
+  if (options.follow) {
+    const blocks: Array<{ index: number; lines: StyledLine[] }> = [];
+    const exactBlocks = new Map<number, number>();
+    let used = 0;
+    let index = count - 1;
+    while (index >= 0 && used < safeHeight) {
+      const block = exactBlockLines(index);
+      exactBlocks.set(index, block.length);
+      blocks.unshift({ index, lines: block });
+      used += block.length;
+      index -= 1;
+    }
+    const flat = blocks.flatMap((block) => block.lines);
+    const slice = flat.length > safeHeight ? flat.slice(flat.length - safeHeight) : flat;
+    const totalLines = totalEstimateAdjusted(exactBlocks);
+    const maxScrollTop = Math.max(0, totalLines - safeHeight);
+    return {
+      lines: slice,
+      totalLines,
+      maxScrollTop,
+      scrollTop: maxScrollTop,
+      follow: true,
+      hiddenAbove: Math.max(0, maxScrollTop),
+      hiddenBelow: 0,
+      anchor: null,
+      visibleEntryCount: blocks.length,
+    };
+  }
+
+  // Scrolled: anchor by entry id + line offset when resizing, otherwise use scrollTop.
+  let startIndex = 0;
+  let startOffset = 0;
+  let useAnchor: ReflowAnchor | null = options.anchor ?? null;
+  if (useAnchor) {
+    const found = entries.findIndex((entry) => entry.id === useAnchor!.entryId);
+    if (found < 0) useAnchor = null;
+    else {
+      startIndex = found;
+      const block = exactBlockLines(found);
+      const leading = found > 0 ? 1 : 0;
+      const maxOffset = Math.max(0, block.length - 1);
+      startOffset = clamp(leading + Math.max(0, useAnchor.lineOffset), 0, maxOffset);
+    }
+  }
+  if (!useAnchor) {
+    const requested = clamp(options.scrollTop, 0, Number.MAX_SAFE_INTEGER);
+    let cursor = 0;
+    let located = false;
+    for (let index = 0; index < count; index += 1) {
+      const blockHeight = estimateBlock(index);
+      if (cursor + blockHeight > requested) {
+        startIndex = index;
+        startOffset = requested - cursor;
+        located = true;
+        break;
+      }
+      cursor += blockHeight;
+    }
+    if (!located) {
+      startIndex = count - 1;
+      const lastEstimate = estimateBlock(startIndex);
+      startOffset = Math.max(0, lastEstimate - 1);
+    }
+  }
+
+  const blocks: Array<{ index: number; lines: StyledLine[] }> = [];
+  const exactBlocks = new Map<number, number>();
+  let remaining = safeHeight;
+  let cursorOffset = startOffset;
+  let index = startIndex;
+  let linesUsed = 0;
+  while (index < count && remaining > 0) {
+    const block = exactBlockLines(index);
+    exactBlocks.set(index, block.length);
+    const from = index === startIndex ? Math.min(cursorOffset, Math.max(0, block.length - 1)) : 0;
+    const piece = block.slice(from, from + remaining);
+    if (piece.length > 0) {
+      blocks.push({ index, lines: piece });
+      linesUsed += piece.length;
+      remaining -= piece.length;
+    }
+    index += 1;
+  }
+  const flat = blocks.flatMap((block) => block.lines);
+  const slice = flat.slice(0, safeHeight);
+
+  // Compute numeric scrollTop from the located start row using estimates/exact heights.
+  let prefix = 0;
+  for (let before = 0; before < startIndex; before += 1) prefix += estimateBlock(before);
+  const startBlockLength = exactBlocks.get(startIndex) ?? estimateBlock(startIndex);
+  const absoluteStart = prefix + clamp(startOffset, 0, Math.max(0, startBlockLength - 1));
+  const totalLines = Math.max(
+    totalEstimateAdjusted(exactBlocks),
+    absoluteStart + slice.length,
+  );
+  const maxScrollTop = Math.max(0, totalLines - safeHeight);
+  const scrollTop = clamp(absoluteStart, 0, maxScrollTop);
+  const firstBlock = blocks[0];
+  const firstEntryIndex = firstBlock ? firstBlock.index : startIndex;
+  const firstEntry = entries[firstEntryIndex]!;
+  const firstExact = exactBlocks.get(firstEntryIndex) ?? estimateBlock(firstEntryIndex);
+  const firstBlockStart = blocks[0] ? prefix : absoluteStart;
+  const offsetInBlock = Math.max(0, absoluteStart - firstBlockStart);
+  const leading = firstEntryIndex > 0 ? 1 : 0;
+  const anchor: ReflowAnchor = {
+    entryId: firstEntry.id,
+    lineOffset: clamp(offsetInBlock - leading, 0, Math.max(0, firstExact - leading - 1)),
+  };
+  return {
+    lines: slice,
+    totalLines,
+    maxScrollTop,
+    scrollTop,
+    follow: false,
+    hiddenAbove: scrollTop,
+    hiddenBelow: Math.max(0, totalLines - scrollTop - slice.length),
+    anchor,
+    visibleEntryCount: blocks.length,
+  };
+}
+
+function boxLine(content: StyledLine, innerWidth: number, theme: Theme, borderColor: string): StyledLine {
+  const box = theme.glyphs.box;
+  const fitted = fitStyledLine(content, innerWidth);
+  return lineFromSegments([
+    segment(box.vertical, { color: borderColor }),
+    segment(' '),
+    ...fitted.segments,
+    segment(' '),
+    segment(box.vertical, { color: borderColor }),
+  ]);
+}
+
+function boxBorder(width: number, theme: Theme, color: string, top: boolean): StyledLine {
+  const box = theme.glyphs.box;
+  const inner = Math.max(0, width - 2);
+  return lineFromSegments([
+    segment(top ? box.topLeft : box.bottomLeft, { color }),
+    segment(box.horizontal.repeat(inner), { color }),
+    segment(top ? box.topRight : box.bottomRight, { color }),
+  ]);
+}
+
+function boxedLines(content: StyledLine[], width: number, theme: Theme, borderRole: keyof ThemeRoles): StyledLine[] {
+  const safeWidth = Math.max(4, Math.floor(width));
+  const borderColor = roleHex(theme, borderRole);
+  const innerWidth = Math.max(1, safeWidth - 4);
+  const lines: StyledLine[] = [boxBorder(safeWidth, theme, borderColor, true)];
+  for (const line of content) lines.push(boxLine(line, innerWidth, theme, borderColor));
+  lines.push(boxBorder(safeWidth, theme, borderColor, false));
+  return lines;
+}
+
+function layoutRunsToLines(runs: Array<{ text: string; style: { color?: string; bg?: string; dim?: boolean; bold?: boolean; italic?: boolean; inverse?: boolean } }>, width: number): StyledLine[] {
+  return layoutStyledRuns(runs, Math.max(1, width), { align: 'auto' }).lines.map((graphemes) =>
+    lineFromSegments(
+      graphemes.map((g) =>
+        segment(g.text, {
+          color: g.style.color,
+          bg: g.style.bg,
+          dim: g.style.dim,
+          bold: g.style.bold,
+          italic: g.style.italic,
+          inverse: g.style.inverse,
+        }),
+      ),
+    ),
+  );
+}
+
+function renderApprovalOverlay(
+  request: ApprovalRequest,
+  selectedIndex: number,
+  width: number,
+  theme: Theme,
+): StyledLine[] {
+  const selection = clamp(selectedIndex, 0, APPROVAL_OPTIONS.length - 1);
+  const isEdit = request.tool === 'write_file' || request.tool === 'edit_file';
+  const question =
+    request.tool === 'run_command'
+      ? 'Would you like to run the following command?'
+      : isEdit
+        ? 'Would you like to make the following edits?'
+        : `Would you like to use ${request.tool} on ${request.target}?`;
+  const subject = request.tool === 'run_command' ? `$ ${request.target}` : `Target: ${request.target}`;
+  const inner = Math.max(1, width - 4);
+  const content: StyledLine[] = [];
+  content.push(
+    ...layoutRunsToLines(
+      [{ text: question, style: { bold: true, color: roleHex(theme, 'warning') } }],
+      inner,
+    ),
+  );
+  content.push(emptyLine());
+  content.push(
+    ...layoutRunsToLines(
+      [{ text: subject, style: { dim: !isEdit, color: isEdit ? undefined : roleHex(theme, 'muted') } }],
+      inner,
+    ),
+  );
+  content.push(emptyLine());
+  APPROVAL_OPTIONS.forEach((decision, index) => {
+    const selected = index === selection;
+    const label = `${index + 1}. ${approvalOptionLabel(decision, request)} (${APPROVAL_OPTION_SHORTCUTS[decision]})`;
+    const styles = approvalOptionStyle(theme, selected, decision);
+    content.push(
+      ...layoutRunsToLines(
+        [
+          {
+            text: styles.marker,
+            style: {
+              color: styles.markerColor,
+              bg: styles.backgroundColor,
+              bold: styles.bold,
+            },
+          },
+          {
+            text: label,
+            style: {
+              color: styles.labelColor,
+              bg: styles.backgroundColor,
+              bold: styles.bold,
+            },
+          },
+        ],
+        inner,
+      ),
+    );
+  });
+  content.push(emptyLine());
+  content.push(
+    lineFromSegments([
+      segment('Press ', { dim: true }),
+      segment('enter', { bold: true, color: roleColor(theme, 'accent') }),
+      segment(' to confirm or ', { dim: true }),
+      segment('esc', { bold: true, color: roleColor(theme, 'accent') }),
+      segment(' to cancel', { dim: true }),
+    ]),
+  );
+  return boxedLines(content, width, theme, 'warning');
+}
+
+function renderPickerOverlay(
+  picker: { sessions: SessionSummary[]; selected: number },
+  width: number,
+  theme: Theme,
+  now = new Date(),
+): StyledLine[] {
+  const count = picker.sessions.length;
+  const selected = clamp(picker.selected, 0, Math.max(0, count - 1));
+  const windowStart = Math.max(0, Math.min(selected - Math.floor(MAX_PICKER_ROWS / 2), count - MAX_PICKER_ROWS));
+  const visible = picker.sessions.slice(windowStart, windowStart + MAX_PICKER_ROWS);
+  const inner = Math.max(8, width - 4);
+  const content: StyledLine[] = [];
+  content.push(lineFromSegments([segment('Sessions', { bold: true, color: roleColor(theme, 'accent') })]));
+  visible.forEach((session, offset) => {
+    const isSelected = windowStart + offset === selected;
+    const age = formatSessionAge(session.updatedAt, now);
+    const meta = `${age}${theme.ascii ? ' | ' : ' · '}${session.messageCount} msg`;
+    const titleWidth = Math.max(8, inner - displayWidth(session.id) - displayWidth(meta) - 6);
+    const title = truncateEnd(session.title || '(untitled)', titleWidth, theme.glyphs.ellipsis);
+    const selection = selectionColors(theme, isSelected);
+    content.push(
+      ...layoutRunsToLines(
+        [
+          {
+            text: isSelected ? `${theme.glyphs.user} ` : '  ',
+            style: {
+              color: selection.foreground ?? roleHex(theme, 'accent'),
+              bg: selection.background,
+              bold: selection.bold,
+            },
+          },
+          {
+            text: session.id,
+            style: { color: selection.foreground, bg: selection.background, bold: isSelected },
+          },
+          { text: ` ${title}`, style: { color: selection.foreground, bg: selection.background } },
+          {
+            text: ` ${meta}`,
+            style: { color: selection.foreground, bg: selection.background, dim: !isSelected },
+          },
+        ],
+        inner,
+      ),
+    );
+  });
+  content.push(
+    lineFromSegments([
+      segment(
+        theme.ascii ? '^v move | Enter resume | Esc cancel' : '↑↓ move · Enter resume · Esc cancel',
+        { dim: true },
+      ),
+    ]),
+  );
+  return boxedLines(content, width, theme, 'accent');
+}
+
+function renderConfirmLogoutOverlay(width: number, theme: Theme): StyledLine[] {
+  const inner = Math.max(4, width - 4);
+  const content = [
+    ...layoutRunsToLines(
+      [
+        {
+          text: 'Log out of Ordo? This revokes and deletes the saved token.',
+          style: { bold: true, color: roleHex(theme, 'warning') },
+        },
+      ],
+      inner,
+    ),
+    ...layoutRunsToLines(
+      [
+        {
+          text: theme.ascii ? '[y] yes | [n] cancel | Esc cancel' : '[y] yes · [n] cancel · Esc cancel',
+          style: { dim: true },
+        },
+      ],
+      inner,
+    ),
+  ];
+  return boxedLines(content, width, theme, 'warning');
+}
+
+function renderPaletteOverlay(
+  query: string,
+  selectedIndex: number,
+  width: number,
+  theme: Theme,
+): StyledLine[] {
+  const matches = matchCommands(query);
+  const inner = Math.max(8, width - 4);
+  if (matches.length === 0) {
+    return boxedLines([lineFromSegments([segment('no matches', { dim: true, italic: true })])], width, theme, 'border');
+  }
+  const count = matches.length;
+  const selected = clamp(selectedIndex, 0, count - 1);
+  const windowStart = Math.max(0, Math.min(selected - Math.floor(MAX_PALETTE_ROWS / 2), count - MAX_PALETTE_ROWS));
+  const visible = matches.slice(windowStart, windowStart + MAX_PALETTE_ROWS);
+  const nameColumn = Math.max(
+    ...matches.map((spec) => displayWidth(commandUsage(spec))),
+    Math.min(24, Math.floor(inner * 0.4)),
+  );
+  const content: StyledLine[] = [];
+  visible.forEach((spec, offset) => {
+    const isSelected = windowStart + offset === selected;
+    const styles = paletteRowStyle(theme, isSelected);
+    const usage = commandUsage(spec);
+    const pad = ' '.repeat(Math.max(2, nameColumn - displayWidth(usage) + 2));
+    const available = Math.max(8, inner - displayWidth(styles.marker) - nameColumn - 2);
+    const description = truncateDisplay(spec.description, available, theme.glyphs.ellipsis);
+    content.push(
+      ...layoutRunsToLines(
+        [
+          { text: styles.marker, style: { color: styles.markerColor, bg: styles.backgroundColor, bold: styles.bold } },
+          { text: usage, style: { color: styles.nameColor, bg: styles.backgroundColor, bold: styles.bold } },
+          { text: pad, style: { bg: styles.backgroundColor } },
+          {
+            text: description,
+            style: { color: styles.descriptionColor, bg: styles.backgroundColor, dim: styles.dimDescription },
+          },
+        ],
+        inner,
+      ),
+    );
+  });
+  return boxedLines(content, width, theme, 'accent');
+}
+
+function renderMentionOverlay(
+  candidates: readonly MentionCandidate[],
+  selectedIndex: number,
+  width: number,
+  theme: Theme,
+  query?: string,
+): StyledLine[] {
+  const inner = Math.max(12, width - 4);
+  const count = candidates.length;
+  if (count === 0) {
+    return boxedLines(
+      [
+        lineFromSegments([
+          segment(query ? `no matching paths for @${query}` : 'no paths', { dim: true, italic: true }),
+        ]),
+      ],
+      width,
+      theme,
+      'tableBorder',
+    );
+  }
+  const selected = clamp(selectedIndex, 0, count - 1);
+  const windowStart = Math.max(0, Math.min(selected - Math.floor(MAX_MENTION_ROWS / 2), count - MAX_MENTION_ROWS));
+  const visible = candidates.slice(windowStart, windowStart + MAX_MENTION_ROWS);
+  const content: StyledLine[] = [];
+  visible.forEach((candidate, offset) => {
+    const isSelected = windowStart + offset === selected;
+    const selection = selectionColors(theme, isSelected);
+    const label = mentionCandidateLabel(candidate);
+    const available = Math.max(8, inner - 2);
+    const shown =
+      displayWidth(label) <= available
+        ? label
+        : truncateEnd(label, available, theme.glyphs.ellipsis);
+    content.push(
+      ...layoutRunsToLines(
+        [
+          {
+            text: isSelected ? `${theme.glyphs.user} ` : '  ',
+            style: {
+              color: selection.foreground ?? roleHex(theme, 'accentAlt'),
+              bg: selection.background,
+              bold: isSelected,
+            },
+          },
+          {
+            text: shown,
+            style: {
+              color: selection.foreground ?? roleHex(theme, 'accent'),
+              bg: selection.background,
+              bold: isSelected,
+            },
+          },
+        ],
+        inner,
+      ),
+    );
+  });
+  return boxedLines(content, width, theme, 'tableBorder');
+}
+
+function composerContent(
+  input: InputState,
+  width: number,
+  theme: Theme,
+  expandedPastes: boolean,
+  maxRows: number,
+): StyledLine[] {
+  const safeWidth = Math.max(1, Math.floor(width));
+  const bordered = safeWidth >= 40;
+  const horizontalChrome = bordered ? 4 : 0;
+  const prompt = `${theme.glyphs.prompt} `;
+  const promptWidth = displayWidth(prompt);
+  const continuation = ' '.repeat(promptWidth);
+  const innerWidth = Math.max(1, safeWidth - horizontalChrome - promptWidth);
+  const accent = roleColor(theme, 'accent');
+  const accentAlt = roleColor(theme, 'accentAlt');
+  const layout = layoutComposer(input, innerWidth, { maxRows: Math.min(maxRows, MAX_INPUT_ROWS) });
+  const visibleRows = layout.rows.slice(layout.visibleStart, layout.visibleEnd);
+  const hiddenTotal = layout.hiddenAbove + layout.hiddenBelow;
+  const overflowText = `${theme.glyphs.ellipsis} +${hiddenTotal} lines`;
+  const content: StyledLine[] = [];
+
+  const renderRow = (row: ComposerRow, globalRow: number): StyledLine => {
+    const prefix = globalRow === 0 ? prompt : continuation;
+    const padLeft = row.direction === 'rtl' ? Math.max(0, innerWidth - row.width) : 0;
+    const segments: StyledSegment[] = [segment(prefix, { bold: true, color: accent })];
+    if (padLeft > 0) segments.push(segment(' '.repeat(padLeft)));
+    if (globalRow === layout.cursorRow) {
+      const caretCell = row.caretCell ?? row.cells.length;
+      row.cells.forEach((cell, index) => {
+        const color =
+          cell.kind === 'mention' ? accent : cell.kind === 'paste' ? accentAlt : undefined;
+        segments.push(
+          segment(cell.text, {
+            color,
+            bold: cell.kind !== 'text',
+            inverse: index === caretCell,
+          }),
+        );
+      });
+      if (caretCell >= row.cells.length) segments.push(segment(' ', { inverse: true }));
+    } else {
+      for (const cell of row.cells) {
+        const color = cell.kind === 'mention' ? accent : cell.kind === 'paste' ? accentAlt : undefined;
+        segments.push(segment(cell.text, { color, bold: cell.kind !== 'text' }));
+      }
+    }
+    return lineFromSegments(segments);
+  };
+
+  if (input.text === '') {
+    content.push(
+      lineFromSegments([
+        segment(prompt, { bold: true, color: accent }),
+        segment(' ', { inverse: true }),
+        segment(
+          truncateDisplay('Ask OrdoDev to do anything', Math.max(1, innerWidth - 1), theme.glyphs.ellipsis),
+          { dim: true },
+        ),
+      ]),
+    );
+  } else {
+    if (input.notice) {
+      content.push(
+        lineFromSegments([
+          segment(continuation, { color: roleColor(theme, 'warning') }),
+          segment(truncateDisplay(input.notice, innerWidth, theme.glyphs.ellipsis), {
+            color: roleColor(theme, 'warning'),
+          }),
+        ]),
+      );
+    }
+    if (layout.hiddenAbove > 0 && layout.hiddenBelow === 0) {
+      content.push(
+        lineFromSegments([segment(continuation, { color: accent }), segment(overflowText, { dim: true })]),
+      );
+    }
+    visibleRows.forEach((row, offset) => {
+      content.push(renderRow(row, layout.visibleStart + offset));
+    });
+    if (layout.hiddenBelow > 0) {
+      content.push(
+        lineFromSegments([segment(continuation, { color: accent }), segment(overflowText, { dim: true })]),
+      );
+    }
+    if (expandedPastes && (input.pastes?.length ?? 0) > 0) {
+      content.push(
+        lineFromSegments([
+          segment(continuation, { color: accentAlt }),
+          segment(
+            truncateDisplay(
+              `${input.pastes![0]!.text
+                .split('\n')
+                .slice(0, 3)
+                .join(theme.ascii ? ' | ' : ' ⏎ ')}${input.pastes![0]!.lines > 3 ? ` ${theme.glyphs.ellipsis}` : ''}`,
+              innerWidth,
+              theme.glyphs.ellipsis,
+            ),
+            { dim: true, italic: true },
+          ),
+        ]),
+      );
+    }
+  }
+
+  if (!bordered) return content;
+  const borderColor = roleColor(theme, 'composerBorder');
+  const box = theme.glyphs.box;
+  const innerTotal = Math.max(1, safeWidth - 4);
+  const lines: StyledLine[] = [];
+  lines.push(
+    lineFromSegments([
+      segment(box.topLeft, { color: borderColor, bold: true }),
+      segment(box.horizontal.repeat(Math.max(0, safeWidth - 2)), { color: borderColor, bold: true }),
+      segment(box.topRight, { color: borderColor, bold: true }),
+    ]),
+  );
+  for (const line of content) {
+    const fitted = fitStyledLine(line, innerTotal);
+    lines.push(
+      lineFromSegments([
+        segment(box.vertical, { color: borderColor, bold: true }),
+        segment(' '),
+        ...fitted.segments,
+        segment(' '),
+        segment(box.vertical, { color: borderColor, bold: true }),
+      ]),
+    );
+  }
+  lines.push(
+    lineFromSegments([
+      segment(box.bottomLeft, { color: borderColor, bold: true }),
+      segment(box.horizontal.repeat(Math.max(0, safeWidth - 2)), { color: borderColor, bold: true }),
+      segment(box.bottomRight, { color: borderColor, bold: true }),
+    ]),
+  );
+  return lines;
+}
+
+function buildMetaParts(state: AgentState, width: number, theme: Theme) {
+  const ascii = theme.ascii;
+  const sep = ascii ? ' | ' : ' · ';
+  const model = displayModel();
+  const cwd = shortenCwd(state.cwd, Math.max(10, Math.min(28, Math.floor((width || 80) * 0.3)))).replace(
+    /…/g,
+    ascii ? '...' : '…',
+  );
+  const usage = formatUsageSummary(state, undefined, ascii);
+  const bar = formatContextBar(state, undefined, { ascii });
+  const balance = formatBalance(state.balanceCents, ascii);
+  const percent = contextPercentUsed(state) ?? 0;
+  const barRole: keyof ThemeRoles = percent >= 80 ? 'error' : percent >= 50 ? 'warning' : 'success';
+  const parts: Array<{ text: string; color?: string; dim?: boolean; bold?: boolean }> = [
+    { text: model, color: roleHex(theme, 'accent'), bold: true },
+    { text: sep, dim: true },
+    { text: cwd, color: roleHex(theme, 'muted') },
+    { text: sep, dim: true },
+    { text: usage, color: roleHex(theme, 'assistant') },
+  ];
+  if (bar) {
+    parts.push({ text: ' ' }, { text: bar, color: roleHex(theme, barRole) });
+  }
+  parts.push({ text: sep, dim: true }, { text: balance, color: roleHex(theme, 'warning'), bold: true });
+  return parts;
+}
+
+function statusLines(
+  state: AgentState,
+  width: number,
+  theme: Theme,
+  options: {
+    hasDraft: boolean;
+    ctrlCArmed: boolean;
+    scrolled: boolean;
+    scrollTop: number;
+    totalLines: number;
+    viewportHeight: number;
+    newLines: number;
+    showMeta: boolean;
+  },
+): StyledLine[] {
+  const safeWidth = Math.max(1, Math.floor(width));
+  const lines: StyledLine[] = [];
+  if (options.showMeta) {
+    const parts = buildMetaParts(state, safeWidth, theme);
+    const fitted: StyledSegment[] = [];
+    let used = 0;
+    for (const part of parts) {
+      const remaining = safeWidth - used;
+      if (remaining <= 0) break;
+      const w = displayWidth(part.text);
+      if (w <= remaining) {
+        fitted.push(segment(part.text, { color: part.color, dim: part.dim, bold: part.bold }));
+        used += w;
+      } else {
+        if (remaining > 1) {
+          fitted.push(
+            segment(truncateEnd(part.text, remaining, theme.glyphs.ellipsis), {
+              color: part.color,
+              dim: part.dim,
+              bold: part.bold,
+            }),
+          );
+        }
+        break;
+      }
+    }
+    lines.push(lineFromSegments(fitted));
+  }
+  const active = state.status === 'streaming' || state.status === 'awaiting_approval';
+  let hint = formatFooterHint(safeWidth, {
+    active,
+    awaitingApproval: state.status === 'awaiting_approval',
+    hasDraft: options.hasDraft,
+    ctrlCArmed: options.ctrlCArmed,
+    transcript: options.scrolled,
+    ascii: theme.ascii,
+  });
+  if (options.scrolled) {
+    const top = options.scrollTop + 1;
+    const bottom = Math.min(options.totalLines, options.scrollTop + Math.max(1, options.viewportHeight));
+    const position = `L${top}-${bottom}/${Math.max(1, options.totalLines)}`;
+    const newHint = options.newLines > 0 ? ` · ${options.newLines} new lines` : '';
+    hint = `${position} · ${hint}${newHint}`;
+  }
+  lines.push(
+    lineFromSegments([segment(truncateEnd(hint, safeWidth, theme.glyphs.ellipsis), { dim: true })]),
+  );
+  return lines;
+}
+
+export interface FullscreenOverlayState {
+  pendingApproval: ApprovalRequest | null;
+  approvalSelection: number;
+  picker: { sessions: SessionSummary[]; selected: number } | null;
+  confirmLogout: boolean;
+  paletteOpen: boolean;
+  paletteSelection: number;
+  mentionCandidates: readonly MentionCandidate[];
+  mentionSelection: number;
+  mentionQuery?: { query: string } | null;
+}
+
+export interface FullscreenFrameInput {
+  state: AgentState;
+  size: { columns: number; rows: number };
+  version: string;
+  theme: Theme;
+  input: InputState;
+  queue: QueueState;
+  transcriptState: TranscriptState;
+  entries: readonly TranscriptEntry[];
+  liveFromIndex: number;
+  expanded: boolean;
+  expandedPastes: boolean;
+  overlay: FullscreenOverlayState;
+  startedAt: number | null;
+  clockTick: number;
+  ctrlCArmed: boolean;
+  activityLabel?: string;
+  anchor?: ReflowAnchor | null;
+  scrollTop?: number;
+  cache: ReflowCache;
+  newLines?: number;
+  now?: number;
+  reasoningTimes?: ReadonlyMap<string, { start: number; last: number }>;
+}
+
+export interface FullscreenFrame {
+  lines: StyledLine[];
+  width: number;
+  height: number;
+  viewport: TranscriptViewport;
+  cursor: { row: number; column: number } | null;
+  scrolled: boolean;
+}
+
+export function buildFullscreenFrame(input: FullscreenFrameInput): FullscreenFrame {
+  const columns = Math.max(1, Math.floor(input.size.columns) || 80);
+  const rows = Math.max(1, Math.floor(input.size.rows) || 24);
+  const theme = input.theme;
+  const margin = columns >= 14 ? 1 : 0;
+  const contentWidth = Math.max(1, columns - margin * 2);
+  const scrolled = input.transcriptState.mode === 'scroll';
+  const follow = !scrolled;
+  const active = input.state.status === 'streaming' || input.state.status === 'awaiting_approval';
+
+  const statusRowCount = rows >= 4 ? 2 : 1;
+  const now = input.now ?? Date.now();
+
+  const inputLinesCandidate = composerContent(
+    input.input,
+    contentWidth,
+    theme,
+    input.expandedPastes,
+    MAX_INPUT_ROWS,
+  );
+  const composerLines = inputLinesCandidate.slice(0, Math.max(1, rows - statusRowCount));
+  while (composerLines.length < 1) composerLines.push(emptyLine());
+  const composerRows = composerLines.length;
+
+  const overlayLines: StyledLine[] = [];
+  if (input.overlay.pendingApproval) {
+    overlayLines.push(
+      ...renderApprovalOverlay(
+        input.overlay.pendingApproval,
+        input.overlay.approvalSelection,
+        contentWidth,
+        theme,
+      ),
+    );
+  } else if (input.overlay.picker) {
+    overlayLines.push(...renderPickerOverlay(input.overlay.picker, contentWidth, theme));
+  } else if (input.overlay.confirmLogout) {
+    overlayLines.push(...renderConfirmLogoutOverlay(contentWidth, theme));
+  } else if (input.overlay.paletteOpen) {
+    overlayLines.push(
+      ...renderPaletteOverlay(input.input.text, input.overlay.paletteSelection, contentWidth, theme),
+    );
+  } else if (input.overlay.mentionCandidates.length > 0 || input.overlay.mentionQuery) {
+    overlayLines.push(
+      ...renderMentionOverlay(
+        input.overlay.mentionCandidates,
+        input.overlay.mentionSelection,
+        contentWidth,
+        theme,
+        input.overlay.mentionQuery?.query,
+      ),
+    );
+  }
+
+  const queuePreview = queuePreviewLines(input.queue.items, contentWidth, theme);
+  const queueLines = queuePreview.map((line) =>
+    lineFromSegments([
+      segment(line.text, {
+        color:
+          line.kind === 'header'
+            ? roleColor(theme, 'accent')
+            : line.kind === 'item'
+              ? roleColor(theme, 'assistant')
+              : undefined,
+        dim: line.kind !== 'header',
+        italic: line.kind === 'item',
+      }),
+    ]),
+  );
+
+  const activityText = active
+    ? formatActivityLine(input.state, {
+        startedAt: input.startedAt,
+        now,
+        tick: input.clockTick,
+        ascii: theme.ascii,
+        label: input.activityLabel,
+        model: displayModel(),
+      })
+    : '';
+  const activityLines: StyledLine[] =
+    activityText !== ''
+      ? [
+          lineFromSegments([
+            segment(
+              truncateEnd(activityText, contentWidth, theme.glyphs.ellipsis),
+              { color: roleColor(theme, active ? 'assistant' : 'muted'), dim: !active },
+            ),
+          ]),
+        ]
+      : [];
+
+  // Reserve header space; collapse at small widths/heights.
+  let headerLines: StyledLine[] = [];
+  if (rows >= 14 && columns >= 32) {
+    const banner = formatBannerLines({
+      version: input.version,
+      model: displayModel(),
+      cwd: input.state.cwd,
+      sessionId: input.state.sessionId,
+      balanceCents: input.state.balanceCents,
+      width: columns,
+      theme,
+    });
+    const maxHeader = Math.max(2, Math.min(banner.length, Math.floor(rows * 0.38)));
+    headerLines = banner.slice(0, maxHeader).map((line) => fitStyledLine(line, columns));
+  } else if (rows >= 5 && columns >= 18) {
+    headerLines = [
+      lineFromSegments([
+        segment(
+          formatHeaderLine({
+            version: input.version,
+            model: displayModel(),
+            cwd: input.state.cwd,
+            sessionId: input.state.sessionId,
+            balance: formatBalance(input.state.balanceCents, theme.ascii),
+            width: columns,
+            ascii: theme.ascii,
+          }),
+          { bold: true, color: roleColor(theme, 'accent') },
+        ),
+      ]),
+    ];
+  }
+
+  const fixedCost = statusRowCount + composerRows + Math.min(activityLines.length, 1) + Math.min(queueLines.length, 3) + Math.min(overlayLines.length, Math.max(0, rows));
+  const headerAllowance = Math.min(headerLines.length, Math.max(0, rows - statusRowCount - composerRows - 1));
+  headerLines = headerLines.slice(0, Math.max(0, Math.min(headerAllowance, headerLines.length)));
+  const availableForMiddle = Math.max(0, rows - statusRowCount - composerRows - headerLines.length);
+  const queueAllowed = queueLines.slice(0, Math.min(queueLines.length, 3, availableForMiddle));
+  const activityAllowed = activityLines.slice(
+    0,
+    Math.min(activityLines.length, 1, Math.max(0, availableForMiddle - queueAllowed.length)),
+  );
+  const overlayAllowance = Math.max(
+    0,
+    Math.min(overlayLines.length, availableForMiddle - queueAllowed.length - activityAllowed.length),
+  );
+  const overlayAllowed = overlayLines.slice(0, overlayAllowance);
+  const viewportHeight = Math.max(
+    0,
+    rows -
+      statusRowCount -
+      composerRows -
+      headerLines.length -
+      queueAllowed.length -
+      activityAllowed.length -
+      overlayAllowed.length,
+  );
+
+  const frameEntryOptions = (entry: TranscriptEntry, live: boolean): EntryRenderOptions => {
+    const timing = input.reasoningTimes?.get(entry.id);
+    const elapsed = timing
+      ? Math.max(0, (live ? now : timing.last) - timing.start)
+      : undefined;
+    return {
+      expanded: input.expanded,
+      live,
+      reasoningElapsedMs: elapsed,
+      tick: live ? input.clockTick : undefined,
+    };
+  };
+  const viewport =
+    viewportHeight > 0
+      ? layoutTranscriptViewport(input.cache, input.entries, contentWidth, viewportHeight, {
+          expanded: input.expanded,
+          entryOptions: frameEntryOptions,
+          liveFromIndex: input.liveFromIndex,
+          follow,
+          scrollTop: input.scrollTop ?? input.transcriptState.scrollTop,
+          anchor: follow ? null : input.anchor ?? null,
+        })
+      : {
+          lines: [],
+          totalLines: 0,
+          maxScrollTop: 0,
+          scrollTop: input.scrollTop ?? input.transcriptState.scrollTop,
+          follow,
+          hiddenAbove: 0,
+          hiddenBelow: 0,
+          anchor: null,
+          visibleEntryCount: 0,
+        };
+
+  const status = statusLines(input.state, contentWidth, theme, {
+    hasDraft: input.input.text.trim() !== '',
+    ctrlCArmed: input.ctrlCArmed,
+    scrolled,
+    scrollTop: viewport.scrollTop,
+    totalLines: viewport.totalLines,
+    viewportHeight,
+    newLines: input.newLines ?? 0,
+    showMeta: statusRowCount >= 2,
+  });
+
+  const body: StyledLine[] = [
+    ...headerLines,
+    ...viewport.lines.map((line) => fitStyledLine(line, contentWidth)),
+    ...activityAllowed,
+    ...overlayAllowed,
+    ...queueAllowed,
+    ...composerLines,
+    ...status,
+  ];
+  const lines = body.slice(0, rows).map((line) => {
+    if (lineWidth(line) > columns) return fitStyledLine(line, columns);
+    if (margin > 0) {
+      const withMargin = lineFromSegments([segment(' '.repeat(margin)), ...line.segments]);
+      return fitStyledLine(withMargin, columns);
+    }
+    return fitStyledLine(line, columns);
+  });
+
+  return {
+    lines,
+    width: columns,
+    height: rows,
+    viewport,
+    cursor: null,
+    scrolled,
+  };
+}
+
+export function overlayRowsFor(overlay: FullscreenOverlayState): number {
+  if (overlay.pendingApproval) return 11;
+  if (overlay.picker) return sessionPickerOverlayRows(overlay.picker.sessions.length);
+  if (overlay.confirmLogout) return CONFIRM_LOGOUT_ROWS;
+  if (overlay.paletteOpen) return paletteOverlayRows('');
+  if (overlay.mentionCandidates.length > 0 || overlay.mentionQuery) {
+    return mentionOverlayRows(overlay.mentionCandidates.length);
+  }
+  return 0;
+}
+
+export function parseFpsEnv(env: NodeJS.ProcessEnv = process.env): number {
+  const interval = resolveFrameIntervalMs(env);
+  return interval > 0 ? Math.round(1000 / interval) : DEFAULT_FPS;
+}
+
+export function stripAnsi(text: string): string {
+  return text.replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g, '');
+}
+
+export { styledLineText };

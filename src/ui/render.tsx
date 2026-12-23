@@ -1,4 +1,4 @@
-/** Ink render entry point: inline by default, opt-in fullscreen (ORDODEV_FULLSCREEN=1), clean restore. */
+/** Ink render entry point: full-screen alternate buffer by default, inline with ORDODEV_INLINE=1, clean restore. */
 
 import React from 'react';
 import { render } from 'ink';
@@ -20,7 +20,11 @@ export function resolveUiMode(
   env: NodeJS.ProcessEnv = process.env,
   isTTY: boolean = Boolean(process.stdout.isTTY),
 ): 'inline' | 'fullscreen' {
-  return isTTY && env.ORDODEV_FULLSCREEN === '1' ? 'fullscreen' : 'inline';
+  if (!isTTY) return 'inline';
+  if (env.CI === '1' || env.CI === 'true') return 'inline';
+  if (env.ORDODEV_INLINE === '1' || env.ORDODEV_INLINE === 'true') return 'inline';
+  if (env.ORDODEV_FULLSCREEN === '0' || env.ORDODEV_NO_ALT_SCREEN === '1') return 'inline';
+  return 'fullscreen';
 }
 
 export async function runInkApp(
@@ -32,7 +36,11 @@ export async function runInkApp(
   const useAltScreen = mode === 'fullscreen';
   const theme = resolveTheme(process.env, Boolean(stdout.isTTY), { theme: options.theme });
   const animateBanner =
-    Boolean(stdout.isTTY) && theme.color && !theme.ascii && process.env.ORDODEV_NO_ANIMATION !== '1';
+    mode === 'inline' &&
+    Boolean(stdout.isTTY) &&
+    theme.color &&
+    !theme.ascii &&
+    process.env.ORDODEV_NO_ANIMATION !== '1';
 
   const terminal = createTerminalSession((data) => stdout.write(data), useAltScreen);
   let outcome: InkOutcome = { type: 'quit' };
@@ -86,6 +94,14 @@ export async function runInkApp(
       // Already unmounted by useApp().exit().
     }
     restore();
+    if (useAltScreen) {
+      const state = controller.getState();
+      const count = state.transcript.length;
+      const shortId = state.sessionId ? state.sessionId.slice(0, 8) : '-';
+      stdout.write(
+        `OrdoDev ${options.version} · session ${shortId} · ${count} ${count === 1 ? 'entry' : 'entries'}\n`,
+      );
+    }
   }
 
   return outcome;

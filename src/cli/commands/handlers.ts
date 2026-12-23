@@ -18,7 +18,7 @@ export interface HandlerResult {
 export const KEYBINDINGS_HELP: readonly string[] = [
   'Enter send (queues while running) · Tab queue/send · \\ + Enter / Ctrl+J / Alt+Enter newline',
   '↑/↓ history (or move lines) · ←/→/Home/End cursor · Backspace/Delete edit',
-  'Ctrl+T transcript overlay · PgUp/PgDn/Ctrl+U/D scroll · Home top · End/Esc/q return · Ctrl+O/R expand',
+  'Ctrl+T transcript overlay · PgUp/PgDn/Ctrl+U/D/wheel scroll · Home top · End/Esc/q return · Ctrl+O/R expand',
   'Shift+Left / Alt+Up edit last queued message',
   'Esc interrupts and sends next queued prompt · Ctrl+C once interrupts / twice quits (clears queue)',
   'Approval: y allow once · a always this session · n or d deny · arrows + Enter; typing still queues',
