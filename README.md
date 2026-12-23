@@ -1,6 +1,6 @@
 # OrdoDev CLI
 
-Interactive terminal agent for [Ordo](https://t.me/OrdoBot) — Claude-Code/Codex-style REPL with streaming transcript, client-side tools, approvals, and encrypted local sessions.
+Interactive terminal agent for [Ordo](https://t.me/OrdoBot) — Claude-Code-style full-screen REPL with a stable streaming transcript, slash-command palette, markdown rendering, mini diffs, client-side tools, approvals, and encrypted local sessions.
 
 - **Server is the brain**: hidden system prompt, provider keys, billing/wallet live on the Ordo server.
 - **CLI is the hands**: terminal UI, local conversation, and tool execution inside your project directory.
@@ -33,7 +33,7 @@ First run without credentials prints a friendly message asking you to run `ordo 
 
 | Command | Description |
 | --- | --- |
-| `ordo` | Interactive REPL (Ink): banner, session id/cwd, streaming transcript, tool cards, approval prompts, status bar (`model · balance · tokens`) |
+| `ordo` | Interactive full-screen REPL (Ink + alternate screen): fixed header, scrollable transcript viewport, pinned input, status/spinner line |
 | `ordo -p "prompt"` / `ordo --print "prompt"` | Non-interactive one-shot turn loop; prints final assistant text, exits `0`/`1` |
 | `ordo login` | Device flow: calls `/auth/device`, shows link + code, polls `/auth/token` every 2s until authorized or expired (10 min), stores token |
 | `ordo logout` | Revokes token on server and deletes it locally |
@@ -50,9 +50,69 @@ Flags:
 - `--yolo` — auto-approve all `write`/`exec` tools and print a one-line warning at start.
 - `--approve read,write` — auto-approve listed permission classes (useful with `-p`; non-interactive mode denies `write`/`exec` by default).
 
-Interactive keys: `Enter` submit, `Ctrl+C` interrupts the current turn (press twice to exit), `Esc` also interrupts; while approving press `y` once, `a` always for this session, or `n` deny.
+### Interactive UI
 
-Environment variables (all read in `src/config/`): `ORDODEV_HOME` (state dir, default `~/.ordodev`), `ORDODEV_API_BASE` (default `http://127.0.0.1:8080`), `ORDODEV_TOKEN` (overrides stored token), `ORDODEV_DEBUG=1` (show stack traces).
+```text
+ OrdoDev 0.2.0 · ~/projects/app · claude-sonnet · sess-1a2b3c4d              $12.34
+ ❯ refactor the greeting helper and run the tests
+ ⏺ I'll update `src/greet.ts` and run the test suite.
+   ✓ read_file src/greet.ts
+   ✓ edit_file src/greet.ts
+     - export function greet(name) {
+     + export function greet(name: string): string {
+   ✓ run_command "npm test"  … +42 lines
+ ✻ Thought (3s · 1.2k tokens)
+   (collapsed; Ctrl+O expands reasoning and tool results)
+
+ ❯ █
+ ✻ Thinking… (7s · ↑ 1.2k ↓ 340)
+ ? help · / commands · Esc interrupt · Ctrl+C twice to quit
+```
+
+The app owns the alternate screen buffer (`\x1b[?1049h`) and restores the cursor/screen on every
+exit path (Ctrl+C twice, `/quit`, SIGINT/SIGTERM, process exit). Non-TTY/`-p` output stays plain.
+Finalized entries are memoized and rendered once (Ink `<Static>` in inline mode; a fixed-height
+viewport in full-screen mode), live deltas are coalesced (~40ms), and only the live tail re-renders.
+
+#### Keymap
+
+| Key | Action |
+| --- | --- |
+| `Enter` | Send prompt; run highlighted slash command |
+| `\` + `Enter`, `Ctrl+J` | Insert a newline (multi-line input) |
+| `/` | Open the slash-command palette (type to filter, descriptions shown) |
+| `Tab` | Complete the selected slash command |
+| `↑` / `↓` | Move palette/picker selection; input history (or lines in multi-line text) |
+| `←` / `→`, `Home`/`End` (`Ctrl+A`/`Ctrl+E`) | Move the input cursor |
+| `Backspace` / `Delete` | Edit text before/after the cursor |
+| `PgUp`/`PgDn`, `Ctrl+U`/`Ctrl+D` | Scroll the transcript viewport; `Esc` jumps back to follow |
+| `Ctrl+O` | Toggle expanded reasoning and tool results |
+| `Esc` | Close palette/picker/confirm, jump to bottom, or interrupt the current turn |
+| `Ctrl+C` | Once: interrupt active turn (or arm quit); twice: quit cleanly |
+| `y` / `a` / `n` (or arrows + `Enter`) | Approval panel: allow once / always this session / deny |
+
+#### Slash commands
+
+| Command | Behavior |
+| --- | --- |
+| `/help` | List slash commands and keybindings |
+| `/sessions` | List local sessions with an interactive picker (↑/↓ + Enter to resume, Esc to cancel) |
+| `/resume [id]` | Resume by id, or open the picker when no id is given |
+| `/new` | Start a fresh session and clear the transcript (same as `ordo new`) |
+| `/clear` | Clear the visible transcript without ending the session; new messages continue in the same session |
+| `/model` | Show the model in use (read-only) |
+| `/whoami` | Show the signed-in user and balance (same as `ordo whoami`) |
+| `/logout` | Confirm, revoke + delete credentials, and print the login hint |
+| `/config [key value]` | Show or set config keys (`/config`, `/config get k`, `/config set k v`, or `/config k v`) |
+| `/quit`, `/exit` | Exit cleanly and restore the terminal |
+
+Any unknown `/foo` shows `Unknown command: /foo — type /help`; a line starting with `/` is never
+sent to the model. Input history is persisted per session in `~/.ordodev/history.json` (capped,
+plain text, never contains tokens). Colours respect `NO_COLOR` and degrade to no-colour output on
+non-TTY; set `ORDODEV_ASCII=1` for ASCII glyphs/spinner on limited terminals (Windows `cmd.exe`,
+PowerShell) and `ORDODEV_NO_ALT_SCREEN=1` to use inline `<Static>` scrollback mode.
+
+Environment variables (state/API reads live in `src/config/`): `ORDODEV_HOME` (state dir, default `~/.ordodev`), `ORDODEV_API_BASE`, `ORDODEV_TOKEN` (overrides stored token), `ORDODEV_DEBUG=1` (show stack traces), `ORDODEV_ASCII=1` (ASCII glyphs/spinner), `ORDODEV_NO_ALT_SCREEN=1` (inline scrollback mode), `NO_COLOR=1` (disable colours).
 
 ## Tools
 
@@ -87,7 +147,9 @@ main.ts = composition root (only file wiring concrete implementations)
 - `src/engine/` — turn loop, approval policy, `OrdoAgentController` state/event stream consumed by UIs.
 - `src/tools/` — single registry `src/tools/index.ts` + one file per tool in `src/tools/impl/`.
 - `src/session/`, `src/credentials/`, `src/server/` — concrete external sides behind core interfaces.
-- `src/ui/` — Ink/React components and hooks; no business logic.
+- `~/.ordodev/history.json` — per-session input history (capped; not secret).
+- `src/ui/` — Ink/React full-screen app (`app.tsx`), components (`components/*`), pure helpers (`layout.ts`, `markdown.ts`, `diff.ts`, `spinner.ts`, `inputModel.ts`, `theme.ts`, `palette.tsx`), and terminal/alt-screen handling (`render.tsx`, `terminal.ts`).
+- `src/cli/slashCommands.ts` + `src/cli/commands/` — pure slash registry/parse/match, shared handlers used by subcommands and REPL, and the `CommandDispatcher` implementation.
 - `src/config/` — paths/config/env in one place.
 
 Adding a tool: create `src/tools/impl/my_tool.ts` exporting a `Tool` object, import it in `src/tools/index.ts` and add it to `ALL_TOOLS`. No engine/UI changes.
@@ -96,7 +158,7 @@ Full docs:
 
 - [docs/PROTOCOL.md](docs/PROTOCOL.md) — server/CLI wire contract (auth, `/chat` SSE, turn loop)
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — layers, folders, extending with tools/UIs/endpoints
-- [docs/SECURITY.md](docs/SECURITY.md) — encryption format, key/token storage, path confinement
+- [docs/SECURITY.md](docs/SECURITY.md) — encryption format, key/token storage, path confinement, history file
 
 ## Development
 

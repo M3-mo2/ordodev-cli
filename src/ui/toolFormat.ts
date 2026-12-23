@@ -1,0 +1,116 @@
+/** Compact formatting helpers for tool calls and results. */
+
+import type { JsonValue, TranscriptEntry, ToolResult } from '../core/types.js';
+import type { Glyphs } from './theme.js';
+import { truncateEnd } from './layout.js';
+
+export function asArgsRecord(args: JsonValue): Record<string, JsonValue> | null {
+  let value: unknown = args;
+  if (typeof value === 'string') {
+    try {
+      value = JSON.parse(value);
+    } catch {
+      return null;
+    }
+  }
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  return value as Record<string, JsonValue>;
+}
+
+export function formatToolSummary(toolName: string, args: JsonValue, width = 60): string {
+  const record = asArgsRecord(args);
+  let summary = '';
+  if (record) {
+    const path = typeof record.path === 'string' ? record.path : '';
+    const command = typeof record.command === 'string' ? record.command : '';
+    const pattern = typeof record.pattern === 'string' ? record.pattern : '';
+    switch (toolName) {
+      case 'read_file':
+      case 'list_files':
+      case 'write_file':
+      case 'edit_file':
+        summary = path || '.';
+        break;
+      case 'run_command':
+        summary = command ? `"${command}"` : '';
+        break;
+      case 'grep':
+        summary = pattern ? `"${pattern}"` : '';
+        if (typeof record.path === 'string' && record.path) summary += ` ${record.path}`;
+        if (typeof record.glob === 'string' && record.glob) summary += ` ${record.glob}`;
+        break;
+      default: {
+        const firstString = Object.values(record).find((value) => typeof value === 'string');
+        summary = typeof firstString === 'string' ? firstString : '';
+      }
+    }
+  }
+  if (!summary && typeof args === 'string') summary = args;
+  if (!summary) {
+    try {
+      summary = JSON.stringify(args);
+    } catch {
+      summary = String(args);
+    }
+  }
+  return truncateEnd(summary.replace(/\s+/g, ' '), Math.max(8, width));
+}
+
+export function toolStatusGlyph(
+  status: NonNullable<TranscriptEntry['tool']>['status'],
+  glyphs: Glyphs,
+): string {
+  switch (status) {
+    case 'running':
+      return glyphs.toolRunning;
+    case 'done':
+      return glyphs.toolDone;
+    case 'error':
+      return glyphs.toolError;
+    case 'denied':
+      return glyphs.toolDenied;
+    case 'awaiting_approval':
+      return glyphs.toolAwaiting;
+    default:
+      return glyphs.toolRunning;
+  }
+}
+
+export function toolStatusColor(
+  status: NonNullable<TranscriptEntry['tool']>['status'],
+): string | undefined {
+  switch (status) {
+    case 'done':
+      return 'green';
+    case 'error':
+    case 'denied':
+      return 'red';
+    case 'awaiting_approval':
+      return 'yellow';
+    default:
+      return 'cyan';
+  }
+}
+
+export interface ResultSummary {
+  lines: string[];
+  hidden: number;
+}
+
+export function summarizeToolResult(
+  result: string,
+  options: { maxLines?: number; width?: number; expanded?: boolean; ellipsis?: string } = {},
+): ResultSummary {
+  const maxLines = options.expanded ? options.maxLines ?? 20 : options.maxLines ?? 3;
+  const width = options.width ?? 80;
+  const clean = result.replace(/^ok:\s?/, '').replace(/\r\n?/g, '\n');
+  const all = clean.split('\n');
+  const shown = all.slice(0, Math.max(1, maxLines)).map((line) =>
+    truncateEnd(line, width, options.ellipsis ?? '…'),
+  );
+  return { lines: shown, hidden: Math.max(0, all.length - shown.length) };
+}
+
+export function resultFailed(result: ToolResult): boolean {
+  return !result.ok;
+}

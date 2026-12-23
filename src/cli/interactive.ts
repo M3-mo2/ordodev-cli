@@ -1,12 +1,21 @@
 /** Opens the Ink interactive REPL for a controller, printing the --yolo warning first. */
 
-import type { AgentController } from '../core/types.js';
+import type { AgentController, Permission } from '../core/types.js';
+import { CliCommandDispatcher } from './commands/dispatcher.js';
 import type { CliServices } from './context.js';
+import { createMemoryHistoryStore } from './history.js';
+
+export interface RunInteractiveOptions {
+  yolo?: boolean;
+  token?: string;
+  autoApprove?: Permission[];
+  cwd?: string;
+}
 
 export async function runInteractive(
   services: CliServices,
   controller: AgentController,
-  options: { yolo?: boolean } = {},
+  options: RunInteractiveOptions = {},
 ): Promise<void> {
   if (options.yolo) {
     services.io.errLine('Warning: --yolo auto-approves all write/exec tool actions.');
@@ -16,5 +25,30 @@ export async function runInteractive(
     return;
   }
   const { runInkApp } = await import('../ui/render.js');
-  await runInkApp(controller, { version: services.version });
+  const history = services.history ?? createMemoryHistoryStore();
+  let current = controller;
+  for (;;) {
+    const dispatcher = new CliCommandDispatcher({
+      services,
+      getModel: () => current.getState().model,
+    });
+    const outcome = await runInkApp(current, {
+      version: services.version,
+      dispatcher,
+      history,
+    });
+    if (outcome.type === 'resume') {
+      if (options.token === undefined) return;
+      current = services.makeController({
+        token: options.token,
+        record: outcome.record,
+        cwd: outcome.record.cwd,
+        approvalMode: 'interactive',
+        yolo: options.yolo === true,
+        autoApprove: options.autoApprove,
+      });
+      continue;
+    }
+    return;
+  }
 }

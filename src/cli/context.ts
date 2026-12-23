@@ -10,6 +10,7 @@ import type {
 import type { ResolvedConfig } from '../config/config.js';
 import type { AppPaths } from '../config/paths.js';
 import type { ApprovalMode } from '../engine/approval.js';
+import type { HistoryStore } from './history.js';
 
 export interface CliIO {
   outLine(text: string): void;
@@ -43,6 +44,7 @@ export interface CliServices {
   getConfig(key: string): Promise<string | undefined>;
   setConfig(key: string, value: string): Promise<void>;
   listConfig(): Promise<Record<string, string>>;
+  history?: HistoryStore;
 }
 
 export type { ApprovalDecision };

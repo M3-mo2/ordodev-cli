@@ -10,6 +10,7 @@ export interface AppPaths {
   credentialsFile: string;
   sessionsDir: string;
   deviceKeyFile: string;
+  historyFile: string;
 }
 
 export function resolvePaths(env = readEnv()): AppPaths {
@@ -20,5 +21,6 @@ export function resolvePaths(env = readEnv()): AppPaths {
     credentialsFile: join(home, 'credentials.json'),
     sessionsDir: join(home, 'sessions'),
     deviceKeyFile: join(home, 'device.key'),
+    historyFile: join(home, 'history.json'),
   };
 }
