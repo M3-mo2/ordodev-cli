@@ -40,12 +40,43 @@ Responses:
 
 | Status | Body | Meaning |
 | --- | --- | --- |
-| `200` | `{ "token": "...", "user": { "telegram_id": 1, "username": "alice", "first_name": "Alice" } }` | Authorized; store token |
+| `200` | `{ "token": "...", "user": { "telegram_id": 1, "username": "alice", "first_name": "Alice" }, "device_id": "...", "device_secret": "<base64url 32 random bytes>" }` | Authorized; store token + device credentials encrypted |
 | `202` | `{ "status": "pending" }` | Not approved yet; poll again (CLI polls every 2s) |
 | `410` | `{ "code": "expired" }` | Device code expired |
 | `404` | `{ "code": "unknown_code" }` | Unknown device code |
 
 The CLI stops polling when `expires_in` elapses (default 10 min) and reports that login expired.
+
+## Request signing (all authenticated endpoints)
+
+Bootstrap calls `POST /dev/v1/auth/device` and `POST /dev/v1/auth/token` are the
+only unsigned calls. Every other `/dev/v1/*` and `/api/*` call — including the
+initial `POST /dev/v1/chat` SSE stream — must carry:
+
+```text
+X-Ordo-Device: <device_id>
+X-Ordo-Timestamp: <unix seconds>
+X-Ordo-Nonce: <random 16-byte hex>
+X-Ordo-Signature: <hex(HMAC-SHA256(device_secret, canonical))>
+X-Ordo-Client-Version: <CLI version>
+```
+
+```text
+canonical = METHOD + "\n" + PATH + "\n" + lowercase_hex(sha256(exact_body_bytes)) + "\n" + TIMESTAMP + "\n" + NONCE
+```
+
+- `PATH` is the URL pathname only (e.g. `/dev/v1/chat`).
+- GET/no body hashes the empty byte string
+  `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`.
+- `device_secret` is the UTF-8 string returned by login.
+- Shared vector: secret `test-secret`, `POST /dev/v1/chat`, body `{"a":1}`,
+  timestamp `1700000000`, nonce `abc123` →
+  `224aa5701bfe4ae8b33a3842ddbc1b9c084d88eac32862c808ee3e3fbff26394`.
+
+Signature failures return HTTP 401 with JSON `{ "code": "..." }` using
+`bad_signature`, `stale_timestamp`, `replayed_nonce`, `missing_signature`, or
+`missing_device_secret` (old token without device binding → CLI asks the user
+to run `ordo login` again).
 
 ### `GET /dev/v1/me` (auth)
 

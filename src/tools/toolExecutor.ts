@@ -86,7 +86,14 @@ export class DefaultToolExecutor implements ToolExecutor {
     try {
       const result = await truncateToolOutput(content, {
         callId,
-        writeFile: (path, data) => this.runtime.fs.writeFile(path, data),
+        writeFile: async (path, data) => {
+          await this.runtime.fs.writeFile(path, data, { mode: 0o600 });
+          try {
+            await this.runtime.fs.chmod(path, 0o600);
+          } catch {
+            // Best effort on filesystems without POSIX modes.
+          }
+        },
       });
       if (result.savedPath) this.outputFiles.add(result.savedPath);
       return { ok, content: result.content };

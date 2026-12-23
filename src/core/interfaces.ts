@@ -17,6 +17,8 @@ import type {
   Permission,
   ToolExecutionContext,
   JsonValue,
+  DeviceCredentials,
+  StoredCredentials,
 } from './types.js';
 
 export interface ApiClient {
@@ -44,6 +46,11 @@ export interface CredentialStore {
   getToken(): Promise<string | null>;
   setToken(token: string): Promise<void>;
   deleteToken(): Promise<void>;
+  /** Signed-request device credentials (device_id + device_secret) stored encrypted. */
+  getDeviceCredentials?(): Promise<DeviceCredentials | null>;
+  setDeviceCredentials?(credentials: DeviceCredentials): Promise<void>;
+  /** Store token and device credentials atomically (used by the device login flow). */
+  setCredentials?(credentials: StoredCredentials): Promise<void>;
 }
 
 export interface SessionKeyProvider {

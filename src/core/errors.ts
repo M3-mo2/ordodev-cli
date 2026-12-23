@@ -15,8 +15,11 @@ export class OrdoError extends Error {
 }
 
 export class AuthError extends OrdoError {
-  constructor(message = 'Your Ordo token is invalid or expired. Run `ordo login` to sign in again.', options: { cause?: unknown } = {}) {
-    super(message, { code: 'unauthorized', status: 401, cause: options.cause });
+  constructor(
+    message = 'Your Ordo token is invalid or expired. Run `ordo login` to sign in again.',
+    options: { cause?: unknown; code?: string } = {},
+  ) {
+    super(message, { code: options.code ?? 'unauthorized', status: 401, cause: options.cause });
   }
 }
 

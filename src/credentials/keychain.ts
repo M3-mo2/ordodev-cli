@@ -21,11 +21,16 @@ export class Keychain implements KeyValueKeychain {
     private readonly entryFactory: ((account: string) => KeyringEntry) | null,
   ) {}
 
-  static async open(service = 'ordodev'): Promise<Keychain> {
+  static async open(
+    service = 'ordodev',
+    options: { loadModule?: () => Promise<unknown> } = {},
+  ): Promise<Keychain> {
     try {
       const moduleName = '@napi-rs/keyring';
-      const mod = (await import(moduleName)) as unknown as KeyringModule;
-      const Entry = mod.Entry;
+      const mod = (
+        options.loadModule ? await options.loadModule() : await import(moduleName)
+      ) as unknown as KeyringModule;
+      const Entry = mod?.Entry;
       if (typeof Entry !== 'function') return new Keychain(null);
       return new Keychain((account) => new Entry(service, account));
     } catch {

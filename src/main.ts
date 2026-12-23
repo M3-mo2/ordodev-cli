@@ -1,131 +1,47 @@
 /**
- * Composition root: the only file that wires concrete implementations together.
- * Everything else depends on interfaces or is created by a factory passed here.
+ * CLI entry point. Keeps --version/--help on a tiny module graph and lazily
+ * loads the composition root so startup stays fast on Termux/weak devices.
  */
 
-import { ConsoleLogger } from './system/logger.js';
-import { NodeFileSystem } from './system/nodeFs.js';
-import { NodeProcessRunner } from './system/nodeProcessRunner.js';
-import { SystemClock } from './system/systemClock.js';
-import { Keychain } from './credentials/keychain.js';
-import { FileCredentialStore } from './credentials/fileCredentialStore.js';
-import { ResolvingCredentialStore } from './credentials/resolvingCredentialStore.js';
-import { KeychainSessionKeyProvider } from './credentials/sessionKeyProvider.js';
-import { EncryptedFileSessionStore } from './session/encryptedFileSessionStore.js';
-import { DefaultToolExecutor } from './tools/toolExecutor.js';
-import { OrdoAgentController } from './engine/agentController.js';
-import { HttpApiClient } from './server/httpApiClient.js';
+import type { CliServices } from './cli/context.js';
 import { readEnv } from './config/env.js';
-import { resolvePaths } from './config/paths.js';
-import {
-  getConfigValue,
-  loadStoredConfig,
-  resolveConfig,
-  setConfigValue,
-} from './config/config.js';
-import { runCli } from './cli/program.js';
-import { createFileHistoryStore } from './cli/history.js';
-import type { CliIO, CliServices } from './cli/context.js';
+import { redactString } from './core/redact.js';
 import { VERSION } from './version.js';
 
-async function main(): Promise<void> {
-  const env = readEnv();
-  const paths = resolvePaths(env);
-  const fs = new NodeFileSystem();
-  await fs.mkdir(paths.home, { recursive: true, mode: 0o700 });
-  try {
-    await fs.chmod(paths.home, 0o700);
-  } catch {
-    // Some filesystems do not support chmod; continue with best effort.
-  }
+const rawArgs = process.argv.slice(2);
 
-  const config = await resolveConfig(env, paths);
-  const clock = new SystemClock();
-  const processes = new NodeProcessRunner();
-  const keychain = await Keychain.open();
-  const logger = new ConsoleLogger(config.debug);
-
-  const fileCredentialStore = new FileCredentialStore(paths.credentialsFile, fs);
-  const credentials = new ResolvingCredentialStore({
-    envToken: config.tokenOverride,
-    keychain,
-    fileStore: fileCredentialStore,
-  });
-  const keyProvider = new KeychainSessionKeyProvider({
-    keychain,
-    keyFilePath: paths.deviceKeyFile,
-    fs,
-  });
-  const sessions = new EncryptedFileSessionStore({
-    sessionsDir: paths.sessionsDir,
-    fs,
-    keyProvider,
-  });
-  const tools = new DefaultToolExecutor({ fs, processes });
-
-  const io: CliIO = {
-    outLine: (text) => process.stdout.write(`${text}\n`),
-    errLine: (text) => process.stderr.write(`${text}\n`),
-    writeOut: (text) => process.stdout.write(text),
-    writeErr: (text) => process.stderr.write(text),
+async function runHelpFastPath(): Promise<number> {
+  const { runCli } = await import('./cli/program.js');
+  const io = {
+    outLine: (text: string) => process.stdout.write(`${text}\n`),
+    errLine: (text: string) => process.stderr.write(`${text}\n`),
+    writeOut: (text: string) => process.stdout.write(text),
+    writeErr: (text: string) => process.stderr.write(text),
   };
-
-  const apiFactory = (token: string | null) =>
-    new HttpApiClient({ baseUrl: config.apiBase, token });
-
-  const services: CliServices = {
-    version: VERSION,
-    paths,
-    cwd: process.cwd(),
-    debug: config.debug,
-    config,
-    io,
-    credentials,
-    api: apiFactory,
-    sessions,
-    clock,
-    logger,
-    makeController: (options) =>
-      new OrdoAgentController({
-        api: apiFactory(options.token),
-        tools,
-        sessions,
-        clock,
-        cwd: options.cwd,
-        approvalMode: options.approvalMode,
-        yolo: options.yolo,
-        autoApprove: options.autoApprove,
-        record: options.record ?? null,
-        maxToolRounds: config.maxToolRounds ?? 0,
-      }),
-    getConfig: async (key) => {
-      const fresh = await resolveConfig(readEnv(), paths);
-      return getConfigValue(fresh, key);
-    },
-    setConfig: async (key, value) => {
-      await setConfigValue(paths, key, value);
-    },
-    history: createFileHistoryStore({ file: paths.historyFile, fs }),
-    useDaemon: !env.noDaemon,
-    listConfig: async () => {
-      const fresh = await resolveConfig(readEnv(), paths);
-      const raw = await loadStoredConfig(paths);
-      const result: Record<string, string> = { apiBase: fresh.apiBase };
-      for (const [key, value] of Object.entries(raw)) {
-        if (key === 'apiBase') continue;
-        result[key] = typeof value === 'string' ? value : JSON.stringify(value);
-      }
-      return result;
-    },
-  };
-
-  const exitCode = await runCli(process.argv.slice(2), services);
-  process.exitCode = exitCode;
+  const services = { version: VERSION, io } as unknown as CliServices;
+  return runCli(rawArgs, services);
 }
 
-main().catch((error: unknown) => {
-  const debug = readEnv().debug;
-  const message = error instanceof Error ? error.message : String(error);
-  process.stderr.write(`${debug && error instanceof Error && error.stack ? error.stack : message}\n`);
-  process.exitCode = 1;
-});
+if (rawArgs.length === 1 && (rawArgs[0] === '--version' || rawArgs[0] === '-V')) {
+  process.stdout.write(`${VERSION}\n`);
+} else if (rawArgs.length === 1 && (rawArgs[0] === '--help' || rawArgs[0] === '-h')) {
+  runHelpFastPath()
+    .then((code) => {
+      process.exitCode = code;
+    })
+    .catch((error: unknown) => {
+      const message = error instanceof Error ? error.message : String(error);
+      process.stderr.write(`${redactString(message)}\n`);
+      process.exitCode = 1;
+    });
+} else {
+  import('./app.js')
+    .then(({ runMain }) => runMain(rawArgs))
+    .catch((error: unknown) => {
+      const debug = readEnv().debug;
+      const message = error instanceof Error ? error.message : String(error);
+      const raw = debug && error instanceof Error && error.stack ? error.stack : message;
+      process.stderr.write(`${redactString(raw)}\n`);
+      process.exitCode = 1;
+    });
+}

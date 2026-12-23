@@ -388,6 +388,7 @@ describe('frame-level transcript dedupe (exactly once)', () => {
     view.stdin.write('\r');
     await wait(150);
     await waitFor(() => controller.getState().sessionId !== '' && controller.getState().transcript.length === 0);
+    await waitFor(() => view.frames.some((frame) => frame.includes('\x1b[3J')));
     fed = feed(view, model, fed);
 
     view.stdin.write('NEW_MARK');
@@ -416,6 +417,18 @@ describe('frame-level transcript dedupe (exactly once)', () => {
         controller.attachedSessionId === second.id &&
         controller.getState().transcript.some((entry) => entry.text.includes('switch reply')),
     );
+    let clearIndex = -1;
+    await waitFor(() => {
+      for (let index = fed; index < view.frames.length; index += 1) {
+        if (view.frames[index]!.includes('\x1b[3J')) clearIndex = index;
+      }
+      return clearIndex !== -1;
+    });
+    for (let index = fed; index <= clearIndex; index += 1) {
+      model.write(view.frames[index]!);
+    }
+    fed = clearIndex + 1;
+    await waitFor(() => view.frames.slice(fed).some((frame) => stripAnsi(frame).includes('› SWITCH_MARK')));
     fed = feedChecked(view, model, fed, '› SWITCH_MARK', (count) => count <= 1, 'session switch');
     expect(occurrences(stripAnsi(model.allText()), '› SWITCH_MARK')).toBe(1);
     expect(stripAnsi(model.allText())).not.toContain('NEW_MARK');

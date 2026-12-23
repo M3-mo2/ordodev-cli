@@ -189,8 +189,25 @@ export interface OrdoUser {
   first_name?: string;
 }
 
+export interface DeviceCredentials {
+  deviceId: string;
+  deviceSecret: string;
+}
+
+export interface StoredCredentials {
+  token: string;
+  deviceId?: string;
+  deviceSecret?: string;
+}
+
 export type TokenPollResult =
-  | { status: 'ok'; token: string; user: OrdoUser }
+  | {
+      status: 'ok';
+      token: string;
+      user: OrdoUser;
+      deviceId?: string;
+      deviceSecret?: string;
+    }
   | { status: 'pending' }
   | { status: 'expired' }
   | { status: 'unknown_code' };

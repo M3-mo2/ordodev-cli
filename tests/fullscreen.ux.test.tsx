@@ -385,7 +385,7 @@ describe('session switch and attach frames', () => {
     view.stdin.write('/new');
     await wait();
     view.stdin.write('\r');
-    await wait();
+    await waitUntil(() => stripAnsi(view.lastFrame() ?? '').includes('Welcome to OrdoDev'));
     const mid = stripAnsi(view.lastFrame() ?? '');
     expect(mid).not.toContain('old conversation text');
     expect(mid).toContain('Welcome to OrdoDev');

@@ -21,6 +21,7 @@ export interface ResolvedConfig {
   debug: boolean;
   theme: ConfigTheme;
   maxToolRounds?: number;
+  tlsPins?: string[];
   raw: StoredConfig;
 }
 
@@ -58,6 +59,7 @@ export async function resolveConfig(env: RawEnv = readEnv(), paths: AppPaths = r
     debug: env.debug,
     theme,
     maxToolRounds: env.maxToolRounds ?? 0,
+    tlsPins: env.tlsPins ?? [],
     raw: stored,
   };
 }

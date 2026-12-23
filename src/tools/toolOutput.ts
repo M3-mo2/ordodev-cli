@@ -1,5 +1,6 @@
 /** Inline budget for tool results: oversized output is saved to a temp file and previewed. */
 
+import { existsSync as nodeExistsSync } from 'node:fs';
 import { tmpdir as osTmpdir } from 'node:os';
 import { join as posixJoin, win32 as win32Path } from 'node:path';
 
@@ -14,6 +15,8 @@ export interface OutputBudget {
 export interface OutputFileOptions {
   tmpdir?: string;
   platform?: NodeJS.Platform;
+  env?: NodeJS.ProcessEnv;
+  exists?: (path: string) => boolean;
 }
 
 export interface TruncatedOutput {
@@ -29,10 +32,26 @@ export function sanitizeOutputCallId(callId: string): string {
   return cleaned === '' ? 'call' : cleaned;
 }
 
+export function resolveTempDir(
+  env: NodeJS.ProcessEnv = process.env,
+  platform: NodeJS.Platform = process.platform,
+  exists: (path: string) => boolean = nodeExistsSync,
+): string {
+  if (platform === 'win32') return osTmpdir();
+  const configured = env.TMPDIR?.trim();
+  if (configured) return configured;
+  const base = osTmpdir();
+  if (base === '/tmp' && !exists('/tmp')) {
+    const prefix = env.PREFIX?.trim()?.replace(/\/+$/, '');
+    if (prefix) return `${prefix}/tmp`;
+  }
+  return base;
+}
+
 export function outputFilePath(callId: string, options: OutputFileOptions = {}): string {
-  const dir = options.tmpdir ?? osTmpdir();
-  const name = `ordodev-output-${sanitizeOutputCallId(callId)}.txt`;
   const platform = options.platform ?? process.platform;
+  const dir = options.tmpdir ?? resolveTempDir(options.env ?? process.env, platform, options.exists);
+  const name = `ordodev-output-${sanitizeOutputCallId(callId)}.txt`;
   return platform === 'win32' ? win32Path.join(dir, name) : posixJoin(dir, name);
 }
 

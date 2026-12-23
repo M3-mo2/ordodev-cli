@@ -43,18 +43,20 @@ export function resolveShellCandidates(options: ShellResolveOptions = {}): Shell
     return names.map((name) => shellSpecFor(name));
   }
 
-  const initial = configured || env.SHELL?.trim() || '/bin/sh';
-  const raw = [initial, '/bin/bash', '/bin/sh'];
-  if (!initial.includes('/')) raw.push(initial);
+  const initial = configured || env.SHELL?.trim();
+  const prefix = env.PREFIX?.trim()?.replace(/\/+$/, '');
+  const prefixShell = prefix ? `${prefix}/bin/sh` : undefined;
+  const raw: Array<string | undefined> = [initial, prefixShell, '/bin/bash', '/bin/sh'];
+  if (initial && !initial.includes('/')) raw.push(initial);
   const seen = new Set<string>();
   const available: string[] = [];
   for (const candidate of raw) {
-    if (seen.has(candidate)) continue;
+    if (!candidate || seen.has(candidate)) continue;
     seen.add(candidate);
     if (candidate.includes('/') && !exists(candidate)) continue;
     available.push(candidate);
   }
-  if (available.length === 0) available.push('/bin/sh');
+  if (available.length === 0) available.push(prefixShell ?? '/bin/sh');
   return available.map((name) => shellSpecFor(name));
 }
 
@@ -110,7 +112,7 @@ export class NodeProcessRunner implements ProcessRunner {
   constructor(options: NodeProcessRunnerOptions = {}) {
     this.spawnFn = options.spawnFn ?? nodeSpawn;
     this.platform = options.platform ?? process.platform;
-    this.env = { ...process.env, ...(options.env ?? {}) };
+    this.env = withTermuxPath({ ...process.env, ...(options.env ?? {}) }, this.platform);
     this.exists = options.exists ?? existsSync;
     this.killFn = options.kill ?? ((pid, signal) => process.kill(pid, signal));
   }
@@ -286,4 +288,20 @@ function isEnoent(error: unknown): boolean {
     'code' in error &&
     (error as { code?: string }).code === 'ENOENT'
   );
+}
+
+/** Ensure Termux's $PREFIX/bin is on PATH so spawned commands find pkg-installed tools. */
+export function withTermuxPath(
+  env: NodeJS.ProcessEnv,
+  platform: NodeJS.Platform = process.platform,
+): NodeJS.ProcessEnv {
+  if (platform === 'win32') return env;
+  const prefix = env.PREFIX?.trim()?.replace(/\/+$/, '');
+  if (!prefix) return env;
+  const bin = `${prefix}/bin`;
+  const pathKey = Object.keys(env).find((key) => key.toLowerCase() === 'path') ?? 'PATH';
+  const current = env[pathKey] ?? '';
+  const parts = current === '' ? [] : current.split(':');
+  if (parts.includes(bin)) return env;
+  return { ...env, [pathKey]: current === '' ? bin : `${bin}:${current}` };
 }
