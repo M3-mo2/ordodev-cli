@@ -1,9 +1,10 @@
-/** Terminal dimensions that update on stdout/SIGWINCH resize (debounced, falls back to 80x24). */
+/** Instant stdout/SIGWINCH terminal dimensions (leading-edge, no debounce; frame coalescing lives in the renderer). */
 
 import { useEffect, useState } from 'react';
 import { useStdout } from 'ink';
 
-export const RESIZE_DEBOUNCE_MS = 50;
+/** Kept for backwards compatibility; resize handling is no longer debounced. */
+export const RESIZE_DEBOUNCE_MS = 0;
 
 export interface TerminalSize {
   columns: number;
@@ -23,22 +24,21 @@ export function useTerminalSize(overrides?: Partial<TerminalSize>): TerminalSize
       setSize({ columns: Math.max(1, overrides.columns), rows: Math.max(1, overrides.rows) });
       return;
     }
-    let timer: ReturnType<typeof setTimeout> | null = null;
-    const schedule = () => {
-      if (timer !== null) clearTimeout(timer);
-      timer = setTimeout(() => {
-        timer = null;
-        setSize(read());
-      }, RESIZE_DEBOUNCE_MS);
+    const update = () => {
+      const next = {
+        columns: Math.max(1, Math.floor(overrides?.columns ?? (stdout.columns || 80))),
+        rows: Math.max(1, Math.floor(overrides?.rows ?? (stdout.rows || 24))),
+      };
+      setSize((previous) =>
+        previous.columns === next.columns && previous.rows === next.rows ? previous : next,
+      );
     };
-    const onResize = () => schedule();
-    setSize(read());
-    stdout.on('resize', onResize);
-    process.on('SIGWINCH', onResize);
+    update();
+    stdout.on('resize', update);
+    process.on('SIGWINCH', update);
     return () => {
-      if (timer !== null) clearTimeout(timer);
-      stdout.off('resize', onResize);
-      process.off('SIGWINCH', onResize);
+      stdout.off('resize', update);
+      process.off('SIGWINCH', update);
     };
   }, [stdout, overrides?.columns, overrides?.rows]);
 

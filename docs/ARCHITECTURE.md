@@ -47,7 +47,7 @@ Rules enforced by convention and code review:
 | `src/tools/` | Minimal handler registry (no descriptions/schemas), executor, output-budget temp files, path safety, and `impl/<tool>.ts` files |
 | `src/engine/` | Turn loop, safe parallel tool scheduler, approval policy, `OrdoAgentController` |
 | `src/system/` | Node implementations of filesystem, cross-platform shell process runner, clock, logger |
-| `src/ui/` | Ink/React inline-by-default app, components, pure helpers (`width`, `textLayout`, `bidi` facade, `entryLines` with per-entry render cache + GFM tables, `viewport`, `transcript`, `queue`, `banner`, `logo`, `gradient`, `layout`, `markdown`, `diff`, `spinner`, `inputModel`, `theme`), opt-in fullscreen handling |
+| `src/ui/` | Ink/React full-screen-by-default app (inline fallback), components, pure helpers (`width`, `textLayout`, `bidi` facade, `entryLines` with per-entry render cache + GFM tables, `viewport`, `transcript`, `queue`, `banner`, `logo`, `gradient`, `layout`, `markdown`, `diff`, `spinner`, `inputModel`, `theme`), `fullscreen.ts`/`fullscreenHost.tsx` renderer (alt-screen viewport, frame scheduler, diff painter, reflow cache, anchors, inline fallback) |
 | `src/cli/` | Commander program, subcommands, slash registry (`slashCommands.ts`), command dispatcher/handlers (`commands/*`), history store, one-shot mode |
 | `src/main.ts` | Composition root |
 | `scripts/` | Dependency-free mock server implementing `docs/PROTOCOL.md` |
@@ -126,18 +126,20 @@ See `docs/CODEX-STUDY.md` for the Codex CLI TUI study that drives the visual lan
 
 ```text
 src/ui/
-  render.tsx          Ink render entry: inline by default; ORDODEV_FULLSCREEN=1 opts into alt screen
-  terminal.ts         opt-in fullscreen ANSI sequences + restore helper (not used in default path)
-  app.tsx             inline frame: one-time <Static> banner/transcript + live region (assistant full; tool/reasoning bounded) + overlays
-                      + queue + rule + composer + status; transcript mode; queue auto-submit
+  render.tsx          Ink render entry: full-screen alt buffer by default on TTYs; ORDODEV_INLINE=1/non-TTY/CI fall back; summary line on restore
+  terminal.ts         alternate-screen/cursor/autowrap ANSI sequences + clean restore helper
+  fullscreen.ts       pure full-screen renderer: FrameScheduler, FramePainter (diff + synchronized update), ReflowCache/layoutTranscriptViewport,
+                      buildFullscreenFrame (banner/header, virtualized transcript, overlays, queue, composer, status), overlay box builders
+  fullscreenHost.tsx  imperative FramePainter host: stdout/SIGWINCH subscribers, same-tick leading paint, trailing frame, anchor/scroll sync
+  app.tsx             state/input/slash/queue orchestration; full-screen host in full-screen mode, inline <Static> frame in fallback mode
   banner.ts           pure startup banner: figlet wordmark rows + tagline + bordered welcome panel (responsive/ASCII)
   logo.ts             lazy figlet ANSI Shadow/Standard "OrdoDev" wordmark, compact/ASCII variants,
                       gradient styling, pure finite reveal-animation frames
   gradient.ts         pure TrueColor/256 colour depth, RGB gradients, xterm-256 quantisation, shimmer, ANSI SGR
   useAgentState.ts    subscribe to AgentController, coalesce streaming deltas (~40ms)
   useTerminalInput.ts raw key parser (escape sequences, bracketed paste, burst-paste fallback, Ctrl/Alt keys)
-  useTerminalSize.ts  debounced stdout/SIGWINCH resize-aware columns/rows (~50ms)
-  inkReset.ts         best-effort Ink static-output reset for /new and width resize clears
+  useTerminalSize.ts  instant stdout/SIGWINCH resize-aware columns/rows (no debounce; frame coalescing in renderer)
+  inkReset.ts         best-effort Ink static-output reset for inline-mode /new and width resize clears (not used in full-screen mode)
   width.ts            pure grapheme segmentation (Intl.Segmenter), display width (string-width),
                       word wrap, ANSI-aware wrap/slice (wrap-ansi/slice-ansi), truncation
   textLayout.ts       the ONLY module importing @bidiscope/core: terminal bidi/shaping policy
@@ -174,10 +176,52 @@ src/ui/
                       (above composer), ConfirmLogoutPanel, Header (legacy helper)
 ```
 
+### Full-screen renderer (default) and inline fallback
+
+Default mode on an interactive TTY is **full-screen**: `resolveUiMode` returns `fullscreen`
+unless stdout is not a TTY, `ORDODEV_INLINE=1`, `ORDODEV_NO_ALT_SCREEN=1`, or
+`ORDODEV_FULLSCREEN=0`. `render.tsx` enters the alternate screen (`\x1b[?1049h`), disables
+autowrap, hides the cursor, and on exit restores autowrap/cursor/alternate screen
+(`\x1b[?1049l`) and prints a one-line session summary. One-shot `-p` is untouched.
+
+Renderer design (`src/ui/fullscreen.ts` + `fullscreenHost.tsx`):
+
+- **Owned viewport** — each frame is a pure `StyledLine[]` screen: banner/header (compact
+  single-line header below 14 rows or narrow widths), scrollable virtualized transcript
+  viewport, activity/live rows, overlays (approval, session picker, palette, mention popup,
+  logout confirm), queued follow-ups, composer, and a 2-row status/footer (meta/context meter +
+  hints). Scroll position is our viewport state (`PgUp`/`PgDn`, `Ctrl+U`/`Ctrl+D`, arrows,
+  `Home`/`End`, SGR mouse wheel); `follow` sticks to the tail, and scrolling up shows
+  `Lx-y/total` plus an `N new lines` hint when new output arrives without yanking the view.
+- **Instant resize + frame loop** — `useTerminalSize` subscribes to stdout `resize` and
+  `SIGWINCH` with no debounce. `FullscreenHost` paints leading-edge in the same tick as the
+  event, while `FrameScheduler` coalesces later requests to at most one paint per frame window
+  (`ORDODEV_FPS`, default 60 => ~16 ms) and always runs a trailing paint at the final size.
+  Streaming deltas are not throttled in full-screen mode; they update state immediately and are
+  coalesced only at paint time.
+- **Diff painter** — `FramePainter` serializes every row to exact terminal width (ANSI-aware
+  truncation + padding), compares against the previous frame, and emits only changed rows using
+  absolute cursor addressing, wrapped in synchronized-update markers (`\x1b[?2026h`…`l`). It
+  never emits `\x1b[2J`/`\x1b[3J` between frames; resize repaints all rows of the new size
+  without clearing. Fully unchanged frames write nothing.
+- **Reflow cache** — `ReflowCache` keeps per-entry laid-out lines keyed by content version +
+  width + options, while offscreen entries only contribute cheap height estimates. Resize only
+  re-lays-out visible entries (`layoutTranscriptViewport` renders backwards from the tail for
+  follow mode or forward from the scroll anchor); markdown re-wraps, tables switch wide/compact,
+  RTL paragraphs re-layout, composer draft + cursor are recomputed from `layoutComposer`, and
+  overlays/banner clamp to the new size. Tiny sizes (10x3, 20x5) degrade safely and recover.
+- **Scroll anchor** — when scrolled up, the top visible entry id + line offset is preserved
+  across width changes (off-screen heights are estimates; the anchor entry is laid out exactly
+  and placed at the top), and new output below never moves the view.
+- **Inline fallback** — with `ORDODEV_INLINE=1`, non-TTY, CI, or `ORDODEV_FULLSCREEN=0`
+  (`resolveUiMode`), the original inline renderer below is used; `inkReset`/static-reset paths
+  are only touched in inline mode. The alternate screen is never entered on the inline path, so
+  terminal scrollback, mouse-wheel scrolling, selection/copy, and the terminal scrollbar keep
+  working.
+
 ### Inline rendering, static flushing and bounded live region
 
-Default mode is **inline** (`resolveUiMode` returns `inline` unless `ORDODEV_FULLSCREEN=1`
-and stdout is a TTY). The alternate screen is never entered on the default path, so terminal
+In **inline** fallback mode (see above) the alternate screen is never entered, so terminal
 scrollback, mouse-wheel scrolling, selection/copy, and the terminal scrollbar all keep working.
 
 Rendering split:
@@ -213,7 +257,7 @@ clears the transcript, clears the visible screen + scrollback (`CLEAR_SCREEN_AND
 resets Ink's cached static output, re-renders the banner/empty state, resets tokens/context/
 balance, and keeps the previous session file on disk for `/sessions`.
 
-Width changes from the debounced terminal resize listener clear/reset the inline static output
+Width changes from the instant terminal resize listener clear/reset the inline static output
 and re-flush finalized entries at the new width; live entries, markdown/tables, composer draft/
 cursor, palette, approval panel, session picker, mention popup, status bar and banner all
 recompute from the clamped layout (`computeLayout` clamps tiny sizes without negative widths).
@@ -444,11 +488,12 @@ Long-session performance:
   and finalize once; entries over 50k chars fold with `… +N chars`.
 - Timers run only while a turn/animation is active; `useAgentState` coalesces updates (~40 ms).
 
-### Legacy fullscreen opt-in
+### Full-screen vs inline summary
 
-`ORDODEV_FULLSCREEN=1` (TTY only) restores the alternate-screen viewport path in `render.tsx`
-via `terminal.ts`; it is off by default and not recommended on Windows PowerShell. All the
-above pure modules are shared by both modes.
+`src/ui/fullscreen.ts`/`fullscreenHost.tsx` own the default alternate-screen viewport and diff
+loop; the inline path remains available for scripts, CI, Windows PowerShell fallback, and
+`ORDODEV_INLINE=1`. All pure modules (`entryLines`, `composer`, `markdown`, `textLayout`,
+`banner`, `spinner`, `palette`) are shared by both renderers.
 
 ## Command dispatcher
 

@@ -95,12 +95,15 @@ afterEach(() => {
   cleanup();
 });
 
-describe('inline default and opt-in fullscreen', () => {
-  it('resolves inline mode by default and only enters fullscreen with opt-in', () => {
-    expect(resolveUiMode({}, true)).toBe('inline');
+describe('fullscreen default and inline fallback', () => {
+  it('resolves fullscreen by default on TTYs and inline behind ORDODEV_INLINE / non-TTY', () => {
+    expect(resolveUiMode({}, true)).toBe('fullscreen');
+    expect(resolveUiMode({ ORDODEV_INLINE: '1' }, true)).toBe('inline');
     expect(resolveUiMode({ ORDODEV_NO_ALT_SCREEN: '1' }, true)).toBe('inline');
+    expect(resolveUiMode({ ORDODEV_FULLSCREEN: '0' }, true)).toBe('inline');
     expect(resolveUiMode({ ORDODEV_FULLSCREEN: '1' }, false)).toBe('inline');
     expect(resolveUiMode({ ORDODEV_FULLSCREEN: '1' }, true)).toBe('fullscreen');
+    expect(resolveUiMode({ ORDODEV_INLINE: '1' }, false)).toBe('inline');
   });
 
   it('renders inline without alternate-screen escape sequences and prints banner once', async () => {

@@ -48,6 +48,7 @@ import { useAgentState } from './useAgentState.js';
 import { useTerminalInput, type ParsedKey } from './useTerminalInput.js';
 import type { TerminalSize } from './useTerminalSize.js';
 import { useTerminalSize } from './useTerminalSize.js';
+import { FullscreenHost } from './fullscreenHost.js';
 import {
   APPROVAL_OPTIONS,
   APPROVAL_OVERLAY_ROWS,
@@ -74,7 +75,9 @@ import {
   type StyledLine,
 } from './entryLines.js';
 import {
+  clampScrollTop,
   createTranscriptState,
+  enterTranscript,
   exitTranscript,
   jumpTopTranscript,
   pageDownTranscript,
@@ -131,7 +134,7 @@ export function App({
   animateBanner = false,
   onOutcome,
 }: AppProps) {
-  const state = useAgentState(controller);
+  const state = useAgentState(controller, mode === 'fullscreen' ? { throttleMs: 0 } : undefined);
   const { columns, rows } = useTerminalSize(size);
   const { exit } = useApp();
   const { write: writeAbove, stdout } = useStdout();
@@ -477,6 +480,7 @@ export function App({
   }, [active, controller, state.status]);
 
   useEffect(() => {
+    if (mode === 'fullscreen') return;
     if (transcriptState.mode !== 'scroll') return;
     setTranscriptState((prev) => {
       if (prev.mode !== 'scroll') return prev;
@@ -532,7 +536,9 @@ export function App({
     const count = queueLength(queueRef.current);
     if (count === 0) return;
     updateQueue(clearQueue);
-    writeAbove?.(`Cleared ${count} queued message${count === 1 ? '' : 's'}.\n`);
+    if (mode === 'inline') {
+      writeAbove?.(`Cleared ${count} queued message${count === 1 ? '' : 's'}.\n`);
+    }
   };
 
   const applyCommandResult = async (result: CommandResult, invocation?: SlashInvocation) => {
@@ -545,8 +551,11 @@ export function App({
     }
     if (effect?.type === 'new') {
       await controller.newSession();
-      writeAbove?.(CLEAR_SCREEN_AND_SCROLLBACK);
-      resetInkStaticOutput(stdout);
+      if (mode === 'inline') {
+        writeAbove?.(CLEAR_SCREEN_AND_SCROLLBACK);
+        resetInkStaticOutput(stdout);
+        resetStatic();
+      }
       setExtras([]);
       setHiddenBefore(0);
       setTranscriptState(createTranscriptState());
@@ -559,12 +568,11 @@ export function App({
       setBannerRevealed(!shouldAnimateBanner);
       setBannerFrame(0);
       updateQueue((current) => clearQueue(current));
-      resetStatic();
     } else if (effect?.type === 'clear') {
       setHiddenBefore(stateRef.current.transcript.length);
       setExtras([]);
       setTranscriptState((prev) => (prev.mode === 'live' ? prev : resetOnMessage(prev)));
-      resetStatic();
+      if (mode === 'inline') resetStatic();
     } else if (effect?.type === 'confirm-logout') {
       setConfirmLogout(true);
       return;
@@ -748,6 +756,21 @@ export function App({
 
     if (key.type === 'ctrl' && key.key === 't') {
       setTranscriptState((prev) => toggleTranscript(prev, getTranscriptLineCount(), pageHeight));
+      return;
+    }
+
+    if (key.type === 'wheelup' || key.type === 'wheeldown') {
+      const direction = key.type === 'wheelup' ? -3 : 3;
+      const total = getTranscriptLineCount();
+      setTranscriptState((prev) => {
+        if (prev.mode !== 'scroll' && direction > 0) return prev;
+        const entered = prev.mode === 'scroll' ? prev : enterTranscript(prev, total, pageHeight);
+        const next = scrollTranscript(entered, direction, total, pageHeight);
+        if (direction > 0 && next.scrollTop >= clampScrollTop(total - pageHeight, total, pageHeight)) {
+          return exitTranscript(next);
+        }
+        return next;
+      });
       return;
     }
 
@@ -950,7 +973,16 @@ export function App({
         return;
       }
       if (key.type === 'down') {
-        setTranscriptState(scrollTranscript(transcriptState, 1, getTranscriptLineCount(), pageHeight));
+        const total = getTranscriptLineCount();
+        const next = scrollTranscript(transcriptState, 1, total, pageHeight);
+        if (
+          mode === 'fullscreen' &&
+          next.scrollTop >= clampScrollTop(total - pageHeight, total, pageHeight)
+        ) {
+          setTranscriptState(createTranscriptState());
+        } else {
+          setTranscriptState(next);
+        }
         return;
       }
     }
@@ -962,9 +994,18 @@ export function App({
       return;
     }
     if (key.type === 'pagedown' || (key.type === 'ctrl' && key.key === 'd')) {
-      setTranscriptState((prev) =>
-        pageDownTranscript(prev, getTranscriptLineCount(), pageHeight),
-      );
+      setTranscriptState((prev) => {
+        const total = getTranscriptLineCount();
+        const next = pageDownTranscript(prev, total, pageHeight);
+        if (
+          mode === 'fullscreen' &&
+          next.mode === 'scroll' &&
+          next.scrollTop >= clampScrollTop(total - pageHeight, total, pageHeight)
+        ) {
+          return createTranscriptState();
+        }
+        return next;
+      });
       return;
     }
     if (key.type === 'ctrl' && (key.key === 'o' || key.key === 'r')) {
@@ -1222,36 +1263,46 @@ export function App({
     );
   }
 
-  const fullPage = transcriptState.mode === 'scroll' ? transcriptState.scrollTop : undefined;
-  const fullSlice = sliceLines(
-    getTranscriptLines(),
-    {
-      height: layout.viewportHeight,
-      scrollTop: fullPage,
-      follow: fullPage === undefined,
-    },
-  );
+  const liveCount = active ? splitEntries.live.length : 0;
+  const liveFromIndex = Math.max(0, transcriptEntries.length - liveCount);
+  const overlayState = {
+    pendingApproval: state.pendingApproval,
+    approvalSelection,
+    picker,
+    confirmLogout,
+    paletteOpen: showPalette,
+    paletteSelection,
+    mentionCandidates,
+    mentionSelection,
+    mentionQuery: mentionQuery ? { query: mentionQuery.query } : null,
+  };
   return (
-    <Box flexDirection="column" width={layout.width} height={layout.height}>
-      {renderBannerItem('banner-fullscreen')}
-      {transcriptState.mode === 'scroll' && (
-        <Box flexDirection="column" paddingX={1}>
-          <Text dimColor>{formatTranscriptHeader()}</Text>
-          <Text dimColor>
-            {formatFooterHint(layout.contentWidth, { transcript: true, ascii: theme.ascii })}
-          </Text>
-        </Box>
-      )}
-      <Box flexDirection="column" height={layout.viewportHeight} overflow="hidden" paddingX={1}>
-        <StyledLinesView lines={fullSlice.lines} theme={theme} />
-      </Box>
-      {activityBar}
-      {overlay}
-      {queueView}
-      {rule}
-      {inputBox}
-      {statusBar}
-    </Box>
+    <FullscreenHost
+      state={state}
+      size={size}
+      version={version}
+      theme={theme}
+      input={input}
+      queue={queue}
+      transcriptState={transcriptState}
+      entries={allEntries}
+      liveFromIndex={liveFromIndex}
+      expanded={expanded}
+      expandedPastes={expandedPastes}
+      overlay={overlayState}
+      startedAt={startedAt}
+      clockTick={clockTick}
+      ctrlCArmed={ctrlCArmed}
+      activityLabel={activityLabel}
+      reasoningTimes={reasoningTimes.current}
+      onScrollTop={(scrollTop) =>
+        setTranscriptState((prev) =>
+          prev.mode === 'scroll' && prev.scrollTop !== scrollTop
+            ? { mode: 'scroll', scrollTop }
+            : prev,
+        )
+      }
+    />
   );
 }
 

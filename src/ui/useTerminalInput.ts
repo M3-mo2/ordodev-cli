@@ -20,6 +20,8 @@ export type ParsedKey =
   | { type: 'end' }
   | { type: 'pageup' }
   | { type: 'pagedown' }
+  | { type: 'wheelup' }
+  | { type: 'wheeldown' }
   | { type: 'edit-queued' }
   | { type: 'ctrl'; key: string };
 
@@ -96,6 +98,20 @@ export function parseInputChunk(raw: string): ParsedKey[] {
         }
         index = end === -1 ? raw.length : end + 6;
         continue;
+      }
+      if (rest.startsWith('\x1b[<')) {
+        const match = /^\x1b\[<(\d+);\d+;\d+[Mm]/.exec(rest);
+        if (match) {
+          const code = Number.parseInt(match[1]!, 10);
+          if (code === 64 || code === 65) {
+            flush();
+            keys.push({ type: code === 64 ? 'wheelup' : 'wheeldown' });
+            index += match[0].length;
+            continue;
+          }
+          index += match[0].length;
+          continue;
+        }
       }
       let matched = false;
       for (const [sequence, key] of SPECIAL_SEQUENCES) {

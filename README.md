@@ -1,6 +1,6 @@
 # OrdoDev CLI
 
-Interactive terminal agent for [Ordo](https://t.me/OrdoBot) — Claude-Code/Codex-style inline REPL with a big gradient figlet **OrdoDev** startup wordmark, rounded welcome panel and composer, animated activity/spinner, syntax-highlighted markdown with clean aligned tables, coloured diffs, transcript scrollbar, restyled slash-command palette, server-defined/client-executed tools, approvals, queued prompts, natural terminal scrollback, and encrypted local sessions. The backend model is always shown as **`Ordo`**.
+Interactive terminal agent for [Ordo](https://t.me/OrdoBot) — Claude-Code/Codex-style full-screen REPL (inline fallback) with a big gradient figlet **OrdoDev** startup wordmark, rounded welcome panel and composer, animated activity/spinner, syntax-highlighted markdown with clean aligned tables, coloured diffs, transcript scrollbar, restyled slash-command palette, server-defined/client-executed tools, approvals, queued prompts, natural terminal scrollback, and encrypted local sessions. The backend model is always shown as **`Ordo`**.
 
 - **Server is the brain**: hidden system prompt, provider keys, billing/wallet live on the Ordo server.
 - **CLI is the hands**: terminal UI, local conversation, and tool execution inside your project directory.
@@ -33,7 +33,7 @@ First run without credentials prints a friendly message asking you to run `ordo 
 
 | Command | Description |
 | --- | --- |
-| `ordo` | Interactive inline REPL (Ink): big OrdoDev banner + welcome panel, static scrollback transcript, full live assistant answer (bounded tool/reasoning tail), luminous rounded composer, rich status/footer, PgUp/PgDn transcript view with scrollbar |
+| `ordo` | Interactive full-screen REPL (alternate-screen viewport + diff painter, instant resize/reflow) with big OrdoDev banner + welcome panel, virtualized scrollable transcript, live assistant answer, luminous rounded composer, rich status/footer, scrollbar/position indicator; `ORDODEV_INLINE=1` falls back to the inline scrollback renderer |
 | `ordo -p "prompt"` / `ordo --print "prompt"` | Non-interactive one-shot turn loop; prints final assistant text, exits `0`/`1` |
 | `ordo login` | Device flow: calls `/auth/device`, shows link + code, polls `/auth/token` every 2s until authorized or expired (10 min), stores token |
 | `ordo logout` | Revokes token on server and deletes it locally |
@@ -89,35 +89,54 @@ Flags:
  ? for shortcuts · / commands · Ctrl+T transcript
 ```
 
-The interactive UI renders **inline in the normal terminal buffer by default**. It never enters
-the alternate screen unless `ORDODEV_FULLSCREEN=1` is set, so mouse-wheel/scrollbar scrolling,
-copy, and terminal scrollback keep working. The wordmark is figlet **ANSI Shadow** (lazy-loaded,
-`Standard` in ASCII mode) with an accent horizontal gradient (24-bit TrueColor when
-`COLORTERM=truecolor|24bit`, 256-colour fallback otherwise, plain under `NO_COLOR`). On colour
-TTYs an optional ~0.5 s left-to-right gradient reveal plays in the live region, stops cleanly,
-and settles to the static banner (skipped on non-TTY/`NO_COLOR`/ASCII, or with
-`ORDODEV_NO_ANIMATION=1`); `-p` never renders it. The banner and rounded welcome panel are
-printed once as the first static lines and scroll away naturally. On terminals narrower than
-80 columns a compact single-line wordmark is used, and `ORDODEV_ASCII=1` / non-UTF-8 locales
-switch the art, borders, spinners and glyphs to ASCII (`+`, `-`, `|`, `#`).
+The interactive UI owns the whole screen by default in an alternate-screen viewport
+(`\x1b[?1049h`) so every transcript line reflows instantly on resize. It paints only changed
+rows per frame, wrapped in synchronized-update markers (`\x1b[?2026h`/`l`), never clears the
+screen between frames, and recomputes the layout in the same tick as `SIGWINCH` (leading-edge,
+then coalesced to at most one paint per ~16 ms frame with a trailing paint at the final size).
+Leaving the TUI restores the screen (`\x1b[?1049l`) and prints a one-line session summary.
+Set **`ORDODEV_INLINE=1`** (or use a non-TTY / CI environment) to fall back to the inline
+scrollback renderer (`ORDODEV_FULLSCREEN=0` also forces inline); one-shot `-p` is unchanged.
+`ORDODEV_FPS` tunes the frame-coalescing cadence (default 60). Scroll with `PgUp`/`PgDn`,
+`Ctrl+U`/`Ctrl+D`, `Home`/`End`, arrow keys, or wheel events; follow-tail is automatic at the
+bottom, and scrolling up preserves the top entry/line anchor across resize while showing a
+position indicator and an `N new lines` hint when new output arrives.
+
+The wordmark is figlet **ANSI Shadow** (lazy-loaded, `Standard` in ASCII mode) with an accent
+horizontal gradient (24-bit TrueColor when `COLORTERM=truecolor|24bit`, 256-colour fallback
+otherwise, plain under `NO_COLOR`). On colour TTYs in inline mode an optional ~0.5 s
+left-to-right gradient reveal plays in the live region, stops cleanly, and settles to the
+static banner (skipped on non-TTY/`NO_COLOR`/ASCII, or with `ORDODEV_NO_ANIMATION=1`); `-p`
+never renders it. The banner collapses to a single compact header line at small sizes/large
+heights. On terminals narrower than 80 columns a compact single-line wordmark is used, and
+`ORDODEV_ASCII=1` / non-UTF-8 locales switch the art, borders, spinners and glyphs to ASCII
+(`+`, `-`, `|`, `#`).
 
 **The model is never displayed raw**: every banner/status/activity/error surface goes through
 `displayModel()` in `src/core/modelLabel.ts` and renders the literal **`Ordo`** (the raw model id
 stays internal and error/log text is sanitised). The `/model` slash command was removed.
 
-Completed transcript entries are flushed once via Ink `<Static>` and never re-rendered; markdown
-and highlighting are cached per entry object/id, live delta text is accumulated in a controller
-buffer and throttle-flushed (~30 ms), and the UI subscribes with ~40 ms coalescing. The live
-assistant answer and user text are never folded: during streaming the complete accumulated
-answer grows in the live region, and on finalize the entire message is flushed to the static
-transcript once (no `+N lines` and no duplication). Only tool outputs and reasoning keep the
-bounded live tail (max 8 lines, overflow folded with `… +N lines`). Pathological entries over
-50k chars are capped with an explicit `… +N chars` marker; session saves are serialized at turn
-end plus background-debounced during long turns; transcript scroll mode caches the full line
-document and only slices the visible rows.
+In full-screen mode the transcript is rendered from the model at the current width and
+virtualized: only visible entries are laid out, cached per entry by `(content version, width)`,
+while offscreen entries use cheap height estimates (a resize of a 1,000-entry transcript stays
+inside the 16 ms frame budget). Markdown re-wraps, tables switch wide/compact, RTL paragraphs
+re-layout with the new width, the composer keeps its draft + cursor, and overlays clamp to the
+new size. In inline mode completed entries still flush once via Ink `<Static>` and never
+re-render; markdown and highlighting are cached per entry object/id, live delta text is
+accumulated in a controller buffer and throttle-flushed (~30 ms), and the UI subscribes with
+~40 ms coalescing (full-screen mode flushes streaming deltas immediately and coalesces paints
+per frame). Assistant and user text are never folded: during streaming the complete accumulated
+answer grows live and on finalize is emitted once (no `+N lines` and no duplication). Only tool
+outputs and reasoning keep the bounded live tail (max 8 lines, overflow folded with
+`… +N lines`). Pathological entries over 50k chars are capped with an explicit `… +N chars`
+marker; session saves are serialized at turn end plus background-debounced during long turns;
+transcript scroll mode caches the full line document and only slices the visible rows.
 
-`Ctrl+T` toggles a transcript view (header `/ T R A N S C R I P T`) when history exceeds the
-screen; `PgUp`/`PgDn` (or `Ctrl+U`/`Ctrl+D`) also enter/step it, with a dim
+In full-screen mode the transcript viewport scrolls directly with `PgUp`/`PgDn`,
+`Ctrl+U`/`Ctrl+D`, `↑`/`↓`, `Home`/`End`, and mouse wheel events; the footer shows a
+`Lx-y/total` position indicator plus an `N new lines` hint when new output arrives while scrolled
+up. In inline mode `Ctrl+T` toggles the transcript view (header `/ T R A N S C R I P T`) when
+history exceeds the screen; `PgUp`/`PgDn` (or `Ctrl+U`/`Ctrl+D`) also enter/step it, with the dim
 `↑/↓ scroll · PgUp/PgDn page · Home top · End latest · q close` hint. `Ctrl+T`, `End`, `Esc`,
 `q`, or typing/sending a message returns to the live view. Inline wheel scrolling works without
 entering that mode.
@@ -202,7 +221,7 @@ dim descriptions, aligned columns, and matching approval/session picker colours 
 | `←` / `→`, `Home`/`End` (`Ctrl+A`/`Ctrl+E`) | Move the input cursor (grapheme-aware; `Ctrl+E` toggles a pasted-chip preview when one is present) |
 | `Backspace` / `Delete` | Edit graphemes before/after the cursor; delete `@mention`/`[Pasted text]` units whole |
 | `Ctrl+T` | Toggle transcript view (header `/ T R A N S C R I P T`) |
-| `PgUp`/`PgDn`, `Ctrl+U`/`Ctrl+D` | Enter/step transcript scroll mode; `↑`/`↓` step one line in that mode |
+| `PgUp`/`PgDn`, `Ctrl+U`/`Ctrl+D`, mouse wheel | Scroll the full-screen transcript viewport (follow-tail at bottom); in inline mode enter/step transcript scroll mode; `↑`/`↓` step one line |
 | `Home` / `End` / `Esc` / `q` | Transcript mode: top / return live / return live / close; otherwise `Esc` interrupts the active turn |
 | `Shift+Left` / `Alt+Up` | Pop the last queued message back into the composer |
 | `Ctrl+O` / `Ctrl+R` | Toggle expanded reasoning and tool results |
@@ -227,9 +246,9 @@ Any unknown `/foo` (including `/model` and `/logo`, which were removed) shows `U
 a line starting with `/` is never sent to the model. The model is always displayed as **`Ordo`**. Input history is persisted per session in `~/.ordodev/history.json` (capped,
 plain text, never contains tokens). Colours respect `NO_COLOR` and degrade to no-colour output on
 non-TTY; set `ORDODEV_ASCII=1` (or use a non-UTF-8 locale) for ASCII glyphs, borders, banner art
-and spinner on limited terminals (Windows `cmd.exe`, PowerShell, Windows Terminal). Inline mode
-is the default; set `ORDODEV_FULLSCREEN=1` to opt into the alternate-screen viewport (not
-recommended on Windows PowerShell).
+and spinner on limited terminals (Windows `cmd.exe`, PowerShell, Windows Terminal). Full-screen
+alternate-buffer mode is the default; set `ORDODEV_INLINE=1` (or run non-TTY/CI) for the inline
+scrollback renderer (recommended on Windows PowerShell if alt-screen support is limited).
 
 Visual polish includes: semantic role theme with `vivid` (default) and `minimal` palettes;
 bright `tableBorder` and `composerBorder` glow roles (TrueColor with 256-colour fallback, plain
@@ -243,7 +262,7 @@ distinct colours); coloured diffs with subtle add/del backgrounds, line numbers 
 scrollbar indicator in transcript mode. Set the theme with `/config set theme minimal` or
 `ordo config set theme vivid`, or override per run with `ORDODEV_THEME`.
 
-Environment variables (state/API reads live in `src/config/`): `ORDODEV_HOME` (state dir, default `~/.ordodev`), `ORDODEV_API_BASE`, `ORDODEV_TOKEN` (overrides stored token), `ORDODEV_DEBUG=1` (show stack traces), `ORDODEV_THEME=vivid|minimal`, `ORDODEV_ASCII=1` (ASCII glyphs/spinner/wordmark), `ORDODEV_BIDI=auto|on|off` (software bidi override), `ORDODEV_SHAPING=auto|on|off` (Arabic shaping override), `ORDODEV_NO_ANIMATION=1` (skip banner reveal), `ORDODEV_FULLSCREEN=1` (opt-in alternate-screen viewport), `ORDODEV_MAX_TOOL_ROUNDS=N` (optional tool-round cap; `0`/default = unlimited), `ORDODEV_SHELL=path` (explicit shell; on Windows PowerShell only when set here), `NO_COLOR=1` (disable colours).
+Environment variables (state/API reads live in `src/config/`): `ORDODEV_HOME` (state dir, default `~/.ordodev`), `ORDODEV_API_BASE`, `ORDODEV_TOKEN` (overrides stored token), `ORDODEV_DEBUG=1` (show stack traces), `ORDODEV_THEME=vivid|minimal`, `ORDODEV_ASCII=1` (ASCII glyphs/spinner/wordmark), `ORDODEV_BIDI=auto|on|off` (software bidi override), `ORDODEV_SHAPING=auto|on|off` (Arabic shaping override), `ORDODEV_NO_ANIMATION=1` (skip banner reveal), `ORDODEV_INLINE=1` (force the inline scrollback renderer; default is full-screen on TTYs), `ORDODEV_FPS=N` (frame coalescing cadence, default `60`), `ORDODEV_NO_SYNC_UPDATE=1` (disable synchronized-update markers), `ORDODEV_FULLSCREEN=0` (inline fallback), `ORDODEV_MAX_TOOL_ROUNDS=N` (optional tool-round cap; `0`/default = unlimited), `ORDODEV_SHELL=path` (explicit shell; on Windows PowerShell only when set here), `NO_COLOR=1` (disable colours).
 
 ## Tools
 
