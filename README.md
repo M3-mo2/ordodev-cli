@@ -1,6 +1,6 @@
 # OrdoDev CLI
 
-Interactive terminal agent for [Ordo](https://t.me/OrdoBot) — Codex-cli-style inline REPL with natural terminal scrollback, static transcript flushing, slash-command palette, markdown rendering, mini diffs, client-side tools, approvals, queued prompts, and encrypted local sessions.
+Interactive terminal agent for [Ordo](https://t.me/OrdoBot) — Claude-Code/Codex-style inline REPL with a big gradient **OrdoDev** startup banner, rounded welcome panel and composer, animated activity/spinner, syntax-highlighted markdown, coloured diffs, transcript scrollbar, slash-command palette, client-side tools, approvals, queued prompts, natural terminal scrollback, and encrypted local sessions.
 
 - **Server is the brain**: hidden system prompt, provider keys, billing/wallet live on the Ordo server.
 - **CLI is the hands**: terminal UI, local conversation, and tool execution inside your project directory.
@@ -33,7 +33,7 @@ First run without credentials prints a friendly message asking you to run `ordo 
 
 | Command | Description |
 | --- | --- |
-| `ordo` | Interactive inline REPL (Ink): one-time dim banner, static scrollback transcript, bounded live tail, composer + status/footer, PgUp/PgDn transcript view |
+| `ordo` | Interactive inline REPL (Ink): big OrdoDev banner + welcome panel, static scrollback transcript, bounded live tail, rounded composer, rich status/footer, PgUp/PgDn transcript view with scrollbar |
 | `ordo -p "prompt"` / `ordo --print "prompt"` | Non-interactive one-shot turn loop; prints final assistant text, exits `0`/`1` |
 | `ordo login` | Device flow: calls `/auth/device`, shows link + code, polls `/auth/token` every 2s until authorized or expired (10 min), stores token |
 | `ordo logout` | Revokes token on server and deletes it locally |
@@ -53,8 +53,19 @@ Flags:
 ### Interactive UI
 
 ```text
- OrdoDev 0.3.0 · claude-sonnet
- ~/projects/app · session sess-1a2b · $12.34
+ █████           █       ████
+ █   █ ████      █ ████  █   █ ████  █   █
+ █   █ █   █ █████ █   █ █   █ █████ █   █
+ █   █ █     █   █ █   █ █   █ █      █ █
+ █████ █     █████ ████  ████  ████    █
+ OrdoDev 0.4.0 · claude-sonnet
+ ╭─ Welcome to OrdoDev ──────────────────────────────────────────────────────╮
+ │ Welcome to OrdoDev — your terminal agent for Ordo                         │
+ │ • type / for commands · /help lists everything · /logo shows this banner  │
+ │ • Esc interrupts · Tab/Enter queues while running · ? for shortcuts       │
+ │ model claude-sonnet · session sess-1a2b · balance $12.34                  │
+ │ cwd ~/projects/app                                                        │
+ ╰───────────────────────────────────────────────────────────────────────────╯
 
  › refactor the greeting helper and run the tests
  • I'll update `src/greet.ts` and run the test suite.
@@ -63,17 +74,23 @@ Flags:
      1 +export function greet(name: string): string {
  • Ran npm test
    └ 42 passing
- • Working (7s • esc to interrupt)
+ ⠋ Working (7s · ↑1.5k · esc to interrupt)
 
- › Ask OrdoDev to do anything
- claude-sonnet · …/projects/app · 1.5k tok · 1% ctx · $0.36
- ? for shortcuts · / commands · Ctrl+T transcript                                99% context left
+ ╭───────────────────────────────────────────────────────────────────────────╮
+ │ › Ask OrdoDev to do anything                                              │
+ ╰───────────────────────────────────────────────────────────────────────────╯
+ claude-sonnet · …/projects/app · 1.5k tok · 1% ctx ▰▱▱▱ · $0.36
+ ? for shortcuts · / commands · Ctrl+T transcript                             99% context left
 ```
 
 The interactive UI renders **inline in the normal terminal buffer by default**. It never enters
 the alternate screen unless `ORDODEV_FULLSCREEN=1` is set, so mouse-wheel/scrollbar scrolling,
-copy, and terminal scrollback keep working. A compact dim banner is printed once as the first
-static lines; it scrolls away naturally. Completed transcript entries are flushed once via Ink
+copy, and terminal scrollback keep working. The big multi-line block-letter **OrdoDev** wordmark
+(accent horizontal gradient: 24-bit TrueColor when `COLORTERM=truecolor|24bit`, 256-colour
+fallback otherwise, plain under `NO_COLOR`) and its rounded welcome panel are printed once as the
+first static lines; they scroll away naturally. On terminals narrower than 80 columns a compact
+single-line wordmark is used, and `ORDODEV_ASCII=1` / non-UTF-8 locales switch the art, borders,
+spinners and glyphs to ASCII (`#`, `+`, `-`, `|`). Completed transcript entries are flushed once via Ink
 `<Static>` and never re-rendered; only a bounded live tail (max 8 lines, overflow folded with
 `… +N lines`), overlays, queue lines, composer, and status line re-render. Live deltas are
 coalesced (~40 ms).
@@ -84,9 +101,17 @@ screen; `PgUp`/`PgDn` (or `Ctrl+U`/`Ctrl+D`) also enter/step it, with a dim
 `q`, or typing/sending a message returns to the live view. Inline wheel scrolling works without
 entering that mode.
 
+The composer is a rounded focal box (borderless below 40 columns) with an accent `›` prompt.
+While a turn runs, the activity row above it shows a colour-cycling braille spinner (star frames
+for Thinking), animated ellipsis, elapsed time and live token counter, e.g.
+`⠋ Working (7s · ↑1.5k · esc to interrupt)`; the running tool row shimmers and streaming
+reasoning uses `✻ Thinking… (7s · ↑1.2k)`. Animations only tick inside the live region while a
+turn is active. The status/footer below the composer renders coloured chips (model, cwd, tokens,
+context bar `▰▱▱▱`, balance) plus right-aligned context-left and key hints.
+
 The composer stays visible and editable while a turn is running (including while a tool is
 awaiting approval). Pressing `Enter` or `Tab` while busy queues the prompt, shown in the
-Codex-style `• Queued follow-up inputs` / `  ↳ …` preview with
+Codex-style `• Queued follow-up inputs` / `  ↳ queued: …` preview with
 `⇧← edit last queued message` (`Shift+Left`/`Alt+Up` pops it back into the composer); queued
 prompts auto-submit one by one when the turn finishes, errors, or is denied. `Esc` interrupts
 the running turn and sends the first queued prompt once idle. `/quit` or `Ctrl+C` twice clears
@@ -119,11 +144,12 @@ paths, and commands stay LTR (see `docs/CODEX-STUDY.md` and `docs/ARCHITECTURE.m
 
 | Command | Behavior |
 | --- | --- |
-| `/help` | List slash commands and keybindings |
+| `/help` | List slash commands and keybindings in a bordered table box |
 | `/sessions` | List local sessions with an interactive picker (↑/↓ + Enter to resume, Esc to cancel) |
 | `/resume [id]` | Resume by id, or open the picker when no id is given |
 | `/new` | Start a fresh session and clear the transcript (same as `ordo new`) |
 | `/clear` | Clear the live view without ending the session (inline scrollback above stays); new messages continue in the same session |
+| `/logo`, `/banner` | Print the OrdoDev startup banner again (scrolls away naturally) |
 | `/model` | Show the model in use (read-only) |
 | `/whoami` | Show the signed-in user and balance (same as `ordo whoami`) |
 | `/logout` | Confirm, revoke + delete credentials, and print the login hint |
@@ -133,11 +159,21 @@ paths, and commands stay LTR (see `docs/CODEX-STUDY.md` and `docs/ARCHITECTURE.m
 Any unknown `/foo` shows `Unknown command: /foo — type /help`; a line starting with `/` is never
 sent to the model. Input history is persisted per session in `~/.ordodev/history.json` (capped,
 plain text, never contains tokens). Colours respect `NO_COLOR` and degrade to no-colour output on
-non-TTY; set `ORDODEV_ASCII=1` for ASCII glyphs/spinner on limited terminals (Windows `cmd.exe`,
-PowerShell, Windows Terminal). Inline mode is the default; set `ORDODEV_FULLSCREEN=1` to opt into
-the alternate-screen viewport (not recommended on Windows PowerShell).
+non-TTY; set `ORDODEV_ASCII=1` (or use a non-UTF-8 locale) for ASCII glyphs, borders, banner art
+and spinner on limited terminals (Windows `cmd.exe`, PowerShell, Windows Terminal). Inline mode
+is the default; set `ORDODEV_FULLSCREEN=1` to opt into the alternate-screen viewport (not
+recommended on Windows PowerShell).
 
-Environment variables (state/API reads live in `src/config/`): `ORDODEV_HOME` (state dir, default `~/.ordodev`), `ORDODEV_API_BASE`, `ORDODEV_TOKEN` (overrides stored token), `ORDODEV_DEBUG=1` (show stack traces), `ORDODEV_ASCII=1` (ASCII glyphs/spinner), `ORDODEV_FULLSCREEN=1` (opt-in alternate-screen viewport), `NO_COLOR=1` (disable colours).
+Visual polish includes: semantic role theme with `vivid` (default) and `minimal` palettes;
+rounded-border slash-command palette, approval panel, session picker, help box and composer;
+coloured status bullets (running yellow, done green, error red, denied magenta); fenced-code
+syntax highlighting for python/js/ts/json/bash/unknown (keywords, strings, comments, numbers in
+distinct colours); coloured diffs with subtle add/del backgrounds, line numbers and bold
+`Edited path (+a -b)` headers; dim `└` tool-result previews; accent-highlighted user turns; and a
+scrollbar indicator in transcript mode. Set the theme with `/config set theme minimal` or
+`ordo config set theme vivid`, or override per run with `ORDODEV_THEME`.
+
+Environment variables (state/API reads live in `src/config/`): `ORDODEV_HOME` (state dir, default `~/.ordodev`), `ORDODEV_API_BASE`, `ORDODEV_TOKEN` (overrides stored token), `ORDODEV_DEBUG=1` (show stack traces), `ORDODEV_THEME=vivid|minimal`, `ORDODEV_ASCII=1` (ASCII glyphs/spinner), `ORDODEV_FULLSCREEN=1` (opt-in alternate-screen viewport), `NO_COLOR=1` (disable colours).
 
 ## Tools
 
@@ -173,7 +209,7 @@ main.ts = composition root (only file wiring concrete implementations)
 - `src/tools/` — single registry `src/tools/index.ts` + one file per tool in `src/tools/impl/`.
 - `src/session/`, `src/credentials/`, `src/server/` — concrete external sides behind core interfaces.
 - `~/.ordodev/history.json` — per-session input history (capped; not secret).
-- `src/ui/` — inline-by-default Ink app (`app.tsx`), components (`components/*`), pure helpers (`width.ts`, `bidi.ts`, `entryLines.ts`, `viewport.ts`, `transcript.ts`, `queue.ts`, `banner.ts`, `layout.ts`, `markdown.ts`, `diff.ts`, `spinner.ts`, `inputModel.ts`, `theme.ts`, `palette.tsx`), and opt-in fullscreen handling (`render.tsx`, `terminal.ts`).
+- `src/ui/` — inline-by-default Ink app (`app.tsx`), components (`components/*`), pure helpers (`width.ts`, `bidi.ts`, `entryLines.ts`, `viewport.ts`, `transcript.ts`, `queue.ts`, `banner.ts`, `logo.ts`, `gradient.ts`, `layout.ts`, `markdown.ts`, `diff.ts`, `spinner.ts`, `inputModel.ts`, `theme.ts`, `palette.tsx`), and opt-in fullscreen handling (`render.tsx`, `terminal.ts`).
 - `src/cli/slashCommands.ts` + `src/cli/commands/` — pure slash registry/parse/match, shared handlers used by subcommands and REPL, and the `CommandDispatcher` implementation.
 - `src/config/` — paths/config/env in one place.
 

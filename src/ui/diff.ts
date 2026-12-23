@@ -1,6 +1,7 @@
 /** Mini-diff builder for write_file/edit_file tool calls (Codex-style line numbers/signs). */
 
 import type { JsonValue } from '../core/types.js';
+import { roleHex, type Theme } from './theme.js';
 
 export interface DiffLine {
   kind: 'add' | 'del' | 'context' | 'header';
@@ -97,4 +98,16 @@ export function formatDiffLine(line: DiffLine, numberWidth = 1): string {
     return `${String(line.lineNumber).padStart(numberWidth)} ${sign}${line.text}`;
   }
   return `${sign}${line.text}`;
+}
+
+export function diffLineColor(kind: DiffLine['kind'], theme: Theme): string | undefined {
+  if (kind === 'add') return roleHex(theme, 'diffAdd');
+  if (kind === 'del') return roleHex(theme, 'diffDel');
+  return undefined;
+}
+
+export function diffLineBackground(kind: DiffLine['kind'], theme: Theme): string | undefined {
+  if (kind === 'add') return roleHex(theme, 'diffAddBg');
+  if (kind === 'del') return roleHex(theme, 'diffDelBg');
+  return undefined;
 }

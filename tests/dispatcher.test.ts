@@ -95,7 +95,7 @@ function makeHarness(options: { token?: string | null; records?: SessionRecord[]
     },
     cwd: '/work',
     debug: false,
-    config: { apiBase: 'http://test', tokenOverride: null, debug: false, raw: {} },
+    config: { apiBase: 'http://test', tokenOverride: null, debug: false, theme: 'vivid', raw: {} },
     io,
     credentials: credentials as CredentialStore,
     api,
@@ -159,6 +159,8 @@ describe('CliCommandDispatcher', () => {
 
     expect((await run(h.dispatcher, '/new')).effect?.type).toBe('new');
     expect((await run(h.dispatcher, '/clear')).effect?.type).toBe('clear');
+    expect((await run(h.dispatcher, '/logo')).effect?.type).toBe('show-banner');
+    expect((await run(h.dispatcher, '/banner')).effect?.type).toBe('show-banner');
     expect((await run(h.dispatcher, '/quit')).effect?.type).toBe('quit');
     expect((await run(h.dispatcher, '/exit')).effect?.type).toBe('quit');
   });

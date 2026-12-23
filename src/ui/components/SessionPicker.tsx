@@ -5,7 +5,7 @@ import { Box, Text } from 'ink';
 import type { SessionSummary } from '../../core/types.js';
 import { clamp, truncateEnd } from '../layout.js';
 import { displayWidth } from '../width.js';
-import { colorName, type Theme } from '../theme.js';
+import { colorName, roleColor, type Theme } from '../theme.js';
 
 export const MAX_PICKER_ROWS = 8;
 
@@ -22,7 +22,7 @@ export function formatSessionAge(updatedAt: string, now: Date): string {
 }
 
 export function sessionPickerOverlayRows(count: number): number {
-  return Math.min(Math.max(1, count), MAX_PICKER_ROWS) + 2;
+  return Math.min(Math.max(1, count), MAX_PICKER_ROWS) + 4;
 }
 
 export interface SessionPickerProps {
@@ -49,19 +49,29 @@ export function SessionPicker({
   const visible = sessions.slice(windowStart, windowStart + MAX_PICKER_ROWS);
   const innerWidth = Math.max(20, width - 2);
   return (
-    <Box flexDirection="column" width={width} paddingX={1}>
-      <Text bold color={colorName(theme, 'cyan')}>
+    <Box
+      flexDirection="column"
+      width={width}
+      paddingX={1}
+      borderStyle={theme.ascii ? 'classic' : 'round'}
+      borderColor={roleColor(theme, 'accent')}
+    >
+      <Text bold color={roleColor(theme, 'accent')}>
         Sessions
       </Text>
       {visible.map((session, offset) => {
         const isSelected = windowStart + offset === selected;
         const age = formatSessionAge(session.updatedAt, now);
-        const meta = `${age} · ${session.messageCount} msg`;
+        const meta = `${age}${theme.ascii ? ' | ' : ' · '}${session.messageCount} msg`;
         const titleWidth = Math.max(8, innerWidth - displayWidth(session.id) - displayWidth(meta) - 6);
         const title = truncateEnd(session.title || '(untitled)', titleWidth, theme.glyphs.ellipsis);
         return (
-          <Text key={session.id}>
-            <Text color={colorName(theme, isSelected ? 'cyan' : undefined)}>
+          <Text
+            key={session.id}
+            color={isSelected ? roleColor(theme, 'accent') : undefined}
+            backgroundColor={isSelected ? roleColor(theme, 'selectionBg') : undefined}
+          >
+            <Text color={colorName(theme, isSelected ? theme.roles.accent : undefined)}>
               {isSelected ? `${theme.glyphs.user} ` : '  '}
             </Text>
             <Text bold={isSelected}>{session.id}</Text>
@@ -71,7 +81,7 @@ export function SessionPicker({
         );
       })}
       <Text dimColor>
-        {theme.glyphs.ellipsis === '...' ? '^v' : '↑↓'} move · Enter resume · Esc cancel
+        {theme.ascii ? '^v move | Enter resume | Esc cancel' : '↑↓ move · Enter resume · Esc cancel'}
       </Text>
     </Box>
   );

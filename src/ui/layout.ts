@@ -28,15 +28,16 @@ export interface HeaderParts {
 
 export function buildHeaderParts(input: HeaderPartsInput): HeaderParts {
   const ellipsis = input.ascii ? '...' : '…';
-  const shortSession = input.sessionId.slice(0, 8) || '—';
+  const shortSession = input.sessionId.slice(0, 8) || (input.ascii ? '-' : '—');
   const model = input.model || 'auto';
   const right = truncateEnd(input.balance, Math.max(1, Math.min(18, Math.floor(input.width * 0.35))), ellipsis);
   const narrow = input.width < 60;
   const pieces = [`OrdoDev ${input.version}`, model, shortSession];
   if (!narrow) pieces.splice(1, 0, truncateMiddle(input.cwd, Math.max(8, Math.floor(input.width * 0.28)), ellipsis));
   const maxLeft = Math.max(0, input.width - displayWidth(right) - 1);
-  let left = pieces.join(' · ');
-  if (narrow) left = `OrdoDev ${input.version} · ${model} · ${shortSession}`;
+  const sep = input.ascii ? ' | ' : ' · ';
+  let left = pieces.join(sep);
+  if (narrow) left = `OrdoDev ${input.version}${sep}${model}${sep}${shortSession}`;
   return { left: truncateEnd(left, maxLeft, ellipsis), right };
 }
 

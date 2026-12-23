@@ -47,7 +47,7 @@ Rules enforced by convention and code review:
 | `src/tools/` | Tool registry, executor, path safety, and `impl/<tool>.ts` files |
 | `src/engine/` | Turn loop, approval policy, `OrdoAgentController` |
 | `src/system/` | Node implementations of filesystem, process runner, clock, logger |
-| `src/ui/` | Ink/React inline-by-default app, components, pure helpers (`width`, `bidi`, `entryLines`, `viewport`, `transcript`, `queue`, `banner`, `layout`, `markdown`, `diff`, `spinner`, `inputModel`, `theme`), opt-in fullscreen handling |
+| `src/ui/` | Ink/React inline-by-default app, components, pure helpers (`width`, `bidi`, `entryLines`, `viewport`, `transcript`, `queue`, `banner`, `logo`, `gradient`, `layout`, `markdown`, `diff`, `spinner`, `inputModel`, `theme`), opt-in fullscreen handling |
 | `src/cli/` | Commander program, subcommands, slash registry (`slashCommands.ts`), command dispatcher/handlers (`commands/*`), history store, one-shot mode |
 | `src/main.ts` | Composition root |
 | `scripts/` | Dependency-free mock server implementing `docs/PROTOCOL.md` |
@@ -74,7 +74,9 @@ src/ui/
   terminal.ts         opt-in fullscreen ANSI sequences + restore helper (not used in default path)
   app.tsx             inline frame: one-time <Static> banner/transcript + bounded live region + overlays
                       + queue + rule + composer + status; transcript mode; queue auto-submit
-  banner.ts           pure one-time dim startup banner formatting
+  banner.ts           pure startup banner: logo rows + tagline + bordered welcome panel (responsive/ASCII)
+  logo.ts             pure block-letter "OrdoDev" wordmark data + compact/ASCII variants + gradient styling
+  gradient.ts         pure TrueColor/256 colour depth, RGB gradients, xterm-256 quantisation, shimmer, ANSI SGR
   useAgentState.ts    subscribe to AgentController, coalesce streaming deltas (~40ms)
   useTerminalInput.ts raw key parser (escape sequences, paste normalization, Ctrl/Alt keys)
   useTerminalSize.ts  stdout resize-aware columns/rows
@@ -88,12 +90,13 @@ src/ui/
   layout.ts           pure truncation, header fit, viewport slice, fixed layout constants
   inputModel.ts       pure grapheme-aware cursor editing, multiline, continuation, history navigation
   markdown.ts         pure markdown block/inline tokenizer + code tokenizer
-  diff.ts             pure mini-diff builder for write_file/edit_file
-  spinner.ts          Codex Working activity line (•/◦ blink, elapsed, esc to interrupt),
-                      token/usage/context-left/meta/footer formatting + ASCII fallback
+  diff.ts             pure mini-diff builder + semantic role colours/backgrounds for diffs
+  spinner.ts          activity frame generator (braille/star spinner, animated ellipsis, shimmer),
+                      token-aware activity line, context bar, usage/context-left/meta/footer + ASCII fallback
   toolFormat.ts       compact tool argument/result formatting
-  palette.tsx         slash-command palette popup + selection helpers
-  theme.ts            deliberate roles/colours + NO_COLOR / ORDODEV_ASCII glyphs
+  palette.tsx         rounded slash-command palette popup with accent selection + column helpers
+  theme.ts            vivid/minimal semantic role palettes + glyph set + NO_COLOR / ORDODEV_ASCII /
+                      ORDODEV_THEME resolution and colour-depth gating
   components/         EntryView/StyledLinesView, Markdown, DiffView, InputBox, ApprovalPanel,
                       SessionPicker, StatusBar (meta + footer) / ActivityBar (above composer),
                       ConfirmLogoutPanel, Header (legacy helper)
@@ -107,9 +110,12 @@ scrollback, mouse-wheel scrolling, selection/copy, and the terminal scrollbar al
 
 Rendering split:
 
-1. **One-time banner** — `formatBannerLines` produces a dim 1–2 line startup banner
-   (`OrdoDev <version> · <model>` / `<cwd> · session <short-id> · <balance>`). It is the first
-   item in Ink `<Static>` and is emitted once; it scrolls away naturally.
+1. **One-time banner** — `formatBannerLines` composes `renderLogoLines` (a 5-row block-letter
+   **OrdoDev** wordmark, 41 columns, horizontal TrueColor/256-colour gradient, ASCII `#` fallback)
+   with a tagline (`OrdoDev <version> · <model>`) and a rounded/bordered welcome panel containing
+   tips, model, session, balance and cwd. Terminals narrower than 80 columns get the compact
+   single-line wordmark. It is the first item in Ink `<Static>` and is emitted once; it scrolls
+   away naturally. `/logo` (alias `/banner`) emits another copy on demand; `-p` never renders it.
 2. **Static transcript** — `splitFinalizedEntries(entries, active)` keeps the last transcript
    entry live only while the controller is `streaming`/`awaiting_approval`. Everything else
    (plus local command/system entries) is appended to an append-only `staticEntries` list and
@@ -192,25 +198,45 @@ All width math lives in `src/ui/width.ts` (no code-point counting):
 
 ### Theme, colour and ASCII fallback
 
-`src/ui/theme.ts` defines glyphs (`›` prompt/user, `•` assistant/queue, `↳` queue item,
-`⇧←` edit hint), role colours (`user`, `assistant`, `tool`, `error`, `warning`, `success`,
-`accent`, `muted`), and gates colour on TTY + `NO_COLOR` (16-colour-safe SGR only; no
-truecolor). `ORDODEV_ASCII=1` switches glyphs to `>`, `*`, `-`, `...`, `->`, `Shift+Left`,
-`^`/`v`, and ASCII activity/footer text (`* Working (Ns | esc to interrupt)`). Non-TTY plain
-output (`-p`) stays untouched.
+`src/ui/theme.ts` defines semantic role palettes (`user`, `assistant`, `tool`, `error`,
+`warning`, `success`, `accent`, `accentAlt`, `muted`, `border`, `selectionBg`, `userBg`,
+`diffAdd`/`diffDel` + backgrounds, `codeKeyword`/`codeString`/`codeComment`/`codeNumber`/
+`codePunct`, `gradientStart`/`gradientEnd`) with a `vivid` default and a `minimal` option.
+Choose a theme with config key `theme` (`ordo config set theme minimal`) or `ORDODEV_THEME`;
+config precedence is env > `config.json` > default. `src/ui/gradient.ts` resolves colour depth:
+TrueColor when `COLORTERM=truecolor|24bit`, 256-colour quantisation otherwise, or no colour
+under `NO_COLOR`/non-TTY. `colorName`/`ansiColorCode` clamp all hex role colours to the active
+depth, and the entry ANSI serializer handles 24-bit (`38;2`) and 256 (`38;5`) SGR plus
+background codes. Only standard SGR is emitted (no OSC/cursor tricks), so Windows
+PowerShell/Windows Terminal stay safe.
 
-Activity layout mirrors Codex: `ActivityBar` renders `• Working (Ns • esc to interrupt)` (or
-`• Thinking` while a reasoning entry is live) **above** the composer; `StatusBar` below the
-composer renders the meta row (model · cwd · usage · balance) and a footer hint row with
-right-aligned `N% context left`. Hints switch between `? for shortcuts · / commands ·
+`src/ui/theme.ts` also owns the glyph set (`›` prompt/user, `•` assistant/queue, `↳` queue item,
+`⇧←` edit hint, box-drawing borders `╭─╮│╰╯`, `▰`/`▱` context bar, `↑`/`↓`, `✓`/`✗`, scrollbar
+`█`/`│`, braille spinner and star thinking frames). `ORDODEV_ASCII=1` (or a non-UTF-8 locale)
+switches glyphs to `>`, `*`, `-`, `...`, `->`, `Shift+Left`, `^`/`v`, ASCII box `+-|`, `#`/`-`
+context bar/spinner, and ASCII activity/footer text (`| Working (Ns | ^1.2k | esc to interrupt)`).
+Non-TTY plain output (`-p`) stays untouched.
+
+Activity layout mirrors Codex with richer motion: `ActivityBar` renders a colour-cycling
+braille spinner (`✻`/star frames for Thinking), animated ellipsis, elapsed time and live token
+counter (`⠋ Working (7s · ↑1.5k · esc to interrupt)`) **above** the composer; timers only run
+while the controller is active and stop when idle. `StatusBar` below the composer renders
+coloured meta chips (model, cwd, token usage, context bar `▰▱▱▱`, balance) and a footer hint row
+with right-aligned `N% context left`. Hints switch between `? for shortcuts · / commands ·
 Ctrl+T transcript`, `tab to queue message · esc to interrupt`, `esc to interrupt · Ctrl+C
-twice to quit`, and `Ctrl+C again to quit`.
+twice to quit`, and `Ctrl+C again to quit`. The composer is a rounded box (classic ASCII border
+in ASCII mode) that collapses to borderless below 40 columns.
 
-Tool rows use `• Ran/Read/Edited/Listed files in/Searched for …` with `(+A -D)` counts and a
-4-space diff gutter with line numbers and `+`/`-` signs; command output previews show the last
-3 lines with `└` and `(no output)` when empty. Approval panels use the Codex question/`$ command`
-layout, numbered options with `(y)/(a)/(n)` shortcuts, selected `›` row and
-`Press enter to confirm or esc to cancel` footer.
+Tool rows use a coloured status bullet (running yellow, done green, error red, denied magenta),
+`Ran/Read/Edited/Listed files in/Searched for …` with `(+A -D)` counts and a bold header. Live
+running rows shimmer (`shimmerSegments`) and get an animated ellipsis. Diffs use green/red role
+colours with subtle add/del backgrounds, a 4-space gutter, line numbers and `+`/`-` signs;
+command output previews show the last 3 lines with a dim `└` connector and `(no output)` when
+empty. Markdown fenced code uses `tokenizeCode` language-aware highlighting (python/js/ts/json/
+bash/unknown) for keywords, strings, comments, numbers and punctuation in distinct colours.
+Queued messages render as `↳ queued: …` chips. Approval panels, the session picker, the slash
+palette and `/help` are bordered boxes with accent selection/focus markers and aligned columns.
+Transcript scroll mode appends a scrollbar column (`█` thumb / `│` track; `#`/`|` in ASCII).
 
 ### Legacy fullscreen opt-in
 

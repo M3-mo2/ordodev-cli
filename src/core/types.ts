@@ -220,7 +220,7 @@ export type AgentStatus = 'idle' | 'streaming' | 'awaiting_approval' | 'error' |
 
 export interface TranscriptEntry {
   id: string;
-  kind: 'user' | 'assistant' | 'reasoning' | 'tool' | 'error' | 'system';
+  kind: 'user' | 'assistant' | 'reasoning' | 'tool' | 'error' | 'system' | 'help';
   text: string;
   tool?: {
     name: string;

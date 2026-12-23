@@ -1,10 +1,10 @@
-/** Pinned inline composer: prompt glyph, placeholder, grapheme-aware cursor and width windowing. */
+/** Pinned inline composer: rounded focal box, prompt glyph, grapheme-aware cursor and width windowing. */
 
 import React from 'react';
 import { Box, Text } from 'ink';
 import { MAX_INPUT_ROWS } from '../layout.js';
 import type { InputState } from '../inputModel.js';
-import type { Theme } from '../theme.js';
+import { roleColor, type Theme } from '../theme.js';
 import { displayWidth, graphemeWidth, splitGraphemes, truncateDisplay } from '../width.js';
 
 export interface InputBoxProps {
@@ -15,6 +15,7 @@ export interface InputBoxProps {
 }
 
 export const COMPOSER_PLACEHOLDER = 'Ask OrdoDev to do anything';
+export const COMPOSER_BORDER_MIN_WIDTH = 40;
 
 interface WindowParts {
   before: string;
@@ -75,7 +76,7 @@ function windowLine(line: string, column: number, available: number): WindowPart
       usedLeft -= graphemeWidth(removed);
     }
   }
-  let rightBudget = Math.max(0, budget - usedLeft - cursorWidth - (truncatedLeft ? 1 : 0));
+  const rightBudget = Math.max(0, budget - usedLeft - cursorWidth - (truncatedLeft ? 1 : 0));
   const visibleAfter: string[] = [];
   let usedRight = 0;
   let truncatedRight = false;
@@ -103,6 +104,8 @@ export function InputBox({
   theme,
   placeholder = COMPOSER_PLACEHOLDER,
 }: InputBoxProps) {
+  const bordered = width >= COMPOSER_BORDER_MIN_WIDTH;
+  const horizontalChrome = bordered ? 4 : 0;
   const prompt = `${theme.glyphs.prompt} `;
   const promptWidth = displayWidth(prompt);
   const continuation = ' '.repeat(promptWidth);
@@ -117,50 +120,66 @@ export function InputBox({
     startLine = Math.max(0, Math.min(cursorLine - windowSize + 1, lines.length - windowSize));
   }
   const visible = lines.slice(startLine, startLine + windowSize);
-  const innerWidth = Math.max(4, width - promptWidth);
+  const innerWidth = Math.max(4, width - horizontalChrome - promptWidth);
 
-  if (state.text === '') {
-    return (
-      <Box flexDirection="column" width={width}>
+  const content =
+    state.text === '' ? (
+      <Box flexDirection="column">
         <Box flexDirection="row">
-          <Text bold>
+          <Text bold color={roleColor(theme, 'accent')}>
             {prompt}
           </Text>
           <Text inverse>{' '}</Text>
-          <Text dimColor>{placeholder}</Text>
+          <Text dimColor>{truncateDisplay(placeholder, Math.max(4, innerWidth - 1), theme.glyphs.ellipsis)}</Text>
         </Box>
+      </Box>
+    ) : (
+      <Box flexDirection="column">
+        {visible.map((lineText, offset) => {
+          const lineIndex = startLine + offset;
+          const isCursorLine = lineIndex === cursorLine;
+          if (!isCursorLine) {
+            return (
+              <Box key={lineIndex} flexDirection="row">
+                <Text bold color={roleColor(theme, 'accent')}>
+                  {lineIndex === 0 ? prompt : continuation}
+                </Text>
+                <Text>{truncateDisplay(lineText, innerWidth, theme.glyphs.ellipsis)}</Text>
+              </Box>
+            );
+          }
+          const parts = windowLine(lineText, cursorColumn, innerWidth);
+          const at = parts.at === '' ? ' ' : parts.at;
+          return (
+            <Box key={lineIndex} flexDirection="row">
+              <Text bold color={roleColor(theme, 'accent')}>
+                {lineIndex === 0 ? prompt : continuation}
+              </Text>
+              <Text>{parts.before}</Text>
+              <Text inverse>{at}</Text>
+              <Text>{parts.after}</Text>
+            </Box>
+          );
+        })}
+      </Box>
+    );
+
+  if (!bordered) {
+    return (
+      <Box flexDirection="column" width={width}>
+        {content}
       </Box>
     );
   }
-
   return (
-    <Box flexDirection="column" width={width}>
-      {visible.map((lineText, offset) => {
-        const lineIndex = startLine + offset;
-        const isCursorLine = lineIndex === cursorLine;
-        if (!isCursorLine) {
-          return (
-            <Box key={lineIndex} flexDirection="row">
-              <Text bold>
-                {lineIndex === 0 ? prompt : continuation}
-              </Text>
-              <Text>{truncateDisplay(lineText, innerWidth, theme.glyphs.ellipsis)}</Text>
-            </Box>
-          );
-        }
-        const parts = windowLine(lineText, cursorColumn, innerWidth);
-        const at = parts.at === '' ? ' ' : parts.at;
-        return (
-          <Box key={lineIndex} flexDirection="row">
-            <Text bold>
-              {lineIndex === 0 ? prompt : continuation}
-            </Text>
-            <Text>{parts.before}</Text>
-            <Text inverse>{at}</Text>
-            <Text>{parts.after}</Text>
-          </Box>
-        );
-      })}
+    <Box
+      flexDirection="column"
+      width={width}
+      borderStyle={theme.ascii ? 'classic' : 'round'}
+      borderColor={roleColor(theme, 'border')}
+      paddingX={1}
+    >
+      {content}
     </Box>
   );
 }

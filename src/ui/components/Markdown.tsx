@@ -10,7 +10,7 @@ import {
   type InlineToken,
   type MarkdownBlock,
 } from '../markdown.js';
-import { colorName, type Theme } from '../theme.js';
+import { colorName, roleColor, roleHex, type Theme } from '../theme.js';
 
 export interface MarkdownProps {
   text: string;
@@ -31,7 +31,7 @@ export function Markdown({ text, theme }: MarkdownProps) {
 function Block({ block, theme }: { block: MarkdownBlock; theme: Theme }) {
   if (block.type === 'heading') {
     return (
-      <Text bold color={colorName(theme, block.level <= 2 ? 'cyan' : undefined)}>
+      <Text bold color={block.level <= 2 ? roleColor(theme, 'accent') : undefined}>
         <Inline tokens={parseInline(block.text)} theme={theme} />
       </Text>
     );
@@ -65,7 +65,7 @@ function Block({ block, theme }: { block: MarkdownBlock; theme: Theme }) {
           return (
             <Box key={index} flexDirection="column">
               <Text>
-                <Text color={colorName(theme, 'cyan')}>{prefix}</Text>
+                <Text color={roleColor(theme, 'accent')}>{prefix}</Text>
                 <Inline tokens={parseInline(first ?? '')} theme={theme} />
               </Text>
               {rest.map((line, lineIndex) => (
@@ -85,8 +85,9 @@ function Block({ block, theme }: { block: MarkdownBlock; theme: Theme }) {
     <Box flexDirection="column" paddingLeft={1}>
       {lines.map((line, index) => (
         <Text key={index}>
+          <Text dimColor>{theme.glyphs.box.vertical} </Text>
           {line.tokens.length === 0 ? ' ' : line.tokens.map((token, tokenIndex) => (
-            <Text key={tokenIndex} color={codeColor(token.type, theme)} dimColor={token.type === 'comment'}>
+            <Text key={tokenIndex} color={colorName(theme, codeColor(token.type, theme))} dimColor={token.type === 'comment'}>
               {token.text}
             </Text>
           ))}
@@ -99,15 +100,15 @@ function Block({ block, theme }: { block: MarkdownBlock; theme: Theme }) {
 function codeColor(type: CodeTokenType, theme: Theme): string | undefined {
   switch (type) {
     case 'keyword':
-      return colorName(theme, 'magenta');
+      return roleHex(theme, 'codeKeyword');
     case 'string':
-      return colorName(theme, 'green');
+      return roleHex(theme, 'codeString');
     case 'number':
-      return colorName(theme, 'yellow');
+      return roleHex(theme, 'codeNumber');
     case 'comment':
-      return undefined;
+      return roleHex(theme, 'codeComment');
     case 'punct':
-      return colorName(theme, 'gray');
+      return roleHex(theme, 'codePunct');
     default:
       return undefined;
   }
@@ -132,13 +133,13 @@ function Inline({ tokens, theme }: { tokens: InlineToken[]; theme: Theme }) {
             );
           case 'code':
             return (
-              <Text key={index} color={colorName(theme, 'cyan')}>
+              <Text key={index} color={roleColor(theme, 'accent')}>
                 {token.text}
               </Text>
             );
           case 'link':
             return (
-              <Text key={index} color={colorName(theme, 'blue')}>
+              <Text key={index} color={roleColor(theme, 'accentAlt')}>
                 {token.text}
               </Text>
             );

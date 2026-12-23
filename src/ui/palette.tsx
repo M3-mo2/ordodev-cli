@@ -1,11 +1,11 @@
-/** Slash-command palette popup above the input (Codex-style filtered rows). */
+/** Slash-command palette popup above the input (rounded box, filtered rows, accent selection). */
 
 import React from 'react';
 import { Box, Text } from 'ink';
 import { commandUsage, matchCommands, type SlashCommandSpec } from '../cli/slashCommands.js';
 import { clamp } from './layout.js';
 import { displayWidth, truncateDisplay } from './width.js';
-import type { Theme } from './theme.js';
+import { roleColor, type Theme } from './theme.js';
 
 export const MAX_PALETTE_ROWS = 8;
 
@@ -17,8 +17,8 @@ export function moveSelection(index: number, delta: number, count: number): numb
 
 export function paletteOverlayRows(query: string): number {
   const matches = matchCommands(query);
-  if (matches.length === 0) return 1;
-  return Math.min(matches.length, MAX_PALETTE_ROWS);
+  if (matches.length === 0) return 1 + 2;
+  return Math.min(matches.length, MAX_PALETTE_ROWS) + 2;
 }
 
 export interface CommandPaletteProps {
@@ -30,9 +30,16 @@ export interface CommandPaletteProps {
 
 export function CommandPalette({ query, selectedIndex, width, theme }: CommandPaletteProps) {
   const matches = matchCommands(query);
+  const innerWidth = Math.max(16, width - 4);
   if (matches.length === 0) {
     return (
-      <Box flexDirection="column" width={width}>
+      <Box
+        flexDirection="column"
+        width={width}
+        paddingX={1}
+        borderStyle={theme.ascii ? 'classic' : 'round'}
+        borderColor={roleColor(theme, 'border')}
+      >
         <Text dimColor italic>
           no matches
         </Text>
@@ -48,16 +55,22 @@ export function CommandPalette({ query, selectedIndex, width, theme }: CommandPa
   const visible = matches.slice(windowStart, windowStart + MAX_PALETTE_ROWS);
   const nameColumn = Math.max(
     ...matches.map((spec) => displayWidth(commandUsage(spec))),
-    Math.min(24, Math.floor(width * 0.4)),
+    Math.min(24, Math.floor(innerWidth * 0.4)),
   );
   return (
-    <Box flexDirection="column" width={width}>
+    <Box
+      flexDirection="column"
+      width={width}
+      paddingX={1}
+      borderStyle={theme.ascii ? 'classic' : 'round'}
+      borderColor={roleColor(theme, 'accent')}
+    >
       {visible.map((spec, offset) => (
         <PaletteRow
           key={spec.name}
           spec={spec}
           selected={windowStart + offset === selected}
-          width={Math.max(20, width)}
+          width={innerWidth}
           nameColumn={nameColumn}
           theme={theme}
         />
@@ -85,9 +98,15 @@ function PaletteRow({
   const available = Math.max(8, width - displayWidth(prefix) - nameColumn - 2);
   const description = truncateDisplay(spec.description, available, theme.glyphs.ellipsis);
   return (
-    <Text inverse={selected} bold={selected}>
-      {prefix}
-      <Text bold={selected} inverse={selected}>
+    <Text
+      inverse={selected}
+      bold={selected}
+      backgroundColor={selected ? roleColor(theme, 'selectionBg') : undefined}
+    >
+      <Text color={roleColor(theme, selected ? 'accent' : 'muted')} bold={selected} inverse={selected}>
+        {prefix}
+      </Text>
+      <Text color={selected ? roleColor(theme, 'accent') : undefined} bold={selected} inverse={selected}>
         {usage}
       </Text>
       {pad}
