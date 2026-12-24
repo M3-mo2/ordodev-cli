@@ -25,11 +25,18 @@ export class TerminalModel {
   scrollRegionHistory: Array<{ top: number; bottom: number }> = [];
   sawClearScreen = false;
   sawClearScrollback = false;
+  boundsViolations: string[] = [];
+  writesWhileAltScreen = 0;
+  resizeHistory: Array<{ columns: number; rows: number }> = [];
   private pendingWrap = false;
+  private savedRows: number;
+  private savedColumns: number;
 
   constructor(options: TerminalModelOptions = {}) {
     this.columns = options.columns ?? 80;
     this.rows = options.rows ?? 24;
+    this.savedRows = this.rows;
+    this.savedColumns = this.columns;
     this.regionBottom = this.rows;
     this.screen = this.blankScreen();
   }
@@ -42,28 +49,76 @@ export class TerminalModel {
     return Array.from({ length: this.rows }, () => this.blankRow());
   }
 
+  get cursorInBounds(): boolean {
+    return (
+      this.cursorRow >= 0 &&
+      this.cursorRow < this.rows &&
+      this.cursorCol >= 0 &&
+      this.cursorCol < this.columns
+    );
+  }
+
+  get regionValid(): boolean {
+    return (
+      this.regionTop >= 1 &&
+      this.regionBottom >= this.regionTop &&
+      this.regionBottom <= this.rows
+    );
+  }
+
+  /** Emulate an Android soft keyboard opening (rows shrink, columns unchanged). */
+  openKeyboard(rows = Math.max(1, Math.min(this.rows - 1, 11))): void {
+    this.savedRows = this.rows;
+    this.savedColumns = this.columns;
+    this.resize(this.columns, rows);
+  }
+
+  /** Emulate the Android soft keyboard closing (restore the pre-keyboard rows). */
+  closeKeyboard(): void {
+    this.resize(this.savedColumns, this.savedRows);
+  }
+
+  /** Emulate device rotation keeping the physical row count. */
+  rotate(columns: number): void {
+    this.resize(columns, this.rows);
+  }
+
   resize(columns: number, rows: number): void {
-    if (rows < this.rows) {
-      for (let row = rows; row < this.screen.length; row += 1) {
+    const nextColumns = Math.max(1, Math.floor(columns));
+    const nextRows = Math.max(1, Math.floor(rows));
+    this.resizeHistory.push({ columns: nextColumns, rows: nextRows });
+    // A terminal shrinking to fewer rows keeps the top rows. Scrollback content
+    // that falls off the bottom of the scroll region moves to scrollback; footer
+    // rows below regionTop are discarded (never echoed) to avoid stale duplicates.
+    if (nextRows < this.rows) {
+      const previousRegionBottom = this.regionBottom;
+      const previousRegionTop = this.regionTop;
+      const scrollRegionEnd = previousRegionTop === 1 && previousRegionBottom === this.rows
+        ? this.rows
+        : previousRegionBottom;
+      for (let row = nextRows; row < this.rows; row += 1) {
+        if (row + 1 > scrollRegionEnd) continue;
         const text = (this.screen[row] ?? []).join('').replace(/\s+$/u, '');
         if (text !== '') this.scrollback.push(text);
       }
     }
-    const next = Array.from({ length: rows }, (_, row) =>
-      Array.from({ length: columns }, (_, col) => this.screen[row]?.[col] ?? ' '),
+    const next = Array.from({ length: nextRows }, (_, row) =>
+      Array.from({ length: nextColumns }, (_, col) => this.screen[row]?.[col] ?? ' '),
     );
-    this.columns = columns;
-    this.rows = rows;
+    this.columns = nextColumns;
+    this.rows = nextRows;
     this.screen = next;
     this.regionTop = 1;
     this.regionBottom = rows;
-    this.cursorRow = Math.min(this.cursorRow, rows - 1);
-    this.cursorCol = Math.min(this.cursorCol, columns - 1);
+    this.cursorRow = Math.min(Math.max(0, this.cursorRow), nextRows - 1);
+    this.cursorCol = Math.min(Math.max(0, this.cursorCol), nextColumns - 1);
+    this.pendingWrap = false;
   }
 
   write(data: string): void {
     this.writes.push(data);
     this.totalBytes += data.length;
+    if (this.altScreen && data !== '') this.writesWhileAltScreen += 1;
     let index = 0;
     while (index < data.length) {
       const ch = data[index]!;
@@ -166,9 +221,13 @@ export class TerminalModel {
     }
     if (final === 'r') {
       const parts = params.split(';').map((value) => Number.parseInt(value, 10));
-      this.regionTop = Number.isFinite(parts[0]) && parts[0]! > 0 ? parts[0]! : 1;
-      this.regionBottom =
-        Number.isFinite(parts[1]) && parts[1]! > 0 ? Math.min(this.rows, parts[1]!) : this.rows;
+      const top = Number.isFinite(parts[0]) && parts[0]! > 0 ? parts[0]! : 1;
+      const requestedBottom = Number.isFinite(parts[1]) && parts[1]! > 0 ? parts[1]! : this.rows;
+      if (top < 1 || top > this.rows || requestedBottom < top || requestedBottom > this.rows) {
+        this.boundsViolations.push(`scroll region ${top};${requestedBottom} outside 1..${this.rows}`);
+      }
+      this.regionTop = top;
+      this.regionBottom = Math.min(this.rows, requestedBottom);
       if (this.regionBottom < this.regionTop) this.regionBottom = this.rows;
       // DECSTBM homes the cursor.
       this.cursorRow = 0;
@@ -179,19 +238,37 @@ export class TerminalModel {
     }
     if (final === 'H' || final === 'f') {
       const parts = params.split(';').map((value) => Number.parseInt(value, 10));
-      const row = Number.isFinite(parts[0]) && parts[0]! > 0 ? parts[0]! - 1 : 0;
-      const col = Number.isFinite(parts[1]) && parts[1]! > 0 ? parts[1]! - 1 : 0;
-      this.cursorRow = Math.max(0, Math.min(this.rows - 1, row));
-      this.cursorCol = Math.max(0, Math.min(this.columns - 1, col));
+      const rawRow = Number.isFinite(parts[0]) && parts[0]! > 0 ? parts[0]! : 1;
+      const rawCol = Number.isFinite(parts[1]) && parts[1]! > 0 ? parts[1]! : 1;
+      if (rawRow < 1 || rawRow > this.rows || rawCol < 1 || rawCol > this.columns) {
+        this.boundsViolations.push(`cursor ${rawRow};${rawCol} outside ${this.columns}x${this.rows}`);
+      }
+      this.cursorRow = Math.max(0, Math.min(this.rows - 1, rawRow - 1));
+      this.cursorCol = Math.max(0, Math.min(this.columns - 1, rawCol - 1));
       this.pendingWrap = false;
       return;
     }
     if (final === 'A' || final === 'B' || final === 'C' || final === 'D') {
       const count = Number.parseInt(params, 10) || 1;
-      if (final === 'A') this.cursorRow = Math.max(0, this.cursorRow - count);
-      if (final === 'B') this.cursorRow = Math.min(this.rows - 1, this.cursorRow + count);
-      if (final === 'C') this.cursorCol = Math.min(this.columns - 1, this.cursorCol + count);
-      if (final === 'D') this.cursorCol = Math.max(0, this.cursorCol - count);
+      const nextRow =
+        final === 'A'
+          ? this.cursorRow - count
+          : final === 'B'
+            ? this.cursorRow + count
+            : this.cursorRow;
+      const nextCol =
+        final === 'C'
+          ? this.cursorCol + count
+          : final === 'D'
+            ? this.cursorCol - count
+            : this.cursorCol;
+      if (nextRow < 0 || nextRow >= this.rows || nextCol < 0 || nextCol >= this.columns) {
+        this.boundsViolations.push(
+          `relative ${final}${count} -> ${nextRow + 1};${nextCol + 1} outside ${this.columns}x${this.rows}`,
+        );
+      }
+      this.cursorRow = Math.max(0, Math.min(this.rows - 1, nextRow));
+      this.cursorCol = Math.max(0, Math.min(this.columns - 1, nextCol));
       this.pendingWrap = false;
       return;
     }
@@ -267,6 +344,24 @@ export class TerminalModel {
 
   allText(): string {
     return `${this.scrollback.join('\n')}\n${this.text()}`;
+  }
+
+  consecutiveDuplicateRows(): string[] {
+    const duplicates: string[] = [];
+    let previous = '';
+    for (let row = 0; row < this.rows; row += 1) {
+      const text = this.row(row).trim();
+      if (text !== '' && text === previous) duplicates.push(text);
+      previous = text;
+    }
+    return duplicates;
+  }
+
+  boundsIssues(): string[] {
+    const issues = [...this.boundsViolations];
+    if (!this.regionValid) issues.push(`region ${this.regionTop};${this.regionBottom} invalid for ${this.rows} rows`);
+    if (!this.cursorInBounds) issues.push(`cursor ${this.cursorRow + 1};${this.cursorCol + 1} out of bounds`);
+    return issues;
   }
 
   raw(): string {

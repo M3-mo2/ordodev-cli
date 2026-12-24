@@ -25,11 +25,41 @@ export interface EntryRenderOptions {
   live?: boolean;
   reasoningElapsedMs?: number;
   reasoningTokens?: number;
+  reasoningRows?: number;
+  terminalRows?: number;
   tick?: number;
 }
 
 export const MAX_REASONING_LINES = 8;
+export const REASONING_WINDOW_ROWS = 5;
+export const MIN_REASONING_WINDOW_ROWS = 2;
+export const MAX_REASONING_WINDOW_ROWS = 8;
 export const MAX_ENTRY_CHARS = 50_000;
+
+export interface ReasoningWindowOptions {
+  rows?: number;
+  terminalRows?: number;
+  env?: NodeJS.ProcessEnv;
+}
+
+/** Resolve the live reasoning ticker window height (body rows), clamped and tiny-safe. */
+export function resolveReasoningWindowRows(options: ReasoningWindowOptions = {}): number {
+  const env = options.env ?? process.env;
+  const raw = env.ORDODEV_REASONING_ROWS;
+  let rows = REASONING_WINDOW_ROWS;
+  if (raw !== undefined && raw.trim() !== '') {
+    const parsed = Number.parseInt(raw, 10);
+    if (Number.isFinite(parsed)) rows = parsed;
+  }
+  if (options.rows !== undefined && Number.isFinite(options.rows)) rows = options.rows;
+  rows = Math.max(MIN_REASONING_WINDOW_ROWS, Math.min(MAX_REASONING_WINDOW_ROWS, Math.floor(rows)));
+  const terminalRows = options.terminalRows;
+  if (terminalRows !== undefined && Number.isFinite(terminalRows)) {
+    if (terminalRows <= 8) rows = Math.min(rows, 2);
+    else if (terminalRows <= 12) rows = Math.min(rows, 3);
+  }
+  return Math.max(MIN_REASONING_WINDOW_ROWS, Math.min(MAX_REASONING_WINDOW_ROWS, rows));
+}
 export const MAX_TABLE_CELL_LINES = 8;
 
 export interface RenderCacheStats {
@@ -700,16 +730,19 @@ function renderReasoning(entry: TranscriptEntry, width: number, theme: Theme, op
   ];
   const headerLines = wrapStyledSegments(headerSegments, width);
   const header: StyledLine = headerLines[0] ?? { segments: [segment('')] };
+  if (live) {
+    return renderReasoningTicker(entry, width, theme, options, header);
+  }
   const allLines = entry.text.split('\n');
   const short = allLines.length <= 2;
-  const showBody = live || expanded || short;
+  const showBody = expanded || short;
   if (!showBody) return headerLines;
   const wrappedBody = wrapStyledSegments(
     [segment('  '), segment(entry.text, { dim: true, italic: true })],
     width,
     { continuationIndent: 2 },
   );
-  const limit = live ? MAX_REASONING_LINES : expanded ? Math.max(MAX_REASONING_LINES, wrappedBody.length) : 2;
+  const limit = expanded ? Math.max(MAX_REASONING_LINES, wrappedBody.length) : 2;
   const visible = wrappedBody.slice(0, limit);
   const hidden = Math.max(0, wrappedBody.length - visible.length);
   const lines = [...headerLines];
@@ -720,6 +753,49 @@ function renderReasoning(entry: TranscriptEntry, width: number, theme: Theme, op
     lines.push(lineFromText(`  ${theme.glyphs.ellipsis} +${hidden} lines`, { dim: true }));
   }
   return lines;
+}
+
+/**
+ * Live reasoning ticker: fixed-height window showing the last N wrapped visual
+ * lines, newest at the bottom (oldest pushed out the top). Earlier lines are
+ * never represented by a `+N lines` expander.
+ */
+export function renderReasoningTicker(
+  entry: TranscriptEntry,
+  width: number,
+  theme: Theme,
+  options: EntryRenderOptions,
+  header?: StyledLine,
+): StyledLine[] {
+  const rows = resolveReasoningWindowRows({
+    rows: options.reasoningRows,
+    terminalRows: options.terminalRows,
+  });
+  const wrappedBody = wrapStyledSegments(
+    [segment('  '), segment(entry.text, { dim: true, italic: true })],
+    width,
+    { continuationIndent: 2 },
+  );
+  const visible = wrappedBody.length > rows ? wrappedBody.slice(wrappedBody.length - rows) : wrappedBody;
+  const body: StyledLine[] = [];
+  const blank: StyledLine = { segments: [segment('')] };
+  for (let index = 0; index < rows - visible.length; index += 1) body.push(blank);
+  body.push(...visible);
+  const showHeader = rows > 2 && (options.terminalRows === undefined || options.terminalRows > 8);
+  if (!showHeader) return body.slice(-rows);
+  const resolvedHeader =
+    header ??
+    wrapStyledSegments(
+      [
+        segment(`${theme.glyphs.thinking} `, { color: roleHex(theme, 'accent') }),
+        segment(`Thinking${animatedEllipsis(options.tick ?? 0, theme.ascii)}`, {
+          color: roleHex(theme, 'assistant'),
+        }),
+      ],
+      width,
+    )[0] ??
+    blank;
+  return [resolvedHeader, ...body.slice(-rows)];
 }
 
 function toolAction(tool: NonNullable<TranscriptEntry['tool']>): { label: string; isDiff: boolean } {
@@ -1049,7 +1125,11 @@ function entryCacheKey(
 ): string {
   const base = `${Math.max(8, width)}|${themeSignature(theme)}|${options.expanded ? 1 : 0}`;
   if (entry.kind === 'reasoning') {
-    return `${base}|r|${options.live ? 1 : 0}|${options.reasoningElapsedMs ?? ''}|${options.reasoningTokens ?? ''}|${options.live ? options.tick ?? 0 : ''}`;
+    const windowRows = resolveReasoningWindowRows({
+      rows: options.reasoningRows,
+      terminalRows: options.terminalRows,
+    });
+    return `${base}|r|${options.live ? 1 : 0}|${options.reasoningElapsedMs ?? ''}|${options.reasoningTokens ?? ''}|${windowRows}|${options.terminalRows ?? ''}|${options.live ? options.tick ?? 0 : ''}`;
   }
   if (entry.kind === 'tool') {
     const running = options.live && entry.tool?.status === 'running';

@@ -123,13 +123,19 @@ Key semantics:
 If the daemon crashes or is restarted, persisted sessions load normally and any
 session that was mid-turn is marked with an `Interrupted: ...` system note and
 can be resumed by sending a new message. Socket/PID/lock files are cleaned up
-and atomic writes prevent corrupt session files.
+and atomic writes prevent corrupt session files. On slow phones/Termux startup
+waits adaptively (~20 s, with `Starting OrdoDev…` progress), retries once after
+cleaning stale pid/socket when the detached child exits early, captures daemon
+stdout/stderr to `~/.ordodev/daemon.log` (included in failure messages), and if
+the daemon still cannot start, automatically falls back to the in-process local
+TUI (`ORDODEV_NO_DAEMON=1` behaviour) instead of dead-ending on an error screen.
 
 Environment overrides:
 
 | Variable | Effect |
 | --- | --- |
 | `ORDODEV_DAEMON_SOCKET` | Override the daemon socket/named-pipe path (useful tests/debugging) |
+| `ORDODEV_DAEMON_START_TIMEOUT_MS` | Override the adaptive daemon readiness timeout (default `20000`) |
 | `ORDODEV_MAX_SESSIONS` | Maximum live daemon sessions (default `8`) |
 | `ORDODEV_NO_DAEMON=1` | Escape hatch: run the legacy direct in-process TUI (no daemon) |
 | `ORDODEV_KEEP_SESSIONS=1` | Escape hatch: exiting detaches only; daemon sessions keep running (old behaviour) |
@@ -138,8 +144,10 @@ Environment overrides:
 | `ORDODEV_INLINE=1` | Force inline mode (also disables the full-screen opt-in) |
 
 Platform IPC: POSIX uses `$XDG_RUNTIME_DIR/ordodev-<uid>.sock` (fallback
-`~/.ordodev/daemon.sock`); Windows uses `\\.\pipe\ordodev-<username>` and
-detached spawn (`DETACHED_PROCESS`/`windowsHide` semantics, no orphan console).
+`~/.ordodev/daemon.sock`); on Termux `$XDG_RUNTIME_DIR` is ignored and
+`$TMPDIR`, `$PREFIX/tmp`, then `~/.ordodev` are used while keeping the socket path
+within ~103 bytes. Windows uses `\\.\pipe\ordodev-<username>` and detached
+spawn (`DETACHED_PROCESS`/`windowsHide` semantics, no orphan console).
 See `docs/ARCHITECTURE.md` for the full daemon/IPC/session state-machine design.
 
 ### Interactive UI
@@ -254,9 +262,12 @@ re-render; markdown and highlighting are cached per entry object/id, live delta 
 accumulated in a controller buffer and throttle-flushed (~30 ms), and the UI subscribes with
 ~40 ms coalescing (full-screen mode flushes streaming deltas immediately and coalesces paints
 per frame). Assistant and user text are never folded: during streaming the complete accumulated
-answer grows live and on finalize is emitted once (no `+N lines` and no duplication). Only tool
-outputs and reasoning keep the bounded live tail (max 8 lines, overflow folded with
-`… +N lines`). Pathological entries over 50k chars are capped with an explicit `… +N chars`
+answer grows live and on finalize is emitted once (no `+N lines` and no duplication). Live
+reasoning is a fixed-height scrolling **ticker** showing the last `ORDODEV_REASONING_ROWS`
+(default 5, clamped 2–8; 2 on tiny terminals) wrapped visual lines with a `Thinking…` header
+and **no** `+N lines` expander; it reuses the 8-row sticky live budget and commits to the
+transcript once on finalize. Only tool outputs keep the bounded live tail (max 8 lines,
+overflow folded with `… +N lines`). Pathological entries over 50k chars are capped with an explicit `… +N chars`
 marker; session saves are serialized at turn end plus background-debounced during long turns;
 transcript scroll mode caches the full line document and only slices the visible rows.
 
@@ -284,7 +295,7 @@ attachments (20 KB / 400 lines per file, 200 entries per folder, missing paths s
 While a turn runs, the activity row above the composer shows a colour-cycling braille spinner
 (star frames for Thinking), animated ellipsis, elapsed time and last-request token counter, e.g.
 `⠋ Working (7s · ↑1.5k · esc to interrupt)`; the running tool row shimmers and streaming
-reasoning uses `✻ Thinking… (7s · ↑1.2k)`. Animations only tick inside the live region while a
+reasoning uses `✻ Thinking… (7s · ↑1.2k)` and scrolls as a 5-line ticker (no `+N lines`). Animations only tick inside the live region while a
 turn is active. The status/footer below the composer renders coloured chips (model, cwd,
 context, balance) plus key hints. The context meter uses only the `prompt_tokens` of the most
 recent `/dev/v1/chat` request (`lastPromptTokens`), not cumulative session usage: with a positive
@@ -397,7 +408,7 @@ distinct colours); coloured diffs with subtle add/del backgrounds, line numbers 
 scrollbar indicator in transcript mode. Set the theme with `/config set theme minimal` or
 `ordo config set theme vivid`, or override per run with `ORDODEV_THEME`.
 
-Environment variables (state/API reads live in `src/config/`): `ORDODEV_HOME` (state dir, default `~/.ordodev`), `ORDODEV_API_BASE`, `ORDODEV_TOKEN` (overrides stored token), `ORDODEV_DEBUG=1` (show stack traces), `ORDODEV_THEME=vivid|minimal`, `ORDODEV_ASCII=1` (ASCII glyphs/spinner/wordmark), `ORDODEV_BIDI=auto|on|off` (software bidi override), `ORDODEV_SHAPING=auto|on|off` (Arabic shaping override), `ORDODEV_NO_ANIMATION=1` (skip banner reveal), `ORDODEV_INLINE=1` (force inline; default is inline scrollback + sticky footer), `ORDODEV_FULLSCREEN=1` (opt into the alternate-screen full-screen renderer), `ORDODEV_STICKY=0` (disable the scroll-region sticky footer and fall back to plain inline output), `ORDODEV_FPS=N` (full-screen frame coalescing cadence, default `60`), `ORDODEV_NO_SYNC_UPDATE=1` (disable synchronized-update markers), `ORDODEV_MAX_TOOL_ROUNDS=N` (optional tool-round cap; `0`/default = unlimited), `ORDODEV_SHELL=path` (explicit shell; on Windows PowerShell only when set here), `ORDODEV_TLS_PINS=<sha256-spki-base64,...>` (optional TLS SPKI pinning; empty/off by default — see `docs/SECURITY.md` for Cloudflare rotation caveats), `NO_COLOR=1` (disable colours).
+Environment variables (state/API reads live in `src/config/`): `ORDODEV_HOME` (state dir, default `~/.ordodev`), `ORDODEV_API_BASE`, `ORDODEV_TOKEN` (overrides stored token), `ORDODEV_DEBUG=1` (show stack traces), `ORDODEV_THEME=vivid|minimal`, `ORDODEV_ASCII=1` (ASCII glyphs/spinner/wordmark), `ORDODEV_BIDI=auto|on|off` (software bidi override), `ORDODEV_SHAPING=auto|on|off` (Arabic shaping override), `ORDODEV_NO_ANIMATION=1` (skip banner reveal), `ORDODEV_INLINE=1` (force inline; default is inline scrollback + sticky footer), `ORDODEV_FULLSCREEN=1` (opt into the alternate-screen full-screen renderer), `ORDODEV_STICKY=0` (disable the scroll-region sticky footer and fall back to plain inline output), `ORDODEV_REASONING_ROWS=N` (live reasoning ticker lines, default 5, clamped 2–8), `ORDODEV_FPS=N` (full-screen frame coalescing cadence, default `60`), `ORDODEV_NO_SYNC_UPDATE=1` (disable synchronized-update markers), `ORDODEV_MAX_TOOL_ROUNDS=N` (optional tool-round cap; `0`/default = unlimited), `ORDODEV_SHELL=path` (explicit shell; on Windows PowerShell only when set here), `ORDODEV_TLS_PINS=<sha256-spki-base64,...>` (optional TLS SPKI pinning; empty/off by default — see `docs/SECURITY.md` for Cloudflare rotation caveats), `NO_COLOR=1` (disable colours).
 
 ## Tools
 
@@ -416,7 +427,7 @@ Tool calls in one assistant message run through a safe scheduler: `read_file`/`l
 
 Oversized tool output (> 200 lines or > 30 KB) is written in full to `os.tmpdir()/ordodev-output-<callId>.txt`; the model receives the first 200 line-numbered lines plus `… [output truncated: N more lines — full output saved to <path>; read it in chunks with read_file]`, and the UI shows a `full output: <path>` hint. Temp files are removed best-effort when the session ends.
 
-`/new` starts a fresh session id, clears the visible transcript/banner static output and resets tokens/context/balance while keeping the previous session encrypted on disk for `/sessions`. Resumed sessions hydrate cumulative tokens, last prompt/context window, cost and balance in credits (stored or refreshed via `/me`). Terminal resize (`stdout` resize + SIGWINCH) is handled immediately on the leading edge and coalesced to a frame, reflows the logo/banner, markdown/tables/composer/overlays and sticky footer at the new width, and clamps gracefully at tiny sizes without torn borders or duplicated rows.
+`/new` starts a fresh session id, clears the visible transcript/banner static output and resets tokens/context/balance while keeping the previous session encrypted on disk for `/sessions`. Resumed sessions hydrate cumulative tokens, last prompt/context window, cost and balance in credits (stored or refreshed via `/me`). Terminal resize (`stdout` resize + SIGWINCH, including Android soft-keyboard open/close and rotation) is handled immediately on the leading edge and coalesced to a frame. The sticky terminal resets the scroll region, clamps the cursor, clears surviving reserved rows and recomputes footer/live geometry so no stale gaps or duplicate rows remain; visible scroll content is preserved into scrollback when rows shrink, and below 8 rows / 24 columns it skips the scroll region for a compact bottom-anchored repaint that stays usable down to `20x4` with the draft intact and recovers to the normal `80x24` layout.
 
 Paths are checked lexically and with `realpath` against the session `cwd`; `..` and symlink escapes (including broken symlinks) are refused.
 
