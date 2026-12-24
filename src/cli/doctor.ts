@@ -16,6 +16,7 @@ import { displayModel } from '../core/modelLabel.js';
 import { resolveShellCandidates } from '../system/nodeProcessRunner.js';
 import { resolveTempDir } from '../tools/toolOutput.js';
 import { resolveStickyFooter } from '../ui/terminalSupport.js';
+import { resolveRenderer } from '../ui2/flag.js';
 import type { CliServices } from './context.js';
 import type { HandlerResult } from './commands/handlers.js';
 
@@ -275,6 +276,7 @@ export async function buildDoctorReport(
     platform: process.platform,
   });
   const home = services.paths?.home ?? '';
+  const renderer = resolveRenderer(env);
   const checks: DoctorCheck[] = [];
 
   checks.push({
@@ -334,6 +336,12 @@ export async function buildDoctorReport(
     name: 'temp dir',
     status: 'OK',
     detail: resolveTempDir(env, process.platform),
+  });
+
+  checks.push({
+    name: 'renderer',
+    status: 'OK',
+    detail: renderer,
   });
 
   checks.push({

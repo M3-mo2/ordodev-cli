@@ -1,7 +1,7 @@
 /** Codex-style activity row (above composer) and coloured status/footer rows (below composer). */
 
 import React, { useEffect, useState } from 'react';
-import { Box, Text } from 'ink';
+import { Box, Text } from '../ink.js';
 import { displayModel } from '../../core/modelLabel.js';
 import type { AgentState } from '../../core/types.js';
 import { formatFooterHint, truncateEnd } from '../layout.js';

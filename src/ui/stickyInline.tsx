@@ -1,7 +1,7 @@
 /** React host for default inline chat: stable-budget live tail + sticky footer via scroll region. */
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { useStdout } from 'ink';
+import { useStdout } from './ink.js';
 import type { AgentState, TranscriptEntry } from '../core/types.js';
 import { displayModel } from '../core/modelLabel.js';
 import type { InputState } from './inputModel.js';

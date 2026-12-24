@@ -47,12 +47,22 @@ Rules enforced by convention and code review:
 | `src/tools/` | Minimal handler registry (no descriptions/schemas), executor, output-budget temp files, path safety, and `impl/<tool>.ts` files |
 | `src/engine/` | Turn loop, safe parallel tool scheduler, approval policy, `OrdoAgentController` |
 | `src/system/` | Node implementations of filesystem, cross-platform shell process runner, clock, logger |
+| `src/ui2/` | Experimental opt-in renderer engine (`engine2`): `react-reconciler` host config, Yoga flexbox layout, shaped text, packed cell screen buffer + ANSI diff, inline/sticky/alt-screen hosts, key parser and React compat primitives. Selected only with `ORDODEV_RENDERER=v2`; falls back to v1. See `docs/RENDERER-V2.md` |
 | `src/ui/` | First-run welcome sign-in view/painter (`welcomeView.ts`, `welcomeScreen.ts`) + Ink/React inline-chat app with normal scrollback + sticky bottom composer footer (DECSTBM scroll region) and explicit full-screen opt-in, components, pure helpers (`width`, `textLayout`, `bidi` facade, `entryLines` with per-entry render cache + GFM tables, `viewport`, `transcript`, `queue`, `banner`, `logo`, `gradient`, `layout`, `markdown`, `diff`, `spinner`, `inputModel`, `theme`), `stickyFooter.ts`/`stickyInline.tsx` scroll-region host, `fullscreen.ts`/`fullscreenHost.tsx` opt-in alt-screen renderer (frame scheduler, diff painter, reflow cache, anchors) |
 | `src/cli/` | Shared Telegram device login state machine (`deviceLogin.ts`), welcome orchestration (`welcomeLogin.ts`), Commander program, subcommands (`daemon`, `attach`, `resume`, `sessions`, ...), slash registry (`slashCommands.ts`), command dispatcher/handlers (`commands/*`), daemon CLI glue, history store, one-shot mode |
 | `src/daemon/` | Local daemon core (`DaemonCore` owns concurrent sessions and event logs), socket server, IPC client/`DaemonSessionController`, detached lifecycle/lock/version handshake |
 | `src/main.ts` | Composition root |
 | `scripts/` | Dependency-free mock server implementing `docs/PROTOCOL.md` |
 | `tests/` | Vitest suites using fakes/temp dirs and the mock server |
+
+## Renderer v2 (experimental)
+
+The opt-in `engine2` renderer lives in `src/ui2/` and is exposed through the
+`src/ui/ink.ts` compatibility shim. `ORDODEV_RENDERER` unset/`v1` keeps the Ink
+v1 path unchanged; `ORDODEV_RENDERER=v2` mounts `<App>` on a custom
+`react-reconciler` + Yoga + packed cell buffer renderer. If Yoga wasm cannot
+initialise, startup logs a short note and falls back to v1. `ordo doctor`
+reports the active renderer as `renderer: v1|v2`. See `docs/RENDERER-V2.md`.
 
 ## Background daemon and multi-session TUI (v0.9.0)
 

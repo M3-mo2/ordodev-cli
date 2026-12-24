@@ -1,7 +1,7 @@
 /** @-mention path autocomplete popup above the composer (LTR path rows, accent selection). */
 
 import React from 'react';
-import { Box, Text } from 'ink';
+import { Box, Text } from '../ink.js';
 import { layoutStyledRuns } from '../textLayout.js';
 import { clamp } from '../layout.js';
 import type { MentionCandidate } from '../mentions.js';

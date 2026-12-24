@@ -1,7 +1,7 @@
 /** Renders parsed markdown blocks through the shared styled-cluster layout pipeline. */
 
 import React from 'react';
-import { Box, Text } from 'ink';
+import { Box, Text } from '../ink.js';
 import {
   parseInline,
   parseMarkdown,

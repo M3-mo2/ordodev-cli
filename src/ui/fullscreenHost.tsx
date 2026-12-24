@@ -1,7 +1,7 @@
 /** React host that owns the alternate-screen viewport and paints full frames imperatively. */
 
 import { useEffect, useLayoutEffect, useRef } from 'react';
-import { useStdout } from 'ink';
+import { useStdout } from './ink.js';
 import type { AgentState, TranscriptEntry } from '../core/types.js';
 import type { InputState } from './inputModel.js';
 import type { QueueState } from './queue.js';

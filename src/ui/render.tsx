@@ -1,7 +1,7 @@
 /** Ink render entry point: inline terminal chat by default, full-screen only with ORDODEV_FULLSCREEN=1, clean restore. */
 
 import React from 'react';
-import { render } from 'ink';
+import { render } from './ink.js';
 import type { AgentController, SessionRecord } from '../core/types.js';
 import type { CommandDispatcher } from '../cli/commands/types.js';
 import type { HistoryStore } from '../cli/history.js';
@@ -9,6 +9,7 @@ import { App, type InkOutcome } from './app.js';
 import { createStickyTerminalSession, createTerminalSession } from './terminal.js';
 import { resolveStickyFooter } from './stickyFooter.js';
 import { resolveTheme, type ThemeMode } from './theme.js';
+import { resolveRenderer } from '../ui2/flag.js';
 
 export interface RunInkAppOptions {
   version: string;
@@ -42,6 +43,23 @@ export async function runInkApp(
   const stdout = options.stdout ?? process.stdout;
   const stdin = options.stdin ?? process.stdin;
   const env = options.env ?? process.env;
+  if (resolveRenderer(env) === 'v2') {
+    try {
+      const { runInkV2App } = await import('../ui2/renderV2.js');
+      return await runInkV2App(controller, options);
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error);
+      try {
+        process.stderr.write(
+          `[ordodev] renderer v2 unavailable (${detail}); falling back to v1\n`,
+        );
+      } catch {
+        // Ignore stderr write failures.
+      }
+    }
+  }
+  const rendererEnv: NodeJS.ProcessEnv =
+    resolveRenderer(env) === 'v2' ? { ...env, ORDODEV_RENDERER: 'v1' } : env;
   const mode = resolveUiMode(env, Boolean(stdout.isTTY));
   const useAltScreen = mode === 'fullscreen';
   const sticky =
@@ -129,6 +147,7 @@ export async function runInkApp(
       }),
       {
         exitOnCtrlC: false,
+        env: rendererEnv,
         ...(options.stdout ? { stdout: options.stdout } : {}),
         ...(options.stdin ? { stdin: options.stdin } : {}),
       },

@@ -1,7 +1,7 @@
 /** Focused Codex-style inline approval panel above the input. */
 
 import React, { useEffect, useState } from 'react';
-import { Box, Text, useInput } from 'ink';
+import { Box, Text, useInput } from '../ink.js';
 import type { ApprovalDecision, ApprovalRequest } from '../../core/types.js';
 import { layoutStyledRuns, type StyledGrapheme } from '../textLayout.js';
 import { colorName, roleColor, roleHex, selectionColors, type Theme } from '../theme.js';

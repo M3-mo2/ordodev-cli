@@ -1,7 +1,7 @@
 /** Coloured Codex-style mini diff with subtle add/del backgrounds. */
 
 import React from 'react';
-import { Box, Text } from 'ink';
+import { Box, Text } from '../ink.js';
 import { diffLineBackground, diffLineColor, diffNumberWidth, formatDiffLine, type DiffLine } from '../diff.js';
 import { colorName, type Theme } from '../theme.js';
 

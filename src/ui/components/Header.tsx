@@ -1,7 +1,7 @@
 /** Single-line fixed header: brand, model, cwd, short session id, balance. */
 
 import React from 'react';
-import { Box, Text } from 'ink';
+import { Box, Text } from '../ink.js';
 import { displayModel } from '../../core/modelLabel.js';
 import { buildHeaderParts } from '../layout.js';
 import { colorName, type Theme } from '../theme.js';

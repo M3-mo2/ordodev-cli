@@ -1,15 +1,17 @@
 /** Raw terminal key parser + hook (handles escape sequences, paste, control keys). */
 
-import { useEffect, useRef } from 'react';
-import { useStdin, useStdout } from 'ink';
+import { useContext, useEffect, useRef } from 'react';
+import { useStdin, useStdout } from './ink.js';
+import { Engine2Context } from '../ui2/components.js';
+import { KeyParser } from '../ui2/input.js';
 
 export type ParsedKey =
-  | { type: 'text'; text: string }
-  | { type: 'paste'; text: string }
+  | { type: 'text'; text: string; alt?: boolean }
+  | { type: 'paste'; text: string; bracketed?: boolean }
   | { type: 'enter' }
   | { type: 'newline' }
   | { type: 'escape' }
-  | { type: 'tab' }
+  | { type: 'tab'; shift?: boolean }
   | { type: 'backspace' }
   | { type: 'delete' }
   | { type: 'up' }
@@ -23,7 +25,8 @@ export type ParsedKey =
   | { type: 'wheelup' }
   | { type: 'wheeldown' }
   | { type: 'edit-queued' }
-  | { type: 'ctrl'; key: string };
+  | { type: 'ctrl'; key: string }
+  | { type: 'focus'; focused: boolean };
 
 const SPECIAL_SEQUENCES: Array<[string, ParsedKey]> = [
   ['\x1b\r', { type: 'newline' }],
@@ -190,6 +193,7 @@ export function useTerminalInput(
 ): void {
   const { stdin, setRawMode } = useStdin();
   const { stdout } = useStdout();
+  const engine2 = useContext(Engine2Context) !== null;
   const handlerRef = useRef(handler);
   handlerRef.current = handler;
   const active = options.isActive !== false;
@@ -200,11 +204,16 @@ export function useTerminalInput(
     const tty = Boolean((stdout as unknown as { isTTY?: boolean })?.isTTY);
     if (tty) stdout.write(BRACKETED_PASTE_ENABLE);
     let pasteBuffer: string | null = null;
+    const engine2Parser = engine2 ? new KeyParser() : null;
     const dispatch = (keys: ParsedKey[]) => {
       for (const key of keys) handlerRef.current(key);
     };
     const onData = (data: string | Buffer) => {
       let chunk = typeof data === 'string' ? data : data.toString('utf8');
+      if (engine2Parser) {
+        dispatch(engine2Parser.feed(chunk, { mouse: process.env.ORDODEV_MOUSE === '1' }));
+        return;
+      }
       if (pasteBuffer !== null) {
         const end = chunk.indexOf('\x1b[201~');
         if (end === -1) {
@@ -239,5 +248,5 @@ export function useTerminalInput(
       setRawMode(false);
       if (tty) stdout.write(BRACKETED_PASTE_DISABLE);
     };
-  }, [stdin, stdout, setRawMode, active]);
+  }, [stdin, stdout, setRawMode, active, engine2]);
 }

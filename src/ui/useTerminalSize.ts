@@ -1,7 +1,7 @@
 /** Instant stdout/SIGWINCH terminal dimensions (leading-edge, no debounce; frame coalescing lives in the renderer). */
 
 import { useEffect, useState } from 'react';
-import { useStdout } from 'ink';
+import { useStdout } from './ink.js';
 
 /** Kept for backwards compatibility; resize handling is no longer debounced. */
 export const RESIZE_DEBOUNCE_MS = 0;

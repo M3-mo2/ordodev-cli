@@ -1,7 +1,7 @@
 /** Transcript entry renderer backed by the pure styled-line renderer. */
 
 import React from 'react';
-import { Box, Text } from 'ink';
+import { Box, Text } from '../ink.js';
 import type { TranscriptEntry } from '../../core/types.js';
 import { estimateEntryHeight } from '../layout.js';
 import { renderEntryLines, type EntryRenderOptions, type StyledLine } from '../entryLines.js';

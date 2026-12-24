@@ -1,7 +1,7 @@
 /** Slash-command palette popup above the input (rounded box, filtered rows, accent selection). */
 
 import React from 'react';
-import { Box, Text } from 'ink';
+import { Box, Text } from './ink.js';
 import { commandUsage, matchCommands, type SlashCommandSpec } from '../cli/slashCommands.js';
 import { clamp } from './layout.js';
 import { layoutStyledRuns } from './textLayout.js';

@@ -1,7 +1,7 @@
 /** Pinned inline composer: luminous rounded box, visual-order text, grapheme caret and paste/mention chips. */
 
 import React from 'react';
-import { Box, Text } from 'ink';
+import { Box, Text } from '../ink.js';
 import { MAX_INPUT_ROWS } from '../layout.js';
 import { layoutComposer, type ComposerCell } from '../composer.js';
 import type { InputState } from '../inputModel.js';

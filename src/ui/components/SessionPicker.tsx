@@ -1,7 +1,7 @@
 /** Interactive session picker used by /sessions and /resume (no id). */
 
 import React, { useEffect, useState } from 'react';
-import { Box, Text } from 'ink';
+import { Box, Text } from '../ink.js';
 import type { SessionSummary } from '../../core/types.js';
 import { clamp, truncateEnd } from '../layout.js';
 import { displayWidth } from '../width.js';
