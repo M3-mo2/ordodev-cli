@@ -111,11 +111,10 @@ export async function runMain(argv: string[]): Promise<void> {
     history: createFileHistoryStore({ file: paths.historyFile, fs }),
     useDaemon: !env.noDaemon,
     listConfig: async () => {
-      const fresh = await resolveConfig(readEnv(), paths);
       const raw = await loadStoredConfig(paths);
-      const result: Record<string, string> = { apiBase: fresh.apiBase };
+      const result: Record<string, string> = {};
       for (const [key, value] of Object.entries(raw)) {
-        if (key === 'apiBase') continue;
+        if (key.trim().toLowerCase() === 'apibase') continue;
         result[key] = typeof value === 'string' ? value : JSON.stringify(value);
       }
       return result;

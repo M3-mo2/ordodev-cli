@@ -79,7 +79,7 @@ export async function saveStoredConfig(paths: AppPaths, config: StoredConfig): P
 }
 
 export function getConfigValue(config: ResolvedConfig, key: string): string | undefined {
-  if (key === 'apiBase') return config.apiBase;
+  if (key.trim().toLowerCase() === 'apibase') return undefined;
   if (key === 'theme') return config.theme;
   const value = config.raw[key];
   return value === undefined ? undefined : typeof value === 'string' ? value : JSON.stringify(value);

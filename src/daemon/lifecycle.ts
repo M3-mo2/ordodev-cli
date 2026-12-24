@@ -48,7 +48,6 @@ export interface LockHandle {
 export const DEFAULT_START_TIMEOUT_MS = 20000;
 export const DEFAULT_POLL_MS = 50;
 export const DEFAULT_SPAWN_ATTEMPTS = 2;
-export const DAEMON_START_MESSAGE = 'Starting OrdoDev…';
 export const MAX_DAEMON_LOG_TAIL_BYTES = 4000;
 
 export function resolveDaemonStartTimeoutMs(
@@ -331,7 +330,7 @@ export async function ensureDaemon(options: EnsureDaemonOptions): Promise<Daemon
     const bucket = Math.floor(elapsed / 1000);
     if (bucket === progressBucket) return;
     progressBucket = bucket;
-    report('waiting', `${DAEMON_START_MESSAGE} (${bucket}s)`, Math.max(1, attempt));
+    report('waiting', `Waiting for the OrdoDev daemon (${bucket}s)`, Math.max(1, attempt));
   };
   const unreachable = (detail?: string): DaemonRpcError => {
     const base =
@@ -392,11 +391,11 @@ export async function ensureDaemon(options: EnsureDaemonOptions): Promise<Daemon
               killPid: attempt > 1,
             });
             if (attempt === 1) {
-              report('starting', DAEMON_START_MESSAGE, attempt);
+              report('starting', 'Waiting for the OrdoDev daemon', attempt);
             } else {
               report(
                 'retrying',
-                `${DAEMON_START_MESSAGE} retry ${attempt}/${maxSpawnAttempts} after early exit…`,
+                `Waiting for the OrdoDev daemon (retry ${attempt}/${maxSpawnAttempts})…`,
                 attempt,
               );
             }

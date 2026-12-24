@@ -162,7 +162,7 @@ export class WelcomeScreen {
     });
   }
 
-  stop(): void {
+  stop(options: { clear?: boolean } = {}): void {
     if (!this.active) return;
     this.active = false;
     if (this.timer !== null) {
@@ -182,7 +182,11 @@ export class WelcomeScreen {
       // Ignore terminals without raw mode.
     }
     let suffix = SHOW_CURSOR;
-    if (this.lastRows > 0) {
+    if (options.clear) {
+      suffix = `${SHOW_CURSOR}${CLEAR_SCREEN_AND_SCROLLBACK}`;
+      this.previous = [];
+      this.lastRows = 0;
+    } else if (this.lastRows > 0) {
       const row = Math.min(Math.max(1, this.height), this.lastRows);
       suffix = `${SHOW_CURSOR}\x1b[${row};1H\r\n`;
     }

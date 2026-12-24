@@ -1117,6 +1117,7 @@ function statePatch(previous: AgentState, next: AgentState): Partial<AgentState>
   if (previous.lastCompletionTokens !== next.lastCompletionTokens)
     patch.lastCompletionTokens = next.lastCompletionTokens;
   if (previous.contextWindow !== next.contextWindow) patch.contextWindow = next.contextWindow;
+  if (previous.context !== next.context) patch.context = next.context ?? null;
   if (previous.pendingApproval !== next.pendingApproval) patch.pendingApproval = next.pendingApproval;
   if (previous.error !== next.error) patch.error = next.error;
   if (previous.activity !== next.activity) patch.activity = next.activity ?? null;

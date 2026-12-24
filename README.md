@@ -124,7 +124,7 @@ If the daemon crashes or is restarted, persisted sessions load normally and any
 session that was mid-turn is marked with an `Interrupted: ...` system note and
 can be resumed by sending a new message. Socket/PID/lock files are cleaned up
 and atomic writes prevent corrupt session files. On slow phones/Termux startup
-waits adaptively (~20 s, with `Starting OrdoDev…` progress), retries once after
+waits adaptively (~20 s, quietly with no transient status message), retries once after
 cleaning stale pid/socket when the detached child exits early, captures daemon
 stdout/stderr to `~/.ordodev/daemon.log` (included in failure messages), and if
 the daemon still cannot start, automatically falls back to the in-process local
@@ -383,9 +383,9 @@ dim descriptions, aligned columns, and matching approval/session picker colours 
 | `/new` | Start a fresh session and clear the transcript (same as `ordo new`); the previous session keeps running until you exit |
 | `/clear` | Clear the live view without ending the session (inline scrollback above stays); new messages continue in the same session |
 | `/whoami` | Show the signed-in user and balance in credits (same as `ordo whoami`) |
-| `/cost` | Show this session's cumulative token usage and cost in credits |
+| `/usage` (alias `/useage`) | Show a clean balance + session-usage card: fresh balance in `$USD (exact credits كريدت)`, plus this session's tokens in/out, credits consumed and `≈$` | 
+| `/context [all]` | Show a Claude-Code-style context grid (`⛁ ⛀ ⛶`), `used / window tokens (%)`, and a terse estimated token breakdown by category (System prompt, Tools, Messages, Free space); `all` adds exact counts, Window and Total. Falls back to `lastPromptTokens`/`contextWindow` estimates and a short note when no data is available |
 | `/logout` | Confirm, revoke + delete credentials, and print the login hint |
-| `/config [key value]` | Show or set config keys (`/config`, `/config get k`, `/config set k v`, or `/config k v`) |
 | `/quit`, `/exit` | Exit cleanly: cancel running turns owned by this client, persist interrupted notices, restore the terminal (daemon stops when the last client leaves) |
 
 Any unknown `/foo` (including `/model` and `/logo`, which were removed) shows `Unknown command: /foo — type /help`;
@@ -405,8 +405,17 @@ coloured status bullets (running yellow, done green, error red, denied magenta);
 syntax highlighting for python/js/ts/json/bash/unknown (keywords, strings, comments, numbers in
 distinct colours); coloured diffs with subtle add/del backgrounds, line numbers and bold
 `Edited path (+a -b)` headers; dim `└` tool-result previews; accent-highlighted user turns; and a
-scrollbar indicator in transcript mode. Set the theme with `/config set theme minimal` or
-`ordo config set theme vivid`, or override per run with `ORDODEV_THEME`.
+scrollbar indicator in transcript mode. Set the theme with `ordo config set theme minimal`
+or `ordo config set theme vivid`, or override per run with `ORDODEV_THEME`.
+
+Markdown replies preserve paragraph spacing: blank-line-separated paragraphs render with exactly one
+blank line between them, headings/lists/quotes/code fences stay separated, list item spacing and
+code content lines are kept, leading/trailing blank runs are trimmed, and a single newline inside a
+paragraph remains a soft line break (CommonMark-ish). Sign-in and welcome screens center every
+logo, subtitle, card border and card row structurally after bidi shaping relative to the real
+terminal width (equal margins ±1 column, including odd widths and Arabic/RTL content). After
+sign-in the sign-in screen is cleared and the normal fresh animated OrdoDev banner + TUI launch
+runs, with no transient starting status message anywhere.
 
 Environment variables (state/API reads live in `src/config/`): `ORDODEV_HOME` (state dir, default `~/.ordodev`), `ORDODEV_API_BASE`, `ORDODEV_TOKEN` (overrides stored token), `ORDODEV_DEBUG=1` (show stack traces), `ORDODEV_THEME=vivid|minimal`, `ORDODEV_ASCII=1` (ASCII glyphs/spinner/wordmark), `ORDODEV_BIDI=auto|on|off` (software bidi override), `ORDODEV_SHAPING=auto|on|off` (Arabic shaping override), `ORDODEV_NO_ANIMATION=1` (skip banner reveal), `ORDODEV_INLINE=1` (force inline; default is inline scrollback + sticky footer), `ORDODEV_FULLSCREEN=1` (opt into the alternate-screen full-screen renderer), `ORDODEV_STICKY=0` (disable the scroll-region sticky footer and fall back to plain inline output), `ORDODEV_REASONING_ROWS=N` (live reasoning ticker lines, default 5, clamped 2–8), `ORDODEV_FPS=N` (full-screen frame coalescing cadence, default `60`), `ORDODEV_NO_SYNC_UPDATE=1` (disable synchronized-update markers), `ORDODEV_MAX_TOOL_ROUNDS=N` (optional tool-round cap; `0`/default = unlimited), `ORDODEV_SHELL=path` (explicit shell; on Windows PowerShell only when set here), `ORDODEV_TLS_PINS=<sha256-spki-base64,...>` (optional TLS SPKI pinning; empty/off by default — see `docs/SECURITY.md` for Cloudflare rotation caveats), `NO_COLOR=1` (disable colours).
 

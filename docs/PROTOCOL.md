@@ -2,7 +2,7 @@
 
 This is the contract between the OrdoDev CLI and the Ordo server. Both sides implement it exactly. All bodies are UTF-8 JSON unless noted. Authentication uses `Authorization: Bearer <token>`.
 
-Base URL resolution order: `ORDODEV_API_BASE` environment variable → `apiBase` in `~/.ordodev/config.json` → default `http://127.0.0.1:8080` (trailing slashes are stripped).
+Base URL resolution order: `ORDODEV_API_BASE` environment variable → server endpoint override in `~/.ordodev/config.json` → built-in production endpoint (trailing slashes are stripped). The endpoint is never printed by commands or error messages.
 
 The CLI never sends a system prompt and never stores one. Provider keys, billing and the hidden system prompt live only on the server.
 
@@ -152,6 +152,7 @@ Events:
 | Event | Data | Notes |
 | --- | --- | --- |
 | `started` | `{ "session_id": "...", "model": "...", "context_window"?: 1000000 }` | Sent at the start of each streamed request; optional positive `context_window` enables the CLI context meter |
+| `context` | `{ "window": 400000, "system_prompt": 4000, "tools": 2000, "messages": 28600, "total": 34600 }` | Optional per-turn context breakdown token estimates consumed by `/context`; when absent the CLI falls back to `lastPromptTokens` + `context_window` estimates |
 | `delta` | `{ "text": "..." }` | Assistant text chunk |
 | `reasoning` | `{ "text": "..." }` | Optional reasoning chunk (rendered dimmed; may be empty) |
 | `tool_calls` | `{ "calls": [{ "id"?: "...", "name": "...", "arguments": ... }] }` | Complete calls; if `id` is missing the CLI generates one client-side |

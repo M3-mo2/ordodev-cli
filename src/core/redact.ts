@@ -13,6 +13,10 @@ export function redactString(text: string, secrets: readonly string[] = []): str
   out = out.replace(BEARER, '$1[REDACTED]');
   out = out.replace(/(\b(?:token|device_secret|deviceSecret|authorization|password)\b\s*[:=]\s*)("[^"]*"|'[^']*'|\S+)/gi, '$1[REDACTED]');
   out = out.replace(/("(?:token|device_secret|deviceSecret|authorization|password)"\s*:\s*)"[^"]*"/gi, '$1"[REDACTED]"');
+  // Never leak server endpoints/hosts in user-visible error text or logs.
+  out = out.replace(/https?:\/\/[^\s"'<>]+/gi, '[endpoint]');
+  out = out.replace(/\b[\w.-]*workers\.dev\b/gi, '[endpoint]');
+  out = out.replace(/\b[\w.-]*zerops\.app\b/gi, '[endpoint]');
   return out;
 }
 

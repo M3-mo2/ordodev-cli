@@ -6,7 +6,7 @@ Everything lives under `~/.ordodev/` (override with `ORDODEV_HOME`). The home di
 
 | Path | Mode | Contents |
 | --- | --- | --- |
-| `config.json` | default | Non-secret config such as `apiBase` |
+| `config.json` | default | Non-secret config such as theme and server endpoint override (never printed) |
 | `credentials.json` | `0600` | AES-256-GCM encrypted token + `device_id` + `device_secret` fallback when no OS keychain is available (magic `ODVC`) |
 | `device.key` | `0600` | Fallback 32-byte session data key when no OS keychain is available |
 | `sessions/<id>.enc` | `0600` | Encrypted session records |

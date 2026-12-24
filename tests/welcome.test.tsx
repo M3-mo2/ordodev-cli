@@ -31,6 +31,7 @@ import {
 } from '../src/ui/welcomeView.js';
 import { WelcomeScreen } from '../src/ui/welcomeScreen.js';
 import { logoRevealFrames } from '../src/ui/logo.js';
+import { displayWidth } from '../src/ui/width.js';
 import { TerminalModel } from './helpers/terminalModel.js';
 
 const vivid = resolveTheme({ COLORTERM: 'truecolor' }, true);
@@ -321,6 +322,51 @@ describe('welcome sign-in screen layout', () => {
     const noColor = buildWelcomeScreen({ width: 80, height: 24, theme: plain, flow: waiting() });
     for (const line of noColor) {
       for (const seg of line.segments) expect(seg.color).toBeUndefined();
+    }
+  });
+});
+
+describe('welcome sign-in structural centering', () => {
+  it.each([
+    [40, 20],
+    [60, 20],
+    [80, 24],
+    [120, 40],
+    [41, 20],
+  ])('centers every banner/subtitle/card line with equal margins at %ix%i (LTR and RTL content)', (width, height) => {
+    const variants = [
+      {
+        flow: waiting(),
+        logoLines: undefined,
+      },
+      {
+        flow: {
+          phase: 'requesting' as const,
+          message: 'مرحبا بك في أوردر — بانتظار الموافقة',
+          verificationUrl: URL,
+          deviceCode: 'mock-device-1',
+        },
+        logoLines: [{ segments: [{ text: 'أوردر ديف', bold: true }] }],
+      },
+    ];
+    for (const variant of variants) {
+      const lines = buildWelcomeScreen({
+        width,
+        height,
+        theme: vivid,
+        flow: variant.flow,
+        elapsedMs: 12_000,
+        ...(variant.logoLines ? { logoLines: variant.logoLines } : {}),
+      });
+      expect(lines.length).toBeGreaterThan(3);
+      for (const line of lines) {
+        const text = welcomeLineText(line);
+        if (text.trim() === '') continue;
+        const leading = text.length - text.replace(/^ +/, '').length;
+        const right = width - displayWidth(text);
+        expect(right).toBeGreaterThanOrEqual(0);
+        expect(Math.abs(leading - right)).toBeLessThanOrEqual(1);
+      }
     }
   });
 });

@@ -688,13 +688,19 @@ export function App({
       });
   };
 
-  const appendLocal = (lines: string[], kind: 'system' | 'error' | 'help') => {
+  const appendLocal = (
+    lines: string[],
+    kind: 'system' | 'error' | 'help' | 'context',
+    context?: { report?: CommandResult['context']; all?: boolean },
+  ) => {
     if (lines.length === 0) return;
     localIdRef.current += 1;
     const entry: TranscriptEntry = {
       id: `local-${localIdRef.current}`,
       kind,
       text: sanitizeModelText(lines.join('\n'), [stateRef.current.model]),
+      ...(context?.report ? { contextReport: context.report } : {}),
+      ...(context?.all ? { contextAll: true } : {}),
     };
     if (mode === 'inline') {
       for (const key of entrySessionKeys(stateRef.current.sessionId, entry)) {
@@ -823,8 +829,17 @@ export function App({
       return;
     }
     if (result.lines.length > 0) {
-      const kind = result.error ? 'error' : invocation?.name === 'help' ? 'help' : 'system';
-      appendLocal(result.lines, kind);
+      const kind = result.error
+        ? 'error'
+        : invocation?.name === 'help'
+          ? 'help'
+          : invocation?.name === 'context'
+            ? 'context'
+            : 'system';
+      appendLocal(result.lines, kind, {
+        report: result.context,
+        all: result.contextAll === true,
+      });
     }
   };
 

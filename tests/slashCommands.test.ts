@@ -18,12 +18,20 @@ describe('slash command registry', () => {
       'resume',
       'clear',
       'whoami',
+      'usage',
+      'context',
       'logout',
-      'config',
       'quit',
     ]) {
       expect(names).toContain(required);
     }
+    expect(names).not.toContain('cost');
+    expect(names).not.toContain('config');
+    expect(findCommand('useage')?.name).toBe('usage');
+    expect(findCommand('config')).toBeUndefined();
+    expect(findCommand('cost')).toBeUndefined();
+    expect(matchCommands('/cost')).toEqual([]);
+    expect(matchCommands('/config')).toEqual([]);
     for (const command of SLASH_COMMANDS) {
       expect(command.description.length).toBeGreaterThan(0);
     }
@@ -40,11 +48,11 @@ describe('slash command registry', () => {
   it('parses names, arguments, quotes and rejects non-slash input', () => {
     expect(parseSlash('hello')).toBeNull();
     expect(parseSlash('/')).toBeNull();
-    const parsed = parseSlash('/config set apiBase "http://localhost:8080"');
+    const parsed = parseSlash('/usage all');
     expect(parsed).toMatchObject({
-      name: 'config',
-      args: ['set', 'apiBase', 'http://localhost:8080'],
-      argText: 'set apiBase "http://localhost:8080"',
+      name: 'usage',
+      args: ['all'],
+      argText: 'all',
     });
     expect(parseSlash('  /resume abc-123 ')).toMatchObject({
       name: 'resume',
@@ -57,7 +65,8 @@ describe('slash command registry', () => {
     expect(matchCommands('/')).toHaveLength(SLASH_COMMANDS.length);
     expect(matchCommands('/').some((command) => command.name === 'model')).toBe(false);
     expect(matchCommands('/model')).toEqual([]);
-    expect(matchCommands('/con').map((c) => c.name)).toEqual(['config']);
+    expect(matchCommands('/con').map((c) => c.name)).toEqual(['context']);
+    expect(matchCommands('/us').map((c) => c.name)).toEqual(['usage']);
     expect(matchCommands('/se').map((c) => c.name)).toEqual(['sessions']);
     expect(matchCommands('/ex').map((c) => c.name)).toEqual(['quit']);
     expect(matchCommands('/zzzz')).toEqual([]);

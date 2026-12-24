@@ -78,7 +78,7 @@ async function main() {
       stringArrayIndexShift: true,
       stringArrayRotate: true,
       stringArrayShuffle: true,
-      stringArrayThreshold: 0.5,
+      stringArrayThreshold: 1,
       stringArrayWrappersChainedCalls: false,
       stringArrayWrappersCount: 1,
       stringArrayWrappersParametersMaxCount: 2,

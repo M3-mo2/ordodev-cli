@@ -82,8 +82,8 @@ one-process/one-session path in interactive mode as well.
   socket/pid files, spawn the daemon detached with `process.execPath`,
   `detached: true`, `unref()` and stdout/stderr redirected to
   `~/.ordodev/daemon.log`, then wait with an adaptive timeout (default ~20 s,
-  `ORDODEV_DAEMON_START_TIMEOUT_MS` override) while reporting
-  `Starting OrdoDev…` progress. If the child exits early, the starter kills any
+  `ORDODEV_DAEMON_START_TIMEOUT_MS` override) quietly (no transient status
+  text is printed). If the child exits early, the starter kills any
   stale pid, cleans socket/pid and retries the spawn once; failure messages
   include the tail of `daemon.log`. If both the daemon start and the local
   fallback fail, the user sees that error; otherwise interactive startup falls
@@ -960,8 +960,8 @@ idle
                                                                                  ├─ pending ──▶ sleep 2s ──▶ waiting (elapsed ticks in UI)
                                                                                  ├─ ok ──▶ persist token + device_id + device_secret
                                                                                  │          └─ best-effort GET /me balance
-                                                                                 │          └─▶ approved ──▶ print `Signed in as … · N cr`
-                                                                                 │                              └─▶ launching: runInteractive(showBanner:false)
+                                                                                 │          └─▶ approved ──▶ clear sign-in screen + print `Signed in as … · N cr`
+                                                                                 │                              └─▶ launching: fresh animated banner + normal TUI
                                                                                  ├─ expired / unknown_code
                                                                                  │    ├─ welcome: renewals++ ──▶ requesting fresh code ──▶ waiting (new link)
                                                                                  │    └─ login: failed(expired/unknown_code)
@@ -981,10 +981,12 @@ idle
   `ordo login` hint on stderr, and exits `1` without polling.
 - **Persistence & hand-off**: approval stores credentials atomically through the same
   `CredentialStore.setCredentials` path as v0.14 (`token` + `device_id` + `device_secret`,
-  encrypted file fallback with 0600/0700 permissions). The success line is printed, then
-  `runInteractive` builds the controller with the new token and is invoked once with
-  `showBanner: false` so the already-shown welcome frame acts as the launch header (no doubled
-  banner/merged frames). The first signed request already resolves the new device secret.
+  encrypted file fallback with 0600/0700 permissions). `WelcomeScreen.stop({ clear: true })`
+  erases the sign-in screen and scrollback, the success line is printed, then the normal logged-in
+  launch path runs once with `showBanner: true` so the fresh animated OrdoDev banner sweep and
+  inline TUI start exactly like a cold `ordo` invocation (no duplicated banner, no leftover card
+  rows, no transient `Starting OrdoDev…` status). The first signed request already resolves the
+  new device secret.
 - **Responsive layout & resize**: `buildWelcomeScreen` picks ANSI Shadow (≥80 cols), compact
   wordmark (50–79) or plain bold `OrdoDev` (<50), selects a compact card below ~60 cols / ~14
   rows, wraps the full sign-in URL without clipping (OSC-8 when colour TTY), keeps all border
@@ -994,6 +996,24 @@ idle
   footer rows on geometry changes (`StickyTerminal.resize`) so shrink/grow/rotation storms leave
   no orphan borders or broken scroll region.
 
+
+## UX polish v0.16.0
+
+- **Structural centering** — `welcomeView.ts` shapes/wraps each logo, subtitle and card row first,
+  then pads structurally with `centerWelcomeLine` against the real terminal width (`±1` col on odd
+  widths). Padding never enters the bidi paragraph, so Arabic/RTL content stays centered.
+- **Clean post-login launch** — approval clears the sign-in screen/scrollback and hands off to the
+  normal `showBanner: true` launch (fresh banner animation); daemon startup progress is quiet and
+  never prints a transient `Starting OrdoDev…` line.
+- **Commands** — `/config` removed (CLI `ordo config` and `ordo doctor` never expose the server
+  endpoint or key name; errors redact URLs); `/cost` replaced by `/usage` (alias `/useage`) with a
+  fresh signed `/me` balance in `$USD (exact credits كريدت)` plus session tokens/credits/`≈$`;
+  `/context [all]` renders a theme-coloured `⛁/⛀/⛶` grid, usage line and category percentages from
+  the optional streamed `context` frame, with `lastPromptTokens`/`contextWindow` fallback, compact
+  single-column layout under 50 columns, LTR-safe labels and no model names.
+- **Markdown spacing** — markdown blocks are separated by exactly one blank line (lists keep item
+  spacing, soft breaks stay line breaks, outer blank runs trim); `StyledLineView` emits a space
+  for empty lines so Ink does not collapse the paragraph separator.
 
 ## Termux keyboard/resize and daemon self-healing (v0.15.1)
 
@@ -1008,7 +1028,7 @@ idle
 - **Daemon launch on Termux** — socket paths use `$TMPDIR`/`$PREFIX/tmp`/`~/.ordodev` with
   a <=103-byte path budget (no XDG dependency), detached spawn uses `process.execPath` with
   stdout/stderr appended to `~/.ordodev/daemon.log`, stale pid/socket/lock cleanup retries
-  once on early exit, readiness waits adaptively (~20 s default, progress `Starting OrdoDev…`),
+  once on early exit, readiness waits adaptively (~20 s default, quietly with no transient status message),
   error messages include the daemon log tail, and interactive startup falls back to the
   in-process local controller/TUI when the daemon cannot start (only reporting an error if
   both fail).

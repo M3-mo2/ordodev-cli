@@ -5,11 +5,11 @@ import type { AgentState } from '../../core/types.js';
 import type { CliServices } from '../context.js';
 import { findCommand } from '../slashCommands.js';
 import {
-  configSlashHandler,
-  costHandler,
+  contextHandler,
   helpHandler,
   logoutHandler,
   sessionsHandler,
+  usageHandler,
   whoamiHandler,
 } from './handlers.js';
 import type { CommandDispatcher, CommandResult, SlashInvocation } from './types.js';
@@ -17,7 +17,16 @@ import type { CommandDispatcher, CommandResult, SlashInvocation } from './types.
 export interface CliCommandDispatcherOptions {
   services: CliServices;
   listSessions?: () => Promise<import('../../core/types.js').SessionSummary[]>;
-  getState?: () => Pick<AgentState, 'costCredits' | 'promptTokens' | 'completionTokens'>;
+  getState?: () => Pick<
+    AgentState,
+    | 'costCredits'
+    | 'promptTokens'
+    | 'completionTokens'
+    | 'lastPromptTokens'
+    | 'contextWindow'
+    | 'context'
+    | 'transcript'
+  >;
   daemonAttach?: boolean;
 }
 
@@ -25,7 +34,16 @@ export class CliCommandDispatcher implements CommandDispatcher {
   private readonly services: CliServices;
   private readonly listSessions: (() => Promise<import('../../core/types.js').SessionSummary[]>) | undefined;
   private readonly getState:
-    | (() => Pick<AgentState, 'costCredits' | 'promptTokens' | 'completionTokens'>)
+    | (() => Pick<
+        AgentState,
+        | 'costCredits'
+        | 'promptTokens'
+        | 'completionTokens'
+        | 'lastPromptTokens'
+        | 'contextWindow'
+        | 'context'
+        | 'transcript'
+      >)
     | undefined;
   private readonly daemonAttach: boolean;
 
@@ -81,11 +99,24 @@ export class CliCommandDispatcher implements CommandDispatcher {
           error: !result.ok,
         };
       }
-      case 'cost': {
-        const result = costHandler(this.getState?.());
+      case 'usage': {
+        const result = await usageHandler(this.services, this.getState?.());
         return {
           lines: [...result.out, ...result.err],
           error: !result.ok,
+        };
+      }
+      case 'context': {
+        const env = this.services.terminal?.env ?? process.env;
+        const width =
+          this.services.terminal?.stdout?.columns ?? process.stdout.columns ?? 80;
+        const ascii = env.ORDODEV_ASCII === '1' || env.ORDODEV_ASCII === 'true';
+        const result = contextHandler(this.getState?.(), args, { width, ascii });
+        return {
+          lines: result.out,
+          error: !result.ok,
+          ...(result.context ? { context: result.context } : {}),
+          ...(result.contextAll ? { contextAll: true } : {}),
         };
       }
       case 'logout': {
@@ -95,13 +126,6 @@ export class CliCommandDispatcher implements CommandDispatcher {
         const result = await logoutHandler(this.services);
         return {
           lines: [...result.out, ...result.err],
-          error: !result.ok,
-        };
-      }
-      case 'config': {
-        const result = await configSlashHandler(this.services, args);
-        return {
-          lines: result.ok ? result.out : result.err,
           error: !result.ok,
         };
       }

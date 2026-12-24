@@ -140,6 +140,29 @@ export interface SessionUsageTotals {
   costCredits: number;
 }
 
+export interface ContextBreakdown {
+  window: number;
+  systemPrompt: number;
+  tools: number;
+  messages: number;
+  total: number;
+}
+
+export interface ContextCategory {
+  key: 'system' | 'tools' | 'messages' | 'free';
+  label: string;
+  tokens: number;
+  percent: number;
+}
+
+export interface ContextReport {
+  window: number;
+  total: number;
+  usedPercent: number;
+  categories: ContextCategory[];
+  estimated: boolean;
+}
+
 export interface SessionRecord {
   id: string;
   cwd: string;
@@ -151,6 +174,7 @@ export interface SessionRecord {
   lastPromptTokens?: number;
   lastCompletionTokens?: number;
   contextWindow?: number | null;
+  context?: ContextBreakdown | null;
   balanceCredits?: number | null;
   notices?: string[];
   noticeAnchors?: number[];
@@ -228,6 +252,7 @@ export type FinishReason = 'stop' | 'tool_calls' | 'length' | 'error';
 
 export type ServerEvent =
   | { type: 'started'; session_id: string; model: string; context_window?: number | null }
+  | { type: 'context'; window?: number; system_prompt?: number; tools?: number; messages?: number; total?: number }
   | { type: 'delta'; text: string }
   | { type: 'reasoning'; text: string }
   | { type: 'tool_calls'; calls: Array<{ id?: string; name: string; arguments?: JsonValue }> }
@@ -259,8 +284,10 @@ export type AgentStatus = 'idle' | 'streaming' | 'awaiting_approval' | 'error' |
 
 export interface TranscriptEntry {
   id: string;
-  kind: 'user' | 'assistant' | 'reasoning' | 'tool' | 'error' | 'system' | 'help';
+  kind: 'user' | 'assistant' | 'reasoning' | 'tool' | 'error' | 'system' | 'help' | 'context';
   text: string;
+  contextReport?: ContextReport;
+  contextAll?: boolean;
   /** Stable per-send id shared by optimistic and canonical user echoes. */
   clientMessageId?: string;
   /** Stable key for system/error notices; duplicates collapse to one entry. */
@@ -285,6 +312,7 @@ export interface AgentState {
   lastPromptTokens: number;
   lastCompletionTokens: number;
   contextWindow: number | null;
+  context?: ContextBreakdown | null;
   transcript: TranscriptEntry[];
   pendingApproval: ApprovalRequest | null;
   error: string | null;

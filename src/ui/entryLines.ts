@@ -5,6 +5,7 @@ import type { TranscriptEntry } from '../core/types.js';
 import { layoutStyledRuns, stripBidiMarks, hasRtl, type TextStyle } from './textLayout.js';
 import { buildDiff, diffLineBackground, diffLineColor, diffNumberWidth, formatDiffLine } from './diff.js';
 import { parseInline, parseMarkdown, tokenizeCode, type InlineToken, type MarkdownBlock } from './markdown.js';
+import { renderContextLines } from './contextView.js';
 import { animatedEllipsis, formatElapsed, formatTokenCount } from './spinner.js';
 import { ansiColorCode, shimmerSegments } from './gradient.js';
 import { colorName, roleColor, roleHex, type Theme } from './theme.js';
@@ -538,6 +539,7 @@ function renderMarkdownLines(
     };
   };
   for (const block of blocks) {
+    if (lines.length > 0) lines.push(lineFromText(''));
     switch (block.type) {
       case 'heading': {
         const base = { bold: true, color: block.level <= 2 ? roleHex(theme, 'accent') : undefined };
@@ -1092,6 +1094,17 @@ function renderEntryLinesByKind(
       return renderTool(entry, safeWidth, theme, options);
     case 'help':
       return renderHelp(entry.text, safeWidth, theme);
+    case 'context': {
+      if (entry.contextReport) {
+        return renderContextLines(entry.contextReport, safeWidth, theme, {
+          all: entry.contextAll === true,
+        });
+      }
+      return wrapStyledSegments([segment(sanitizeModelText(entry.text), { dim: true })], safeWidth, {
+        forceLtr: true,
+        align: 'none',
+      });
+    }
     case 'error': {
       const errorColor = roleHex(theme, 'error');
       const segments = [

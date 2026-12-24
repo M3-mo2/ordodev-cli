@@ -1,6 +1,7 @@
 /** Credit-unit helpers: 1 credit = $0.03 (3 cents). Display only rounds; state keeps decimals. */
 
 export const CENTS_PER_CREDIT = 3;
+export const USD_PER_CREDIT = CENTS_PER_CREDIT / 100;
 
 export function creditsFromCents(cents: number): number {
   return cents / CENTS_PER_CREDIT;
@@ -74,4 +75,26 @@ export function formatCostCredits(
   ascii = false,
 ): string {
   return formatCredits(value, { decimals: 4, ascii });
+}
+
+export function creditsToUsd(credits: number): number {
+  return credits * USD_PER_CREDIT;
+}
+
+export function formatUsd(value: number | null | undefined): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) return '—';
+  const sign = value < 0 ? '-' : '';
+  return `${sign}$${Math.abs(value).toFixed(2)}`;
+}
+
+export function formatDualBalance(credits: number | null | undefined): string {
+  if (credits === null || credits === undefined || !Number.isFinite(credits)) return '—';
+  const usd = formatUsd(creditsToUsd(credits));
+  const exact = formatCredits(credits, { decimals: 6, suffix: false });
+  return `${usd} (${exact} كريدت)`;
+}
+
+export function formatApproxUsd(credits: number | null | undefined): string {
+  if (credits === null || credits === undefined || !Number.isFinite(credits)) return '≈$—';
+  return `≈${formatUsd(creditsToUsd(credits))}`;
 }

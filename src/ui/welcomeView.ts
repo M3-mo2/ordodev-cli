@@ -3,7 +3,8 @@
 import type { StyledLine, StyledSegment } from './entryLines.js';
 import { renderLogoLines } from './logo.js';
 import { roleColor, type Theme } from './theme.js';
-import { displayWidth, splitGraphemes, graphemeWidth, wrapText } from './width.js';
+import { layoutStyledRuns, type TextStyle } from './textLayout.js';
+import { displayWidth, splitGraphemes, graphemeWidth } from './width.js';
 
 export interface WelcomeSegment extends StyledSegment {
   href?: string;
@@ -86,12 +87,52 @@ function fromStyled(lines: readonly StyledLine[]): WelcomeLine[] {
   }));
 }
 
-function centered(value: WelcomeLine, width: number): WelcomeLine {
+function toRunStyle(seg: WelcomeSegment): TextStyle {
+  return {
+    ...(seg.color !== undefined ? { color: seg.color } : {}),
+    ...(seg.href !== undefined ? { href: seg.href } : {}),
+    ...(seg.bg !== undefined ? { bg: seg.bg } : {}),
+    ...(seg.dim !== undefined ? { dim: seg.dim } : {}),
+    ...(seg.bold !== undefined ? { bold: seg.bold } : {}),
+    ...(seg.italic !== undefined ? { italic: seg.italic } : {}),
+    ...(seg.inverse !== undefined ? { inverse: seg.inverse } : {}),
+  };
+}
+
+/**
+ * Shape (bidi reorder + Arabic shaping) and wrap content lines. Alignment
+ * padding is never included here; callers add it structurally afterwards.
+ */
+function shapeSegments(
+  segments: readonly WelcomeSegment[],
+  width: number,
+  options: { align?: 'auto' | 'left' | 'right' | 'center' | 'none'; continuationIndent?: number } = {},
+): WelcomeLine[] {
+  const runs = segments.map((seg) => ({ text: seg.text, style: toRunStyle(seg) }));
+  const layout = layoutStyledRuns(runs, Math.max(1, Math.floor(width)), {
+    align: options.align ?? 'auto',
+    ...(options.continuationIndent !== undefined
+      ? { continuationIndent: options.continuationIndent }
+      : {}),
+  });
+  return layout.lines.map((graphemes) =>
+    line(
+      graphemes.map((grapheme) => ({
+        ...grapheme.style,
+        text: grapheme.text,
+      })),
+    ),
+  );
+}
+
+/** Structural alignment padding: applied after shaping/wrapping, never shaped. */
+export function centerWelcomeLine(value: WelcomeLine, width: number): WelcomeLine {
+  const limit = Math.max(1, Math.floor(width));
   const used = welcomeLineWidth(value);
-  if (used >= width) return value;
-  const pad = Math.max(0, Math.floor((width - used) / 2));
-  if (pad === 0) return value;
-  return { segments: [segment(' '.repeat(pad)), ...value.segments] };
+  if (used >= limit) return value;
+  const pad = Math.floor((limit - used) / 2);
+  if (pad <= 0) return value;
+  return line([segment(' '.repeat(pad)), ...value.segments]);
 }
 
 function splitUrlChunks(url: string, width: number): string[] {
@@ -112,10 +153,6 @@ function splitUrlChunks(url: string, width: number): string[] {
   }
   if (current !== '') chunks.push(current);
   return chunks;
-}
-
-function wrapToLines(text: string, width: number): string[] {
-  return wrapText(text, Math.max(1, width));
 }
 
 function boxRow(
@@ -170,12 +207,12 @@ function bottomBorder(panelWidth: number, theme: Theme, borderColor: string | un
 }
 
 interface CardGroups {
-  hint: WelcomeSegment[][];
-  link: WelcomeSegment[][];
-  status: WelcomeSegment[][];
-  alt: WelcomeSegment[][];
-  code: WelcomeSegment[][];
-  blank: WelcomeSegment[];
+  hint: WelcomeLine[];
+  link: WelcomeLine[];
+  status: WelcomeLine[];
+  alt: WelcomeLine[];
+  code: WelcomeLine[];
+  blank: WelcomeLine[];
 }
 
 function buildCardGroups(
@@ -192,16 +229,22 @@ function buildCardGroups(
   const dimColor = roleColor(theme, 'description') ?? roleColor(theme, 'muted');
   const dimStyle = { dim: true, ...(dimColor ? { color: dimColor } : {}) };
 
-  const link: WelcomeSegment[][] = [];
+  const link: WelcomeLine[] = [];
   if (flow.verificationUrl) {
     for (const chunk of splitUrlChunks(flow.verificationUrl, innerWidth)) {
-      link.push([
-        segment(chunk, {
-          bold: true,
-          ...(accent ? { color: accent } : {}),
-          href: flow.verificationUrl,
-        }),
-      ]);
+      link.push(
+        ...shapeSegments(
+          [
+            segment(chunk, {
+              bold: true,
+              ...(accent ? { color: accent } : {}),
+              href: flow.verificationUrl,
+            }),
+          ],
+          innerWidth,
+          { align: 'auto' },
+        ),
+      );
     }
   }
 
@@ -242,14 +285,16 @@ function buildCardGroups(
     else if (displayWidth(shortElapsed) + 2 <= innerWidth) statusText = shortElapsed;
     else statusText = short;
   }
-  const status: WelcomeSegment[][] = wrapToLines(statusText, Math.max(1, innerWidth - 2)).map(
-    (part, index) => [
-      segment(index === 0 ? `${spinner} ` : '  ', {
+  const status = shapeSegments(
+    [
+      segment(`${spinner} `, {
         bold: true,
         ...(statusColor ? { color: statusColor } : {}),
       }),
-      segment(part, statusColor ? { color: statusColor } : {}),
+      segment(statusText, statusColor ? { color: statusColor } : {}),
     ],
+    innerWidth,
+    { align: 'auto', continuationIndent: 2 },
   );
 
   const hintText = compact
@@ -259,21 +304,17 @@ function buildCardGroups(
     : ascii
       ? WELCOME_HINT_ASCII
       : WELCOME_HINT;
-  const hint: WelcomeSegment[][] = wrapToLines(hintText, innerWidth).map((part) => [
-    segment(part, dimStyle),
-  ]);
+  const hint = shapeSegments([segment(hintText, dimStyle)], innerWidth, { align: 'auto' });
 
-  const alt: WelcomeSegment[][] = wrapToLines(WELCOME_ALT, innerWidth).map((part) => [
-    segment(part, dimStyle),
-  ]);
+  const alt = shapeSegments([segment(WELCOME_ALT, dimStyle)], innerWidth, { align: 'auto' });
 
-  const code: WelcomeSegment[][] = flow.deviceCode
-    ? wrapToLines(`Device code: ${flow.deviceCode}`, innerWidth).map((part) => [
-        segment(part, dimStyle),
-      ])
+  const code: WelcomeLine[] = flow.deviceCode
+    ? shapeSegments([segment(`Device code: ${flow.deviceCode}`, dimStyle)], innerWidth, {
+        align: 'auto',
+      })
     : [];
 
-  return { hint, link, status, alt, code, blank: [] };
+  return { hint, link, status, alt, code, blank: [line([])] };
 }
 
 export function buildWelcomeScreen(input: WelcomeViewInput): WelcomeLine[] {
@@ -286,23 +327,23 @@ export function buildWelcomeScreen(input: WelcomeViewInput): WelcomeLine[] {
   const reason = input.reason ?? 'first-run';
 
   const logoSource: readonly StyledLine[] = input.logoLines ?? renderLogoLines(width, theme);
-  const logoLines = fromStyled(logoSource).map((item) => centered(item, width));
+  const logoLines = fromStyled(logoSource)
+    .flatMap((item) => shapeSegments(item.segments, width, { align: 'none' }))
+    .map((item) => centerWelcomeLine(item, width));
 
   const subtitleGroups: WelcomeSegment[][] = [];
   if (reason === 'refresh') {
     const text = ascii ? WELCOME_REFRESH_LINE_ASCII : WELCOME_REFRESH_LINE;
     const warning = roleColor(theme, 'warning');
-    for (const part of wrapToLines(text, contentWidth)) {
-      subtitleGroups.push([segment(part, { bold: true, ...(warning ? { color: warning } : {}) })]);
-    }
+    subtitleGroups.push([segment(text, { bold: true, ...(warning ? { color: warning } : {}) })]);
   } else {
     const text = ascii ? WELCOME_SUBTITLE_ASCII : WELCOME_SUBTITLE;
     const accentAlt = roleColor(theme, 'accentAlt') ?? roleColor(theme, 'accent');
-    for (const part of wrapToLines(text, contentWidth)) {
-      subtitleGroups.push([segment(part, { bold: true, ...(accentAlt ? { color: accentAlt } : {}) })]);
-    }
+    subtitleGroups.push([segment(text, { bold: true, ...(accentAlt ? { color: accentAlt } : {}) })]);
   }
-  const subtitleLines = subtitleGroups.map((segments) => centered(line(segments), width));
+  const subtitleLines = subtitleGroups
+    .flatMap((segments) => shapeSegments(segments, contentWidth, { align: 'none' }))
+    .map((item) => centerWelcomeLine(item, width));
   const forcedSubtitle = reason === 'refresh' ? subtitleLines : [];
   const optionalSubtitle = reason === 'refresh' ? [] : subtitleLines;
 
@@ -312,16 +353,18 @@ export function buildWelcomeScreen(input: WelcomeViewInput): WelcomeLine[] {
   const borderColor = roleColor(theme, 'composerBorder') ?? roleColor(theme, 'border');
   const groups = buildCardGroups(input, bordered ? innerWidth : contentWidth, compact, theme);
 
-  const row = (segments: WelcomeSegment[]): WelcomeLine =>
-    bordered
-      ? centered(boxRow(segments, innerWidth, theme, borderColor), width)
-      : centered(line(segments), width);
+  const row = (content: WelcomeLine): WelcomeLine => {
+    const raw = bordered
+      ? boxRow(content.segments, innerWidth, theme, borderColor)
+      : content;
+    return centerWelcomeLine(raw, width);
+  };
 
   const topRow = bordered
-    ? [centered(topBorder('Sign in to OrdoDev', panelWidth, theme, borderColor), width)]
+    ? [centerWelcomeLine(topBorder('Sign in to OrdoDev', panelWidth, theme, borderColor), width)]
     : [];
   const bottomRow = bordered
-    ? [centered(bottomBorder(panelWidth, theme, borderColor), width)]
+    ? [centerWelcomeLine(bottomBorder(panelWidth, theme, borderColor), width)]
     : [];
 
   const linkRows = groups.link.map(row);
@@ -329,9 +372,15 @@ export function buildWelcomeScreen(input: WelcomeViewInput): WelcomeLine[] {
   const hintRows = groups.hint.map(row);
   const altRows = groups.alt.map(row);
   const codeRows = groups.code.map(row);
-  const blankRows = [row([])];
+  const blankRows = groups.blank.map(row);
 
-  const coreCount = logoLines.length + forcedSubtitle.length + topRow.length + linkRows.length + statusRows.length + bottomRow.length;
+  const coreCount =
+    logoLines.length +
+    forcedSubtitle.length +
+    topRow.length +
+    linkRows.length +
+    statusRows.length +
+    bottomRow.length;
   let room = Math.max(0, height - coreCount);
 
   const result: WelcomeLine[] = [...logoLines, ...forcedSubtitle];
@@ -344,10 +393,6 @@ export function buildWelcomeScreen(input: WelcomeViewInput): WelcomeLine[] {
 
   if (bordered) result.push(...topRow);
 
-  const optionalRows: Array<{ rows: WelcomeLine[]; before: boolean }> = [];
-  void optionalRows;
-
-  // Hint goes before the link, alt/code/blank after the status line.
   const hintTake = Math.min(hintRows.length, room);
   const hintChosen = hintRows.slice(0, hintTake);
   room -= hintTake;
@@ -370,30 +415,32 @@ export function buildWelcomeScreen(input: WelcomeViewInput): WelcomeLine[] {
   // Guarantee the link is never dropped when height forces trimming.
   if (input.flow.verificationUrl && linkRows.length > 0) {
     const text = formatWelcomeText(finalLines);
-    const firstChunk = input.flow.verificationUrl.slice(0, Math.min(6, input.flow.verificationUrl.length));
+    const firstChunk = input.flow.verificationUrl.slice(
+      0,
+      Math.min(6, input.flow.verificationUrl.length),
+    );
     if (!text.includes(firstChunk)) {
       const minimum = [...logoLines.slice(0, 1), ...forcedSubtitle, ...linkRows, ...statusRows];
       finalLines = minimum.slice(0, height);
     }
   }
-  if (finalLines.length === 0) finalLines = [centered(line([segment('')]), width)];
+  if (finalLines.length === 0) finalLines = [centerWelcomeLine(line([segment('')]), width)];
 
   return finalLines.map((item) => {
-    const aligned = centered(item, width);
-    if (welcomeLineWidth(aligned) <= width) return aligned;
+    const used = welcomeLineWidth(item);
+    if (used <= width) return item;
     const segments: WelcomeSegment[] = [];
-    let used = 0;
-    for (const seg of aligned.segments) {
+    let remaining = 0;
+    for (const seg of item.segments) {
       let text = '';
       for (const grapheme of splitGraphemes(seg.text)) {
         const w = Math.max(1, graphemeWidth(grapheme));
-        if (used + w > width) break;
+        if (remaining + w > width) break;
         text += grapheme;
-        used += w;
+        remaining += w;
       }
       if (text !== '') segments.push({ ...seg, text });
     }
     return line(segments);
   });
 }
-
