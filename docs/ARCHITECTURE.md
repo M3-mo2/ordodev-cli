@@ -47,8 +47,8 @@ Rules enforced by convention and code review:
 | `src/tools/` | Minimal handler registry (no descriptions/schemas), executor, output-budget temp files, path safety, and `impl/<tool>.ts` files |
 | `src/engine/` | Turn loop, safe parallel tool scheduler, approval policy, `OrdoAgentController` |
 | `src/system/` | Node implementations of filesystem, cross-platform shell process runner, clock, logger |
-| `src/ui/` | Ink/React inline-chat app with normal scrollback + sticky bottom composer footer (DECSTBM scroll region) and explicit full-screen opt-in, components, pure helpers (`width`, `textLayout`, `bidi` facade, `entryLines` with per-entry render cache + GFM tables, `viewport`, `transcript`, `queue`, `banner`, `logo`, `gradient`, `layout`, `markdown`, `diff`, `spinner`, `inputModel`, `theme`), `stickyFooter.ts`/`stickyInline.tsx` scroll-region host, `fullscreen.ts`/`fullscreenHost.tsx` opt-in alt-screen renderer (frame scheduler, diff painter, reflow cache, anchors) |
-| `src/cli/` | Commander program, subcommands (`daemon`, `attach`, `resume`, `sessions`, ...), slash registry (`slashCommands.ts`), command dispatcher/handlers (`commands/*`), daemon CLI glue, history store, one-shot mode |
+| `src/ui/` | First-run welcome sign-in view/painter (`welcomeView.ts`, `welcomeScreen.ts`) + Ink/React inline-chat app with normal scrollback + sticky bottom composer footer (DECSTBM scroll region) and explicit full-screen opt-in, components, pure helpers (`width`, `textLayout`, `bidi` facade, `entryLines` with per-entry render cache + GFM tables, `viewport`, `transcript`, `queue`, `banner`, `logo`, `gradient`, `layout`, `markdown`, `diff`, `spinner`, `inputModel`, `theme`), `stickyFooter.ts`/`stickyInline.tsx` scroll-region host, `fullscreen.ts`/`fullscreenHost.tsx` opt-in alt-screen renderer (frame scheduler, diff painter, reflow cache, anchors) |
+| `src/cli/` | Shared Telegram device login state machine (`deviceLogin.ts`), welcome orchestration (`welcomeLogin.ts`), Commander program, subcommands (`daemon`, `attach`, `resume`, `sessions`, ...), slash registry (`slashCommands.ts`), command dispatcher/handlers (`commands/*`), daemon CLI glue, history store, one-shot mode |
 | `src/daemon/` | Local daemon core (`DaemonCore` owns concurrent sessions and event logs), socket server, IPC client/`DaemonSessionController`, detached lifecycle/lock/version handshake |
 | `src/main.ts` | Composition root |
 | `scripts/` | Dependency-free mock server implementing `docs/PROTOCOL.md` |
@@ -896,3 +896,54 @@ Only `src/main.ts` constructs `HttpApiClient`, so alternate transports (WebSocke
   on `dist/`; `files: ["dist"]` keeps sources/tests/docs/sourcemaps out of npm;
   `scripts/check-dist.mjs` and `tests/bundle.test.ts` enforce the publish list,
   absence of tool schemas/sourcemaps/`src/` paths and obfuscation markers.
+
+## First-run welcome / device-login state machine (v0.15.0)
+
+`src/cli/deviceLogin.ts` is the single implementation used by both `ordo login` (line mode,
+`renewOnExpiry: false`) and the interactive welcome screen (`renewOnExpiry: true`,
+`fetchBalance: true`). `src/cli/welcomeLogin.ts` maps its state into the pure responsive layout
+(`src/ui/welcomeView.ts`) painted without a scroll region or alt screen by
+`src/ui/welcomeScreen.ts`.
+
+```text
+idle
+  └─(run)─▶ requesting code ──(POST /dev/v1/auth/device ok, url+device_code)──▶ waiting
+                 ▲                                                               │
+                 │ network error + backoff (Connection problem — retrying…)     │ poll /dev/v1/auth/token every 2s
+                 └───────────────────────────────────────────────────────────────┤
+                                                                                 ├─ pending ──▶ sleep 2s ──▶ waiting (elapsed ticks in UI)
+                                                                                 ├─ ok ──▶ persist token + device_id + device_secret
+                                                                                 │          └─ best-effort GET /me balance
+                                                                                 │          └─▶ approved ──▶ print `Signed in as … · N cr`
+                                                                                 │                              └─▶ launching: runInteractive(showBanner:false)
+                                                                                 ├─ expired / unknown_code
+                                                                                 │    ├─ welcome: renewals++ ──▶ requesting fresh code ──▶ waiting (new link)
+                                                                                 │    └─ login: failed(expired/unknown_code)
+                                                                                 ├─ network error ──▶ retrying (card kept, exponential backoff 1s→5s)
+                                                                                 │                    └─ next poll result ──▶ waiting / approved
+                                                                                 └─ Esc/Ctrl+C / cancel() ──▶ cancelled ──▶ stop() restores cursor/raw mode, exit 0
+```
+
+- **Entry gate**: `runDefaultCommand`/`startInteractive` calls `resolveStartupAuth` before the
+  daemon/TUI. Missing token → `welcome(first-run)`; stored token without `device_id`/`device_secret`
+  → `welcome(refresh)`; `GET /dev/v1/me` returning an `AuthError` (`missing_device_secret`,
+  `bad_signature`, `401 unauthorized`, …) → `welcome(refresh)` with
+  `Your sign-in needs a refresh — sign in again to continue.`. Network/5xx errors during this
+  probe do not block the normal TUI.
+- **Non-interactive**: when stdin/stdout are not a TTY (including `ordo -p` without credentials),
+  `printNonInteractiveSignIn` calls `/auth/device` once, prints the link and a one-line
+  `ordo login` hint on stderr, and exits `1` without polling.
+- **Persistence & hand-off**: approval stores credentials atomically through the same
+  `CredentialStore.setCredentials` path as v0.14 (`token` + `device_id` + `device_secret`,
+  encrypted file fallback with 0600/0700 permissions). The success line is printed, then
+  `runInteractive` builds the controller with the new token and is invoked once with
+  `showBanner: false` so the already-shown welcome frame acts as the launch header (no doubled
+  banner/merged frames). The first signed request already resolves the new device secret.
+- **Responsive layout & resize**: `buildWelcomeScreen` picks ANSI Shadow (≥80 cols), compact
+  wordmark (50–79) or plain bold `OrdoDev` (<50), selects a compact card below ~60 cols / ~14
+  rows, wraps the full sign-in URL without clipping (OSC-8 when colour TTY), keeps all border
+  rows the same width ≤ terminal width, and clamps to terminal rows. `WelcomeScreen` listens to
+  `stdout.resize` + `SIGWINCH`, coalesces via a microtask to a single frame, clears old cells on
+  resize, and restores cursor/raw mode on every exit. The sticky TUI footer also clears old
+  footer rows on geometry changes (`StickyTerminal.resize`) so shrink/grow/rotation storms leave
+  no orphan borders or broken scroll region.

@@ -3,7 +3,6 @@
 import { sanitizeModelText } from '../core/modelLabel.js';
 import { parseApproveList } from '../engine/approval.js';
 import type { CliServices } from './context.js';
-import { requireToken } from './authToken.js';
 
 export interface OneShotOptions {
   prompt: string;
@@ -12,8 +11,12 @@ export interface OneShotOptions {
 }
 
 export async function runOneShot(services: CliServices, options: OneShotOptions): Promise<number> {
-  const token = await requireToken(services);
-  if (!token) return 1;
+  const token = await services.credentials.getToken();
+  if (!token) {
+    const { printNonInteractiveSignIn } = await import('./welcomeLogin.js');
+    await printNonInteractiveSignIn(services);
+    return 1;
+  }
 
   if (options.yolo) {
     services.io.errLine('Warning: --yolo auto-approves all write/exec tool actions.');

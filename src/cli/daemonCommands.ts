@@ -263,13 +263,15 @@ export interface StartDaemonInteractiveOptions {
   cwd: string;
   yolo?: boolean;
   approve?: string;
+  showBanner?: boolean;
+  token?: string;
 }
 
 export async function startDaemonInteractive(
   services: CliServices,
   options: StartDaemonInteractiveOptions,
 ): Promise<number> {
-  const token = await requireToken(services);
+  const token = options.token ?? (await requireToken(services));
   if (!token) return 1;
   const autoApprove = parseApproveList(options.approve);
   if (options.yolo) {
@@ -325,6 +327,7 @@ export async function startDaemonInteractive(
       autoApprove,
       cwd: options.cwd,
       dispatcher,
+      showBanner: options.showBanner,
     });
     return 0;
   } catch (error) {

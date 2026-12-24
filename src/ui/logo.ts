@@ -12,6 +12,8 @@ export const BIG_LOGO_WIDTH = 59;
 export const ASCII_LOGO_HEIGHT = 5;
 export const ASCII_LOGO_WIDTH = 49;
 export const WIDE_LOGO_MIN_WIDTH = 80;
+export const PLAIN_LOGO_MIN_WIDTH = 50;
+export const PLAIN_LOGO_WIDTH = 7;
 export const COMPACT_UNICODE = '▰  OrdoDev  ▰';
 export const COMPACT_ASCII = '+  OrdoDev  +';
 export const BANNER_REVEAL_FRAMES = 12;
@@ -72,7 +74,16 @@ export function compactLogoText(ascii = false): string {
   return ascii ? COMPACT_ASCII : COMPACT_UNICODE;
 }
 
+export function plainLogoText(ascii = false): string {
+  return WORDMARK;
+}
+
+export function isPlainLogoWidth(width: number): boolean {
+  return width < PLAIN_LOGO_MIN_WIDTH;
+}
+
 export function logoRows(width: number, ascii = false): string[] {
+  if (isPlainLogoWidth(width)) return [plainLogoText(ascii)];
   return logoVariant(width) === 'wide' ? bigLogoRows(ascii) : [compactLogoText(ascii)];
 }
 
@@ -106,6 +117,19 @@ function renderCompactLine(text: string, theme: Theme): StyledLine {
 }
 
 export function renderLogoLines(width: number, theme: Theme): StyledLine[] {
+  if (isPlainLogoWidth(width)) {
+    return [
+      {
+        segments: [
+          {
+            text: plainLogoText(theme.ascii),
+            bold: true,
+            ...(roleColor(theme, 'accent') ? { color: roleColor(theme, 'accent') } : {}),
+          },
+        ],
+      },
+    ];
+  }
   const variant = logoVariant(width);
   const start = roleHex(theme, 'gradientStart');
   const end = roleHex(theme, 'gradientEnd');
@@ -167,6 +191,41 @@ export function logoRevealFrames(
 ): StyledLine[][] {
   const count = Math.max(1, Math.floor(frameCount));
   if (!theme.color || count === 1) return [renderLogoLines(width, theme)];
+  if (isPlainLogoWidth(width)) {
+    const rows = [plainLogoText(theme.ascii)];
+    const totalWidth = Math.max(1, ...rows.map((row) => displayWidth(row)));
+    const accent = roleColor(theme, 'accent');
+    const muted = roleColor(theme, 'muted');
+    const frames: StyledLine[][] = [];
+    for (let frame = 0; frame < count; frame += 1) {
+      const revealColumn = Math.round(((frame + 1) / count) * totalWidth);
+      frames.push(
+        rows.map((row) => {
+          const segments: StyledLine['segments'] = [];
+          let column = 0;
+          for (const grapheme of splitGraphemes(row)) {
+            const width = Math.max(1, graphemeWidth(grapheme));
+            const revealed = column + width <= revealColumn;
+            const color = revealed ? accent : muted;
+            const last = segments[segments.length - 1];
+            if (last && last.color === color && last.dim === !revealed && last.bold === revealed) {
+              last.text += grapheme;
+            } else {
+              segments.push({
+                text: grapheme,
+                bold: revealed,
+                ...(color ? { color } : {}),
+                ...(!revealed ? { dim: true } : {}),
+              });
+            }
+            column += width;
+          }
+          return { segments };
+        }),
+      );
+    }
+    return frames;
+  }
   const variant = logoVariant(width);
   const start = roleHex(theme, 'gradientStart');
   const end = roleHex(theme, 'gradientEnd');

@@ -24,7 +24,7 @@ ordo login
 ordo doctor
 ```
 
-Termux gets the inline scrollback + sticky-footer UI, `$PREFIX/bin/sh`/`$PREFIX/bin` PATH integration, `$TMPDIR`/`$PREFIX/tmp` temp files, and the encrypted file credential fallback (no libsecret required). See [`docs/TERMUX.md`](docs/TERMUX.md) for same-device login, troubleshooting and what was tested vs. needs a real phone.
+Termux gets the inline scrollback + sticky-footer UI, `$PREFIX/bin/sh`/`$PREFIX/bin` PATH integration, `$TMPDIR`/`$PREFIX/tmp` temp files, and the encrypted file credential fallback (no libsecret required). The first-run screen fits the phone terminal (e.g. 40×20) with the sign-in link on-screen and tries `termux-open-url` to open Telegram; rotating or resizing the phone reflows the logo, card and spinner without distortion. See [`docs/TERMUX.md`](docs/TERMUX.md) for same-device login, troubleshooting and what was tested vs. needs a real phone.
 
 ## Quick start
 
@@ -39,15 +39,21 @@ Or run a one-shot prompt for scripts:
 ordo -p "summarize README.md"
 ```
 
-First run without credentials prints a friendly message asking you to run `ordo login`.
+### First run without credentials (welcome sign-in)
+
+Run `ordo` in a terminal without stored credentials and it opens the full welcome screen instead of a bare error: the responsive **OrdoDev** wordmark/banner (animated gradient sweep in colour TTYs, static under NO_COLOR / `ORDODEV_ASCII` / `ORDODEV_NO_ANIMATION=1` / non-TTY), the subtitle `Sign in to Ordo to start — it takes a tap.`, and a bright sign-in card containing the Telegram verification link from `POST /dev/v1/auth/device` (shown in full, wrapped like the rest of the card on narrow phones, with an OSC-8 hyperlink where supported), a spinner with elapsed seconds (`Waiting for you to approve in Telegram…`), and the `ordo login` alternative.
+
+While waiting the card stays live: expired device codes automatically fetch a fresh link, weak-network errors show `Connection problem — retrying…` and keep retrying with backoff, and `Esc` / `Ctrl+C` cancels cleanly with a goodbye line (exit `0`, cursor/raw mode restored). On approval the same signed credentials as `ordo login` are stored encrypted (`token` + `device_id` + `device_secret`), a success line like `Signed in as @you · 50.00 cr` is printed, and the normal interactive TUI launches immediately at the current terminal size without repeating the banner. `ordo login` remains the line-mode entry point sharing the same device-login implementation.
+
+Interactivity needs a TTY. Scripted/non-TTY `ordo` (and `ordo -p "..."` without credentials) prints the sign-in link plus a one-line hint to run `ordo login` and exits `1` without polling. If stored credentials are legacy (missing device secret) or rejected with `401`, the next `ordo` launch routes to this same welcome screen with `Your sign-in needs a refresh — sign in again to continue.` instead of a raw API error. The welcome screen and TUI reflow immediately on resize/rotation (SIGWINCH), fitting the logo to the width and clamping boxes to the terminal.
 
 ## Commands
 
 | Command | Description |
 | --- | --- |
-| `ordo` | Interactive inline terminal chat: big animated OrdoDev banner + width-correct welcome panel in normal scrollback, sticky bottom composer + status/shortcut footer via terminal scroll region (DECSTBM), live assistant answer/activity/approval/queue, terminal scrollbar/mouse-wheel scrolling; falls back to plain inline composer when scroll regions are unavailable; `ORDODEV_FULLSCREEN=1` opts into the alternate-screen renderer |
-| `ordo -p "prompt"` / `ordo --print "prompt"` | Non-interactive one-shot turn loop; prints final assistant text, exits `0`/`1` |
-| `ordo login` | Device flow: calls `/auth/device`, shows link + code, polls `/auth/token` every 2s until authorized or expired (10 min), stores token |
+| `ordo` | Interactive inline terminal chat (first run without credentials opens the welcome sign-in screen, then launches the TUI): big animated OrdoDev banner + width-correct welcome panel in normal scrollback, sticky bottom composer + status/shortcut footer via terminal scroll region (DECSTBM), live assistant answer/activity/approval/queue, terminal scrollbar/mouse-wheel scrolling; falls back to plain inline composer when scroll regions are unavailable; `ORDODEV_FULLSCREEN=1` opts into the alternate-screen renderer |
+| `ordo -p "prompt"` / `ordo --print "prompt"` | Non-interactive one-shot turn loop; prints final assistant text, exits `0`/`1` (without credentials prints the sign-in link + one-line hint and exits `1`) |
+| `ordo login` | Line-mode device flow: calls `/auth/device`, shows link + code, polls `/auth/token` every 2s until authorized or expired (10 min), stores token + device credentials (shares the welcome flow implementation) |
 | `ordo logout` | Revokes token on server and deletes it locally |
 | `ordo whoami` | Shows signed-in user and balance in credits |
 | `ordo sessions` | Lists sessions from the daemon (id, live state, title, updated, messages, tokens, cost, balance in credits; auto-starts the daemon) |
@@ -410,7 +416,7 @@ Tool calls in one assistant message run through a safe scheduler: `read_file`/`l
 
 Oversized tool output (> 200 lines or > 30 KB) is written in full to `os.tmpdir()/ordodev-output-<callId>.txt`; the model receives the first 200 line-numbered lines plus `… [output truncated: N more lines — full output saved to <path>; read it in chunks with read_file]`, and the UI shows a `full output: <path>` hint. Temp files are removed best-effort when the session ends.
 
-`/new` starts a fresh session id, clears the visible transcript/banner static output and resets tokens/context/balance while keeping the previous session encrypted on disk for `/sessions`. Resumed sessions hydrate cumulative tokens, last prompt/context window, cost and balance in credits (stored or refreshed via `/me`). Terminal resize is debounced (~50 ms), reflows markdown/tables/composer/overlays at the new width and clamps gracefully at tiny sizes.
+`/new` starts a fresh session id, clears the visible transcript/banner static output and resets tokens/context/balance while keeping the previous session encrypted on disk for `/sessions`. Resumed sessions hydrate cumulative tokens, last prompt/context window, cost and balance in credits (stored or refreshed via `/me`). Terminal resize (`stdout` resize + SIGWINCH) is handled immediately on the leading edge and coalesced to a frame, reflows the logo/banner, markdown/tables/composer/overlays and sticky footer at the new width, and clamps gracefully at tiny sizes without torn borders or duplicated rows.
 
 Paths are checked lexically and with `realpath` against the session `cwd`; `..` and symlink escapes (including broken symlinks) are refused.
 

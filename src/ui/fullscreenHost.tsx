@@ -38,6 +38,7 @@ export interface FullscreenHostProps {
   ctrlCArmed: boolean;
   activityLabel?: string;
   loadingSession?: boolean;
+  showBanner?: boolean;
   reasoningTimes: ReadonlyMap<string, { start: number; last: number }>;
   onScrollTop?: (scrollTop: number) => void;
 }
@@ -148,6 +149,7 @@ export function FullscreenHost(props: FullscreenHostProps) {
       ctrlCArmed: current.ctrlCArmed,
       activityLabel: current.activityLabel,
       loadingSession: current.loadingSession,
+      showBanner: current.showBanner,
       reasoningTimes: current.reasoningTimes,
       cache,
       anchor,

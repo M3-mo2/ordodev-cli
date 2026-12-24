@@ -15,6 +15,7 @@ export interface RunInkAppOptions {
   dispatcher: CommandDispatcher;
   history?: HistoryStore;
   theme?: ThemeMode;
+  showBanner?: boolean;
   /** Test seams; production uses process.stdout/stdin/env. */
   stdout?: NodeJS.WriteStream;
   stdin?: NodeJS.ReadStream;
@@ -118,6 +119,7 @@ export async function runInkApp(
         mode,
         sticky,
         animateBanner,
+        showBanner: options.showBanner !== false,
         onSuspend: suspend,
         onOutcome: (next: InkOutcome) => {
           outcome = next;

@@ -128,6 +128,16 @@ export class TerminalModel {
   }
 
   private consumeEscape(data: string, start: number): number {
+    if (data[start + 1] === ']') {
+      // OSC (e.g. OSC-8 hyperlinks terminated by BEL or ST): no printable cells.
+      let end = start + 2;
+      while (end < data.length) {
+        if (data[end] === '\x07') return end - start + 1;
+        if (data[end] === '\x1b' && data[end + 1] === '\\') return end - start + 2;
+        end += 1;
+      }
+      return data.length - start;
+    }
     if (data[start + 1] === '[') {
       let end = start + 2;
       while (end < data.length && !/[a-zA-Z~]/.test(data[end]!)) end += 1;

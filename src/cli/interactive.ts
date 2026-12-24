@@ -12,6 +12,7 @@ export interface RunInteractiveOptions {
   autoApprove?: Permission[];
   cwd?: string;
   dispatcher?: CommandDispatcher;
+  showBanner?: boolean;
 }
 
 export async function runInteractive(
@@ -22,7 +23,9 @@ export async function runInteractive(
   if (options.yolo) {
     services.io.errLine('Warning: --yolo auto-approves all write/exec tool actions.');
   }
-  if (!process.stdin.isTTY) {
+  const stdin = services.terminal?.stdin ?? process.stdin;
+  const isTTY = services.terminal?.isTTY ?? Boolean((stdin as unknown as { isTTY?: boolean }).isTTY);
+  if (!isTTY) {
     services.io.errLine('Interactive mode requires a terminal. Use `ordo -p "your prompt"` for one-shot prompts.');
     return;
   }
@@ -38,6 +41,10 @@ export async function runInteractive(
       dispatcher,
       history,
       theme: services.config.theme,
+      showBanner: options.showBanner,
+      ...(services.terminal?.stdout ? { stdout: services.terminal.stdout } : {}),
+      ...(services.terminal?.stdin ? { stdin: services.terminal.stdin } : {}),
+      ...(services.terminal?.env ? { env: services.terminal.env } : {}),
     });
     if (outcome.type === 'quit') {
       await current.shutdown?.().catch(() => undefined);
