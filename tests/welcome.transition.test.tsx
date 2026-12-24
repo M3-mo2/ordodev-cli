@@ -238,7 +238,10 @@ describe('post-login hand-off', () => {
       );
       const animationWrites = afterClear().map((write) => stripAnsi(write));
       await waitFor(() => stripAnsi(afterClear().join('')).includes(`OrdoDev ${PKG_VERSION}`));
-      await wait(100);
+      await waitFor(() => {
+        const text = stripAnsi(afterClear().join(''));
+        return text.includes('Welcome to OrdoDev') && text.includes('Ask OrdoDev to do anything');
+      });
       const settledText = stripAnsi(afterClear().join(''));
       expect(settledText).toContain('Welcome to OrdoDev');
       expect(settledText).toContain('Ask OrdoDev to do anything');
