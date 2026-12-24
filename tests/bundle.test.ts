@@ -99,7 +99,8 @@ describe('bundle hardening (server-owned tools + obfuscation + publish list)', (
         env: { ...process.env, ORDODEV_HOME: home },
         encoding: 'utf8',
       }).trim();
-      expect(version).toBe('0.14.0');
+      const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string };
+      expect(version).toBe(pkg.version);
     } finally {
       rmSync(home, { recursive: true, force: true });
     }

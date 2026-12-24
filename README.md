@@ -5,7 +5,7 @@ Interactive terminal agent for [Ordo](https://t.me/OrdoBot) — Claude-Code/Code
 - **Server is the brain**: hidden system prompt, provider keys, billing/wallet live on the Ordo server.
 - **Credits**: balances and usage costs are shown in credits (`cr`), where **1 credit = $0.03**. Old servers that only return cents are converted automatically (cents / 3).
 - **CLI is the hands**: terminal UI, local conversation, and tool execution inside your project directory.
-- Installs from npm with three command aliases: **`ordo`**, **`ordodev`**, **`od`**.
+- Installs from npm with two command aliases: **`ordo`**, **`ordodev`** (the old `od` alias collided with coreutils `od` on Termux, so it was removed).
 
 ## Install
 
@@ -460,7 +460,7 @@ Full docs:
 ```bash
 npm install
 npm test          # vitest, all fakes/temp dirs + local mock server
-npm run build     # dist/main.js with shebang; package bin aliases ordo/ordodev/od
+npm run build     # dist/main.js with shebang; package bin aliases ordo/ordodev
 npm run typecheck
 ```
 
