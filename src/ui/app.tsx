@@ -126,6 +126,7 @@ export interface AppProps {
   mode?: 'fullscreen' | 'inline';
   sticky?: boolean;
   animateBanner?: boolean;
+  showBanner?: boolean;
   onOutcome?: (outcome: InkOutcome) => void;
   onSuspend?: () => void;
 }
@@ -144,6 +145,7 @@ export function App({
   mode = 'inline',
   sticky,
   animateBanner = false,
+  showBanner = true,
   onOutcome,
   onSuspend,
 }: AppProps) {
@@ -186,7 +188,7 @@ export function App({
   const [queue, setQueue] = useState<QueueState>(() => createQueue());
   const [steeringNotices, setSteeringNotices] = useState<string[]>([]);
   const [clockTick, setClockTick] = useState(0);
-  const shouldAnimateBanner = animateBanner && mode === 'inline' && theme.color;
+  const shouldAnimateBanner = showBanner && animateBanner && mode === 'inline' && theme.color;
   const [bannerRevealed, setBannerRevealed] = useState(!shouldAnimateBanner);
   const [bannerFrame, setBannerFrame] = useState(0);
 
@@ -446,7 +448,7 @@ export function App({
   );
 
   const bannerItems: StaticItem[] = [];
-  if (mode === 'inline' && bannerRevealed) {
+  if (showBanner && mode === 'inline' && bannerRevealed) {
     bannerItems.push({ kind: 'banner', key: `banner-${staticGeneration}` });
   }
   const staticItems: StaticItem[] = [];
@@ -1545,6 +1547,7 @@ export function App({
         clearToken={inlineClearToken}
         bannerRevealed={bannerRevealed}
         animateBanner={shouldAnimateBanner}
+        showBanner={showBanner}
         bannerFrame={bannerFrame}
         startedAt={startedAt}
         clockTick={clockTick}
@@ -1627,6 +1630,7 @@ export function App({
       ctrlCArmed={ctrlCArmed}
       activityLabel={activityLabel}
       loadingSession={sessionSwitching === 'attach' || state.loading === true}
+      showBanner={showBanner}
       reasoningTimes={reasoningTimes.current}
       onScrollTop={(scrollTop) =>
         setTranscriptState((prev) =>

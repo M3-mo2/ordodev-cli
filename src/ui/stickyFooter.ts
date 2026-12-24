@@ -79,14 +79,31 @@ export class StickyTerminal {
     const nextColumns = Math.max(1, Math.floor(columns));
     const nextRows = Math.max(1, Math.floor(rows));
     if (nextColumns === this.columns && nextRows === this.rows) return;
+    const previousRows = this.rows;
+    const previousRegionTop = this.regionTop;
+    const previousReserved = this.reservedHeight;
+    let output = '';
+    if (this.active && previousReserved > 0) {
+      // Erase footer rows that survive the new geometry (e.g. growing the terminal or
+      // shrinking just past the old footer), so no orphan borders stay on screen.
+      const footerTop = Math.min(previousRows, previousRegionTop + 1);
+      const footerBottom = Math.min(previousRows, nextRows);
+      for (let row = footerTop; row <= footerBottom; row += 1) {
+        output += `\x1b[${row};1H\x1b[2K`;
+      }
+    }
     this.columns = nextColumns;
     this.rows = nextRows;
     this.reservedHeight = 0;
     this.regionTop = this.rows;
     this.renderedFrame = [];
-    if (!this.active) return;
+    if (!this.active) {
+      if (output !== '') this.write(output);
+      return;
+    }
     // Clear only old footer rows, never scrollback; geometry is rebuilt on the next paint.
-    this.write(`${RESET_SCROLL_REGION}${enterScrollRegion(this.rows)}\x1b[${this.rows};1H`);
+    output += `${RESET_SCROLL_REGION}${enterScrollRegion(this.rows)}\x1b[${this.rows};1H`;
+    this.write(output);
   }
 
   private maxReserved(): number {

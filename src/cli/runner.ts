@@ -1,8 +1,7 @@
 /** Command implementations loaded lazily after Commander has selected a command. */
 
-import { spawn } from 'node:child_process';
-import { hostname, platform } from 'node:os';
 import { sanitizeModelText } from '../core/modelLabel.js';
+import { AuthError } from '../core/errors.js';
 import type { SessionRecord } from '../core/types.js';
 import { readEnv } from '../config/env.js';
 import type { CliServices } from './context.js';
@@ -167,23 +166,63 @@ export async function runConfigCommand(
   });
 }
 
+type StartupAuth =
+  | { kind: 'ready'; token: string }
+  | { kind: 'welcome'; reason: 'first-run' | 'refresh' };
+
+async function resolveStartupAuth(services: CliServices): Promise<StartupAuth> {
+  const token = await services.credentials.getToken();
+  if (!token) return { kind: 'welcome', reason: 'first-run' };
+  const device = services.credentials.getDeviceCredentials
+    ? await services.credentials.getDeviceCredentials()
+    : null;
+  if (!device && !process.env.ORDODEV_TOKEN?.trim()) {
+    return { kind: 'welcome', reason: 'refresh' };
+  }
+  try {
+    await services.api(token).me();
+    return { kind: 'ready', token };
+  } catch (error) {
+    if (error instanceof AuthError) return { kind: 'welcome', reason: 'refresh' };
+    // Network or transient server problems should not block the TUI; the app surfaces them.
+    return { kind: 'ready', token };
+  }
+}
+
 async function startInteractive(
   services: CliServices,
   input: { record: SessionRecord | null; cwd: string; options: AuthOptions },
 ): Promise<number> {
+  const auth = await resolveStartupAuth(services);
+  let token: string | null = auth.kind === 'ready' ? auth.token : null;
+  let showBanner = true;
+  if (auth.kind === 'welcome') {
+    const { runWelcomeLogin } = await import('./welcomeLogin.js');
+    const outcome = await runWelcomeLogin(services, {
+      reason: auth.reason,
+      terminal: services.terminal,
+    });
+    if (outcome.status === 'cancelled') return 0;
+    if (outcome.status !== 'approved') return 1;
+    token = outcome.result.token;
+    showBanner = false;
+  }
   if (daemonEnabled(services) && input.record === null) {
     const { startDaemonInteractive } = await import('./daemonCommands.js');
     return startDaemonInteractive(services, {
       cwd: input.cwd,
       yolo: input.options.yolo === true,
       approve: input.options.approve,
+      showBanner,
+      ...(token ? { token } : {}),
     });
   }
-  const { requireToken } = await import('./authToken.js');
   const { parseApproveList } = await import('../engine/approval.js');
   const { runInteractive } = await import('./interactive.js');
-  const token = await requireToken(services);
-  if (!token) return 1;
+  if (!token) {
+    token = await services.credentials.getToken();
+    if (!token) return 1;
+  }
   const autoApprove = parseApproveList(input.options.approve);
   const controller = services.makeController({
     token,
@@ -198,84 +237,44 @@ async function startInteractive(
     token,
     autoApprove,
     cwd: input.cwd,
+    showBanner,
   });
   return 0;
 }
 
 async function login(services: CliServices): Promise<number> {
-  const client = services.api(null);
-  const started = await client.startDeviceAuth({
-    client_version: services.version,
-    platform: platform(),
-    hostname: hostname(),
+  const { createDeviceLoginFlow, formatAccountName } = await import('./deviceLogin.js');
+  const flow = createDeviceLoginFlow(services, {
+    renewOnExpiry: false,
+    fetchBalance: false,
   });
-  services.io.outLine('Open the link in Telegram and press Start:');
-  services.io.outLine(`  ${started.verification_url}`);
-  services.io.outLine(`Device code: ${started.device_code}`);
-  maybeOpenTermuxUrl(started.verification_url);
-  services.io.outLine('Waiting for authorization...');
-
-  const expiresInSeconds =
-    Number.isFinite(started.expires_in) && started.expires_in > 0 ? started.expires_in : 600;
-  const deadline = services.clock.now().getTime() + expiresInSeconds * 1000;
-
-  for (;;) {
-    if (services.clock.now().getTime() > deadline) {
-      services.io.errLine('Login expired. Run `ordo login` to try again.');
-      return 1;
+  let announced = false;
+  let retryNoticeShown = false;
+  flow.subscribe((state) => {
+    if (state.phase === 'waiting' && !announced) {
+      announced = true;
+      services.io.outLine('Open the link in Telegram and press Start:');
+      services.io.outLine(`  ${state.code.verificationUrl}`);
+      services.io.outLine(`Device code: ${state.code.deviceCode}`);
+      services.io.outLine('Waiting for authorization...');
+    } else if (state.phase === 'retrying' && !retryNoticeShown) {
+      retryNoticeShown = true;
+      services.io.errLine('Connection problem — retrying...');
+    } else if (state.phase === 'waiting') {
+      retryNoticeShown = false;
     }
-    const result = await client.pollDeviceToken(started.device_code);
-    if (result.status === 'ok') {
-      if (result.deviceId && result.deviceSecret && services.credentials.setCredentials) {
-        await services.credentials.setCredentials({
-          token: result.token,
-          deviceId: result.deviceId,
-          deviceSecret: result.deviceSecret,
-        });
-      } else {
-        await services.credentials.setToken(result.token);
-        if (result.deviceId && result.deviceSecret && services.credentials.setDeviceCredentials) {
-          await services.credentials.setDeviceCredentials({
-            deviceId: result.deviceId,
-            deviceSecret: result.deviceSecret,
-          });
-        }
-      }
-      const name = result.user.username
-        ? `@${result.user.username}`
-        : result.user.first_name ?? `user ${result.user.telegram_id}`;
-      services.io.outLine(`Logged in as ${name}.`);
-      return 0;
-    }
-    if (result.status === 'expired') {
-      services.io.errLine('Login expired. Run `ordo login` to try again.');
-      return 1;
-    }
-    if (result.status === 'unknown_code') {
-      const message = 'The server did not recognize this login code. Run `ordo login` again.';
-      services.io.errLine(message);
-      return 1;
-    }
-    const remaining = deadline - services.clock.now().getTime();
-    if (remaining <= 0) {
-      services.io.errLine('Login expired. Run `ordo login` to try again.');
-      return 1;
-    }
-    await services.clock.sleep(Math.min(2000, remaining));
+  });
+  const outcome = await flow.run();
+  if (outcome === 'cancelled' || outcome === null) {
+    if (outcome === 'cancelled') services.io.errLine('Login cancelled.');
+    return outcome === 'cancelled' ? 0 : 1;
   }
-}
-
-function maybeOpenTermuxUrl(url: string): void {
-  const termux =
-    Boolean(process.env.TERMUX_VERSION) || /com\.termux/i.test(process.env.PREFIX ?? '');
-  if (!termux) return;
-  try {
-    const child = spawn('termux-open-url', [url], { stdio: 'ignore', detached: true });
-    child.on('error', () => undefined);
-    child.unref();
-  } catch {
-    // Printing the link is enough when termux-open-url is unavailable.
+  if (typeof outcome === 'object' && 'token' in outcome) {
+    services.io.outLine(`Logged in as ${formatAccountName(outcome.user)}.`);
+    return 0;
   }
+  services.io.errLine(typeof outcome === 'object' && 'message' in outcome ? outcome.message : 'Login failed.');
+  return 1;
 }
 
 async function attachSession(

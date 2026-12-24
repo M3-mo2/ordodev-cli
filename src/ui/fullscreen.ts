@@ -1318,6 +1318,7 @@ export interface FullscreenFrameInput {
   newLines?: number;
   now?: number;
   loadingSession?: boolean;
+  showBanner?: boolean;
   reasoningTimes?: ReadonlyMap<string, { start: number; last: number }>;
 }
 
@@ -1494,7 +1495,7 @@ export function buildFullscreenFrame(input: FullscreenFrameInput): FullscreenFra
   let welcomeShown = false;
   const newEmptySession = entries.length === 0 && !loadingSession;
   const canShowHeader = remainingForTop >= 1 + minMiddle;
-  if (newEmptySession && columns >= 24 && canShowHeader) {
+  if (newEmptySession && columns >= 24 && canShowHeader && input.showBanner !== false) {
     const welcome = formatBannerLines({
       version: input.version,
       model: displayModel(),

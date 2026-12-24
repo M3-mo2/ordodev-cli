@@ -12,6 +12,14 @@ import type { AppPaths } from '../config/paths.js';
 import type { ApprovalMode } from '../engine/approval.js';
 import type { HistoryStore } from './history.js';
 
+export interface CliTerminal {
+  stdin?: NodeJS.ReadStream;
+  stdout?: NodeJS.WriteStream;
+  env?: NodeJS.ProcessEnv;
+  /** Explicit TTY override for tests and embedded usage. */
+  isTTY?: boolean;
+}
+
 export interface CliIO {
   outLine(text: string): void;
   errLine(text: string): void;
@@ -45,6 +53,7 @@ export interface CliServices {
   setConfig(key: string, value: string): Promise<void>;
   listConfig(): Promise<Record<string, string>>;
   history?: HistoryStore;
+  terminal?: CliTerminal;
   useDaemon?: boolean;
   spawnDaemon?: () => void;
 }

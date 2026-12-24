@@ -42,6 +42,7 @@ export interface StickyInlineProps {
   clearToken: number;
   bannerRevealed: boolean;
   animateBanner: boolean;
+  showBanner?: boolean;
   bannerFrame: number;
   startedAt: number | null;
   clockTick: number;
