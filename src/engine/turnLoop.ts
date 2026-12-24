@@ -139,6 +139,8 @@ export async function runTurn(options: RunTurnOptions, callbacks: RunTurnCallbac
               case 'tool_calls':
                 rawCalls.push(...event.calls);
                 break;
+              case 'context':
+                break;
               case 'usage':
                 callbacks.onUsage?.({
                   prompt_tokens: event.prompt_tokens,

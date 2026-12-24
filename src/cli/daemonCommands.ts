@@ -10,7 +10,6 @@ import {
 } from '../daemon/client.js';
 import type { ChildProcess } from 'node:child_process';
 import {
-  DAEMON_START_MESSAGE,
   ensureDaemon,
   getDaemonStatus,
   readDaemonLogTail,
@@ -346,27 +345,8 @@ export async function startDaemonInteractive(
   }
   const paths = daemonPathsFor(services);
   const timeoutMs = options.timeoutMs ?? startTimeoutMs();
-  let progressStarted = false;
-  let lastProgressSecond = -1;
-  const onProgress = (progress: { phase: string; elapsedMs: number; message: string }): void => {
-    if (progress.phase === 'starting') {
-      if (!progressStarted) {
-        progressStarted = true;
-        services.io.errLine(DAEMON_START_MESSAGE);
-      }
-      return;
-    }
-    if (progress.phase === 'waiting') {
-      const seconds = Math.floor(progress.elapsedMs / 1000);
-      if (seconds > 0 && seconds !== lastProgressSecond) {
-        lastProgressSecond = seconds;
-        services.io.errLine(`${DAEMON_START_MESSAGE} (${seconds}s)`);
-      }
-      return;
-    }
-    if (progress.phase === 'retrying') {
-      services.io.errLine(progress.message);
-    }
+  const onProgress = (): void => {
+    // Daemon startup waits quietly; the animated TUI launch is shown once ready.
   };
   let client;
   try {

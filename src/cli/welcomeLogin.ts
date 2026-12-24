@@ -141,7 +141,7 @@ export async function runWelcomeLogin(
       if (settled) return;
       settled = true;
       unsubscribe();
-      screen?.stop();
+      screen?.stop({ clear: outcome.status === 'approved' });
       afterStop?.();
       resolve(outcome);
     };

@@ -1,6 +1,6 @@
 /** Shared contracts between the CLI command dispatcher and presentation UIs. */
 
-import type { SessionRecord, SessionSummary } from '../../core/types.js';
+import type { ContextReport, SessionRecord, SessionSummary } from '../../core/types.js';
 
 export interface SlashInvocation {
   name: string;
@@ -22,6 +22,8 @@ export interface CommandResult {
   lines: string[];
   error?: boolean;
   effect?: CommandEffect;
+  context?: ContextReport;
+  contextAll?: boolean;
 }
 
 /** Executes slash commands; implemented by the CLI and fakeable in tests. */

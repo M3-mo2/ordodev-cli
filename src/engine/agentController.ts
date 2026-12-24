@@ -24,6 +24,7 @@ import type {
   AgentState,
   ApprovalDecision,
   ApprovalRequest,
+  ContextBreakdown,
   Message,
   Permission,
   QuitOptions,
@@ -123,6 +124,7 @@ export class OrdoAgentController implements AgentController {
       lastPromptTokens: this.record?.lastPromptTokens ?? this.record?.usage.promptTokens ?? 0,
       lastCompletionTokens: this.record?.lastCompletionTokens ?? this.record?.usage.completionTokens ?? 0,
       contextWindow: this.record?.contextWindow ?? null,
+      context: this.record?.context ?? null,
       transcript,
       pendingApproval: null,
       error: null,
@@ -245,6 +247,7 @@ export class OrdoAgentController implements AgentController {
       lastPromptTokens: 0,
       lastCompletionTokens: 0,
       contextWindow: null,
+      context: null,
       transcript: [...this.state.transcript, userEntry],
     });
 
@@ -294,7 +297,8 @@ export class OrdoAgentController implements AgentController {
                   event.type === 'delta' ||
                   event.type === 'reasoning' ||
                   event.type === 'tool_calls' ||
-                  event.type === 'usage'
+                  event.type === 'usage' ||
+                  event.type === 'context'
                 ) {
                   markOutput();
                 }
@@ -579,6 +583,7 @@ export class OrdoAgentController implements AgentController {
       lastPromptTokens: 0,
       lastCompletionTokens: 0,
       contextWindow: null,
+      context: null,
       transcript: [],
       pendingApproval: null,
       error: null,
@@ -680,9 +685,40 @@ export class OrdoAgentController implements AgentController {
         this.clearActivity();
         if (event.text) this.appendReasoningDelta(event.text);
         break;
+      case 'context':
+        this.handleContextEvent(event);
+        break;
       default:
         break;
     }
+  }
+
+  private handleContextEvent(event: Extract<ServerEvent, { type: 'context' }>): void {
+    const nonNegative = (value: unknown): number | undefined =>
+      typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : undefined;
+    const window = nonNegative(event.window) ?? this.state.contextWindow ?? 0;
+    if (!(window > 0)) return;
+    let systemPrompt = nonNegative(event.system_prompt) ?? 0;
+    let tools = nonNegative(event.tools) ?? 0;
+    let messages = nonNegative(event.messages) ?? 0;
+    const providedTotal = nonNegative(event.total);
+    if (providedTotal === undefined && systemPrompt + tools + messages === 0) return;
+    if (providedTotal !== undefined && systemPrompt + tools + messages === 0) {
+      messages = providedTotal;
+    }
+    const total = providedTotal ?? systemPrompt + tools + messages;
+    if (!Number.isFinite(systemPrompt)) systemPrompt = 0;
+    if (!Number.isFinite(tools)) tools = 0;
+    if (!Number.isFinite(messages)) messages = 0;
+    const context: ContextBreakdown = {
+      window,
+      systemPrompt,
+      tools,
+      messages,
+      total,
+    };
+    this.setState({ context });
+    if (this.record) this.record.context = context;
   }
 
   private handleAssistantMessage(message: Message): void {

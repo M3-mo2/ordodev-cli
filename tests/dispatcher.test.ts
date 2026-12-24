@@ -167,15 +167,16 @@ describe('CliCommandDispatcher', () => {
     expect((await run(h.dispatcher, '/exit')).effect?.type).toBe('quit');
   });
 
-  it('handles config, logout confirmation and unknown commands', async () => {
+  it('removes /config and /cost, and handles logout confirmation and unknown commands', async () => {
     const h = makeHarness({ token: 'tok' });
-    const set = await run(h.dispatcher, '/config set theme dark');
-    expect(set.lines[0]).toContain('Set theme = dark');
-    const get = await run(h.dispatcher, '/config get theme');
-    expect(get.lines).toEqual(['dark']);
-    const list = await run(h.dispatcher, '/config');
-    expect(list.lines.join('\n')).toContain('apiBase = http://test');
-    expect(list.lines.join('\n')).toContain('theme = dark');
+    expect((await run(h.dispatcher, '/config')).error).toBe(true);
+    expect((await run(h.dispatcher, '/config set theme dark')).error).toBe(true);
+    expect((await run(h.dispatcher, '/cost')).error).toBe(true);
+    const help = await run(h.dispatcher, '/help');
+    expect(help.lines.join('\n')).not.toContain('/config');
+    expect(help.lines.join('\n')).not.toContain('/cost');
+    expect(help.lines.join('\n')).toContain('/usage');
+    expect(help.lines.join('\n')).toContain('/context');
 
     const confirm = await run(h.dispatcher, '/logout');
     expect(confirm.effect?.type).toBe('confirm-logout');

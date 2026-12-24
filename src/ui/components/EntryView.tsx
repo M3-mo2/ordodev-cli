@@ -14,6 +14,9 @@ export interface EntryViewProps extends EntryRenderOptions {
 }
 
 export function StyledLineView({ line, theme }: { line: StyledLine; theme: Theme }) {
+  if (line.segments.every((segment) => segment.text === '')) {
+    return <Text> </Text>;
+  }
   return (
     <Text>
       {line.segments.map((segment, index) => (

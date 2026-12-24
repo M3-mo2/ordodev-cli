@@ -32,7 +32,6 @@ export async function doctorHandler(services: CliServices): Promise<HandlerResul
     `keychain: ${keychain.available ? 'available' : 'unavailable (encrypted file fallback)'}`,
     `temp dir: ${resolveTempDir(process.env, process.platform)}`,
     `home: ${services.paths.home}`,
-    `api base: ${services.config.apiBase}`,
     `tls pins: ${env.tlsPins && env.tlsPins.length > 0 ? `${env.tlsPins.length} configured` : 'off'}`,
   ];
   return { ok: true, out, err: [] };

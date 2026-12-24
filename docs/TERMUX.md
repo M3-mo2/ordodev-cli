@@ -70,7 +70,7 @@ on one line.
 After the welcome sign-in the daemon hand-off is self-healing on slow phones: the daemon is
 spawned detached with `process.execPath` and its stdout/stderr appended to
 `~/.ordodev/daemon.log`; sockets live under `$TMPDIR`/`$PREFIX/tmp`/`~/.ordodev` (never a long
-`$XDG_RUNTIME_DIR` path), startup waits adaptively (~20 s) with `Starting OrdoDev…` progress,
+`$XDG_RUNTIME_DIR` path), startup waits adaptively (~20 s) quietly with no transient status message,
 stale pid/socket are cleaned and the spawn retried once on an early exit, and any error includes
 the daemon log tail. If the daemon still cannot start, the TUI automatically opens in local
 in-process mode so you can keep working immediately.

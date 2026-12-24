@@ -321,7 +321,8 @@ describe('ordo first-run welcome flow', () => {
       const [controller, options] = runInkAppMock.mock.calls[0]!;
       expect(controller).toBe(h.created[0]!.controller);
       expect(h.created[0]!.token).toBe('new-token');
-      expect(options.showBanner).toBe(false);
+      expect(options.showBanner).toBe(true);
+      expect(h.io.out).toContain('\x1b[3J');
       expect(options.stdout).toBe(h.tty!.stdout);
       expect(h.tty!.rawModes).toEqual([true, false]);
     } finally {
@@ -379,7 +380,7 @@ describe('ordo first-run welcome flow', () => {
       });
       expect(h.text()).toContain('Signed in as @newuser · 50.00 cr');
       expect(runInkAppMock).toHaveBeenCalledTimes(1);
-      expect(runInkAppMock.mock.calls[0]![1].showBanner).toBe(false);
+      expect(runInkAppMock.mock.calls[0]![1].showBanner).toBe(true);
     } finally {
       await h.cleanup();
     }

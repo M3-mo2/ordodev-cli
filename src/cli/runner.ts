@@ -205,7 +205,6 @@ async function startInteractive(
     if (outcome.status === 'cancelled') return 0;
     if (outcome.status !== 'approved') return 1;
     token = outcome.result.token;
-    showBanner = false;
   }
   if (daemonEnabled(services) && input.record === null) {
     const { startDaemonInteractive } = await import('./daemonCommands.js');

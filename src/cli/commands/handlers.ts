@@ -1,11 +1,17 @@
 /** Shared command implementations used by both subcommands and REPL slash commands. */
 
-import { formatCredits, resolveCredits } from '../../core/credits.js';
+import {
+  formatApproxUsd,
+  formatCredits,
+  formatDualBalance,
+  resolveCredits,
+} from '../../core/credits.js';
 import { displayModel } from '../../core/modelLabel.js';
-import type { AgentState, SessionRecord, SessionSummary } from '../../core/types.js';
+import type { AgentState, ContextReport, SessionRecord, SessionSummary } from '../../core/types.js';
 import type { CliServices } from '../context.js';
 import { formatCliError } from '../errorFormat.js';
 import { commandUsage, SLASH_COMMANDS } from '../slashCommands.js';
+import { formatContextLines, resolveContextReport } from '../../ui/contextView.js';
 
 export interface HandlerResult {
   ok: boolean;
@@ -13,6 +19,8 @@ export interface HandlerResult {
   err: string[];
   summaries?: SessionSummary[];
   record?: SessionRecord;
+  context?: ContextReport;
+  contextAll?: boolean;
 }
 
 export const KEYBINDINGS_HELP: readonly string[] = [
@@ -81,19 +89,59 @@ export async function whoamiHandler(services: CliServices): Promise<HandlerResul
   };
 }
 
-export function costHandler(
+export async function usageHandler(
+  services: CliServices,
   state?: Pick<AgentState, 'costCredits' | 'promptTokens' | 'completionTokens'>,
-): HandlerResult {
-  if (!state) {
-    return { ok: false, out: [], err: ['Session cost is unavailable.'] };
+): Promise<HandlerResult> {
+  const out: string[] = [];
+  let ok = true;
+  const token = await services.credentials.getToken();
+  if (!token) {
+    out.push('Balance unavailable — not signed in. Run `ordo login` to sign in.');
+    ok = false;
+  } else {
+    try {
+      const me = await services.api(token).me();
+      const credits = resolveCredits(me.balance_credits, me.balance_cents);
+      out.push(`Balance   ${formatDualBalance(credits)}`);
+    } catch {
+      out.push('Balance unavailable — could not reach the Ordo server.');
+      ok = false;
+    }
   }
-  return {
-    ok: true,
-    out: [
-      `Session cost ${formatCredits(state.costCredits)} · ${state.promptTokens} in / ${state.completionTokens} out tokens`,
-    ],
-    err: [],
-  };
+  if (state) {
+    const promptTokens = Math.max(0, Math.floor(state.promptTokens ?? 0));
+    const completionTokens = Math.max(0, Math.floor(state.completionTokens ?? 0));
+    const costCredits = Number.isFinite(state.costCredits) ? Math.max(0, state.costCredits) : 0;
+    out.push(
+      `Session   ${promptTokens} in / ${completionTokens} out tokens · ${formatCredits(costCredits)} · ${formatApproxUsd(costCredits)}`,
+    );
+  }
+  return { ok, out, err: [] };
+}
+
+export function contextHandler(
+  state:
+    | Pick<AgentState, 'lastPromptTokens' | 'contextWindow' | 'context' | 'transcript'>
+    | undefined,
+  args: string[],
+  options: { width?: number; ascii?: boolean } = {},
+): HandlerResult {
+  const all = (args[0] ?? '').toLowerCase() === 'all';
+  const report = resolveContextReport(state);
+  if (!report) {
+    return {
+      ok: true,
+      out: ['No context data yet — send a message to see usage.'],
+      err: [],
+    };
+  }
+  const out = formatContextLines(report, {
+    width: options.width ?? 80,
+    all,
+    ascii: options.ascii === true,
+  });
+  return { ok: true, out, err: [], context: report, contextAll: all };
 }
 
 export async function logoutHandler(services: CliServices): Promise<HandlerResult> {
@@ -143,6 +191,10 @@ export async function loadResumeRecord(
   return { ok: true, out: [], err: [], record, summaries };
 }
 
+function isHiddenConfigKey(key: string): boolean {
+  return key.trim().toLowerCase() === 'apibase';
+}
+
 export async function configHandler(
   services: CliServices,
   action: string | undefined,
@@ -152,7 +204,9 @@ export async function configHandler(
   const verb = action ?? 'list';
   if (verb === 'list') {
     const all = await services.listConfig();
-    const keys = Object.keys(all).sort();
+    const keys = Object.keys(all)
+      .filter((name) => !isHiddenConfigKey(name))
+      .sort();
     if (keys.length === 0) {
       return { ok: true, out: ['(empty config)'], err: [] };
     }
@@ -161,6 +215,9 @@ export async function configHandler(
   if (verb === 'get') {
     if (!key) {
       return { ok: false, out: [], err: ['Usage: ordo config get <key>'] };
+    }
+    if (isHiddenConfigKey(key)) {
+      return { ok: false, out: [], err: ['That setting is not available from config commands.'] };
     }
     const found = await services.getConfig(key);
     if (found === undefined) {
@@ -172,6 +229,9 @@ export async function configHandler(
     if (!key || value === undefined) {
       return { ok: false, out: [], err: ['Usage: ordo config set <key> <value>'] };
     }
+    if (isHiddenConfigKey(key)) {
+      return { ok: false, out: [], err: ['That setting cannot be set with config commands.'] };
+    }
     await services.setConfig(key, value);
     return { ok: true, out: [`Set ${key} = ${value}`], err: [] };
   }
@@ -180,24 +240,6 @@ export async function configHandler(
     out: [],
     err: ['Usage: ordo config [get <key> | set <key> <value>]'],
   };
-}
-
-/** Interpret `/config` args in the flexible REPL form. */
-export async function configSlashHandler(
-  services: CliServices,
-  args: string[],
-): Promise<HandlerResult> {
-  if (args.length === 0) return configHandler(services, 'list', undefined, undefined);
-  const first = args[0]!;
-  if (first === 'list') return configHandler(services, 'list', undefined, undefined);
-  if (first === 'get') return configHandler(services, 'get', args[1], undefined);
-  if (first === 'set') {
-    const key = args[1];
-    const value = args.slice(2).join(' ');
-    return configHandler(services, 'set', key, value === '' && args.length < 3 ? undefined : value);
-  }
-  if (args.length === 1) return configHandler(services, 'get', first, undefined);
-  return configHandler(services, 'set', first, args.slice(1).join(' '));
 }
 
 export function formatAge(updatedAt: string, now: Date): string {

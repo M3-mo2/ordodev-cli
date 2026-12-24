@@ -343,6 +343,39 @@ describe('rich component rendering snapshots', () => {
   });
 });
 
+describe('markdown paragraph spacing in the TUI', () => {
+  it('renders a blank line between two assistant paragraphs in the frame', async () => {
+    const controller = new FakeController();
+    controller.setState({
+      transcript: [
+        { id: 'a1', kind: 'assistant', text: 'First paragraph here.\n\nSecond paragraph here.' },
+      ],
+    });
+    const view = render(
+      <App
+        controller={controller}
+        dispatcher={new FakeDispatcher()}
+        version="0.16.0"
+        theme={theme}
+        size={{ columns: 80, rows: 30 }}
+        showBanner={false}
+        history={createMemoryHistoryStore()}
+      />,
+    );
+    await wait(60);
+    const frame = view.lastFrame() ?? '';
+    const rows = frame.split('\n');
+    const first = rows.findIndex((row) => row.includes('First paragraph here.'));
+    const second = rows.findIndex((row) => row.includes('Second paragraph here.'));
+    expect(first).toBeGreaterThanOrEqual(0);
+    expect(second).toBeGreaterThan(first + 1);
+    const between = rows.slice(first + 1, second);
+    expect(between.length).toBeGreaterThanOrEqual(1);
+    expect(between.every((row) => row.trim() === '')).toBe(true);
+    view.unmount();
+  });
+});
+
 describe('app banner reprint and /help integration', () => {
   it('prints the banner once statically and treats /logo as an unknown command', async () => {
     const controller = new FakeController();

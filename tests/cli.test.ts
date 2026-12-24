@@ -305,14 +305,33 @@ describe('CLI', () => {
       expect(h.io.out).toContain('CLI test session');
       expect(h.io.out).toContain('1 message');
 
-      const setCode = await runCli(['config', 'set', 'apiBase', 'http://example.test:9999'], h.services);
+      const setCode = await runCli(['config', 'set', 'theme', 'dark'], h.services);
       expect(setCode).toBe(0);
-      expect(h.io.out).toContain('Set apiBase = http://example.test:9999');
-      const getCode = await runCli(['config', 'get', 'apiBase'], h.services);
+      expect(h.io.out).toContain('Set theme = dark');
+      const getCode = await runCli(['config', 'get', 'theme'], h.services);
       expect(getCode).toBe(0);
-      expect(h.io.out).toContain('http://example.test:9999');
+      expect(h.io.out).toContain('dark');
+      const listCode2 = await runCli(['config'], h.services);
+      expect(listCode2).toBe(0);
+      expect(h.io.out).not.toContain('apiBase');
+      expect(h.io.out).not.toContain('workers.dev');
+      h.io.out = '';
+      h.io.err = '';
+      const hiddenCode = await runCli(['config', 'get', 'apiBase'], h.services);
+      expect(hiddenCode).toBe(1);
+      expect(h.io.out + h.io.err).not.toContain('apiBase');
+      expect(h.io.out + h.io.err).not.toContain('workers.dev');
       const missingCode = await runCli(['config', 'get', 'nope'], h.services);
       expect(missingCode).toBe(1);
+
+      h.io.out = '';
+      h.io.err = '';
+      const doctorCode = await runCli(['doctor'], h.services);
+      expect(doctorCode).toBe(0);
+      expect(h.io.out + h.io.err).not.toContain('api base:');
+      expect(h.io.out + h.io.err).not.toContain('apiBase');
+      expect(h.io.out + h.io.err).not.toContain('workers.dev');
+      expect(h.io.out + h.io.err).not.toContain('prg1.zerops.app');
     } finally {
       await h.cleanup();
     }

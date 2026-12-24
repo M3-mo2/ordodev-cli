@@ -9,6 +9,7 @@ export type ParagraphAlign = 'left' | 'right' | 'center' | 'none';
 
 export interface TextStyle {
   color?: string;
+  href?: string;
   bg?: string;
   dim?: boolean;
   bold?: boolean;
@@ -766,6 +767,7 @@ function styleCacheKey(style: TextStyle | undefined): string {
   if (!style) return '';
   return [
     style.color ?? '',
+    style.href ?? '',
     style.bg ?? '',
     style.dim ? 1 : 0,
     style.bold ? 1 : 0,

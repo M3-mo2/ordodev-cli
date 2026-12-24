@@ -299,7 +299,8 @@ describe('daemon startup self-healing and Termux paths', () => {
     expect(spawns).toBe(1);
     const waiting = progress.filter((item) => item.phase === 'waiting');
     expect(waiting.length).toBeGreaterThanOrEqual(7);
-    expect(waiting.some((item) => item.message.includes('Starting OrdoDev…'))).toBe(true);
+    expect(waiting.some((item) => item.message.includes('Waiting for the OrdoDev daemon'))).toBe(true);
+    expect(progress.every((item) => !item.message.includes('Starting OrdoDev'))).toBe(true);
     expect(progress.some((item) => item.phase === 'starting')).toBe(true);
     expect(progress.some((item) => item.phase === 'ready')).toBe(true);
   });
@@ -353,7 +354,7 @@ describe('daemon startup self-healing and Termux paths', () => {
     });
     expect(code).toBe(0);
     expect(spawns).toBe(1);
-    expect(ctx.err()).toContain('Starting OrdoDev…');
+    expect(ctx.err()).not.toContain('Starting OrdoDev');
     expect(ctx.err()).toContain('continuing in local mode');
     expect(ctx.controllers).toHaveLength(1);
     expect(ctx.controllers[0]!.submitted).toEqual(['hello from local fallback']);
