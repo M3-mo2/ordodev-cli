@@ -127,12 +127,14 @@ export interface AppProps {
   sticky?: boolean;
   animateBanner?: boolean;
   showBanner?: boolean;
+  updateCheck?: () => Promise<string | null>;
   onOutcome?: (outcome: InkOutcome) => void;
   onSuspend?: () => void;
 }
 
 type StaticItem =
   | { kind: 'banner'; key: string }
+  | { kind: 'notice'; key: string; text: string }
   | { kind: 'entry'; key: string; entry: TranscriptEntry };
 
 export function App({
@@ -146,6 +148,7 @@ export function App({
   sticky,
   animateBanner = false,
   showBanner = true,
+  updateCheck,
   onOutcome,
   onSuspend,
 }: AppProps) {
@@ -191,6 +194,7 @@ export function App({
   const shouldAnimateBanner = showBanner && animateBanner && mode === 'inline' && theme.color;
   const [bannerRevealed, setBannerRevealed] = useState(!shouldAnimateBanner);
   const [bannerFrame, setBannerFrame] = useState(0);
+  const [updateNotice, setUpdateNotice] = useState<string | null>(null);
 
   const stateRef = useRef(state);
   stateRef.current = state;
@@ -455,6 +459,9 @@ export function App({
   const staticItems: StaticItem[] = [];
   if (mode === 'inline') {
     staticItems.push(...bannerItems);
+    if (updateNotice) {
+      staticItems.push({ kind: 'notice', key: `update-notice-${staticGeneration}`, text: updateNotice });
+    }
     for (const entry of displayStaticEntries) {
       staticItems.push({
         kind: 'entry',
@@ -467,6 +474,19 @@ export function App({
   useEffect(() => {
     void preloadInkInstances();
   }, []);
+
+  useEffect(() => {
+    if (!updateCheck) return;
+    let cancelled = false;
+    updateCheck()
+      .then((line) => {
+        if (!cancelled && line) setUpdateNotice(line);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [updateCheck]);
 
   useEffect(() => {
     if (!isMultiSessionController(controller)) {
@@ -1583,7 +1603,17 @@ export function App({
     return (
       <Box flexDirection="column" width={layout.width}>
         <Static key={staticGeneration} items={staticItems}>
-          {(item) => (item.kind === 'banner' ? renderBannerItem(item.key) : renderStaticEntry(item.entry))}
+          {(item) =>
+            item.kind === 'banner' ? (
+              renderBannerItem(item.key)
+            ) : item.kind === 'notice' ? (
+              <Box key={item.key} paddingX={1}>
+                <Text>{item.text}</Text>
+              </Box>
+            ) : (
+              renderStaticEntry(item.entry)
+            )
+          }
         </Static>
         {!bannerRevealed && shouldAnimateBanner && revealFrames.length > 0 && (
           <Box paddingX={1} marginBottom={1}>

@@ -33,22 +33,66 @@ export class InsufficientBalanceError extends OrdoError {
     const balance = balanceCredits === undefined ? undefined : formatCredits(balanceCredits);
     const detail = message ? `${message.replace(/[.\s]+$/, '')}. ` : '';
     super(
-      `${detail}Insufficient balance${balance ? ` (current balance ${balance})` : ''}. Top up your Ordo balance in the @Ordo bot on Telegram, then try again.`,
+      `${detail}Insufficient balance${balance ? ` (current balance ${balance})` : ''}. Top up your Ordo balance in the @OrdoLabsBot on Telegram, then try again.`,
       { code: 'insufficient_balance', status: 402, balanceCredits },
     );
   }
 }
 
 export class RateLimitError extends OrdoError {
-  constructor(message = 'The Ordo server is rate limiting requests. Wait a moment and try again.') {
-    super(message, { code: 'rate_limited', status: 429 });
+  readonly retryAfterSeconds?: number;
+
+  constructor(
+    message?: string,
+    options: { retryAfterSeconds?: number } = {},
+  ) {
+    const wait = options.retryAfterSeconds;
+    const base = (message ?? '').trim() || 'The Ordo server is rate limiting requests.';
+    let full = base;
+    if (typeof wait === 'number' && Number.isFinite(wait) && wait >= 0) {
+      const waitText = formatRetryAfterWait(wait);
+      if (!/try again in/i.test(base)) {
+        full = `${base.replace(/[.\s]+$/, '')}. Try again in ${waitText}.`;
+      }
+    } else if (!message) {
+      full = 'The Ordo server is rate limiting requests. Wait a moment and try again.';
+    }
+    super(full, { code: 'rate_limited', status: 429 });
+    this.retryAfterSeconds = wait;
   }
 }
 
 export class NetworkError extends OrdoError {
-  constructor(message = 'Cannot reach the Ordo server. Check your network connection and ORDODEV_API_BASE.', options: { cause?: unknown } = {}) {
-    super(message, { code: 'network_error', cause: options.cause });
+  constructor(
+    message = 'Could not reach the Ordo server. Check your connection and try again.',
+    options: { cause?: unknown; code?: string } = {},
+  ) {
+    super(message, { code: options.code ?? 'network_error', cause: options.cause });
   }
+}
+
+export function formatRetryAfterWait(seconds: number): string {
+  const rounded = Math.max(0, Math.ceil(seconds));
+  if (rounded < 60) return `${rounded}s`;
+  const minutes = Math.floor(rounded / 60);
+  const rest = rounded % 60;
+  return rest > 0 ? `${minutes}m ${rest}s` : `${minutes}m`;
+}
+
+export function parseRetryAfterSeconds(
+  value: string | null | undefined,
+  nowMs: number = Date.now(),
+): number | undefined {
+  if (!value) return undefined;
+  const trimmed = value.trim();
+  if (trimmed === '') return undefined;
+  if (/^\d+$/.test(trimmed)) {
+    const seconds = Number.parseInt(trimmed, 10);
+    return Number.isFinite(seconds) && seconds >= 0 ? seconds : undefined;
+  }
+  const dateMs = Date.parse(trimmed);
+  if (!Number.isFinite(dateMs)) return undefined;
+  return Math.max(0, Math.ceil((dateMs - nowMs) / 1000));
 }
 
 export class ServerError extends OrdoError {
@@ -169,20 +213,43 @@ export function networkFailureMessage(error: unknown): string {
         ? (error as { message: string }).message
         : String(error ?? '');
   const lower = raw.toLowerCase();
-  if (lower.includes('timeout') || lower.includes('timed out') || lower.includes('etimedout')) {
-    return 'The connection timed out.';
+  const code =
+    typeof error === 'object' && error !== null && typeof (error as { code?: unknown }).code === 'string'
+      ? (error as { code: string }).code.toUpperCase()
+      : '';
+  const name =
+    error instanceof Error || (typeof error === 'object' && error !== null)
+      ? String((error as { name?: unknown }).name ?? '')
+      : '';
+  if (
+    lower.includes('timeout') ||
+    lower.includes('timed out') ||
+    lower.includes('etimedout') ||
+    code === 'ETIMEDOUT' ||
+    name === 'TimeoutError'
+  ) {
+    return 'The request timed out. Check your connection and try again.';
   }
-  if (lower.includes('dns') || lower.includes('enotfound') || lower.includes('eai_again')) {
-    return 'Could not resolve the Ordo server (DNS lookup failed).';
+  if (
+    lower.includes('dns') ||
+    lower.includes('enotfound') ||
+    lower.includes('eai_again') ||
+    lower.includes('econnrefused') ||
+    lower.includes('enotreach') ||
+    lower.includes('ehostunreach') ||
+    code === 'ENOTFOUND' ||
+    code === 'EAI_AGAIN'
+  ) {
+    return 'You appear to be offline or the Ordo server is unreachable. Check your connection and try again.';
   }
   if (lower.includes('econnreset') || lower.includes('socket hang up') || lower.includes('connection reset')) {
-    return 'The connection was reset by the server.';
+    return 'The connection was reset. Check your connection and try again.';
   }
   if (lower.includes('stream') && (lower.includes('drop') || lower.includes('interrupt') || lower.includes('end'))) {
     return 'The reply stream was interrupted.';
   }
-  if (lower.includes('fetch failed') || lower.includes('network') || lower.includes('cannot reach')) {
-    return 'Could not reach the Ordo server.';
+  if (lower.includes('fetch failed') || lower.includes('network') || lower.includes('cannot reach') || lower.includes('offline')) {
+    return 'You appear to be offline or the Ordo server is unreachable. Check your connection and try again.';
   }
-  return 'The network connection was interrupted.';
+  return 'The network connection was interrupted. Check your connection and try again.';
 }

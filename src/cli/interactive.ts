@@ -5,6 +5,7 @@ import { CliCommandDispatcher } from './commands/dispatcher.js';
 import type { CommandDispatcher } from './commands/types.js';
 import type { CliServices } from './context.js';
 import { createMemoryHistoryStore } from './history.js';
+import { createUpdateChecker } from './updateNotice.js';
 
 export interface RunInteractiveOptions {
   yolo?: boolean;
@@ -13,6 +14,7 @@ export interface RunInteractiveOptions {
   cwd?: string;
   dispatcher?: CommandDispatcher;
   showBanner?: boolean;
+  updateCheck?: () => Promise<string | null>;
 }
 
 export async function runInteractive(
@@ -31,6 +33,15 @@ export async function runInteractive(
   }
   const { runInkApp } = await import('../ui/render.js');
   const history = services.history ?? createMemoryHistoryStore();
+  const env = services.terminal?.env ?? process.env;
+  const updateCheck =
+    options.updateCheck ??
+    createUpdateChecker({
+      currentVersion: services.version,
+      home: services.paths?.home ?? '',
+      env,
+      isTTY,
+    });
   let current = controller;
   for (;;) {
     const dispatcher =
@@ -42,6 +53,7 @@ export async function runInteractive(
       history,
       theme: services.config.theme,
       showBanner: options.showBanner,
+      updateCheck,
       ...(services.terminal?.stdout ? { stdout: services.terminal.stdout } : {}),
       ...(services.terminal?.stdin ? { stdin: services.terminal.stdin } : {}),
       ...(services.terminal?.env ? { env: services.terminal.env } : {}),

@@ -21,7 +21,7 @@ Response `200`:
 ```json
 {
   "device_code": "opaque-code",
-  "verification_url": "https://t.me/OrdoBot?start=...",
+  "verification_url": "https://t.me/OrdoLabsBot?start=...",
   "expires_in": 600
 }
 ```

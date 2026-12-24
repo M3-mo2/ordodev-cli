@@ -35,13 +35,26 @@ if (rawArgs.length === 1 && (rawArgs[0] === '--version' || rawArgs[0] === '-V'))
       process.exitCode = 1;
     });
 } else {
-  import('./app.js')
-    .then(({ runMain }) => runMain(rawArgs))
-    .catch((error: unknown) => {
-      const debug = readEnv().debug;
-      const message = error instanceof Error ? error.message : String(error);
-      const raw = debug && error instanceof Error && error.stack ? error.stack : message;
-      process.stderr.write(`${redactString(raw)}\n`);
-      process.exitCode = 1;
-    });
+  void (async () => {
+    const { recordAction } = await import('./system/actionLog.js');
+    recordAction(`cli ${rawArgs[0] ?? 'interactive'}`);
+    const { installFatalHandlers, handleFatalError, resolveOrdodevHome } = await import(
+      './system/errorLog.js'
+    );
+    const env = readEnv();
+    const fatal = {
+      version: VERSION,
+      home: resolveOrdodevHome(process.env),
+      apiBase: env.apiBase,
+      secrets: env.token ? [env.token] : [],
+    };
+    const daemonRun = rawArgs[0] === 'daemon' && rawArgs[1] === 'run';
+    if (!daemonRun) installFatalHandlers(fatal);
+    try {
+      const { runMain } = await import('./app.js');
+      await runMain(rawArgs);
+    } catch (error: unknown) {
+      handleFatalError(error, fatal);
+    }
+  })();
 }
