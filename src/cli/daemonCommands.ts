@@ -8,13 +8,18 @@ import { DaemonServer } from '../daemon/server.js';
 import {
   DaemonSessionController,
 } from '../daemon/client.js';
+import type { ChildProcess } from 'node:child_process';
 import {
+  DAEMON_START_MESSAGE,
   ensureDaemon,
   getDaemonStatus,
+  readDaemonLogTail,
+  resolveDaemonStartTimeoutMs,
   spawnDetachedDaemon,
   stopDaemonProcess,
   type DaemonStatusResult,
 } from '../daemon/lifecycle.js';
+import { isTermuxEnv } from '../config/paths.js';
 import { parseApproveList } from '../engine/approval.js';
 import type { SessionSummary } from '../core/types.js';
 import { formatBalanceCredits, formatCostCredits } from '../core/credits.js';
@@ -32,12 +37,22 @@ export function daemonPathsFor(services: CliServices): DaemonPaths {
   return resolveDaemonPaths(readEnv(), services.paths);
 }
 
-function spawnFor(services: CliServices): () => void {
+function spawnFor(services: CliServices): () => void | ChildProcess {
   if (services.spawnDaemon) return services.spawnDaemon;
   const entry = process.env.ORDODEV_DAEMON_ENTRY?.trim() || process.argv[1] || '';
+  const paths = daemonPathsFor(services);
   return () => {
-    spawnDetachedDaemon(entry);
+    const env: NodeJS.ProcessEnv = {
+      ...process.env,
+      ORDODEV_HOME: services.paths.home,
+      ORDODEV_DAEMON_SOCKET: paths.socketPath,
+    };
+    return spawnDetachedDaemon(entry, { logFile: paths.logFile, env });
   };
+}
+
+function startTimeoutMs(): number {
+  return resolveDaemonStartTimeoutMs(process.env, isTermuxEnv(process.env) ? 20000 : 20000);
 }
 
 function maxSessions(): number {
@@ -82,15 +97,26 @@ export async function runDaemonForeground(services: CliServices): Promise<number
   const onSighup = () => {
     // Detached daemon ignores SIGHUP so closing the terminal keeps sessions alive.
   };
+  const onUncaught = (error: unknown) => {
+    services.io.errLine(
+      `OrdoDev daemon recovered from an unexpected error: ${
+        error instanceof Error ? error.stack ?? error.message : String(error)
+      }`,
+    );
+  };
   process.on('SIGINT', onSigint);
   process.on('SIGTERM', onSigterm);
   process.on('SIGHUP', onSighup);
+  process.on('uncaughtException', onUncaught);
+  process.on('unhandledRejection', onUncaught);
   try {
     await server.waitForClose();
   } finally {
     process.off('SIGINT', onSigint);
     process.off('SIGTERM', onSigterm);
     process.off('SIGHUP', onSighup);
+    process.off('uncaughtException', onUncaught);
+    process.off('unhandledRejection', onUncaught);
   }
   return 0;
 }
@@ -144,7 +170,9 @@ async function startDaemon(
       lockFile: paths.lockFile,
       clientVersion: services.version,
       spawnDaemon: spawnFor(services),
-      timeoutMs: 6000,
+      timeoutMs: startTimeoutMs(),
+      pidFile: paths.pidFile,
+      logFile: paths.logFile,
     });
     const hello = await client.request<{ pid: number; version: string; recoveredInterrupted: LiveSessionSummary[] }>(
       'hello',
@@ -232,7 +260,9 @@ export async function listDaemonSessions(
       lockFile: paths.lockFile,
       clientVersion: services.version,
       spawnDaemon: spawnFor(services),
-      timeoutMs: 6000,
+      timeoutMs: startTimeoutMs(),
+      pidFile: paths.pidFile,
+      logFile: paths.logFile,
     });
     try {
       const result = await client.request<{ sessions: LiveSessionSummary[] }>('list');
@@ -265,6 +295,43 @@ export interface StartDaemonInteractiveOptions {
   approve?: string;
   showBanner?: boolean;
   token?: string;
+  timeoutMs?: number;
+}
+
+async function runLocalFallback(
+  services: CliServices,
+  options: StartDaemonInteractiveOptions,
+  token: string,
+  autoApprove: ReturnType<typeof parseApproveList>,
+): Promise<number> {
+  let record = null;
+  let cwd = options.cwd;
+  if (options.sessionId || options.resumeLatest) {
+    const { loadResumeRecord } = await import('./commands/handlers.js');
+    const loaded = await loadResumeRecord(services, options.sessionId);
+    if (!loaded.ok || !loaded.record) {
+      for (const line of loaded.err) services.io.errLine(line);
+      return 1;
+    }
+    record = loaded.record;
+    cwd = loaded.record.cwd;
+  }
+  const controller = services.makeController({
+    token,
+    record,
+    cwd,
+    approvalMode: 'interactive',
+    yolo: options.yolo === true,
+    autoApprove,
+  });
+  await runInteractive(services, controller, {
+    yolo: options.yolo === true,
+    token,
+    autoApprove,
+    cwd,
+    showBanner: options.showBanner,
+  });
+  return 0;
 }
 
 export async function startDaemonInteractive(
@@ -278,6 +345,29 @@ export async function startDaemonInteractive(
     services.io.errLine('Warning: --yolo auto-approves all write/exec tool actions.');
   }
   const paths = daemonPathsFor(services);
+  const timeoutMs = options.timeoutMs ?? startTimeoutMs();
+  let progressStarted = false;
+  let lastProgressSecond = -1;
+  const onProgress = (progress: { phase: string; elapsedMs: number; message: string }): void => {
+    if (progress.phase === 'starting') {
+      if (!progressStarted) {
+        progressStarted = true;
+        services.io.errLine(DAEMON_START_MESSAGE);
+      }
+      return;
+    }
+    if (progress.phase === 'waiting') {
+      const seconds = Math.floor(progress.elapsedMs / 1000);
+      if (seconds > 0 && seconds !== lastProgressSecond) {
+        lastProgressSecond = seconds;
+        services.io.errLine(`${DAEMON_START_MESSAGE} (${seconds}s)`);
+      }
+      return;
+    }
+    if (progress.phase === 'retrying') {
+      services.io.errLine(progress.message);
+    }
+  };
   let client;
   try {
     client = await ensureDaemon({
@@ -285,11 +375,24 @@ export async function startDaemonInteractive(
       lockFile: paths.lockFile,
       clientVersion: services.version,
       spawnDaemon: spawnFor(services),
-      timeoutMs: 6000,
+      timeoutMs,
+      pidFile: paths.pidFile,
+      logFile: paths.logFile,
+      onProgress,
     });
   } catch (error) {
-    services.io.errLine(formatCliError(error, services.debug));
-    return 1;
+    const daemonError = formatCliError(error, services.debug);
+    services.io.errLine('OrdoDev daemon unavailable — continuing in local mode.');
+    try {
+      return await runLocalFallback(services, options, token, autoApprove);
+    } catch (localError) {
+      services.io.errLine(daemonError);
+      if (readDaemonLogTail(paths.logFile)) {
+        // daemonError already carries the log tail; nothing else to add.
+      }
+      services.io.errLine(formatCliError(localError, services.debug));
+      return 1;
+    }
   }
   let controller: DaemonSessionController | undefined;
   try {
@@ -331,8 +434,19 @@ export async function startDaemonInteractive(
     });
     return 0;
   } catch (error) {
-    services.io.errLine(formatCliError(error, services.debug));
-    return 1;
+    const setupError = formatCliError(error, services.debug);
+    await controller?.shutdown?.().catch(() => undefined);
+    controller?.dispose();
+    controller = undefined;
+    client.close();
+    services.io.errLine('OrdoDev daemon session failed — continuing in local mode.');
+    try {
+      return await runLocalFallback(services, options, token, autoApprove);
+    } catch (localError) {
+      services.io.errLine(setupError);
+      services.io.errLine(formatCliError(localError, services.debug));
+      return 1;
+    }
   } finally {
     await controller?.shutdown?.().catch(() => undefined);
     controller?.dispose();

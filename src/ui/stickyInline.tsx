@@ -176,8 +176,10 @@ export function StickyInline(props: StickyInlineProps) {
     const reserved = [...paddedLive, ...footer.lines];
 
     const scrollback: StyledLine[] = [];
+    const compact = terminal.compact;
     const pending = current.scrollItems.filter((item) => !printedKeysRef.current.has(item.key));
     for (const item of pending) {
+      if (compact) continue;
       printedKeysRef.current.add(item.key);
       let lines: StyledLine[];
       if (item.kind === 'banner') {
@@ -221,7 +223,10 @@ export function StickyInline(props: StickyInlineProps) {
   }, [terminal]);
 
   useEffect(() => {
-    const onContinue = () => setResumeTick((value) => value + 1);
+    const onContinue = () => {
+      terminalRef.current?.resume();
+      setResumeTick((value) => value + 1);
+    };
     process.on('SIGCONT', onContinue);
     return () => {
       process.off('SIGCONT', onContinue);

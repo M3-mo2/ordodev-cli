@@ -66,6 +66,8 @@ export class DaemonServer {
         }
       }
     }
+    // Write runtime files before accepting clients so cleanup/status never races an in-flight write.
+    await this.writeRuntimeFiles();
     const server = net.createServer((socket) => this.handleConnection(socket));
     this.server = server;
     await new Promise<void>((resolve, reject) => {
@@ -88,7 +90,6 @@ export class DaemonServer {
         // Best effort on filesystems without chmod support.
       }
     }
-    await this.writeRuntimeFiles();
   }
 
   private async writeRuntimeFiles(): Promise<void> {

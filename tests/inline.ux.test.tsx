@@ -610,13 +610,17 @@ describe('inline sticky app integration', () => {
       expect(() => view.unmount()).not.toThrow();
       expect(model.altScreen).toBe(false);
       expect(model.allText()).toContain('Ask OrdoDev');
-      expect(model.raw()).toMatch(/\x1b\[1;\d+r/);
-      const regionTop = model.scrollRegionHistory.at(-1)!.bottom;
-      const footerText = Array.from({ length: rows - regionTop }, (_, offset) =>
-        model.row(regionTop + offset),
-      ).join('\n');
-      expect(footerText).toContain('Ask OrdoDev');
-      if (rows < 12) expect(footerText).not.toContain('? for shortcuts');
+      if (rows < 8 || columns < 24) {
+        expect(model.raw()).not.toMatch(/\x1b\[1;\d+r/);
+      } else {
+        expect(model.raw()).toMatch(/\x1b\[1;\d+r/);
+        const regionTop = model.scrollRegionHistory.at(-1)!.bottom;
+        const footerText = Array.from({ length: rows - regionTop }, (_, offset) =>
+          model.row(regionTop + offset),
+        ).join('\n');
+        expect(footerText).toContain('Ask OrdoDev');
+      }
+      if (rows < 12) expect(model.text()).not.toContain('? for shortcuts');
     }
   });
 });

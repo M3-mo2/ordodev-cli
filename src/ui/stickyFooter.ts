@@ -15,6 +15,14 @@ import type { Theme } from './theme.js';
 
 export { resolveStickyFooter, type StickySupportInput } from './terminalSupport.js';
 
+/** Below these dimensions the scroll-region footer is skipped in favour of a compact plain repaint. */
+export const STICKY_MIN_ROWS = 8;
+export const STICKY_MIN_COLUMNS = 24;
+
+export function isCompactStickySize(columns: number, rows: number): boolean {
+  return rows < STICKY_MIN_ROWS || columns < STICKY_MIN_COLUMNS;
+}
+
 export interface StickyTerminalOptions {
   write: (data: string) => void;
   theme: Theme;
@@ -41,11 +49,14 @@ export interface StickyFrameInput {
  */
 export class StickyTerminal {
   private active = false;
+  private suspended = false;
   private columns: number;
   private rows: number;
   private reservedHeight = 0;
   private regionTop: number;
   private renderedFrame: string[] = [];
+  private renderedStartRow = 0;
+  private pendingResizeShrink = false;
 
   constructor(private readonly options: StickyTerminalOptions) {
     this.columns = Math.max(1, Math.floor(options.columns ?? 80));
@@ -65,44 +76,62 @@ export class StickyTerminal {
     return this.regionTop;
   }
 
+  get compact(): boolean {
+    return isCompactStickySize(this.columns, this.rows);
+  }
+
   private write(data: string): void {
     if (data !== '') this.options.write(data);
   }
 
   enter(): void {
-    if (this.active) return;
+    if (this.active || this.suspended) return;
     this.active = true;
     this.write(`${DISABLE_AUTOWRAP}${HIDE_CURSOR}`);
   }
 
+  /** Allow repainting again after SIGCONT following suspend(). */
+  resume(): void {
+    this.suspended = false;
+  }
+
   resize(columns: number, rows: number): void {
-    const nextColumns = Math.max(1, Math.floor(columns));
-    const nextRows = Math.max(1, Math.floor(rows));
+    const nextColumns = Math.max(1, Math.floor(columns) || 1);
+    const nextRows = Math.max(1, Math.floor(rows) || 1);
     if (nextColumns === this.columns && nextRows === this.rows) return;
     const previousRows = this.rows;
-    const previousRegionTop = this.regionTop;
-    const previousReserved = this.reservedHeight;
+    const previousStart = this.renderedStartRow;
+    const previousHeight = this.renderedFrame.length;
+    const nextCompact = isCompactStickySize(nextColumns, nextRows);
     let output = '';
-    if (this.active && previousReserved > 0) {
-      // Erase footer rows that survive the new geometry (e.g. growing the terminal or
-      // shrinking just past the old footer), so no orphan borders stay on screen.
-      const footerTop = Math.min(previousRows, previousRegionTop + 1);
-      const footerBottom = Math.min(previousRows, nextRows);
-      for (let row = footerTop; row <= footerBottom; row += 1) {
-        output += `\x1b[${row};1H\x1b[2K`;
+    if (this.active) {
+      // 1. Reset the old scroll region first so no stale DECSTBM bounds survive the resize.
+      output += RESET_SCROLL_REGION;
+      // 2. Erase previously drawn footer/live rows that still exist in the new geometry.
+      if (previousHeight > 0 && previousStart > 0) {
+        const clearStart = Math.max(1, previousStart);
+        const clearEnd = Math.min(nextRows, previousStart + previousHeight - 1);
+        for (let row = clearStart; row <= clearEnd; row += 1) {
+          output += `\x1b[${row};1H\x1b[2K`;
+        }
       }
+      // 3. Clamp the cursor into the new (possibly much shorter) screen before any region setup.
+      output += `\x1b[${nextRows};1H`;
     }
     this.columns = nextColumns;
     this.rows = nextRows;
     this.reservedHeight = 0;
     this.regionTop = this.rows;
     this.renderedFrame = [];
+    this.renderedStartRow = 0;
+    this.pendingResizeShrink = this.active && nextRows < previousRows;
     if (!this.active) {
       if (output !== '') this.write(output);
       return;
     }
-    // Clear only old footer rows, never scrollback; geometry is rebuilt on the next paint.
-    output += `${RESET_SCROLL_REGION}${enterScrollRegion(this.rows)}\x1b[${this.rows};1H`;
+    // Leave the reset full-screen region in place; paintFrame preserves visible
+    // scroll content by scrolling it into scrollback before painting the footer.
+    void nextCompact;
     this.write(output);
   }
 
@@ -162,29 +191,85 @@ export class StickyTerminal {
     return output;
   }
 
+  private paintCompact(input: StickyFrameInput): void {
+    const reservedLines = input.reserved;
+    const height = Math.min(Math.max(0, reservedLines.length), this.maxReserved());
+    const rows =
+      height > 0
+        ? renderFrameRows(reservedLines.slice(0, height), this.columns, height, this.options.theme)
+        : [];
+    const startRow = height > 0 ? this.rows - height + 1 : 0;
+    const unchanged =
+      !this.pendingResizeShrink &&
+      startRow === this.renderedStartRow &&
+      rows.length === this.renderedFrame.length &&
+      rows.every((row, index) => row === this.renderedFrame[index]);
+    if (unchanged) return;
+    let output = '';
+    if (this.pendingResizeShrink) {
+      // Push lines that would be overwritten by the footer into native scrollback.
+      output += '\n'.repeat(Math.min(this.rows, height));
+      this.pendingResizeShrink = false;
+    }
+    if (this.renderedFrame.length > 0 && this.renderedStartRow > 0) {
+      for (let index = 0; index < this.renderedFrame.length; index += 1) {
+        const row = this.renderedStartRow + index;
+        if (row >= 1 && row <= this.rows) output += `\x1b[${row};1H\x1b[2K`;
+      }
+    }
+    if (height > 0) {
+      for (let index = 0; index < rows.length; index += 1) {
+        output += `\x1b[${startRow + index};1H\x1b[2K${rows[index]}`;
+      }
+      output += `\x1b[${this.rows};1H`;
+    } else {
+      output += `\x1b[${this.rows};1H`;
+    }
+    this.write(output);
+    this.renderedFrame = rows;
+    this.renderedStartRow = startRow;
+    this.reservedHeight = height;
+    this.regionTop = this.rows;
+  }
+
   /**
    * Atomically paint one frame: diff the reserved live/footer rows in place and
    * append newly finalized scrollback lines in a single terminal write.
    */
   paintFrame(input: StickyFrameInput): void {
+    if (this.suspended) return;
     if (!this.active) this.enter();
+    if (this.compact) {
+      this.paintCompact(input);
+      return;
+    }
     const reservedLines = input.reserved;
     const height = Math.min(Math.max(0, reservedLines.length), this.maxReserved());
     const nextTop = Math.max(1, this.rows - height);
     const prevTop = this.regionTop;
     const prevHeight = this.reservedHeight;
     let output = '';
-
-    if (height !== prevHeight || nextTop !== prevTop) {
-      output += this.buildGeometryChange(prevTop, prevHeight, nextTop, height);
+    if (this.pendingResizeShrink) {
+      if (height > 0) output += '\n'.repeat(Math.min(this.rows, height));
+      this.pendingResizeShrink = false;
+      // Force geometry re-establishment after the scrollback-preserving scroll.
+      this.regionTop = this.rows;
+      this.reservedHeight = 0;
+    }
+    const effectivePrevTop = this.regionTop;
+    const effectivePrevHeight = this.reservedHeight;
+    if (height !== effectivePrevHeight || nextTop !== effectivePrevTop) {
+      output += this.buildGeometryChange(effectivePrevTop, effectivePrevHeight, nextTop, height);
     }
 
     if (height > 0) {
       const rows = renderFrameRows(reservedLines.slice(0, height), this.columns, height, this.options.theme);
       output += this.buildReservedDiff(rows, height);
       this.renderedFrame = rows;
+      this.renderedStartRow = nextTop + 1;
     } else {
       this.renderedFrame = [];
+      this.renderedStartRow = 0;
     }
 
     if (input.scrollback && input.scrollback.length > 0) {
@@ -195,6 +280,7 @@ export class StickyTerminal {
 
   /** Paint the reserved live/footer rows at the bottom and recompute the scroll region. */
   paintReserved(lines: readonly StyledLine[]): void {
+    this.suspended = false;
     this.paintFrame({ reserved: lines });
   }
 
@@ -202,6 +288,7 @@ export class StickyTerminal {
   writeScrollback(lines: readonly StyledLine[]): void {
     if (!this.active) this.enter();
     if (lines.length === 0) return;
+    if (this.compact) return;
     this.write(this.buildScrollback(lines));
   }
 
@@ -212,33 +299,41 @@ export class StickyTerminal {
     this.reservedHeight = 0;
     this.regionTop = this.rows;
     this.renderedFrame = [];
+    this.renderedStartRow = 0;
+    this.pendingResizeShrink = false;
   }
 
   /** Reset the scroll region, clear footer rows and show the cursor for a clean exit/suspend. */
   restore(): void {
+    this.suspended = false;
     if (!this.active) return;
     this.active = false;
     let output = RESET_SCROLL_REGION;
-    if (this.reservedHeight > 0) {
-      const footerTop = Math.min(this.rows, this.regionTop + 1);
-      for (let row = footerTop; row <= this.rows; row += 1) {
+    if (this.renderedFrame.length > 0 && this.renderedStartRow > 0) {
+      const start = Math.max(1, this.renderedStartRow);
+      const end = Math.min(this.rows, this.renderedStartRow + this.renderedFrame.length - 1);
+      for (let row = start; row <= end; row += 1) {
         output += `\x1b[${row};1H\x1b[2K`;
       }
-      output += `\x1b[${footerTop};1H`;
+      output += `\x1b[${start};1H`;
     }
     output += `${ENABLE_AUTOWRAP}${SHOW_CURSOR}`;
     this.write(output);
     this.reservedHeight = 0;
     this.renderedFrame = [];
+    this.renderedStartRow = 0;
+    this.pendingResizeShrink = false;
   }
 
   /** Reset region/state without clearing content (used before suspend). */
   suspend(): void {
     if (!this.active) return;
     this.active = false;
+    this.suspended = true;
     this.write(`${RESET_SCROLL_REGION}${ENABLE_AUTOWRAP}${SHOW_CURSOR}`);
     this.reservedHeight = 0;
     this.renderedFrame = [];
+    this.renderedStartRow = 0;
   }
 
   screenRows(): string[] {

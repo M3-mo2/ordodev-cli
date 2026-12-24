@@ -331,6 +331,7 @@ export function App({
       expanded: isExpandedFor(entry),
       live,
       reasoningElapsedMs: elapsed,
+      terminalRows: rows,
       tick: live ? clockTick : undefined,
     };
   };
@@ -1385,7 +1386,7 @@ export function App({
       reasoningOptions(entry, true),
     );
     const block =
-      entry.kind === 'assistant' || entry.kind === 'user'
+      entry.kind === 'assistant' || entry.kind === 'user' || entry.kind === 'reasoning'
         ? rendered
         : clipStyledLines(rendered, MAX_LIVE_ENTRY_LINES, theme);
     return index === 0 ? block : [{ segments: [{ text: '' }] }, ...block];

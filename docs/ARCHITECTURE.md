@@ -68,16 +68,29 @@ one-process/one-session path in interactive mode as well.
 
 - POSIX IPC: `$XDG_RUNTIME_DIR/ordodev-<uid>.sock`, falling back to
   `~/.ordodev/daemon.sock`; Windows: `\\.\pipe\ordodev-<username>`.
-  `ORDODEV_DAEMON_SOCKET` overrides both.
+  `ORDODEV_DAEMON_SOCKET` overrides both. On Termux/Android (`$PREFIX` /
+  `$TMPDIR` under `com.termux`), `$XDG_RUNTIME_DIR` is deliberately ignored and
+  the socket is chosen from `$TMPDIR`, `$PREFIX/tmp`, then `~/.ordodev`, always
+  keeping the Unix socket path within the ~103-byte safe budget (very long home
+  paths fall back to `/tmp/od-<uid>.sock`).
 - Runtime files under `~/.ordodev`: `daemon.pid`, `daemon.version`,
-  `daemon.json`, `daemon-state.json` (live-state journal) and `daemon.lock`
-  (O_EXCL lazy-start election). `ordodev-<uid>.sock` is chmod `0600`.
-- Lazy start: connect first; if unreachable, acquire `daemon.lock` (writing
-  pid/token), re-check the socket, unlink a stale socket file, spawn the daemon
-  detached (`detached: true`, `stdio: 'ignore'`, `unref()`), wait for the
-  socket, then release the lock. A second concurrent client sees the live lock
-  and waits for the same daemon. Dead-pid locks, corrupt/old locks and dead
-  sockets are cleaned up; a live lock is never stolen.
+  `daemon.json`, `daemon-state.json` (live-state journal), `daemon.lock`
+  (O_EXCL lazy-start election) and `daemon.log` (captured detached daemon
+  stdout/stderr). `ordodev-<uid>.sock` is chmod `0600`.
+- Lazy start and self-healing: connect first; if unreachable, acquire
+  `daemon.lock` (writing pid/token), re-check the socket, clean stale
+  socket/pid files, spawn the daemon detached with `process.execPath`,
+  `detached: true`, `unref()` and stdout/stderr redirected to
+  `~/.ordodev/daemon.log`, then wait with an adaptive timeout (default ~20 s,
+  `ORDODEV_DAEMON_START_TIMEOUT_MS` override) while reporting
+  `Starting OrdoDev…` progress. If the child exits early, the starter kills any
+  stale pid, cleans socket/pid and retries the spawn once; failure messages
+  include the tail of `daemon.log`. If both the daemon start and the local
+  fallback fail, the user sees that error; otherwise interactive startup falls
+  back automatically to the same in-process TUI used by `ORDODEV_NO_DAEMON=1`
+  so the session is usable immediately. A second concurrent client sees the
+  live lock and waits for the same daemon. Dead-pid locks, corrupt/old locks
+  and dead sockets are cleaned up; a live lock is never stolen.
 - Windows detached spawn uses Node's `detached: true` + `windowsHide: true`
   (`DETACHED_PROCESS` semantics, no inherited console/orphan window) and named
   pipes; there is no socket file to unlink on Windows.
@@ -401,16 +414,28 @@ One-shot `-p` is untouched.
   Streaming never emits `2J`/`3J`, absolute cursor jumps, scroll-region changes or repeated
   transcript lines; every row padded to full terminal width, so footer/status width changes
   never re-wrap the box.
-- **Height/width clamping** — composer box total height is clamped to 1–5 rows; the shortcut
-  line is hidden first when height < 12 (meta status still shown), then rows shrink, but the
-  composer stays visible for `H >= 4` and at least one scroll row is preserved. Below width 30
-  (and at borderless sizes) the box borders drop to a one-line prompt showing the current
-  line. Overlays/queue are fitted above the composer and sliced if space is tight.
-- **Resize** — `useTerminalSize` fires on stdout resize/`SIGWINCH`; inline mode does not reflow
-  or duplicate transcript scrollback (normal terminal behavior). The footer and live region
-  are rebuilt at the new width, footer rows are cleared/repainted, and the scroll region top is
-  recomputed so the footer never floats or breaks; height changes clear only old/new footer
-  rows, never scrollback.
+- **Height/width clamping and small-size thresholds** — composer box total height is clamped
+  to 1–5 rows; the shortcut line is hidden first when height < 12 (meta status still shown),
+  the bordered composer drops to a borderless one-line prompt below 8 rows (and below 30
+  columns), then status details shrink, but the composer stays visible for `H >= 4` and at
+  least one scroll row is preserved while the sticky region is active. Overlays/queue are
+  fitted above the composer and sliced if space is tight. Below **8 rows or 24 columns**
+  `StickyTerminal` skips DECSTBM entirely (`isCompactStickySize`) and keeps only a compact
+  bottom-anchored live/footer repaint (absolute rows clamped to `1..rows`, no scrollback
+  writes) so the app stays usable and input is accepted down to `20x4`; growing back restores
+  the normal scroll-region layout and flushes any pending scrollback items.
+- **Resize / Android soft-keyboard repaint protocol** — `useTerminalSize` fires on stdout
+  resize/`SIGWINCH` without debounce; the leading-edge frame is painted in the same tick and
+  later events are coalesced by `FrameScheduler`. `StickyTerminal.resize` always performs:
+  (1) reset the old scroll region (`CSI r`), (2) erase only previously drawn reserved rows
+  that still intersect the new geometry, (3) clamp the cursor to a valid row in the new
+  `rows`, (4) reset the reserved/rendered frame cache and (5) let the next frame recompute
+  footer height/top and repaint live area + footer from the model. On a height shrink the
+  visible scroll-region lines that would be overwritten by the new reserved band are scrolled
+  into normal scrollback (`\n` within the full-screen region) before painting, so text is not
+  silently lost. Committed scrollback is never reprinted (printed-key tracking survives
+  resize), and the repaint is idempotent with no reliance on stale old-height screen
+  coordinates. `Ctrl+Z` suspend blocks trailing scheduler paints until `SIGCONT`/resume.
 - **`/new`, attach/replay, `/clear`** — `/new` and session attach reset the scroll region,
   clear screen + scrollback (`CSI 2J`/`3J`/`H`), reset Ink/sticky print keys and reprint the
   banner then the new/replayed transcript into scrollback; the footer is re-established
@@ -551,7 +576,8 @@ Rendering split:
 3. **Live tail** — the active tail entry is rendered live via `StyledLinesView`. Assistant
    answers and user text are **never folded** during streaming: the full accumulated answer
    grows live and is flushed in full to the static transcript on finalize (once, no `+N lines`,
-   no duplication). Only tool outputs and reasoning use `clipStyledLines(...,
+   no duplication). Reasoning uses the fixed-height ticker window above (last N wrapped
+   visual lines, no `+N lines`); only tool outputs use `clipStyledLines(...,
    MAX_LIVE_ENTRY_LINES, theme)` (max 8 lines; overflow becomes `… +N lines`). The composer,
    overlays, queue lines, and 2-row status/footer are the only other re-rendering parts.
    Spinner/live elapsed updates tick via a small timer; finalized entries are untouched.
@@ -821,8 +847,28 @@ Long-session performance:
 - `OrdoAgentController` accumulates live delta text in chunks and throttle-flushes (~30 ms,
   unref'd timers) instead of copying the transcript per delta; session saves are serialized
   (turn-end awaited + background-debounced during long turns). History appends are queued async.
-- Live tool/reasoning area stays bounded (max 8 lines); assistant/user answers grow complete
-  and finalize once; entries over 50k chars fold with `… +N chars`.
+- Live tool area stays bounded (max 8 lines); reasoning uses the fixed ticker window
+  described below; assistant/user answers grow complete and finalize once; entries over 50k
+  chars fold with `… +N chars`.
+
+### Live reasoning ticker window
+
+- Live reasoning renders as a fixed-height **ticker**: `REASONING_WINDOW_ROWS = 5` wrapped
+  visual body lines by default, configurable via `ORDODEV_REASONING_ROWS` (clamped 2–8; on
+  terminals `<= 8` rows it shrinks to 2 and `<= 12` rows to 3). New lines push the oldest
+  line out of the top (top-to-bottom, newest at the bottom), padded above while fewer lines
+  exist so the block height never changes during streaming.
+- Body lines are produced by the shared `textLayout`/`entryLines` pipeline (display-width
+  wrap, bidi reorder/RTL alignment) before windowing. A subtle `Thinking…` header row with
+  spinner/elapsed/token metadata sits above the body when there is room (suppressed at 2
+  rows and at height 8 so the 8-row sticky live budget is never exceeded). There is **no**
+  `+N lines` / `+N more` expander or counter in the live reasoning area.
+- The live block reuses the existing sticky live-tail row budget (`STICKY_LIVE_TAIL_ROWS =
+  8`) without moving the footer; deltas update it with relative cursor moves + erase-line
+  only. On finalize the normal reasoning entry is committed once through the existing
+  fold/expanded rules (`Thought (…)`, full body only when expanded or short) — the ticker is
+  never duplicated into transition frames. The full-screen opt-in and sticky/plain inline
+  paths all pass `terminalRows` into the same `renderReasoningTicker` helper.
 - Timers run only while a turn/animation is active; `useAgentState` coalesces updates (~40 ms).
 
 ### Inline vs full-screen summary
@@ -947,3 +993,22 @@ idle
   resize, and restores cursor/raw mode on every exit. The sticky TUI footer also clears old
   footer rows on geometry changes (`StickyTerminal.resize`) so shrink/grow/rotation storms leave
   no orphan borders or broken scroll region.
+
+
+## Termux keyboard/resize and daemon self-healing (v0.15.1)
+
+- **Ticker reasoning** — see "Live reasoning ticker window": last N visual lines, no `+N`
+  expander, fixed height inside the 8-row sticky live budget, RTL/wrap-safe, 2 rows tiny.
+- **Keyboard/resize** — Android soft-keyboard rows shrink/grow and rotation use the resize
+  protocol above: reset scroll region → clamp cursor → clear surviving reserved rows →
+  recompute footer/live → repaint idempotently; visible scroll lines are preserved into
+  scrollback on shrink, pending scrollback is not reprinted, and below `8 rows`/`24 cols`
+  sticky switches to a compact no-scroll-region repaint that remains usable at `20x4`.
+  Final recovery to `80x24` matches the normal footer geometry.
+- **Daemon launch on Termux** — socket paths use `$TMPDIR`/`$PREFIX/tmp`/`~/.ordodev` with
+  a <=103-byte path budget (no XDG dependency), detached spawn uses `process.execPath` with
+  stdout/stderr appended to `~/.ordodev/daemon.log`, stale pid/socket/lock cleanup retries
+  once on early exit, readiness waits adaptively (~20 s default, progress `Starting OrdoDev…`),
+  error messages include the daemon log tail, and interactive startup falls back to the
+  in-process local controller/TUI when the daemon cannot start (only reporting an error if
+  both fail).

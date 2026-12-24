@@ -55,7 +55,7 @@ export interface CliServices {
   history?: HistoryStore;
   terminal?: CliTerminal;
   useDaemon?: boolean;
-  spawnDaemon?: () => void;
+  spawnDaemon?: () => void | import('node:child_process').ChildProcess;
 }
 
 export type { ApprovalDecision };

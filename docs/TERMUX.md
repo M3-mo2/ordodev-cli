@@ -57,9 +57,23 @@ While waiting, an expired code fetches a fresh link automatically, weak mobile n
 `Connection problem — retrying…` and recover with backoff, and `Esc` / `Ctrl+C` cancels cleanly
 (exit `0`, cursor/raw mode restored). Rotating or resizing Termux triggers `SIGWINCH` /
 `stdout.resize`; the welcome screen reflows/clears stale cells immediately and the sticky TUI
-footer recomputes its scroll region and clears old footer rows so no torn borders, misplaced
-footer lines or duplicated rows are left behind. If the screen is very small (<~60 cols or
-<~14 rows) the compact card is used and the spinner stays on one line.
+footer resets the scroll region, clamps the cursor, clears surviving reserved rows and
+recomputes footer/live height before repainting, so Android soft-keyboard shrink/grow
+cycles (e.g. 24→11→24 rows), rotation (60↔100 columns) and resize storms leave no torn borders,
+stale gaps, mis-placed footer lines or duplicated transcript rows. Shrinking moves visible
+scroll lines into normal scrollback instead of dropping them. Below 8 rows or 24 columns the
+scroll region is skipped for a compact bottom-anchored repaint (composer stays visible and
+accepts input down to 20×4) and growing back restores the normal 80×24 layout. If the screen
+is very small (<~60 cols or <~14 rows) the compact welcome card is used and the spinner stays
+on one line.
+
+After the welcome sign-in the daemon hand-off is self-healing on slow phones: the daemon is
+spawned detached with `process.execPath` and its stdout/stderr appended to
+`~/.ordodev/daemon.log`; sockets live under `$TMPDIR`/`$PREFIX/tmp`/`~/.ordodev` (never a long
+`$XDG_RUNTIME_DIR` path), startup waits adaptively (~20 s) with `Starting OrdoDev…` progress,
+stale pid/socket are cleaned and the spawn retried once on an early exit, and any error includes
+the daemon log tail. If the daemon still cannot start, the TUI automatically opens in local
+in-process mode so you can keep working immediately.
 
 ## What is optimized for Termux
 
@@ -72,6 +86,10 @@ footer lines or duplicated rows are left behind. If the screen is very small (<~
   to `$PREFIX/tmp`); if `$TMPDIR` is unset and `/tmp` does not exist, the CLI
   falls back to `$PREFIX/tmp`. Temp files are written with mode `0600` and
   cleaned up best-effort.
+- **Reasoning ticker**: live thinking is a fixed 5-line scrolling window (`ORDODEV_REASONING_ROWS`,
+  2–8; 2 rows on tiny terminals) showing the last N wrapped visual lines (RTL-safe, no `+N lines`
+  expander) inside the existing 8-row sticky live budget; finalize commits the normal folded
+  `Thought` entry once without duplicating the ticker.
 - **UI**: the first-run welcome sign-in screen and the default inline renderer use the terminal's normal scrollback (welcome uses no scroll region) and
   a DECSTBM scroll region (`CSI 1;<top> r`) for the sticky footer, so Android
   touch-drag scrollback works (the alternate screen is never entered unless
@@ -82,7 +100,8 @@ footer lines or duplicated rows are left behind. If the screen is very small (<~
   RTL; shaping is left to the terminal.
 - **Startup**: command dispatch is lazy — `ordo --version` and `ordo --help` do
   not load Ink/React or the transcript renderer, and no commands are spawned
-  per keystroke.
+  per keystroke. Daemon spawn/cleanup, log capture, adaptive readiness and local
+  fallback are described above in the first-run sign-in section.
 
 ## `ordo doctor`
 
@@ -128,7 +147,9 @@ The probe is local and cheap (no network, no secrets printed).
 CI mocks `linux/arm64` + `PREFIX=.../com.termux/usr` + `TERM=xterm-256color`
 for shell resolution, PATH, temp files, keyring-unavailable fallback, raw key
 variants, sticky-region escape whitelist, 40x20 clamping, the welcome screen size
-matrix (120×40, 80×24, 60×20, 40×20, 30×12), and resize/rotation storms for both
-the welcome painter and the sticky TUI footer. The actual Android soft keyboard,
-touch-drag scrollback, `termux-open-url` browser handoff, and visual colours on
-a real phone still require a real Termux device for final confirmation.
+matrix (120×40, 80×24, 60×20, 40×20, 30×12), keyboard open/close cycles (24→11→24
+rows, 20×4 tiny), resize/rotation storms, reasoning ticker frames, and daemon
+self-heal/fallback flows (adaptive wait, early-exit retry, log tail, Termux socket
+paths). The actual Android soft keyboard, touch-drag scrollback, `termux-open-url`
+browser handoff, and visual colours on a real phone still require a real Termux
+device for final confirmation.

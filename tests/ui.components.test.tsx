@@ -132,8 +132,10 @@ describe('EntryView', () => {
       <EntryView entry={reasoning} width={80} theme={theme} live reasoningElapsedMs={12000} reasoningTokens={1200} />,
     );
     expect(live.lastFrame()).toContain('Thinking');
-    expect(live.lastFrame()).toContain('reasoning-line-0');
-    expect(live.lastFrame()).toContain('+4 lines');
+    expect(live.lastFrame()).toContain('reasoning-line-11');
+    expect(live.lastFrame()).toContain('reasoning-line-7');
+    expect(live.lastFrame()).not.toContain('reasoning-line-0');
+    expect(live.lastFrame()).not.toMatch(/\+\d+ lines/);
     live.unmount();
 
     const tool: TranscriptEntry = {

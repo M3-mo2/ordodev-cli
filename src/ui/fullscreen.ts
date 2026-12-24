@@ -394,7 +394,7 @@ export interface EntryLayoutOptions {
 }
 
 function optionsCacheKey(options: EntryRenderOptions): string {
-  return `${options.expanded ? 1 : 0}|${options.live ? 1 : 0}|${options.reasoningElapsedMs ?? ''}|${options.reasoningTokens ?? ''}|${options.live ? options.tick ?? 0 : ''}`;
+  return `${options.expanded ? 1 : 0}|${options.live ? 1 : 0}|${options.reasoningElapsedMs ?? ''}|${options.reasoningTokens ?? ''}|${options.reasoningRows ?? ''}|${options.terminalRows ?? ''}|${options.live ? options.tick ?? 0 : ''}`;
 }
 
 interface EntryRecord {
@@ -1545,6 +1545,7 @@ export function buildFullscreenFrame(input: FullscreenFrameInput): FullscreenFra
       expanded: input.expanded,
       live,
       reasoningElapsedMs: elapsed,
+      terminalRows: rows,
       tick: live ? input.clockTick : undefined,
     };
   };
@@ -1746,7 +1747,7 @@ export function buildStickyFooter(input: StickyFooterInput): StickyFooterResult 
 
   const composerBudget = Math.max(1, maxTotal - statusRows);
   const narrowOneLine = columns < 30;
-  const bordered = !narrowOneLine && contentWidth >= 40 && composerBudget >= 3;
+  const bordered = !narrowOneLine && contentWidth >= 40 && composerBudget >= 3 && rows >= 8;
   const composerLines = fitStickyComposer(
     input.input,
     contentWidth,

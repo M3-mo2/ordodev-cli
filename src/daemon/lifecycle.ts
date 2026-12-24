@@ -1,14 +1,24 @@
 /** Daemon process lifecycle: detached spawn, race-safe lazy start, PID/lock cleanup, handshake. */
 
 import { spawn, type ChildProcess, type SpawnOptions } from 'node:child_process';
-import { promises as fsp } from 'node:fs';
-import { dirname } from 'node:path';
+import { closeSync, mkdirSync, openSync, readFileSync, statSync, promises as fsp } from 'node:fs';
+import { homedir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { DaemonClient, type DaemonClientLike } from './client.js';
 import {
   DaemonRpcError,
   type HelloResult,
   type LiveSessionSummary,
 } from './protocol.js';
+
+export interface DaemonStartProgress {
+  phase: 'connecting' | 'starting' | 'waiting' | 'retrying' | 'ready';
+  elapsedMs: number;
+  attempt: number;
+  maxAttempts: number;
+  timeoutMs: number;
+  message: string;
+}
 
 export interface EnsureDaemonOptions {
   socketPath: string;
@@ -18,9 +28,14 @@ export interface EnsureDaemonOptions {
   connect?: (socketPath: string) => Promise<DaemonClient>;
   isProcessAlive?: (pid: number) => boolean;
   sleep?: (ms: number) => Promise<void>;
+  now?: () => number;
   timeoutMs?: number;
   pollMs?: number;
   platform?: NodeJS.Platform;
+  pidFile?: string;
+  logFile?: string;
+  maxSpawnAttempts?: number;
+  onProgress?: (progress: DaemonStartProgress) => void;
 }
 
 export interface LockHandle {
@@ -30,8 +45,103 @@ export interface LockHandle {
   release: () => Promise<void>;
 }
 
-export const DEFAULT_START_TIMEOUT_MS = 6000;
+export const DEFAULT_START_TIMEOUT_MS = 20000;
 export const DEFAULT_POLL_MS = 50;
+export const DEFAULT_SPAWN_ATTEMPTS = 2;
+export const DAEMON_START_MESSAGE = 'Starting OrdoDev…';
+export const MAX_DAEMON_LOG_TAIL_BYTES = 4000;
+
+export function resolveDaemonStartTimeoutMs(
+  env: NodeJS.ProcessEnv = process.env,
+  fallback: number = DEFAULT_START_TIMEOUT_MS,
+): number {
+  const raw = env.ORDODEV_DAEMON_START_TIMEOUT_MS?.trim();
+  if (raw) {
+    const parsed = Number.parseInt(raw, 10);
+    if (Number.isFinite(parsed) && parsed > 0) return Math.max(500, parsed);
+  }
+  return fallback;
+}
+
+export function defaultDaemonLogFile(env: NodeJS.ProcessEnv = process.env): string {
+  const home = env.ORDODEV_HOME?.trim() || join(homedir(), '.ordodev');
+  return join(home, 'daemon.log');
+}
+
+export function readDaemonLogTail(logFile?: string, maxBytes = MAX_DAEMON_LOG_TAIL_BYTES): string {
+  const file = logFile ?? defaultDaemonLogFile();
+  try {
+    const stats = statSync(file);
+    if (!stats.isFile() || stats.size === 0) return '';
+    const start = Math.max(0, stats.size - maxBytes);
+    const buffer = readFileSync(file);
+    const slice = buffer.subarray(start);
+    const text = slice.toString('utf8').trim();
+    if (text === '') return '';
+    // Drop a possibly partial first line when we started mid-file.
+    if (start > 0 && text.includes('\n')) {
+      const lines = text.split('\n');
+      lines.shift();
+      return lines.join('\n').trim();
+    }
+    return text;
+  } catch {
+    return '';
+  }
+}
+
+function daemonFailureMessage(
+  base: string,
+  logFile?: string,
+): string {
+  const file = logFile ?? defaultDaemonLogFile();
+  const tail = readDaemonLogTail(file);
+  if (!tail) return base;
+  return `${base}\nDaemon log (${file}):\n${tail}`;
+}
+
+export async function cleanupStalePidFile(
+  pidFile: string,
+  alive: (pid: number) => boolean = isProcessAlive,
+  killAlive = false,
+): Promise<boolean> {
+  let raw: string;
+  try {
+    raw = await fsp.readFile(pidFile, 'utf8');
+  } catch {
+    return false;
+  }
+  const pid = Number.parseInt(raw.trim(), 10);
+  if (!Number.isFinite(pid) || pid <= 0) {
+    await fsp.unlink(pidFile).catch(() => undefined);
+    return true;
+  }
+  if (alive(pid)) {
+    if (killAlive && pid !== process.pid) {
+      try {
+        process.kill(pid, 'SIGTERM');
+      } catch {
+        // Best effort; process may have exited between the liveness check and kill.
+      }
+    }
+    return false;
+  }
+  await fsp.unlink(pidFile).catch(() => undefined);
+  return true;
+}
+
+async function cleanupDaemonArtifacts(options: {
+  socketPath: string;
+  pidFile?: string;
+  alive: (pid: number) => boolean;
+  platform?: NodeJS.Platform;
+  killPid: boolean;
+}): Promise<void> {
+  if (options.pidFile) {
+    await cleanupStalePidFile(options.pidFile, options.alive, options.killPid);
+  }
+  await cleanupStaleSocket(options.socketPath, options.platform);
+}
 
 export async function connectDaemonClient(
   socketPath: string,
@@ -187,30 +297,68 @@ export async function resolveVersionHandshake(options: {
 }
 
 export async function ensureDaemon(options: EnsureDaemonOptions): Promise<DaemonClient> {
-  const timeoutMs = options.timeoutMs ?? DEFAULT_START_TIMEOUT_MS;
+  const timeoutMs = Math.max(1, options.timeoutMs ?? resolveDaemonStartTimeoutMs());
   const pollMs = options.pollMs ?? DEFAULT_POLL_MS;
-  const deadline = Date.now() + timeoutMs;
+  const now = options.now ?? (() => Date.now());
+  const startTime = now();
+  const deadline = startTime + timeoutMs;
+  const maxSpawnAttempts = Math.max(1, Math.floor(options.maxSpawnAttempts ?? DEFAULT_SPAWN_ATTEMPTS));
   const connect =
     options.connect ?? ((socketPath: string) => DaemonClient.connect(socketPath, { autoReconnect: false }));
   const sleep = options.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
   const alive = options.isProcessAlive ?? isProcessAlive;
+  const logFile = options.logFile ?? defaultDaemonLogFile();
   let restartedForVersion = false;
   let lock: LockHandle | null = null;
+  let attempt = 0;
+  let lastExitDescription: string | null = null;
+  let progressBucket = -1;
+  let readyReported = false;
+
+  const report = (phase: DaemonStartProgress['phase'], message: string, attemptNumber = attempt): void => {
+    if (!options.onProgress) return;
+    options.onProgress({
+      phase,
+      elapsedMs: Math.max(0, now() - startTime),
+      attempt: Math.max(0, attemptNumber),
+      maxAttempts: maxSpawnAttempts,
+      timeoutMs,
+      message,
+    });
+  };
+  const reportWaiting = (): void => {
+    const elapsed = Math.max(0, now() - startTime);
+    const bucket = Math.floor(elapsed / 1000);
+    if (bucket === progressBucket) return;
+    progressBucket = bucket;
+    report('waiting', `${DAEMON_START_MESSAGE} (${bucket}s)`, Math.max(1, attempt));
+  };
+  const unreachable = (detail?: string): DaemonRpcError => {
+    const base =
+      detail ??
+      `The OrdoDev daemon did not start within ${timeoutMs}ms. Run \`ordo daemon status\` or start it manually with \`ordo daemon run\`.`;
+    return new DaemonRpcError('daemon_unreachable', daemonFailureMessage(base, logFile));
+  };
+
+  report('connecting', 'Connecting to OrdoDev…', 0);
 
   try {
     for (;;) {
       const existing = await tryConnectConfigured(connect, options.socketPath);
       if (existing) {
         const negotiated = await negotiateExisting(existing, options, alive, sleep);
-        if (negotiated) return negotiated;
+        if (negotiated) {
+          if (!readyReported) {
+            readyReported = true;
+            report('ready', 'Connected to OrdoDev daemon.', Math.max(1, attempt));
+          }
+          return negotiated;
+        }
         restartedForVersion = true;
         continue;
       }
-      if (Date.now() >= deadline) {
-        throw new DaemonRpcError(
-          'daemon_unreachable',
-          `Could not reach the OrdoDev daemon at ${options.socketPath}. Run \`ordo daemon status\`, or start it with \`ordo daemon\`.`,
-        );
+      if (now() >= deadline) {
+        throw unreachable(lastExitDescription ?? undefined);
       }
       if (lock) {
         await lock.release();
@@ -223,31 +371,109 @@ export async function ensureDaemon(options: EnsureDaemonOptions): Promise<Daemon
           const raced = await tryConnectConfigured(connect, options.socketPath);
           if (raced) {
             const negotiated = await negotiateExisting(raced, options, alive, sleep);
-            if (negotiated) return negotiated;
+            if (negotiated) {
+              if (!readyReported) {
+                readyReported = true;
+                report('ready', 'Connected to OrdoDev daemon.', Math.max(1, attempt));
+              }
+              return negotiated;
+            }
             restartedForVersion = true;
             continue;
           }
-          const cleaned = await cleanupStaleSocket(options.socketPath, options.platform);
-          void cleaned;
-          options.spawnDaemon();
-          const started = await waitForSocket(
-            connect,
-            options.socketPath,
-            Math.max(1, deadline - Date.now()),
-            pollMs,
-            sleep,
-          );
-          if (!started) {
-            if (Date.now() >= deadline) {
-              throw new DaemonRpcError(
-                'daemon_unreachable',
-                `The OrdoDev daemon did not start within ${timeoutMs}ms. Run \`ordo daemon status\` or start it manually with \`ordo daemon run\`.`,
+          let started: DaemonClient | null = null;
+          while (attempt < maxSpawnAttempts && now() < deadline) {
+            attempt += 1;
+            await cleanupDaemonArtifacts({
+              socketPath: options.socketPath,
+              pidFile: options.pidFile,
+              alive,
+              platform: options.platform,
+              killPid: attempt > 1,
+            });
+            if (attempt === 1) {
+              report('starting', DAEMON_START_MESSAGE, attempt);
+            } else {
+              report(
+                'retrying',
+                `${DAEMON_START_MESSAGE} retry ${attempt}/${maxSpawnAttempts} after early exit…`,
+                attempt,
               );
             }
-            continue;
+            let childState: { exited: boolean; description: string } | null = null;
+            try {
+              const child = options.spawnDaemon();
+              if (child && typeof child === 'object') {
+                const state = { exited: false, description: '' };
+                childState = state;
+                const recordExit = (code: number | null, signal: NodeJS.Signals | null): void => {
+                  state.exited = true;
+                  state.description = `The OrdoDev daemon exited before becoming ready (code ${
+                    code ?? 'null'
+                  }${signal ? `, signal ${signal}` : ''}). Run \`ordo daemon status\` or start it manually with \`ordo daemon run\`.`;
+                };
+                if (typeof child.once === 'function') {
+                  child.once('exit', recordExit);
+                  child.once('error', (error: Error) => {
+                    state.exited = true;
+                    state.description = `The OrdoDev daemon failed to spawn: ${error.message}`;
+                  });
+                }
+                const maybeExited = child as unknown as { exitCode?: number | null; signalCode?: NodeJS.Signals | null };
+                if (maybeExited.exitCode !== undefined && maybeExited.exitCode !== null) {
+                  recordExit(maybeExited.exitCode, maybeExited.signalCode ?? null);
+                }
+              }
+            } catch (error) {
+              childState = {
+                exited: true,
+                description: `The OrdoDev daemon could not be spawned: ${
+                  error instanceof Error ? error.message : String(error)
+                }`,
+              };
+            }
+
+            let connected: DaemonClient | null = null;
+            for (;;) {
+              connected = await tryConnectConfigured(connect, options.socketPath);
+              if (connected) break;
+              if (childState?.exited) break;
+              if (now() >= deadline) break;
+              reportWaiting();
+              await sleep(pollMs);
+            }
+            if (connected) {
+              started = connected;
+              break;
+            }
+            if (childState?.exited) {
+              lastExitDescription = childState.description;
+              if (attempt < maxSpawnAttempts && now() < deadline) {
+                report(
+                  'retrying',
+                  `Daemon exited early; cleaning up stale socket/pid and retrying (attempt ${attempt + 1}/${maxSpawnAttempts})…`,
+                  attempt + 1,
+                );
+                await sleep(Math.min(pollMs, 50));
+                continue;
+              }
+              throw unreachable(childState.description);
+            }
+            if (now() >= deadline) {
+              throw unreachable();
+            }
+          }
+          if (!started) {
+            throw unreachable(lastExitDescription ?? undefined);
           }
           const negotiated = await negotiateExisting(started, options, alive, sleep);
-          if (negotiated) return negotiated;
+          if (negotiated) {
+            if (!readyReported) {
+              readyReported = true;
+              report('ready', 'Connected to OrdoDev daemon.', Math.max(1, attempt));
+            }
+            return negotiated;
+          }
           restartedForVersion = true;
           continue;
         } finally {
@@ -258,7 +484,7 @@ export async function ensureDaemon(options: EnsureDaemonOptions): Promise<Daemon
         }
       }
       // Another client holds the start lock; wait briefly for it to come up.
-      const remaining = deadline - Date.now();
+      const remaining = deadline - now();
       if (remaining <= 0) continue;
       const waited = await waitForSocket(
         connect,
@@ -269,7 +495,13 @@ export async function ensureDaemon(options: EnsureDaemonOptions): Promise<Daemon
       );
       if (waited) {
         const negotiated = await negotiateExisting(waited, options, alive, sleep);
-        if (negotiated) return negotiated;
+        if (negotiated) {
+          if (!readyReported) {
+            readyReported = true;
+            report('ready', 'Connected to OrdoDev daemon.', Math.max(1, attempt));
+          }
+          return negotiated;
+        }
         restartedForVersion = true;
         continue;
       }
@@ -279,6 +511,7 @@ export async function ensureDaemon(options: EnsureDaemonOptions): Promise<Daemon
       } else if (info.state === 'missing') {
         // Loop and try to acquire.
       }
+      reportWaiting();
       await sleep(pollMs);
     }
   } finally {
@@ -298,9 +531,12 @@ export async function ensureDaemon(options: EnsureDaemonOptions): Promise<Daemon
       client.close();
       throw new DaemonRpcError(
         'daemon_unreachable',
-        `The OrdoDev daemon at ${opts.socketPath} did not respond to the version handshake: ${
-          error instanceof Error ? error.message : String(error)
-        }`,
+        daemonFailureMessage(
+          `The OrdoDev daemon at ${opts.socketPath} did not respond to the version handshake: ${
+            error instanceof Error ? error.message : String(error)
+          }`,
+          logFile,
+        ),
       );
     }
     if (hello.version === opts.clientVersion) return client;
@@ -402,6 +638,7 @@ export function daemonSpawnArgs(entry = process.argv[1] ?? '', platform: NodeJS.
 
 export function daemonSpawnOptions(
   platform: NodeJS.Platform = process.platform,
+  logFd?: number,
 ): SpawnOptions {
   // On Windows Node maps detached+windowsHide to DETACHED_PROCESS with no
   // inherited console; on POSIX detached creates a new session (setsid) so the
@@ -409,15 +646,47 @@ export function daemonSpawnOptions(
   void platform;
   return {
     detached: true,
-    stdio: 'ignore',
+    stdio: logFd !== undefined ? ['ignore', logFd, logFd] : 'ignore',
     windowsHide: true,
     env: { ...process.env, ORDODEV_DAEMON_DETACHED: '1' },
   };
 }
 
-export function spawnDetachedDaemon(entry = process.argv[1] ?? ''): ChildProcess {
-  const args = daemonSpawnArgs(entry);
-  const child = spawn(process.execPath, args, daemonSpawnOptions());
+export interface SpawnDetachedDaemonOptions {
+  logFile?: string;
+  env?: NodeJS.ProcessEnv;
+  platform?: NodeJS.Platform;
+}
+
+export function spawnDetachedDaemon(
+  entry = process.argv[1] ?? '',
+  options: SpawnDetachedDaemonOptions = {},
+): ChildProcess {
+  const platform = options.platform ?? process.platform;
+  const logFile = options.logFile ?? defaultDaemonLogFile(options.env ?? process.env);
+  let logFd: number | undefined;
+  try {
+    mkdirSync(dirname(logFile), { recursive: true, mode: 0o700 });
+    logFd = openSync(logFile, 'a', 0o600);
+  } catch {
+    logFd = undefined;
+  }
+  const spawnOptions = daemonSpawnOptions(platform, logFd);
+  if (options.env) {
+    spawnOptions.env = { ...options.env, ORDODEV_DAEMON_DETACHED: '1' };
+  }
+  let child: ChildProcess;
+  try {
+    child = spawn(process.execPath, daemonSpawnArgs(entry, platform), spawnOptions);
+  } finally {
+    if (logFd !== undefined) {
+      try {
+        closeSync(logFd);
+      } catch {
+        // Parent copy already handed to the child; ignore close errors.
+      }
+    }
+  }
   child.unref();
   return child;
 }
