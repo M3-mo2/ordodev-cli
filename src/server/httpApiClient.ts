@@ -10,6 +10,8 @@ import {
   OrdoError,
   RateLimitError,
   ServerError,
+  networkFailureMessage,
+  parseRetryAfterSeconds,
 } from '../core/errors.js';
 import { resolveCredits } from '../core/credits.js';
 import type { ApiClient } from '../core/interfaces.js';
@@ -35,6 +37,9 @@ export type DeviceCredentialsSource =
   | null
   | (() => Promise<DeviceCredentials | null>);
 
+export const RETRY_DELAYS_MS: readonly number[] = [400, 1200, 3000];
+export const DEFAULT_REQUEST_TIMEOUT_MS = 20_000;
+
 export interface HttpApiClientOptions {
   baseUrl: string;
   token?: string | null;
@@ -45,6 +50,17 @@ export interface HttpApiClientOptions {
   pinVerifier?: PinVerifier;
   now?: () => Date;
   nonce?: () => string;
+  retryDelaysMs?: readonly number[];
+  sleep?: (ms: number) => Promise<void>;
+  requestTimeoutMs?: number;
+}
+
+interface RequestOptions {
+  method: string;
+  body?: string;
+  headers?: Record<string, string>;
+  auth?: boolean;
+  signal?: AbortSignal;
 }
 
 const SIGNATURE_ERROR_MESSAGES: Record<string, string> = {
@@ -60,6 +76,12 @@ const SIGNATURE_ERROR_MESSAGES: Record<string, string> = {
     'The request was missing its signature. Run `ordo login` again to refresh credentials.',
 };
 
+const RETRYABLE_HTTP_STATUSES = new Set([502, 503, 504]);
+
+type StreamResult =
+  | { kind: 'ok' }
+  | { kind: 'retry'; error: unknown };
+
 export class HttpApiClient implements ApiClient {
   private readonly baseUrl: string;
   private readonly token: string | null;
@@ -70,6 +92,9 @@ export class HttpApiClient implements ApiClient {
   private readonly pinVerifier: PinVerifier;
   private readonly now: () => Date;
   private readonly nonce: () => string;
+  private readonly retryDelays: readonly number[];
+  private readonly sleepImpl: ((ms: number) => Promise<void>) | undefined;
+  private readonly requestTimeoutMs: number;
   private readonly verifiedOrigins = new Set<string>();
 
   constructor(options: HttpApiClientOptions) {
@@ -82,10 +107,13 @@ export class HttpApiClient implements ApiClient {
     this.pinVerifier = options.pinVerifier ?? verifyTlsPins;
     this.now = options.now ?? (() => new Date());
     this.nonce = options.nonce ?? createNonce;
+    this.retryDelays = [...(options.retryDelaysMs ?? RETRY_DELAYS_MS)];
+    this.sleepImpl = options.sleep;
+    this.requestTimeoutMs = options.requestTimeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS;
   }
 
   async startDeviceAuth(request: DeviceStartRequest): Promise<DeviceStartResponse> {
-    const response = await this.request('/dev/v1/auth/device', {
+    const response = await this.requestOnce('/dev/v1/auth/device', {
       method: 'POST',
       body: JSON.stringify(request),
       auth: false,
@@ -95,7 +123,7 @@ export class HttpApiClient implements ApiClient {
   }
 
   async pollDeviceToken(deviceCode: string): Promise<TokenPollResult> {
-    const response = await this.request('/dev/v1/auth/token', {
+    const response = await this.requestOnce('/dev/v1/auth/token', {
       method: 'POST',
       body: JSON.stringify({ device_code: deviceCode }),
       auth: false,
@@ -127,33 +155,103 @@ export class HttpApiClient implements ApiClient {
   }
 
   async me(): Promise<MeResponse> {
-    const response = await this.request('/dev/v1/me', { method: 'GET' });
+    const response = await this.requestWithRetry('/dev/v1/me', { method: 'GET' });
     if (!response.ok) await this.raiseHttpError(response);
     return (await response.json()) as MeResponse;
   }
 
   async logout(): Promise<void> {
-    const response = await this.request('/dev/v1/auth/logout', { method: 'POST', auth: true });
+    const response = await this.requestOnce('/dev/v1/auth/logout', { method: 'POST', auth: true });
     if (!response.ok) await this.raiseHttpError(response);
   }
 
   async chat(request: ChatRequest, handlers: ChatStreamHandlers, signal?: AbortSignal): Promise<void> {
-    const response = await this.request('/dev/v1/chat', {
-      method: 'POST',
-      body: JSON.stringify(request),
-      headers: { Accept: 'text/event-stream' },
-      signal,
-    });
-    if (!response.ok) await this.raiseHttpError(response);
-    if (!response.body) throw new ServerError(response.status, 'Ordo server returned an empty stream.');
+    const delays = this.retryDelays;
+    for (let attempt = 0; ; attempt += 1) {
+      let response: Response;
+      try {
+        response = await this.requestOnce('/dev/v1/chat', {
+          method: 'POST',
+          body: JSON.stringify(request),
+          headers: { Accept: 'text/event-stream' },
+          signal,
+        });
+      } catch (error) {
+        if (error instanceof AbortedError || signal?.aborted) throw new AbortedError();
+        if (attempt < delays.length && isRetryableTransportError(error)) {
+          await this.sleep(delays[attempt]!, signal);
+          continue;
+        }
+        throw error;
+      }
+      if (!response.ok) {
+        const retryableStatus = isRetryableStatus(response.status);
+        const retryAfterSeconds =
+          response.status === 429
+            ? parseRetryAfterSeconds(response.headers.get('retry-after'), this.now().getTime())
+            : undefined;
+        const canRetry =
+          attempt < delays.length &&
+          (retryableStatus || (response.status === 429 && retryAfterSeconds !== undefined));
+        if (canRetry) {
+          await cancelResponseBody(response);
+          const waitMs =
+            response.status === 429 && retryAfterSeconds !== undefined
+              ? retryAfterSeconds * 1000
+              : delays[attempt]!;
+          await this.sleep(waitMs, signal);
+          continue;
+        }
+        await this.raiseHttpError(response);
+      }
+      if (!response.body) throw new ServerError(response.status, 'Ordo server returned an empty stream.');
 
-    const reader = response.body.getReader();
+      const outcome = await this.readChatStream(response, handlers, signal);
+      if (outcome.kind === 'ok') return;
+      if (outcome.kind === 'retry') {
+        if (attempt < delays.length) {
+          await this.sleep(delays[attempt]!, signal);
+          continue;
+        }
+        throw new NetworkError(networkFailureMessage(outcome.error), {
+          cause: outcome.error,
+          code: 'network_error',
+        });
+      }
+    }
+  }
+
+  private async readChatStream(
+    response: Response,
+    handlers: ChatStreamHandlers,
+    signal?: AbortSignal,
+  ): Promise<StreamResult> {
+    const body = response.body;
+    if (!body) return { kind: 'ok' };
+    const reader = body.getReader();
     const decoder = new TextDecoder();
     const parser = new SseParser();
+    let tokenSeen = false;
+    let buffered: ServerEvent[] = [];
+
+    const deliver = (event: ServerEvent): void => {
+      if (tokenSeen) {
+        handlers.onEvent(event);
+        return;
+      }
+      buffered.push(event);
+      if (isTokenEvent(event)) {
+        tokenSeen = true;
+        const toEmit = buffered;
+        buffered = [];
+        for (const item of toEmit) handlers.onEvent(item);
+      }
+    };
+
     const emit = (events: SseEvent[]): void => {
       for (const raw of events) {
         if (raw.data === '') continue;
-        handlers.onEvent(parseServerEvent(raw));
+        deliver(parseServerEvent(raw));
       }
     };
 
@@ -166,10 +264,17 @@ export class HttpApiClient implements ApiClient {
       const tail = decoder.decode();
       if (tail) emit(parser.feed(tail));
       emit(parser.finish());
+      if (buffered.length > 0) {
+        const remaining = buffered;
+        buffered = [];
+        for (const event of remaining) handlers.onEvent(event);
+      }
+      return { kind: 'ok' };
     } catch (error) {
       if (isAbortError(error, signal)) throw new AbortedError();
       if (error instanceof OrdoError) throw error;
-      throw new NetworkError(undefined, { cause: error });
+      if (!tokenSeen) return { kind: 'retry', error };
+      throw new NetworkError(networkFailureMessage(error), { cause: error, code: 'network_error' });
     } finally {
       reader.releaseLock();
     }
@@ -220,15 +325,49 @@ export class HttpApiClient implements ApiClient {
       await this.pinVerifier(url, this.tlsPins);
       this.verifiedOrigins.add(key);
     } catch (error) {
+      if (error instanceof NetworkError) {
+        throw new NetworkError(error.message, { cause: error, code: 'tls_pin_error' });
+      }
       if (error instanceof OrdoError) throw error;
-      throw new NetworkError('TLS certificate pin verification failed.', { cause: error });
+      throw new NetworkError('TLS certificate pin verification failed.', {
+        cause: error,
+        code: 'tls_pin_error',
+      });
     }
   }
 
-  private async request(
-    path: string,
-    options: { method: string; body?: string; headers?: Record<string, string>; auth?: boolean; signal?: AbortSignal },
-  ): Promise<Response> {
+  private async requestWithRetry(path: string, options: RequestOptions): Promise<Response> {
+    const delays = this.retryDelays;
+    for (let attempt = 0; ; attempt += 1) {
+      try {
+        const response = await this.requestOnce(path, options);
+        const retryableStatus = isRetryableStatus(response.status);
+        const retryAfterSeconds =
+          response.status === 429
+            ? parseRetryAfterSeconds(response.headers.get('retry-after'), this.now().getTime())
+            : undefined;
+        const canRetry =
+          attempt < delays.length &&
+          (retryableStatus || (response.status === 429 && retryAfterSeconds !== undefined));
+        if (canRetry) {
+          await cancelResponseBody(response);
+          const waitMs =
+            response.status === 429 && retryAfterSeconds !== undefined
+              ? retryAfterSeconds * 1000
+              : delays[attempt]!;
+          await this.sleep(waitMs, options.signal);
+          continue;
+        }
+        return response;
+      } catch (error) {
+        if (error instanceof AbortedError || options.signal?.aborted) throw new AbortedError();
+        if (attempt >= delays.length || !isRetryableTransportError(error)) throw error;
+        await this.sleep(delays[attempt]!, options.signal);
+      }
+    }
+  }
+
+  private async requestOnce(path: string, options: RequestOptions): Promise<Response> {
     let url = new URL(`${this.baseUrl}${path}`);
     for (let redirects = 0; redirects <= 5; redirects += 1) {
       const headers: Record<string, string> = {
@@ -242,20 +381,7 @@ export class HttpApiClient implements ApiClient {
         Object.assign(headers, await this.signHeaders(options.method, url.pathname, options.body));
       }
       await this.ensurePins(url);
-      let response: Response;
-      try {
-        response = await this.fetchImpl(url.toString(), {
-          method: options.method,
-          headers,
-          body: options.body,
-          signal: options.signal,
-          redirect: 'manual',
-        });
-      } catch (error) {
-        if (isAbortError(error, options.signal)) throw new AbortedError();
-        if (error instanceof OrdoError) throw error;
-        throw new NetworkError(undefined, { cause: error });
-      }
+      const response = await this.fetchWithTimeout(url, options, headers);
       if (response.status >= 300 && response.status < 400) {
         const location = response.headers.get('location');
         if (!location) return response;
@@ -263,21 +389,98 @@ export class HttpApiClient implements ApiClient {
         if (next.host !== url.host) {
           throw new NetworkError(
             `Refusing redirect from ${url.host} to a different host (${next.host}).`,
+            { code: 'redirect_refused' },
           );
         }
-        if (redirects === 5) throw new NetworkError('Too many redirects.');
+        if (redirects === 5) {
+          throw new NetworkError('Too many redirects.', { code: 'too_many_redirects' });
+        }
         url = next;
         continue;
       }
       return response;
     }
-    throw new NetworkError('Too many redirects.');
+    throw new NetworkError('Too many redirects.', { code: 'too_many_redirects' });
+  }
+
+  private async fetchWithTimeout(
+    url: URL,
+    options: RequestOptions,
+    headers: Record<string, string>,
+  ): Promise<Response> {
+    const controller = new AbortController();
+    let timedOut = false;
+    const onAbort = () => controller.abort();
+    if (options.signal) {
+      if (options.signal.aborted) throw new AbortedError();
+      options.signal.addEventListener('abort', onAbort, { once: true });
+    }
+    const timer =
+      this.requestTimeoutMs > 0
+        ? setTimeout(() => {
+            timedOut = true;
+            controller.abort();
+          }, this.requestTimeoutMs)
+        : null;
+    try {
+      return await this.fetchImpl(url.toString(), {
+        method: options.method,
+        headers,
+        body: options.body,
+        signal: controller.signal,
+        redirect: 'manual',
+      });
+    } catch (error) {
+      if (options.signal?.aborted) throw new AbortedError();
+      if (isAbortError(error, options.signal) && !timedOut) throw new AbortedError();
+      if (error instanceof OrdoError) throw error;
+      const detail = timedOut
+        ? 'The request timed out. The connection may be slow or unavailable.'
+        : networkFailureMessage(error);
+      throw new NetworkError(detail, { cause: error, code: 'network_error' });
+    } finally {
+      if (timer) clearTimeout(timer);
+      options.signal?.removeEventListener('abort', onAbort);
+    }
+  }
+
+  private async sleep(ms: number, signal?: AbortSignal): Promise<void> {
+    if (signal?.aborted) throw new AbortedError();
+    const waitMs = Math.max(0, ms);
+    if (this.sleepImpl) {
+      await this.sleepImpl(waitMs);
+      if (signal?.aborted) throw new AbortedError();
+      return;
+    }
+    if (waitMs === 0) return;
+    await new Promise<void>((resolve, reject) => {
+      let settled = false;
+      const timer = setTimeout(() => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        resolve();
+      }, waitMs);
+      const onAbort = () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        cleanup();
+        reject(new AbortedError());
+      };
+      const cleanup = () => signal?.removeEventListener('abort', onAbort);
+      signal?.addEventListener('abort', onAbort, { once: true });
+    });
   }
 
   private async raiseHttpError(response: Response): Promise<never> {
     let code = '';
     let message = '';
     let balanceCredits: number | undefined;
+    const retryAfterSeconds =
+      response.status === 429
+        ? parseRetryAfterSeconds(response.headers.get('retry-after'), this.now().getTime())
+        : undefined;
     try {
       const body = (await response.json()) as {
         code?: string;
@@ -297,13 +500,16 @@ export class HttpApiClient implements ApiClient {
       throw new AuthError(`${signatureMessage}${detail}`, { code });
     }
     if (response.status === 401 || code === 'unauthorized') {
-      throw new AuthError(message ? `${message} Run \`ordo login\` to sign in again.` : undefined);
+      throw new AuthError(message ? `${message.replace(/[.\s]+$/, '')}. Run \`ordo login\` to sign in again.` : undefined);
     }
     if (response.status === 402 || code === 'insufficient_balance') {
       throw new InsufficientBalanceError(balanceCredits, message || undefined);
     }
     if (response.status === 429 || code === 'rate_limited') {
-      throw new RateLimitError(message || undefined);
+      throw new RateLimitError(
+        message || undefined,
+        retryAfterSeconds !== undefined ? { retryAfterSeconds } : undefined,
+      );
     }
     if (response.status === 400 || code === 'invalid_request') {
       throw new InvalidRequestError(message || undefined);
@@ -314,6 +520,36 @@ export class HttpApiClient implements ApiClient {
       status: response.status,
       balanceCredits,
     });
+  }
+}
+
+function isRetryableStatus(status: number): boolean {
+  return RETRYABLE_HTTP_STATUSES.has(status);
+}
+
+function isRetryableTransportError(error: unknown): boolean {
+  return error instanceof NetworkError && error.code === 'network_error';
+}
+
+function isTokenEvent(event: ServerEvent): boolean {
+  switch (event.type) {
+    case 'delta':
+      return event.text.length > 0;
+    case 'tool_calls':
+    case 'usage':
+    case 'done':
+    case 'error':
+      return true;
+    default:
+      return false;
+  }
+}
+
+async function cancelResponseBody(response: Response): Promise<void> {
+  try {
+    await response.body?.cancel();
+  } catch {
+    // Body may already be consumed or locked; ignore.
   }
 }
 

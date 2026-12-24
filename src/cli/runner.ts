@@ -142,10 +142,14 @@ export async function runNewCommand(
   });
 }
 
-export async function runDoctorCommand(services: CliServices, exit: ExitSetter): Promise<void> {
+export async function runDoctorCommand(
+  services: CliServices,
+  exit: ExitSetter,
+  options: { report?: boolean } = {},
+): Promise<void> {
   await guard(services, exit, async () => {
     const { doctorHandler } = await import('./doctor.js');
-    const result = await doctorHandler(services);
+    const result = await doctorHandler(services, { report: options.report === true });
     emit(services, result);
     if (!result.ok) exit.set(1);
   });

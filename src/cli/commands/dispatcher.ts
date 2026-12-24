@@ -4,6 +4,7 @@ import { sanitizeModelText } from '../../core/modelLabel.js';
 import type { AgentState } from '../../core/types.js';
 import type { CliServices } from '../context.js';
 import { findCommand } from '../slashCommands.js';
+import { recordAction } from '../../system/actionLog.js';
 import {
   contextHandler,
   helpHandler,
@@ -61,6 +62,7 @@ export class CliCommandDispatcher implements CommandDispatcher {
   }
 
   private async dispatchUnsafe(invocation: SlashInvocation): Promise<CommandResult> {
+    recordAction(`slash /${invocation.name.slice(0, 40)}`);
     const spec = findCommand(invocation.name);
     if (!spec) {
       return {

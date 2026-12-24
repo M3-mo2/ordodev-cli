@@ -1,11 +1,11 @@
 # OrdoDev CLI
 
-Interactive terminal agent for [Ordo](https://t.me/OrdoBot) — Claude-Code/Codex-style inline terminal chat with normal terminal scrollback, a sticky bottom composer/status footer, and an optional full-screen mode. It opens with a big gradient figlet **OrdoDev** startup wordmark and rounded welcome panel, then pins only the input box and status/shortcut line at the bottom while transcript, tools and output scroll naturally. Includes an animated activity/spinner, syntax-highlighted markdown with clean aligned tables, coloured diffs, restyled slash-command palette, server-defined/client-executed tools, approvals, queued prompts, and encrypted local sessions. The backend model is always shown as **`Ordo`**.
+OrdoDev (`ordo` / `ordodev`) is an interactive terminal coding agent for **Ordo** — a Claude-Code/Codex-style REPL with normal terminal scrollback, a sticky bottom composer/status footer, local tool execution, approvals, encrypted local sessions, and an optional full-screen mode. The backend model is always shown as **Ordo**.
 
-- **Server is the brain**: hidden system prompt, provider keys, billing/wallet live on the Ordo server.
-- **Credits**: balances and usage costs are shown in credits (`cr`), where **1 credit = $0.03**. Old servers that only return cents are converted automatically (cents / 3).
-- **CLI is the hands**: terminal UI, local conversation, and tool execution inside your project directory.
-- Installs from npm with two command aliases: **`ordo`**, **`ordodev`** (the old `od` alias collided with coreutils `od` on Termux, so it was removed).
+- **Server is the brain**: hidden system prompt, provider keys, billing/wallet and tool definitions live on the Ordo service.
+- **CLI is the hands**: terminal UI, local conversation history, and tool execution inside your project directory.
+- **No telemetry**: the CLI has no analytics or usage reporting; prompts go to the Ordo service over signed requests (see [Privacy](#privacy) and [`docs/PRIVACY.md`](docs/PRIVACY.md)).
+- Public contact and sign-in bot: [@OrdoLabsBot](https://t.me/OrdoLabsBot).
 
 ## Install
 
@@ -13,9 +13,15 @@ Interactive terminal agent for [Ordo](https://t.me/OrdoBot) — Claude-Code/Code
 npm i -g ordodev
 ```
 
-Requires Node.js >= 20. `@napi-rs/keyring` is an optional dependency: if the native OS keychain is unavailable the CLI falls back to `~/.ordodev/credentials.json` (AES-256-GCM encrypted, mode `600`) automatically.
+Installs two command aliases: **`ordo`** and **`ordodev`** (the old `od` alias collided with coreutils `od` on Termux and was removed). Published npm files are limited to `dist/` (+ README/LICENSE/package.json).
 
-### Termux (Android)
+**Requirements**
+
+- **Node.js >= 20** (Node 20 LTS or Node 22 are tested in CI).
+- A colour TTY is recommended for the interactive UI; `-p` and non-TTY output work without one.
+- `@napi-rs/keyring` is an optional dependency. If the native OS keychain is unavailable, credentials fall back automatically to `~/.ordodev/credentials.json` (AES-256-GCM encrypted, mode `600`).
+
+**Termux (Android)**
 
 ```bash
 pkg update && pkg install nodejs-lts git
@@ -24,52 +30,117 @@ ordo login
 ordo doctor
 ```
 
-Termux gets the inline scrollback + sticky-footer UI, `$PREFIX/bin/sh`/`$PREFIX/bin` PATH integration, `$TMPDIR`/`$PREFIX/tmp` temp files, and the encrypted file credential fallback (no libsecret required). The first-run screen fits the phone terminal (e.g. 40×20) with the sign-in link on-screen and tries `termux-open-url` to open Telegram; rotating or resizing the phone reflows the logo, card and spinner without distortion. See [`docs/TERMUX.md`](docs/TERMUX.md) for same-device login, troubleshooting and what was tested vs. needs a real phone.
+Termux gets the inline scrollback + sticky-footer UI, `$PREFIX/bin/sh` / `$PREFIX/bin` PATH integration, `$TMPDIR`/`$PREFIX/tmp` temp files, `termux-open-url` best-effort sign-in link opening, and the encrypted file credential fallback (no libsecret required). See [`docs/TERMUX.md`](docs/TERMUX.md).
 
-## Quick start
+## First run & sign-in
 
 ```bash
-ordo login     # opens a Telegram deep link; press Start in the bot
+ordo login     # prints a Telegram link + device code; press Start in @OrdoLabsBot
 ordo           # interactive REPL in the current directory
 ```
 
-Or run a one-shot prompt for scripts:
+Running `ordo` without stored credentials opens the welcome sign-in screen instead of a bare error: the responsive OrdoDev wordmark/banner and a live sign-in card with the Telegram verification link, waiting spinner, automatic code refresh/retry, and `Esc`/`Ctrl+C` cancel. On approval the signed credentials (`token` + `device_id` + `device_secret`) are stored encrypted and the normal interactive TUI launches. If stored credentials are legacy or rejected (`401`), the next `ordo` launch routes to the same welcome screen to sign in again.
+
+Non-interactive one-shot prompts for scripts:
 
 ```bash
 ordo -p "summarize README.md"
 ```
 
-### First run without credentials (welcome sign-in)
+### Update notice
 
-Run `ordo` in a terminal without stored credentials and it opens the full welcome screen instead of a bare error: the responsive **OrdoDev** wordmark/banner (animated gradient sweep in colour TTYs, static under NO_COLOR / `ORDODEV_ASCII` / `ORDODEV_NO_ANIMATION=1` / non-TTY), the subtitle `Sign in to Ordo to start — it takes a tap.`, and a bright sign-in card containing the Telegram verification link from `POST /dev/v1/auth/device` (shown in full, wrapped like the rest of the card on narrow phones, with an OSC-8 hyperlink where supported), a spinner with elapsed seconds (`Waiting for you to approve in Telegram…`), and the `ordo login` alternative.
+Once per day (cached at `~/.ordodev/update-check.json`) the CLI checks npm `ordodev` in a background non-blocking request (~3 s timeout) and prints one line after the banner on a TTY when a newer version exists:
 
-While waiting the card stays live: expired device codes automatically fetch a fresh link, weak-network errors show `Connection problem — retrying…` and keep retrying with backoff, and `Esc` / `Ctrl+C` cancels cleanly with a goodbye line (exit `0`, cursor/raw mode restored). On approval the same signed credentials as `ordo login` are stored encrypted (`token` + `device_id` + `device_secret`), a success line like `Signed in as @you · 50.00 cr` is printed, and the normal interactive TUI launches immediately at the current terminal size without repeating the banner. `ordo login` remains the line-mode entry point sharing the same device-login implementation.
+```text
+Update available 0.16.0 → 0.17.0 · npm i -g ordodev@latest
+```
 
-Interactivity needs a TTY. Scripted/non-TTY `ordo` (and `ordo -p "..."` without credentials) prints the sign-in link plus a one-line hint to run `ordo login` and exits `1` without polling. If stored credentials are legacy (missing device secret) or rejected with `401`, the next `ordo` launch routes to this same welcome screen with `Your sign-in needs a refresh — sign in again to continue.` instead of a raw API error. The welcome screen and TUI reflow immediately on resize/rotation (SIGWINCH), fitting the logo to the width and clamping boxes to the terminal.
+It is silent when offline or when the check fails, is skipped in `-p`/non-TTY runs, and can be disabled with `ORDODEV_NO_UPDATE_CHECK=1`.
 
 ## Commands
 
+### CLI commands
+
 | Command | Description |
 | --- | --- |
-| `ordo` | Interactive inline terminal chat (first run without credentials opens the welcome sign-in screen, then launches the TUI): big animated OrdoDev banner + width-correct welcome panel in normal scrollback, sticky bottom composer + status/shortcut footer via terminal scroll region (DECSTBM), live assistant answer/activity/approval/queue, terminal scrollbar/mouse-wheel scrolling; falls back to plain inline composer when scroll regions are unavailable; `ORDODEV_FULLSCREEN=1` opts into the alternate-screen renderer |
-| `ordo -p "prompt"` / `ordo --print "prompt"` | Non-interactive one-shot turn loop; prints final assistant text, exits `0`/`1` (without credentials prints the sign-in link + one-line hint and exits `1`) |
-| `ordo login` | Line-mode device flow: calls `/auth/device`, shows link + code, polls `/auth/token` every 2s until authorized or expired (10 min), stores token + device credentials (shares the welcome flow implementation) |
-| `ordo logout` | Revokes token on server and deletes it locally |
+| `ordo` | Interactive inline terminal chat (first run without credentials opens welcome sign-in, then launches the TUI) |
+| `ordo -p "prompt"` / `ordo --print "prompt"` | Non-interactive one-shot turn loop; prints final assistant text, exits `0`/`1` |
+| `ordo login` | Device-flow sign-in: shows Telegram link + code, stores token + device credentials |
+| `ordo logout` | Revokes token on the server and deletes it locally |
 | `ordo whoami` | Shows signed-in user and balance in credits |
-| `ordo sessions` | Lists sessions from the daemon (id, live state, title, updated, messages, tokens, cost, balance in credits; auto-starts the daemon) |
-| `ordo resume [id]` | Attaches to a stored/running daemon session interactively (no id = most recent; exits stop the work you own) |
-| `ordo attach [id]` | Attaches to a daemon session (same live stream; no id = most recent; exits stop the work you own) |
-| `ordo daemon [status\|stop\|restart]` | Inspect/control the background session daemon (`ordo daemon` starts it) |
+| `ordo sessions` | Lists sessions from the daemon (id, state, title, updated, messages, tokens, cost, balance) |
+| `ordo resume [id]` | Attaches to a stored/running daemon session interactively (no id = most recent) |
+| `ordo attach [id]` | Attaches to a daemon session (same live stream; no id = most recent) |
 | `ordo new` | Starts a fresh interactive session while older daemon sessions keep running until you exit |
-| `ordo config [get <key> \| set <key> <value>]` | Reads/writes `~/.ordodev/config.json` |
-| `ordo doctor` | Cheap local environment probe (Termux, shell candidates, temp dir, keychain, sticky footer, API base, TLS pins) |
+| `ordo daemon [status\|stop\|restart]` | Inspect/control the background session daemon (`ordo daemon` starts it) |
+| `ordo doctor [--report]` | Diagnostic checklist: Node, platform/Termux, config dir, credentials presence, daemon, terminal, server reachability, latest error log |
+| `ordo config [get <key> \| set <key> <value>]` | Reads/writes `~/.ordodev/config.json` (e.g. `ordo config set theme minimal`) |
 | `ordo --version` | Prints version |
 | `ordo --help` | Prints help |
 
-Flags:
+Flags: `--yolo` auto-approves all `write`/`exec` tools (prints a warning); `--approve read,write` auto-approves listed permission classes (useful with `-p`; non-interactive mode denies `write`/`exec` by default).
 
-- `--yolo` — auto-approve all `write`/`exec` tools and print a one-line warning at start.
-- `--approve read,write` — auto-approve listed permission classes (useful with `-p`; non-interactive mode denies `write`/`exec` by default).
+### Interactive slash commands (`/help`)
+
+| Command | Behavior |
+| --- | --- |
+| `/help` | List slash commands and keybindings in a bordered table box |
+| `/sessions` | Live session picker (↑/↓ + Enter to attach, Esc to cancel) |
+| `/new` | Start a fresh session and clear the live view (the previous session keeps running until you exit) |
+| `/resume [id]` | Resume by id, or open the picker when no id is given |
+| `/clear` | Clear the live view without ending the session |
+| `/usage` (alias `/useage`) | Show current balance in dollars + exact credits and this session's token usage |
+| `/context [all]` | Show context-window usage and estimated token breakdown |
+| `/whoami` | Show the signed-in user and balance in credits |
+| `/logout` | Confirm, revoke + delete credentials, and print the login hint |
+| `/quit`, `/exit` | Exit cleanly and stop running turns owned by this client |
+
+Any unknown slash command (including removed commands) prints `Unknown command: /... — type /help`; a line starting with `/` is never sent to the model.
+
+## Credits & pricing
+
+- **Pricing**: **$0.30 per 1M input tokens** and **$1.20 per 1M output tokens** (server-side pricing; the CLI never holds provider keys or the system prompt).
+- **Credits**: balances and usage costs are shown in credits (`cr`), where **1 credit = $0.03** (3 cents). Legacy servers that only return cents are converted automatically (`cents / 3`). `/usage` shows both `$USD` and exact credits.
+- Balances are checked with the Ordo service; top up in the Ordo bot on Telegram ([@OrdoLabsBot](https://t.me/OrdoLabsBot)) if the server reports insufficient balance.
+
+## Troubleshooting with `ordo doctor`
+
+```bash
+ordo doctor           # human-readable checklist with [OK]/[WARN]/[FAIL] lines and a verdict
+ordo doctor --report  # same checks plus a copy-pasteable support summary
+```
+
+`ordo doctor` checks:
+
+- Node.js version (`>=20`), platform/arch, Termux (`PREFIX`, `TERM`) and shell candidates
+- config directory (`~/.ordodev` or `ORDODEV_HOME`) existence and permissions
+- credential presence and device-secret presence (never prints token/secret values)
+- daemon state and socket presence
+- terminal TTY, size, color depth and sticky-footer support
+- network reachability to the Ordo service (prints only `reachable` or `unreachable`, never the hostname/URL)
+- latest local error log path (`~/.ordodev/logs/error-*.log`)
+
+It exits `0` when there are no `FAIL` lines (warnings are allowed) and `1` when a check fails. It never prints tokens, secrets, hostnames or API base URLs.
+
+Crash safety: a fatal TUI error restores the terminal (raw mode, cursor, alternate screen, scroll region), prints a short friendly message with the log path, and writes a sanitized log (`~/.ordodev/logs/error-<timestamp>.log`, max 256 KB, keeps the last 10 files, includes recent actions with secrets/endpoints redacted), then exits `1`.
+
+## Privacy
+
+- **No telemetry / no analytics**: OrdoDev does not collect or send usage analytics, crash reports, or identifiers beyond what is needed to talk to the Ordo service you are signed in to.
+- **Sent to the Ordo service**: prompts, conversation messages, tool results needed for the turn, and device metadata (client version, platform, signed device headers) over signed HTTPS requests.
+- **Stored locally**: encrypted session records (`~/.ordodev/sessions/`), encrypted credentials (keychain or `credentials.json`), per-session input history, config, and local sanitized error logs.
+- See [`docs/PRIVACY.md`](docs/PRIVACY.md) for the full summary and [`docs/SECURITY.md`](docs/SECURITY.md) for encryption/signing details.
+
+## Documentation
+
+- [`docs/PRIVACY.md`](docs/PRIVACY.md) — what is stored locally and sent to the service
+- [`docs/SUPPORT.md`](docs/SUPPORT.md) — contact [@OrdoLabsBot](https://t.me/OrdoLabsBot) and bug-report steps
+- [`docs/TERMUX.md`](docs/TERMUX.md) — Termux/Android notes and troubleshooting
+- [`docs/PROTOCOL.md`](docs/PROTOCOL.md) — server/CLI wire contract
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — layers, folders, extending
+- [`docs/SECURITY.md`](docs/SECURITY.md) — encryption format, signing, path confinement
+
+More UI details, daemon semantics and internals continue below.
 
 ### Background & concurrent sessions (daemon)
 
@@ -159,7 +230,7 @@ See `docs/ARCHITECTURE.md` for the full daemon/IPC/session state-machine design.
 ██║   ██║██╔══██╗██║  ██║██║   ██║██║  ██║██╔══╝  ╚██╗ ██╔╝
 ╚██████╔╝██║  ██║██████╔╝╚██████╔╝██████╔╝███████╗ ╚████╔╝ 
  ╚═════╝ ╚═╝  ╚═╝╚═════╝  ╚═════╝ ╚═════╝ ╚══════╝  ╚═══╝
- OrdoDev 0.7.0 · Ordo
+ OrdoDev 0.17.0 · Ordo
  ╭─ Welcome to OrdoDev ──────────────────────────────────────────────────────╮
  │ Welcome to OrdoDev — your terminal agent for Ordo                         │
  │ • type / for commands · /help lists everything · ? for shortcuts         │
@@ -417,7 +488,7 @@ terminal width (equal margins ±1 column, including odd widths and Arabic/RTL co
 sign-in the sign-in screen is cleared and the normal fresh animated OrdoDev banner + TUI launch
 runs, with no transient starting status message anywhere.
 
-Environment variables (state/API reads live in `src/config/`): `ORDODEV_HOME` (state dir, default `~/.ordodev`), `ORDODEV_API_BASE`, `ORDODEV_TOKEN` (overrides stored token), `ORDODEV_DEBUG=1` (show stack traces), `ORDODEV_THEME=vivid|minimal`, `ORDODEV_ASCII=1` (ASCII glyphs/spinner/wordmark), `ORDODEV_BIDI=auto|on|off` (software bidi override), `ORDODEV_SHAPING=auto|on|off` (Arabic shaping override), `ORDODEV_NO_ANIMATION=1` (skip banner reveal), `ORDODEV_INLINE=1` (force inline; default is inline scrollback + sticky footer), `ORDODEV_FULLSCREEN=1` (opt into the alternate-screen full-screen renderer), `ORDODEV_STICKY=0` (disable the scroll-region sticky footer and fall back to plain inline output), `ORDODEV_REASONING_ROWS=N` (live reasoning ticker lines, default 5, clamped 2–8), `ORDODEV_FPS=N` (full-screen frame coalescing cadence, default `60`), `ORDODEV_NO_SYNC_UPDATE=1` (disable synchronized-update markers), `ORDODEV_MAX_TOOL_ROUNDS=N` (optional tool-round cap; `0`/default = unlimited), `ORDODEV_SHELL=path` (explicit shell; on Windows PowerShell only when set here), `ORDODEV_TLS_PINS=<sha256-spki-base64,...>` (optional TLS SPKI pinning; empty/off by default — see `docs/SECURITY.md` for Cloudflare rotation caveats), `NO_COLOR=1` (disable colours).
+Environment variables (state/API reads live in `src/config/`): `ORDODEV_HOME` (state dir, default `~/.ordodev`), `ORDODEV_API_BASE`, `ORDODEV_TOKEN` (overrides stored token), `ORDODEV_DEBUG=1` (show stack traces), `ORDODEV_THEME=vivid|minimal`, `ORDODEV_ASCII=1` (ASCII glyphs/spinner/wordmark), `ORDODEV_BIDI=auto|on|off` (software bidi override), `ORDODEV_SHAPING=auto|on|off` (Arabic shaping override), `ORDODEV_NO_ANIMATION=1` (skip banner reveal), `ORDODEV_INLINE=1` (force inline; default is inline scrollback + sticky footer), `ORDODEV_FULLSCREEN=1` (opt into the alternate-screen full-screen renderer), `ORDODEV_STICKY=0` (disable the scroll-region sticky footer and fall back to plain inline output), `ORDODEV_REASONING_ROWS=N` (live reasoning ticker lines, default 5, clamped 2–8), `ORDODEV_FPS=N` (full-screen frame coalescing cadence, default `60`), `ORDODEV_NO_SYNC_UPDATE=1` (disable synchronized-update markers), `ORDODEV_MAX_TOOL_ROUNDS=N` (optional tool-round cap; `0`/default = unlimited), `ORDODEV_SHELL=path` (explicit shell; on Windows PowerShell only when set here), `ORDODEV_TLS_PINS=<sha256-spki-base64,...>` (optional TLS SPKI pinning; empty/off by default — see `docs/SECURITY.md` for Cloudflare rotation caveats), `NO_COLOR=1` (disable colours), `ORDODEV_NO_UPDATE_CHECK=1` (disable the daily npm update notice).
 
 ## Tools
 
@@ -479,6 +550,8 @@ Full docs:
 
 - [docs/PROTOCOL.md](docs/PROTOCOL.md) — server/CLI wire contract (auth, `/chat` SSE, turn loop)
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — layers, folders, extending with tools/UIs/endpoints
+- [docs/PRIVACY.md](docs/PRIVACY.md) — local data and what is sent to the Ordo service
+- [docs/SUPPORT.md](docs/SUPPORT.md) — support and bug-report steps via @OrdoLabsBot
 - [docs/SECURITY.md](docs/SECURITY.md) — encryption format, key/token storage, path confinement, history file
 
 ## Development
@@ -521,3 +594,15 @@ Pack check:
 ```bash
 npm pack --dry-run
 ```
+
+
+### Release checklist
+
+1. Bump the version in `package.json`, `package-lock.json` (root package entry), `src/version.ts`, and the README.
+2. `npm ci`
+3. `npx tsc --noEmit`
+4. `npm test`
+5. `npm run build`
+6. `node scripts/release-check.mjs --tests-passed`
+7. `npm pack --dry-run` (only `dist/` + README/LICENSE/package.json ship)
+8. Commit, tag, and publish from the release branch; verify `.github/workflows/ci.yml` is green on Node 20 and 22.

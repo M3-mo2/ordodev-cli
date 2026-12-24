@@ -134,10 +134,11 @@ export function buildProgram(services: CliServices, exit: ExitSetter): Command {
 
   program
     .command('doctor')
-    .description('show environment and Termux/keychain diagnostics')
-    .action(async () => {
+    .description('run environment, credential, daemon, terminal and network diagnostics')
+    .option('--report', 'print a detailed support report (never includes secrets or URLs)')
+    .action(async (options: { report?: boolean }) => {
       const { runDoctorCommand } = await loadRunner();
-      await runDoctorCommand(services, exit);
+      await runDoctorCommand(services, exit, options);
     });
 
   program

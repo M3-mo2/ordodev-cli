@@ -20,6 +20,26 @@ export function redactString(text: string, secrets: readonly string[] = []): str
   return out;
 }
 
+/** Redact an API base URL and its hostname wherever they appear in text. */
+export function redactEndpoint(text: string, apiBase?: string | null): string {
+  let out = text;
+  if (!apiBase) return out;
+  const trimmed = apiBase.trim();
+  if (!trimmed) return out;
+  let hostname = '';
+  try {
+    hostname = new URL(trimmed).hostname;
+  } catch {
+    hostname = trimmed.replace(/^https?:\/\//i, '').split('/')[0] ?? '';
+  }
+  const needles = [trimmed, hostname].filter((needle) => needle.length >= 3);
+  for (const needle of needles) {
+    const escaped = needle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    out = out.replace(new RegExp(escaped, 'gi'), '[endpoint]');
+  }
+  return out;
+}
+
 export function redactValue(value: unknown, secrets: readonly string[] = [], depth = 0): unknown {
   if (depth > 6) return '[Truncated]';
   if (typeof value === 'string') return redactString(value, secrets);

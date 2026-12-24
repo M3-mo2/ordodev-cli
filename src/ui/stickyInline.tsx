@@ -22,6 +22,7 @@ import { StickyTerminal } from './stickyFooter.js';
 
 export type StickyScrollItem =
   | { kind: 'banner'; key: string }
+  | { kind: 'notice'; key: string; text: string }
   | { kind: 'entry'; key: string; entry: TranscriptEntry };
 
 export interface StickyInlineProps {
@@ -192,6 +193,8 @@ export function StickyInline(props: StickyInlineProps) {
           width: footer.contentWidth + 2,
           theme: current.theme,
         });
+      } else if (item.kind === 'notice') {
+        lines = [{ segments: [{ text: item.text }] }];
       } else {
         const timing = current.reasoningTimes.get(item.entry.id);
         const elapsed = timing ? Math.max(0, timing.last - timing.start) : undefined;

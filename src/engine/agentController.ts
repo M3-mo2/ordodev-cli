@@ -1,6 +1,7 @@
 /** UI-agnostic AgentController implementation: owns state, history, approval and turn loop. */
 
 import { traceEnd, traceStart } from '../system/perfTrace.js';
+import { recordAction } from '../system/actionLog.js';
 import {
   AbortedError,
   isTransientNetworkError,
@@ -197,6 +198,7 @@ export class OrdoAgentController implements AgentController {
 
   async submit(text: string, options: SubmitOptions = {}): Promise<void> {
     if (text.trim() === '') return;
+    recordAction('turn submit');
     if (this.state.status === 'streaming' || this.state.status === 'awaiting_approval') {
       this.steer(text, options);
       return;

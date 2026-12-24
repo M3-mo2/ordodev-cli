@@ -11,6 +11,7 @@ export interface RawEnv {
   noDaemon?: boolean;
   maxSessions?: number;
   keepSessions?: boolean;
+  noUpdateCheck?: boolean;
   tlsPins?: string[];
 }
 
@@ -27,6 +28,8 @@ export function readEnv(): RawEnv {
     maxSessions: parsePositiveInt(process.env.ORDODEV_MAX_SESSIONS),
     keepSessions:
       process.env.ORDODEV_KEEP_SESSIONS === '1' || process.env.ORDODEV_KEEP_SESSIONS === 'true',
+    noUpdateCheck:
+      process.env.ORDODEV_NO_UPDATE_CHECK === '1' || process.env.ORDODEV_NO_UPDATE_CHECK === 'true',
     tlsPins: parseList(process.env.ORDODEV_TLS_PINS),
   };
 }
