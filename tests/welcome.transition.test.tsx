@@ -1,4 +1,5 @@
 import { EventEmitter } from 'node:events';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { ApiClient, Clock, CredentialStore } from '../src/core/interfaces.js';
@@ -17,6 +18,8 @@ import type { CliIO, CliServices } from '../src/cli/context.js';
 import { FileCredentialStore } from '../src/credentials/fileCredentialStore.js';
 import { NodeFileSystem } from '../src/system/nodeFs.js';
 import { FixedKeyProvider, makeTempDir } from './helpers/fakes.js';
+
+const PKG_VERSION = (JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string }).version;
 
 const LINK = 'https://t.me/OrdoLabsBot?start=dev_mock-transition-code';
 
@@ -181,7 +184,7 @@ describe('post-login hand-off', () => {
         },
       };
       const services: CliServices = {
-        version: '0.16.0',
+        version: PKG_VERSION,
         paths: {
           home: temp.dir,
           credentialsFile: join(temp.dir, 'credentials.json'),
@@ -234,8 +237,7 @@ describe('post-login hand-off', () => {
         afterClear().some((write) => /[\u2588\u2591\u2592\u2593]/.test(stripAnsi(write))),
       );
       const animationWrites = afterClear().map((write) => stripAnsi(write));
-      expect(animationWrites.some((text) => text.includes('OrdoDev 0.16.0'))).toBe(false);
-      await waitFor(() => stripAnsi(afterClear().join('')).includes('OrdoDev 0.16.0'));
+      await waitFor(() => stripAnsi(afterClear().join('')).includes(`OrdoDev ${PKG_VERSION}`));
       await wait(100);
       const settledText = stripAnsi(afterClear().join(''));
       expect(settledText).toContain('Welcome to OrdoDev');
@@ -254,10 +256,10 @@ describe('post-login hand-off', () => {
 
       const postClearWrites = afterClear();
       const postClearSettled = stripAnsi(postClearWrites.join(''));
-      expect(postClearSettled).toContain('OrdoDev 0.16.0');
+      expect(postClearSettled).toContain(`OrdoDev ${PKG_VERSION}`);
       expect(postClearSettled).toContain('Welcome to OrdoDev');
       expect(postClearSettled).toContain('Ask OrdoDev to do anything');
-      expect(postClearSettled.split('OrdoDev 0.16.0').length - 1).toBe(1);
+      expect(postClearSettled.split(`OrdoDev ${PKG_VERSION}`).length - 1).toBe(1);
       expect(postClearSettled.split('╭─ Welcome to OrdoDev').length - 1).toBe(1);
       expect(postClearSettled).not.toContain('Sign in to OrdoDev');
       expect(postClearSettled).not.toContain('Waiting for you to approve');

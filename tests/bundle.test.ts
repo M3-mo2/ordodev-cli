@@ -111,7 +111,12 @@ describe('bundle hardening (server-owned tools + obfuscation + publish list)', (
       cwd: root,
       encoding: 'utf8',
     });
-    const parsed = JSON.parse(output) as Array<{ files: Array<{ path: string }> }>;
+    // CI npm may prefix notices/ANSI progress; keep only the JSON payload.
+    const cleaned = output.replace(/\u001b\[[0-9;]*[A-Za-z]/g, '');
+    const start = cleaned.indexOf('[');
+    const parsed = JSON.parse(cleaned.slice(Math.max(0, start))) as Array<{
+      files: Array<{ path: string }>;
+    }>;
     const files = parsed[0]?.files.map((entry) => entry.path) ?? [];
     expect(files.length).toBeGreaterThan(0);
     for (const file of files) {
