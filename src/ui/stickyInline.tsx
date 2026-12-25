@@ -16,7 +16,7 @@ import {
   type FullscreenOverlayState,
 } from './fullscreen.js';
 import { formatBannerLines } from './banner.js';
-import { logoRevealFrames } from './logo.js';
+import { brandRevealFrames } from './logo.js';
 import { renderEntryLines, type StyledLine } from './entryLines.js';
 import { StickyTerminal } from './stickyFooter.js';
 
@@ -44,6 +44,7 @@ export interface StickyInlineProps {
   bannerRevealed: boolean;
   animateBanner: boolean;
   showBanner?: boolean;
+  home?: boolean;
   bannerFrame: number;
   startedAt: number | null;
   clockTick: number;
@@ -109,7 +110,7 @@ export function StickyInline(props: StickyInlineProps) {
   }
   const terminal = terminalRef.current;
   const revealFrames = useMemo(
-    () => (props.animateBanner ? logoRevealFrames(props.columns, props.theme) : []),
+    () => (props.animateBanner ? brandRevealFrames(props.columns, props.theme) : []),
     [props.animateBanner, props.columns, props.theme],
   );
 
@@ -135,6 +136,7 @@ export function StickyInline(props: StickyInlineProps) {
       activityLabel: current.activityLabel,
       background: current.background,
       detach: current.detach,
+      home: current.home === true,
     });
 
     const maxReserved = rows >= 2 ? rows - 1 : 1;

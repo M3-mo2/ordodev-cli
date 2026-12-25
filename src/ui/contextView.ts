@@ -402,7 +402,7 @@ export function renderContextLines(
     ascii: options.ascii ?? theme.ascii,
   });
   const box = theme.glyphs.box;
-  const borderColor = roleColor(theme, 'border');
+  const borderColor = roleColor(theme, 'tableBorder') ?? roleColor(theme, 'border');
   const borderStyle = borderColor ? { color: borderColor } : {};
   const title = ' Context ';
   const remaining = Math.max(0, metrics.panelWidth - 2 - displayWidth(title) - 1);
@@ -411,7 +411,7 @@ export function renderContextLines(
     segments: [
       { text: box.topLeft, ...borderStyle },
       { text: box.horizontal, ...borderStyle },
-      { text: title, ...borderStyle, bold: true },
+      { text: title, ...borderStyle, bold: true, color: roleHex(theme, 'accent') },
       { text: box.horizontal.repeat(remaining), ...borderStyle },
       { text: box.topRight, ...borderStyle },
     ],

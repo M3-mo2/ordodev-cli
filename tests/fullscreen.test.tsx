@@ -418,7 +418,7 @@ describe('fullscreen app integration', () => {
     expect(text).toContain('OrdoDev 0.10.0');
     expect(text).toContain('hello fullscreen');
     expect(text).toContain('fullscreen answer');
-    expect(text).toContain('Ask OrdoDev to do anything');
+    expect(text).toContain('What can I do for you?');
     expect(text).toContain('Ordo');
     expect(frame).not.toContain('\x1b[2J');
     view.unmount();

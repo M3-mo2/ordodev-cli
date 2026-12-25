@@ -9,7 +9,7 @@ import { App } from '../src/ui/app.js';
 import { ApprovalPanel } from '../src/ui/components/ApprovalPanel.js';
 import { EntryView } from '../src/ui/components/EntryView.js';
 import { ActivityBar, StatusBar } from '../src/ui/components/StatusBar.js';
-import { CommandPalette, moveSelection } from '../src/ui/palette.js';
+import { CommandPalette, moveSelection } from '../src/ui/commandPalette.js';
 import { resolveTheme } from '../src/ui/theme.js';
 
 const theme = resolveTheme({}, false);
@@ -151,11 +151,10 @@ describe('EntryView', () => {
     };
     const toolView = render(<EntryView entry={tool} width={80} theme={theme} />);
     const toolFrame = toolView.lastFrame() ?? '';
-    expect(toolFrame).toContain('Edited src/a.ts (+2 -0)');
+    expect(toolFrame).toContain('✓ write_file src/a.ts');
+    expect(toolFrame).toContain('+2 -0 lines');
     expect(toolFrame).toContain('1 +one');
     expect(toolFrame).toContain('2 +two');
-    expect(toolFrame).not.toContain('✓');
-    expect(toolFrame).not.toContain('write_file');
     toolView.unmount();
 
     const run: TranscriptEntry = {
@@ -171,11 +170,11 @@ describe('EntryView', () => {
     };
     const runView = render(<EntryView entry={run} width={80} theme={theme} />);
     const runFrame = runView.lastFrame() ?? '';
-    expect(runFrame).toContain('Ran npm test');
+    expect(runFrame).toContain('✓ run_command "npm test"');
     expect(runFrame).toContain('└ line3');
     expect(runFrame).toContain('line5');
     expect(runFrame).not.toContain('line1');
-    expect(runFrame).toContain('+2 lines');
+    expect(runFrame).toContain('▸ 2 lines hidden');
     runView.unmount();
   });
 });

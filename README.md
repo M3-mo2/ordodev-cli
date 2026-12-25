@@ -52,7 +52,7 @@ ordo -p "summarize README.md"
 Once per day (cached at `~/.ordodev/update-check.json`) the CLI checks npm `ordodev` in a background non-blocking request (~3 s timeout) and prints one line after the banner on a TTY when a newer version exists:
 
 ```text
-Update available 0.16.0 → 0.17.0 · npm i -g ordodev@latest
+Update available 0.17.0 → 0.18.1 · npm i -g ordodev@latest
 ```
 
 It is silent when offline or when the check fails, is skipped in `-p`/non-TTY runs, and can be disabled with `ORDODEV_NO_UPDATE_CHECK=1`.
@@ -224,40 +224,22 @@ See `docs/ARCHITECTURE.md` for the full daemon/IPC/session state-machine design.
 ### Interactive UI
 
 ```text
- ██████╗ ██████╗ ██████╗  ██████╗ ██████╗ ███████╗██╗   ██╗
-██╔═══██╗██╔══██╗██╔══██╗██╔═══██╗██╔══██╗██╔════╝██║   ██║
-██║   ██║██████╔╝██║  ██║██║   ██║██║  ██║█████╗  ██║   ██║
-██║   ██║██╔══██╗██║  ██║██║   ██║██║  ██║██╔══╝  ╚██╗ ██╔╝
-╚██████╔╝██║  ██║██████╔╝╚██████╔╝██████╔╝███████╗ ╚████╔╝ 
- ╚═════╝ ╚═╝  ╚═╝╚═════╝  ╚═════╝ ╚═════╝ ╚══════╝  ╚═══╝
- OrdoDev 0.17.0 · Ordo
- ╭─ Welcome to OrdoDev ──────────────────────────────────────────────────────╮
- │ Welcome to OrdoDev — your terminal agent for Ordo                         │
- │ • type / for commands · /help lists everything · ? for shortcuts         │
- │ • Esc interrupts · Enter steers while running · Tab holds in queue · Ctrl+Q quits │
- │ model Ordo · session sess-1a2b · balance 49.85 cr                         │
- │ cwd ~/projects/app                                                        │
- ╰───────────────────────────────────────────────────────────────────────────╯
+                       ▰  OrdoDev  ▰
+                    OrdoDev 0.18.1 · Ordo
+      ╭─ Welcome to OrdoDev ──────────────────────────────────────────╮
+      │ Welcome to OrdoDev — your terminal agent for Ordo             │
+      │ • › commands · ? shortcuts · Ctrl+Q quit                     │
+      │ model Ordo · session sess-1a2b · balance 49.85 cr            │
+      │ cwd ~/projects/app                                           │
+      ╰───────────────────────────────────────────────────────────────╯
 
  › refactor the greeting helper and run the tests
  • I'll update `src/greet.ts` and run the test suite.
- • Edited src/greet.ts (+1 -1)
-     1 -export function greet(name) {
-     1 +export function greet(name: string): string {
- • Ran npm test
+ ✓ edit_file src/greet.ts · +1 -1 lines
+   │ 1 -export function greet(name) {
+   │ 1 +export function greet(name: string): string {
+ ✓ run_command "npm test" · 1 line
    └ 42 passing
- ╭─┬──────────┬─────────╮
- │ │ Language │ Passing │
- ├─┼──────────┼─────────┤
- │ │ JS       │      42 │
- ╰─┴──────────┴─────────╯
- ⠋ Working (7s · ↑1.5k · esc to interrupt) · Ordo
-
- ╭───────────────────────────────────────────────────────────────────────────╮
- │ › Ask OrdoDev to do anything                                              │
- ╰───────────────────────────────────────────────────────────────────────────╯
- Ordo · …/projects/app · 12.3k / 128k ctx · 10% used ▰▱▱▱ · 12.00 cr
- ? for shortcuts · / commands · Ctrl+T transcript
 ```
 
 By default the interactive UI is a **normal terminal chat**: the banner, welcome panel,
@@ -351,9 +333,7 @@ history exceeds the screen; `PgUp`/`PgDn` (or `Ctrl+U`/`Ctrl+D`) also enter/step
 `q`, or typing/sending a message returns to the live view. Inline wheel scrolling works without
 entering that mode.
 
-The composer is a luminous rounded focal box (borderless below 40 columns) with an accent `›`
-prompt and a dedicated bright `composerBorder` theme role (dimmed slightly when idle, bright
-when focused or while working; plain border under `NO_COLOR`). Arabic/composer text uses the
+The composer is a Cline-style input bar with thin top/bottom rules (borderless below 40 columns), an accent `›` prompt, a dim `What can I do for you?` placeholder, and a subtle idle rule that turns bright accent when focused/working (plain rules under `NO_COLOR`). On wide terminals the home input column is centered with a max width of 88 columns. Arabic/composer text uses the
 same visual-order pipeline as transcripts: it wraps by display width, never clips at either
 edge, maps the logical cursor to the visually correct grapheme/row, and keeps the `›` glyph in
 the left gutter. Bracketed paste (`\x1b[?2004h`) inserts multi-line/large text as one unit and

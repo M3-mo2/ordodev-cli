@@ -11,8 +11,12 @@ const state: AgentState = {
   sessionId: '2af7c2f2-aaaa-bbbb',
   cwd: 'C:\\Users\\shrif\\Desktop\\projectlap',
   model: 'deepseek-v4.1-flash',
-  balanceCents: 36,
+  balanceCredits: 36,
+  costCredits: 0,
   promptTokens: 1200,
+  lastPromptTokens: 1200,
+  lastCompletionTokens: 340,
+  contextWindow: 128000,
   completionTokens: 340,
   transcript: [
     { id: 'u1', kind: 'user', text: 'اعمل ملف hello.py يطبع hi وجرب تشغله' },
@@ -50,13 +54,13 @@ class FakeController implements AgentController {
 }
 
 const dispatcher: CommandDispatcher = {
-  async execute(_inv: SlashInvocation): Promise<CommandResult> { return { kind: 'handled' }; },
+  async dispatch(_inv: SlashInvocation): Promise<CommandResult> { return { lines: [] }; },
 };
 
 describe('frame', () => {
   it('prints', () => {
     const view = render(
-      <App controller={new FakeController()} dispatcher={dispatcher} version="0.3.0" history={createMemoryHistoryStore()} widthOverride={100} />,
+      <App controller={new FakeController()} dispatcher={dispatcher} version="0.3.0" history={createMemoryHistoryStore()} size={{ columns: 100, rows: 40 }} />,
     );
     console.log('\n=====FRAME=====\n' + (view.lastFrame() ?? '').replace(/\x1b\[[0-9;]*m/g, '') + '\n=====END=====');
     view.unmount();

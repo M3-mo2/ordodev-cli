@@ -2,11 +2,12 @@
 
 import { formatBalanceCredits } from '../core/credits.js';
 import { displayModel } from '../core/modelLabel.js';
-import { renderLogoLines } from './logo.js';
+import { renderBrandLine } from './logo.js';
 import { shortenCwd } from './spinner.js';
 import { wrapStyledSegments, type StyledLine, type StyledSegment } from './entryLines.js';
 import { roleColor, type Theme } from './theme.js';
 import { displayWidth, truncateDisplay, truncateMiddleDisplay } from './width.js';
+import { HOME_VIEW_MAX_WIDTH } from './layout.js';
 
 export interface BannerInput {
   version: string;
@@ -79,7 +80,14 @@ function panelContent(
 export function formatBannerLines(input: BannerInput): StyledLine[] {
   const theme = input.theme;
   const glyphs = theme.glyphs;
-  const maxWidth = Math.max(8, Math.floor(input.width) - 2);
+  const fullWidth = Math.max(8, Math.floor(input.width));
+  const available = Math.max(8, fullWidth - 2);
+  const maxWidth = Math.min(available, HOME_VIEW_MAX_WIDTH);
+  const padLeft = Math.max(0, Math.floor((available - maxWidth) / 2));
+  const center = (lineValue: StyledLine): StyledLine =>
+    padLeft > 0
+      ? lineFromSegments([segment(' '.repeat(padLeft)), ...lineValue.segments])
+      : lineValue;
   const model = displayModel(input.model);
   const shortSession = input.sessionId.slice(0, 8) || (theme.ascii ? '-' : '—');
   const sep = theme.ascii ? ' | ' : ' · ';
@@ -87,7 +95,8 @@ export function formatBannerLines(input: BannerInput): StyledLine[] {
 
   const lines: StyledLine[] = [];
   if (input.logo !== false) {
-    lines.push(...renderLogoLines(Math.max(16, Math.floor(input.width)), theme));
+    const brand = renderBrandLine(maxWidth, theme);
+    lines.push(center(brand));
   }
 
   const tagline = wrapStyledSegments(
@@ -98,7 +107,7 @@ export function formatBannerLines(input: BannerInput): StyledLine[] {
     ],
     maxWidth,
   );
-  lines.push(...tagline);
+  lines.push(...tagline.map(center));
 
   if (maxWidth < 24) {
     const meta = `${shortSession}${sep}${balance}`;
@@ -106,14 +115,14 @@ export function formatBannerLines(input: BannerInput): StyledLine[] {
       [segment(`${shortenCwd(input.cwd, maxWidth)}${sep}${meta}`, { dim: true })],
       maxWidth,
     );
-    lines.push(...narrowLines);
+    lines.push(...narrowLines.map(center));
     return lines;
   }
 
   const panelWidth = maxWidth;
   const innerWidth = Math.max(4, panelWidth - 4);
   const title = panelWidth >= 26 ? 'Welcome to OrdoDev' : 'OrdoDev';
-  lines.push(panelTop(title, panelWidth, theme));
+  lines.push(center(panelTop(title, panelWidth, theme)));
 
   const welcome = panelContent(
     [
@@ -124,11 +133,10 @@ export function formatBannerLines(input: BannerInput): StyledLine[] {
     innerWidth,
     theme,
   );
-  lines.push(...welcome);
+  lines.push(...welcome.map(center));
 
   const tips = [
-    `type / for commands${sep}/help lists everything${sep}? for shortcuts`,
-    `Esc interrupts${sep}Enter steers while running${sep}Tab holds in queue${sep}Ctrl+Q quits`,
+    `${theme.ascii ? '/' : '›'} commands${sep}? shortcuts${sep}Ctrl+Q quit`,
   ];
   for (const tip of tips) {
     const tipLines = wrapStyledSegments(
@@ -137,20 +145,20 @@ export function formatBannerLines(input: BannerInput): StyledLine[] {
       { continuationIndent: displayWidth(glyphs.bullet + ' ') },
     );
     for (const wrappedLine of tipLines) {
-      lines.push(...panelContent(wrappedLine.segments, innerWidth, theme));
+      lines.push(...panelContent(wrappedLine.segments, innerWidth, theme).map(center));
     }
   }
 
   const shortCwd = shortenCwd(input.cwd, Math.max(10, innerWidth - 4));
   const meta = `model ${model}${sep}session ${shortSession}${sep}balance ${balance}`;
   for (const wrappedLine of wrapStyledSegments([segment(meta, { dim: true })], innerWidth)) {
-    lines.push(...panelContent(wrappedLine.segments, innerWidth, theme));
+    lines.push(...panelContent(wrappedLine.segments, innerWidth, theme).map(center));
   }
   for (const wrappedLine of wrapStyledSegments([segment(`cwd ${shortCwd}`, { dim: true })], innerWidth)) {
-    lines.push(...panelContent(wrappedLine.segments, innerWidth, theme));
+    lines.push(...panelContent(wrappedLine.segments, innerWidth, theme).map(center));
   }
 
-  lines.push(panelBottom(panelWidth, theme));
+  lines.push(center(panelBottom(panelWidth, theme)));
   return lines;
 }
 

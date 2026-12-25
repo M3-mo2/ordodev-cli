@@ -4,12 +4,12 @@ import { sanitizeModelText } from '../core/modelLabel.js';
 import type { TranscriptEntry } from '../core/types.js';
 import { layoutStyledRuns, stripBidiMarks, hasRtl, type TextStyle } from './textLayout.js';
 import { buildDiff, diffLineBackground, diffLineColor, diffNumberWidth, formatDiffLine } from './diff.js';
-import { parseInline, parseMarkdown, tokenizeCode, type InlineToken, type MarkdownBlock } from './markdown.js';
+import { normalizeCodeLanguage, parseInline, parseMarkdown, tokenizeCode, type InlineToken, type MarkdownBlock } from './markdown.js';
 import { renderContextLines } from './contextView.js';
-import { animatedEllipsis, formatElapsed, formatTokenCount } from './spinner.js';
+import { animatedEllipsis, formatElapsed, formatTokenCount, spinnerFrame } from './spinner.js';
 import { ansiColorCode, shimmerSegments } from './gradient.js';
 import { colorName, roleColor, roleHex, type Theme } from './theme.js';
-import { asArgsRecord, formatToolSummary, summarizeToolResult, toolStatusColor } from './toolFormat.js';
+import { formatToolSummary, summarizeToolResult } from './toolFormat.js';
 import { displayWidth, graphemeWidth, splitGraphemes, truncateDisplay } from './width.js';
 
 import { traceEnd, traceStart } from '../system/perfTrace.js';
@@ -218,22 +218,24 @@ export function clipStyledLines(lines: StyledLine[], maxLines: number, theme: Th
 
 function inlineSegments(tokens: InlineToken[], theme: Theme): StyledSegment[] {
   const segments: StyledSegment[] = [];
+  const foreground = theme.roles.foreground;
+  const base = foreground ? { color: foreground } : {};
   for (const token of tokens) {
     switch (token.type) {
       case 'bold':
-        segments.push(segment(token.text, { bold: true }));
+        segments.push(segment(token.text, { ...base, bold: true }));
         break;
       case 'italic':
-        segments.push(segment(token.text, { italic: true }));
+        segments.push(segment(token.text, { ...base, italic: true }));
         break;
       case 'code':
-        segments.push(segment(token.text, { color: roleHex(theme, 'accent') }));
+        segments.push(segment(token.text, { color: roleHex(theme, 'codeInline'), dim: true }));
         break;
       case 'link':
         segments.push(segment(token.text, { color: roleHex(theme, 'accentAlt') }));
         break;
       default:
-        segments.push(segment(token.text));
+        segments.push(segment(token.text, base));
     }
   }
   if (segments.length === 0) segments.push(segment(''));
@@ -267,9 +269,12 @@ export function computeTableColumnWidths(
   if (sumMin > available) return null;
   const sumNatural = normalized.reduce((sum, value) => sum + value, 0);
   if (sumNatural <= available) return normalized;
-  const widths = [...normalized];
-  let sum = sumNatural;
-  while (sum > available) {
+  const scale = available / sumNatural;
+  const widths = normalized.map((value, index) =>
+    Math.max(mins[index]!, Math.min(value, Math.floor(value * scale))),
+  );
+  let total = widths.reduce((sum, value) => sum + value, 0);
+  while (total > available) {
     let target = -1;
     let bestSlack = 0;
     for (let index = 0; index < cols; index += 1) {
@@ -281,7 +286,21 @@ export function computeTableColumnWidths(
     }
     if (target < 0) return null;
     widths[target]! -= 1;
-    sum -= 1;
+    total -= 1;
+  }
+  while (total < available) {
+    let target = 0;
+    let bestNeed = -1;
+    for (let index = 0; index < cols; index += 1) {
+      const need = normalized[index]! - widths[index]!;
+      if (need > bestNeed) {
+        bestNeed = need;
+        target = index;
+      }
+    }
+    if (bestNeed <= 0) break;
+    widths[target]! += 1;
+    total += 1;
   }
   return widths;
 }
@@ -311,7 +330,7 @@ function padCellLine(
   return { segments: mergeSegments([...line.segments, segment(' '.repeat(missing))]) };
 }
 
-const TABLE_CELL_PADDING = 2;
+const TABLE_CELL_PADDING = 1;
 
 function tableBorder(
   theme: Theme,
@@ -321,7 +340,7 @@ function tableBorder(
   widths: readonly number[],
 ): StyledLine {
   const table = theme.glyphs.table;
-  const style = { color: roleHex(theme, 'tableBorder'), bold: true };
+  const style = { color: roleHex(theme, 'tableBorder') };
   const segments: StyledSegment[] = [segment(left, style)];
   widths.forEach((width, index) => {
     if (index > 0) segments.push(segment(mid, style));
@@ -341,7 +360,7 @@ function renderTableRow(
   rowIndex = 0,
 ): StyledLine[] {
   const table = theme.glyphs.table;
-  const borderStyle = { color: roleHex(theme, 'tableBorder'), bold: true };
+  const borderStyle = { color: roleHex(theme, 'tableBorder') };
   const pad = ' '.repeat(TABLE_CELL_PADDING);
   const height = Math.max(1, ...wrapped.map((lines) => lines.length));
   const output: StyledLine[] = [];
@@ -356,7 +375,6 @@ function renderTableRow(
             segments: padded.segments.map((seg) => ({
               ...seg,
               bold: true,
-              color: seg.color ?? roleHex(theme, 'accent'),
             })),
           }
         : padded;
@@ -464,10 +482,17 @@ export function renderMarkdownTableLines(
       segments = segments.map((seg) => ({
         ...seg,
         bold: true,
-        color: seg.color ?? roleHex(theme, 'accent'),
       }));
     }
-    const wrapped = wrapStyledSegments(segments, widths[column]!, { align: 'none' });
+    const plainCell = plainInlineText(rawCell).trim();
+    if (plainCell !== '' && !/\s/.test(plainCell) && displayWidth(plainCell) > widths[column]!) {
+      return [truncateStyledLine({ segments }, widths[column]!, theme.glyphs.ellipsis)];
+    }
+    const wrapped = wrapStyledSegments(segments, widths[column]!, { align: 'none' }).map((lineValue) =>
+      displayWidth(styledLineText(lineValue)) > widths[column]!
+        ? truncateStyledLine(lineValue, widths[column]!, theme.glyphs.ellipsis)
+        : lineValue,
+    );
     if (wrapped.length > MAX_TABLE_CELL_LINES) {
       const visible = wrapped.slice(0, MAX_TABLE_CELL_LINES - 1);
       return [
@@ -542,7 +567,7 @@ function renderMarkdownLines(
     if (lines.length > 0) lines.push(lineFromText(''));
     switch (block.type) {
       case 'heading': {
-        const base = { bold: true, color: block.level <= 2 ? roleHex(theme, 'accent') : undefined };
+        const base = { bold: true, color: block.level <= 2 ? roleHex(theme, 'accent') : theme.roles.foreground };
         const pre = takePrefix();
         const segments = [
           ...pre.segments,
@@ -602,9 +627,51 @@ function renderMarkdownLines(
               { continuationIndent: pre.indent + markerWidth },
             ),
           );
-          for (const rest of itemLines.slice(1)) {
-            const restSegments = inlineSegments(parseInline(rest), theme);
+          const restLines = itemLines.slice(1);
+          if (restLines.length > 0) {
+            const restText = restLines.join('\n');
+            const restBlocks = parseMarkdown(restText);
+            if (restBlocks.some((restBlock) => restBlock.type === 'table')) {
+              const nestedLines = renderMarkdownLines(
+                restText,
+                Math.max(8, safeWidth - 2),
+                theme,
+                {
+                  marker: '  ',
+                  markerStyle: {},
+                  indentText: '  ',
+                  indent: 2,
+                },
+              );
+              lines.push(...nestedLines);
+              return;
+            }
+          }
+          for (const rest of restLines) {
+            const nested = /^\s{0,3}([-*+]|\d+[.)])\s+(.*)$/.exec(rest);
             const restPre = takePrefix();
+            if (nested) {
+              const nestedOrdered = /\d/.test(nested[1]!);
+              const nestedMarker = nestedOrdered
+                ? `${nested[1]!.replace(/[.)]/, '.')} `
+                : `${theme.glyphs.user} `;
+              const nestedWidth = displayWidth(nestedMarker);
+              const nestedSegments = inlineSegments(parseInline(nested[2] ?? ''), theme);
+              lines.push(
+                ...wrapStyledSegments(
+                  [
+                    ...restPre.segments,
+                    segment('  '),
+                    segment(nestedMarker, { color: roleHex(theme, 'accentAlt') }),
+                    ...nestedSegments,
+                  ],
+                  safeWidth,
+                  { continuationIndent: restPre.indent + 2 + nestedWidth },
+                ),
+              );
+              continue;
+            }
+            const restSegments = inlineSegments(parseInline(rest), theme);
             lines.push(
               ...wrapStyledSegments(
                 [...restPre.segments, segment('  '), ...restSegments],
@@ -632,40 +699,126 @@ function renderMarkdownLines(
       case 'code': {
         const codeLines = tokenizeCode(block.code, block.lang);
         const reserved = rowPrefix ? rowPrefix.indent : 0;
-        for (const codeLine of codeLines) {
-          const segments: StyledSegment[] = [];
-          for (const token of codeLine.tokens) {
-            const text = token.text;
-            switch (token.type) {
-              case 'keyword':
-                segments.push(segment(text, { color: roleHex(theme, 'codeKeyword') }));
-                break;
-              case 'string':
-                segments.push(segment(text, { color: roleHex(theme, 'codeString') }));
-                break;
-              case 'number':
-                segments.push(segment(text, { color: roleHex(theme, 'codeNumber') }));
-                break;
-              case 'comment':
-                segments.push(segment(text, { color: roleHex(theme, 'codeComment'), dim: true }));
-                break;
-              case 'punct':
-                segments.push(segment(text, { color: roleHex(theme, 'codePunct') }));
-                break;
-              default:
-                segments.push(segment(text));
-            }
-          }
-          const raw: StyledLine = { segments: mergeSegments(segments) };
-          const available = Math.max(4, safeWidth - reserved - 1);
+        const boxWidth = Math.max(8, safeWidth - reserved);
+        const label = (block.lang || 'code').trim();
+        const box = theme.glyphs.box;
+        const borderColor = roleHex(theme, 'codeBorder');
+        const accent = roleHex(theme, 'accent');
+        const indentSeg = rowPrefix ? segment(rowPrefix.indentText) : undefined;
+        if (boxWidth >= 16) {
           const pre = takePrefix();
+          const labelText = ` ${label} `;
+          const rem = Math.max(0, boxWidth - 3 - displayWidth(labelText));
           lines.push({
-            segments: [
+            segments: mergeSegments([
               ...pre.segments,
-              segment(' '),
-              ...truncateStyledLine(raw, available).segments,
-            ],
+              segment(box.topLeft, { color: accent }),
+              segment(box.horizontal, { color: accent }),
+              segment(labelText, { color: accent, bold: true }),
+              segment(box.horizontal.repeat(rem), { color: borderColor }),
+              segment(box.topRight, { color: borderColor }),
+            ]),
           });
+          const inner = Math.max(2, boxWidth - 4);
+          for (const codeLine of codeLines) {
+            const segments: StyledSegment[] = [];
+            for (const token of codeLine.tokens) {
+              const text = token.text;
+              switch (token.type) {
+                case 'keyword':
+                  segments.push(segment(text, { color: roleHex(theme, 'codeKeyword') }));
+                  break;
+                case 'string':
+                  segments.push(segment(text, { color: roleHex(theme, 'codeString') }));
+                  break;
+                case 'number':
+                  segments.push(segment(text, { color: roleHex(theme, 'codeNumber') }));
+                  break;
+                case 'comment':
+                  segments.push(segment(text, { color: roleHex(theme, 'codeComment'), dim: true }));
+                  break;
+                case 'punct':
+                  segments.push(segment(text, { color: roleHex(theme, 'codePunct') }));
+                  break;
+                case 'operator':
+                  segments.push(segment(text, { color: roleHex(theme, 'codeOperator') }));
+                  break;
+                case 'function':
+                  segments.push(segment(text, { color: roleHex(theme, 'codeFunction') }));
+                  break;
+                case 'type':
+                  segments.push(segment(text, { color: roleHex(theme, 'codeType') }));
+                  break;
+                default:
+                  segments.push(segment(text, theme.roles.foreground ? { color: theme.roles.foreground } : {}));
+              }
+            }
+            const raw: StyledLine = { segments: mergeSegments(segments) };
+            const truncated = truncateStyledLine(raw, inner, theme.glyphs.ellipsis);
+            const used = displayWidth(styledLineText(truncated));
+            const pad = Math.max(0, inner - used);
+            lines.push({
+              segments: mergeSegments([
+                ...(indentSeg ? [indentSeg] : []),
+                segment(box.vertical, { color: accent }),
+                segment(' '),
+                ...truncated.segments,
+                segment(' '.repeat(pad + 1)),
+                segment(box.vertical, { color: borderColor }),
+              ]),
+            });
+          }
+          lines.push({
+            segments: mergeSegments([
+              ...(indentSeg ? [indentSeg] : []),
+              segment(box.bottomLeft, { color: borderColor }),
+              segment(box.horizontal.repeat(Math.max(0, boxWidth - 2)), { color: borderColor }),
+              segment(box.bottomRight, { color: borderColor }),
+            ]),
+          });
+        } else {
+          for (const codeLine of codeLines) {
+            const segments: StyledSegment[] = [];
+            for (const token of codeLine.tokens) {
+              const text = token.text;
+              switch (token.type) {
+                case 'keyword':
+                  segments.push(segment(text, { color: roleHex(theme, 'codeKeyword') }));
+                  break;
+                case 'string':
+                  segments.push(segment(text, { color: roleHex(theme, 'codeString') }));
+                  break;
+                case 'number':
+                  segments.push(segment(text, { color: roleHex(theme, 'codeNumber') }));
+                  break;
+                case 'comment':
+                  segments.push(segment(text, { color: roleHex(theme, 'codeComment'), dim: true }));
+                  break;
+                case 'operator':
+                  segments.push(segment(text, { color: roleHex(theme, 'codeOperator') }));
+                  break;
+                case 'function':
+                  segments.push(segment(text, { color: roleHex(theme, 'codeFunction') }));
+                  break;
+                case 'type':
+                  segments.push(segment(text, { color: roleHex(theme, 'codeType') }));
+                  break;
+                default:
+                  segments.push(segment(text, { color: roleHex(theme, 'codePunct') }));
+              }
+            }
+            const raw: StyledLine = { segments: mergeSegments(segments) };
+            const available = Math.max(4, safeWidth - reserved - 2);
+            const pre = takePrefix();
+            lines.push({
+              segments: [
+                ...pre.segments,
+                segment(theme.ascii ? '| ' : '│ ', { color: accent }),
+                ...truncateStyledLine(raw, available).segments,
+              ],
+            });
+          }
+          void normalizeCodeLanguage;
         }
         break;
       }
@@ -679,14 +832,49 @@ function renderMarkdownLines(
 export function truncateStyledLine(line: StyledLine, width: number, ellipsis = '…'): StyledLine {
   const text = styledLineText(line);
   if (displayWidth(text) <= width) return line;
-  const truncated = truncateDisplay(text, width, ellipsis);
-  return { segments: [segment(truncated, styleOf(line.segments[0] ?? segment('')))] };
+  const limit = Math.max(0, Math.floor(width));
+  const ellipsisWidth = displayWidth(ellipsis);
+  if (limit <= ellipsisWidth) {
+    return { segments: [segment(truncateDisplay(text, limit, ellipsis), styleOf(line.segments[0] ?? segment('')))] };
+  }
+  const budget = limit - ellipsisWidth;
+  const segments: StyledSegment[] = [];
+  let used = 0;
+  let truncated = false;
+  let lastStyle: TextStyle | undefined;
+  for (const seg of line.segments) {
+    if (truncated) break;
+    let kept = '';
+    for (const grapheme of splitGraphemes(seg.text)) {
+      const w = graphemeWidth(grapheme);
+      if (used + w > budget) {
+        truncated = true;
+        break;
+      }
+      kept += grapheme;
+      used += w;
+    }
+    if (kept !== '') {
+      const next = { ...seg, text: kept };
+      segments.push(next);
+      lastStyle = styleOf(next);
+    }
+  }
+  if (segments.length === 0) {
+    return { segments: [segment(ellipsis, styleOf(line.segments[0] ?? segment('')))] };
+  }
+  segments.push(segment(ellipsis, lastStyle ?? {}));
+  return { segments: mergeSegments(segments) };
 }
 
 
 function renderUser(entry: TranscriptEntry, width: number, theme: Theme): StyledLine[] {
   const prefix = `${theme.glyphs.user} `;
   const prefixWidth = displayWidth(prefix);
+  const blockBg = theme.color ? roleHex(theme, 'userBlockBg') : undefined;
+  const bgStyle = blockBg ? { bg: blockBg } : {};
+  const fullWidth = Math.max(1, Math.floor(width));
+  const contentWidth = Math.max(1, fullWidth - 1);
   const lines = entry.text.split('\n');
   const text = lines
     .map((line, index) => (index === 0 ? line : `${' '.repeat(prefixWidth)}${line}`))
@@ -696,13 +884,28 @@ function renderUser(entry: TranscriptEntry, width: number, theme: Theme): Styled
       segment(prefix, {
         color: roleHex(theme, 'accent'),
         bold: true,
+        ...bgStyle,
       }),
-      segment(text),
+      segment(text, { ...bgStyle, ...(theme.roles.foreground ? { color: theme.roles.foreground } : {}) }),
     ],
-    width,
+    contentWidth,
     { continuationIndent: prefixWidth },
   );
-  return wrapped;
+  return wrapped.map((line) => {
+    const tinted = [
+      segment(' ', bgStyle),
+      ...line.segments.map((seg) => ({
+        ...seg,
+        ...bgStyle,
+      })),
+    ];
+    const used = displayWidth(styledLineText({ segments: tinted }));
+    const missing = Math.max(0, fullWidth - used);
+    if (missing > 0) {
+      tinted.push(segment(' '.repeat(missing), bgStyle));
+    }
+    return { segments: mergeSegments(tinted) };
+  });
 }
 
 function renderReasoning(entry: TranscriptEntry, width: number, theme: Theme, options: EntryRenderOptions): StyledLine[] {
@@ -720,14 +923,15 @@ function renderReasoning(entry: TranscriptEntry, width: number, theme: Theme, op
   const label = live
     ? `Thinking${animatedEllipsis(options.tick ?? 0, theme.ascii)}`
     : 'Thought';
+  const liveGlyph = spinnerFrame(options.tick ?? 0, theme.ascii);
   const headerSegments: StyledSegment[] = [
-    segment(`${live ? theme.glyphs.thinking : theme.glyphs.assistant} `, {
-      color: live ? roleHex(theme, 'accent') : undefined,
-      dim: !live,
+    segment(`${live ? liveGlyph : theme.glyphs.assistant} `, {
+      color: live ? roleHex(theme, 'accent') : roleHex(theme, 'muted'),
+      dim: true,
     }),
     segment(`${label} (${live ? liveMeta : collapsedMeta})`, {
-      dim: !live,
-      color: live ? roleHex(theme, 'assistant') : undefined,
+      dim: true,
+      color: live ? roleHex(theme, 'assistant') : roleHex(theme, 'muted'),
     }),
   ];
   const headerLines = wrapStyledSegments(headerSegments, width);
@@ -789,9 +993,13 @@ export function renderReasoningTicker(
     header ??
     wrapStyledSegments(
       [
-        segment(`${theme.glyphs.thinking} `, { color: roleHex(theme, 'accent') }),
+        segment(`${spinnerFrame(options.tick ?? 0, theme.ascii)} `, {
+          color: roleHex(theme, 'accent'),
+          dim: true,
+        }),
         segment(`Thinking${animatedEllipsis(options.tick ?? 0, theme.ascii)}`, {
           color: roleHex(theme, 'assistant'),
+          dim: true,
         }),
       ],
       width,
@@ -800,83 +1008,72 @@ export function renderReasoningTicker(
   return [resolvedHeader, ...body.slice(-rows)];
 }
 
-function toolAction(tool: NonNullable<TranscriptEntry['tool']>): { label: string; isDiff: boolean } {
-  const record = asArgsRecord(tool.arguments);
-  const status = tool.status;
-  const running = status === 'running' || status === 'awaiting_approval';
-  const path = record && typeof record.path === 'string' ? record.path : '';
-  const command = record && typeof record.command === 'string' ? record.command : '';
-  const pattern = record && typeof record.pattern === 'string' ? record.pattern : '';
-  switch (tool.name) {
-    case 'run_command':
-      return { label: `${running ? 'Running' : 'Ran'} ${command || 'command'}`, isDiff: false };
-    case 'read_file':
-      return { label: `${running ? 'Reading' : 'Read'} ${path || 'file'}`, isDiff: false };
-    case 'write_file':
-    case 'edit_file':
-      return { label: `${running ? 'Editing' : 'Edited'} ${path || 'file'}`, isDiff: true };
-    case 'list_files':
-      return { label: `${running ? 'Listing files in' : 'Listed files in'} ${path || '.'}`, isDiff: false };
-    case 'grep':
-      return {
-        label: `${running ? 'Searching for' : 'Searched for'} ${pattern || 'pattern'}${path ? ` in ${path}` : ''}`,
-        isDiff: false,
-      };
-    default: {
-      const summary = formatToolSummary(tool.name, tool.arguments, 48);
-      return { label: `${running ? 'Running' : 'Ran'} ${tool.name}${summary ? ` ${summary}` : ''}`, isDiff: false };
-    }
+function toolStatusGlyph(
+  status: NonNullable<TranscriptEntry['tool']>['status'],
+  theme: Theme,
+  live: boolean,
+  tick: number | undefined,
+): string {
+  switch (status) {
+    case 'running':
+      return live ? spinnerFrame(tick ?? 0, theme.ascii) : theme.glyphs.toolRunning;
+    case 'done':
+      return theme.glyphs.toolDone;
+    case 'error':
+      return theme.glyphs.toolError;
+    case 'denied':
+      return theme.glyphs.toolDenied;
+    case 'cancelled':
+      return theme.glyphs.toolDenied;
+    case 'awaiting_approval':
+      return theme.glyphs.toolAwaiting;
+    default:
+      return theme.glyphs.toolRunning;
   }
 }
 
-function toolStatusHex(theme: Theme, status: NonNullable<TranscriptEntry['tool']>['status']): string {
-  const role = toolStatusColor(status);
-  switch (role) {
-    case 'green':
+function toolStatusColor(theme: Theme, status: NonNullable<TranscriptEntry['tool']>['status']): string {
+  switch (status) {
+    case 'done':
       return roleHex(theme, 'success');
-    case 'red':
+    case 'error':
       return roleHex(theme, 'error');
-    case 'magenta':
+    case 'denied':
+    case 'cancelled':
       return roleHex(theme, 'accentAlt');
-    case 'yellow':
+    case 'awaiting_approval':
       return roleHex(theme, 'warning');
     default:
-      return roleHex(theme, 'warning');
+      return roleHex(theme, 'accent');
   }
 }
 
 function renderTool(entry: TranscriptEntry, width: number, theme: Theme, options: EntryRenderOptions): StyledLine[] {
   if (!entry.tool) return [lineFromText(entry.text, { dim: true })];
   const tool = entry.tool;
-  const action = toolAction(tool);
-  const statusColor = toolStatusHex(theme, tool.status);
   const safeWidth = Math.max(8, width);
+  const statusColor = toolStatusColor(theme, tool.status);
+  const glyph = toolStatusGlyph(tool.status, theme, options.live === true, options.tick);
+  const failed = tool.status === 'error' || tool.status === 'denied' || tool.status === 'cancelled';
   const diff = buildDiff(tool.name, tool.arguments, { maxLines: options.expanded ? 30 : 8 });
-  const failed = tool.status === 'error' || tool.status === 'denied';
-  const running = tool.status === 'running';
-  const bullet = theme.glyphs.bullet;
-  const headerLabel = diff ? `${action.label} (+${diff.added} -${diff.removed})` : action.label;
-  const labelText = headerLabel;
-  let labelSegments: StyledSegment[];
-  if (running && options.live && options.tick !== undefined) {
-    const shimmered = shimmerSegments(
-      labelText,
-      options.tick,
-      theme.color ? roleHex(theme, 'muted') : undefined,
-      theme.color ? roleHex(theme, 'accent') : undefined,
-      theme.colorDepth,
-    );
-    labelSegments = shimmered.map((part) => segment(part.text, { bold: true, color: part.color }));
-    labelSegments.push(
-      segment(animatedEllipsis(options.tick, theme.ascii), { bold: true, color: theme.color ? roleHex(theme, 'muted') : undefined }),
-    );
-  } else {
-    labelSegments = [segment(labelText, { bold: true })];
-  }
-  const lines: StyledLine[] = wrapStyledSegments(
-    [segment(`${bullet} `, { color: statusColor }), ...labelSegments],
-    safeWidth,
-  );
+  const summary = formatToolSummary(tool.name, tool.arguments, Math.max(12, safeWidth - displayWidth(tool.name) - 10));
+  const cleanResult = tool.result ? tool.result.replace(/^ok:\s?/, '').replace(/\r\n?/g, '\n') : '';
+  const resultLines = cleanResult ? cleanResult.split('\n').length : 0;
+  const meta = diff
+    ? `+${diff.added} -${diff.removed} ${theme.ascii ? 'lines' : 'lines'}`
+    : resultLines > 0
+      ? `${resultLines} ${resultLines === 1 ? 'line' : 'lines'}`
+      : '';
+  const headerSegments: StyledSegment[] = [
+    segment(`${glyph} `, { color: statusColor, bold: true }),
+    segment(tool.name, { bold: true, color: roleHex(theme, 'assistant') }),
+    ...(summary ? [segment(` ${summary}`, { color: roleHex(theme, 'description') })] : []),
+    ...(meta ? [segment(` ${theme.ascii ? '|' : '·'} ${meta}`, { color: roleHex(theme, 'muted'), dim: true })] : []),
+  ];
+  const lines: StyledLine[] = wrapStyledSegments(headerSegments, safeWidth, {
+    continuationIndent: 2,
+  });
+
   if (diff) {
     const numberWidth = diffNumberWidth(diff.lines);
     for (const diffLine of diff.lines) {
@@ -884,7 +1081,7 @@ function renderTool(entry: TranscriptEntry, width: number, theme: Theme, options
       const color = diffLineColor(diffLine.kind, theme);
       const bg = diffLineBackground(diffLine.kind, theme);
       lines.push(
-        lineFromText(`    ${truncateDisplay(text, safeWidth - 4, theme.glyphs.ellipsis)}`, {
+        lineFromText(`  ${theme.ascii ? '|' : '│'} ${truncateDisplay(text, safeWidth - 4, theme.glyphs.ellipsis)}`, {
           color,
           bg,
           dim: diffLine.kind === 'context' || diffLine.kind === 'header',
@@ -892,21 +1089,27 @@ function renderTool(entry: TranscriptEntry, width: number, theme: Theme, options
       );
     }
     if (diff.hidden > 0) {
-      lines.push(lineFromText(`    ${theme.glyphs.ellipsis} +${diff.hidden} lines`, { dim: true }));
+      lines.push(
+        lineFromText(`  ${theme.ascii ? '>' : '▸'} ${diff.hidden} lines hidden`, {
+          color: roleHex(theme, 'muted'),
+          dim: true,
+        }),
+      );
     }
   }
+
   const result = tool.result;
   if (result && result.length > 0 && (!diff || failed)) {
     const resultHidden = Math.max(0, result.length - MAX_ENTRY_CHARS);
     const cappedResult = resultHidden > 0 ? result.slice(0, MAX_ENTRY_CHARS) : result;
-    const summary = summarizeToolResult(cappedResult, {
+    const summarized = summarizeToolResult(cappedResult, {
       expanded: options.expanded || tool.status === 'running',
       width: Math.max(10, safeWidth - 6),
       ellipsis: theme.glyphs.ellipsis,
       fromEnd: tool.name === 'run_command',
     });
     const connector = theme.glyphs.connector;
-    summary.lines.forEach((lineText, index) => {
+    summarized.lines.forEach((lineText, index) => {
       const prefix = index === 0 ? `  ${connector} ` : '    ';
       const prefixWidth = displayWidth(prefix);
       const shown = truncateDisplay(lineText, Math.max(4, safeWidth - prefixWidth), theme.glyphs.ellipsis);
@@ -928,8 +1131,13 @@ function renderTool(entry: TranscriptEntry, width: number, theme: Theme, options
             ];
       lines.push(...wrapStyledSegments(resultSegments, safeWidth, { continuationIndent: prefixWidth }));
     });
-    if (summary.hidden > 0) {
-      lines.push(lineFromText(`    ${theme.glyphs.ellipsis} +${summary.hidden} lines`, { dim: true }));
+    if (summarized.hidden > 0) {
+      lines.push(
+        lineFromText(`    ${theme.ascii ? '>' : '▸'} ${summarized.hidden} lines hidden`, {
+          color: roleHex(theme, 'muted'),
+          dim: true,
+        }),
+      );
     }
     if (resultHidden > 0) {
       lines.push(lineFromText(`    ${theme.glyphs.ellipsis} +${resultHidden} chars`, { dim: true }));
@@ -1071,6 +1279,131 @@ function renderEntryLinesUncached(
   return lines;
 }
 
+function renderErrorEntry(text: string, width: number, theme: Theme): StyledLine[] {
+  const errorColor = roleHex(theme, 'error');
+  const message = sanitizeModelText(text);
+  const safeWidth = Math.max(8, width);
+  const cardWidth = Math.min(safeWidth, 78);
+  const box = theme.glyphs.box;
+  const inner = Math.max(4, cardWidth - 4);
+  const wrapped = wrapStyledSegments(
+    [segment(`${theme.glyphs.cross} `, { color: errorColor, bold: true }), segment(message, { color: errorColor })],
+    inner,
+    { continuationIndent: displayWidth(theme.glyphs.cross) + 1 },
+  );
+  const lines: StyledLine[] = [];
+  const title = ' Error ';
+  const rem = Math.max(0, cardWidth - 3 - displayWidth(title));
+  lines.push({
+    segments: mergeSegments([
+      segment(box.topLeft, { color: errorColor }),
+      segment(box.horizontal, { color: errorColor }),
+      segment(title, { color: errorColor, bold: true }),
+      segment(box.horizontal.repeat(rem), { color: errorColor }),
+      segment(box.topRight, { color: errorColor }),
+    ]),
+  });
+  for (const line of wrapped) {
+    const textValue = styledLineText(line);
+    const pad = Math.max(0, inner - displayWidth(textValue));
+    lines.push({
+      segments: mergeSegments([
+        segment(box.vertical, { color: errorColor }),
+        segment(' '),
+        ...line.segments,
+        segment(' '.repeat(pad + 1)),
+        segment(box.vertical, { color: errorColor }),
+      ]),
+    });
+  }
+  lines.push({
+    segments: mergeSegments([
+      segment(box.bottomLeft, { color: errorColor }),
+      segment(box.horizontal.repeat(Math.max(0, cardWidth - 2)), { color: errorColor }),
+      segment(box.bottomRight, { color: errorColor }),
+    ]),
+  });
+  return lines;
+}
+
+function renderCardEntry(
+  titleText: string,
+  contentLines: string[],
+  width: number,
+  theme: Theme,
+  borderRole: 'accent' | 'border' | 'warning' | 'tableBorder',
+): StyledLine[] {
+  const borderColor = roleHex(theme, borderRole);
+  const safeWidth = Math.max(8, width);
+  const cardWidth = Math.min(safeWidth, 78);
+  const box = theme.glyphs.box;
+  const inner = Math.max(4, cardWidth - 4);
+  const lines: StyledLine[] = [];
+  const title = ` ${titleText} `;
+  const rem = Math.max(0, cardWidth - 3 - displayWidth(title));
+  lines.push({
+    segments: mergeSegments([
+      segment(box.topLeft, { color: borderColor }),
+      segment(box.horizontal, { color: borderColor }),
+      segment(title, { color: borderColor, bold: true }),
+      segment(box.horizontal.repeat(rem), { color: borderColor }),
+      segment(box.topRight, { color: borderColor }),
+    ]),
+  });
+  const wrapped = contentLines.flatMap((lineText) =>
+    wrapStyledSegments([segment(sanitizeModelText(lineText))], inner, { align: 'auto' }),
+  );
+  for (const line of wrapped) {
+    const used = displayWidth(styledLineText(line));
+    const pad = Math.max(0, inner - used);
+    lines.push({
+      segments: mergeSegments([
+        segment(box.vertical, { color: borderColor }),
+        segment(' '),
+        ...line.segments,
+        segment(' '.repeat(pad + 1)),
+        segment(box.vertical, { color: borderColor }),
+      ]),
+    });
+  }
+  lines.push({
+    segments: mergeSegments([
+      segment(box.bottomLeft, { color: borderColor }),
+      segment(box.horizontal.repeat(Math.max(0, cardWidth - 2)), { color: borderColor }),
+      segment(box.bottomRight, { color: borderColor }),
+    ]),
+  });
+  return lines;
+}
+
+function renderSystemEntry(entry: TranscriptEntry, width: number, theme: Theme): StyledLine[] {
+  const sanitized = sanitizeModelText(entry.text);
+  const rawLines = sanitized.split('\n');
+  const isUsageCard = rawLines.some((line) => /^(?:Balance|Session)\s{2,}/.test(line));
+  if (isUsageCard) {
+    return renderCardEntry('Usage', rawLines, width, theme, 'accent');
+  }
+  if (rawLines.length === 1 && /compact(?:ed|ion|ing)?/i.test(sanitized)) {
+    const safeWidth = Math.max(8, width);
+    const label = ` ${sanitized.trim()} `;
+    const labelWidth = displayWidth(label);
+    const remaining = Math.max(0, safeWidth - labelWidth);
+    const left = Math.floor(remaining / 2);
+    const right = remaining - left;
+    const bar = theme.ascii ? '-' : '─';
+    return [
+      {
+        segments: mergeSegments([
+          segment(bar.repeat(left), { color: roleHex(theme, 'muted'), dim: true }),
+          segment(label, { color: roleHex(theme, 'description') }),
+          segment(bar.repeat(right), { color: roleHex(theme, 'muted'), dim: true }),
+        ]),
+      },
+    ];
+  }
+  return wrapStyledSegments([segment(sanitized, { dim: true })], Math.max(8, width));
+}
+
 function renderEntryLinesByKind(
   entry: TranscriptEntry,
   safeWidth: number,
@@ -1081,9 +1414,13 @@ function renderEntryLinesByKind(
     case 'user':
       return renderUser(entry, safeWidth, theme);
     case 'assistant': {
+      const markerGlyph =
+        options.live === true
+          ? spinnerFrame(options.tick ?? 0, theme.ascii)
+          : theme.glyphs.assistant;
       return renderMarkdownLines(entry.text, safeWidth, theme, {
-        marker: `${theme.glyphs.assistant} `,
-        markerStyle: { color: roleHex(theme, 'accent'), bold: true },
+        marker: `${markerGlyph} `,
+        markerStyle: { color: roleHex(theme, 'accent') },
         indentText: '  ',
         indent: 2,
       });
@@ -1105,16 +1442,10 @@ function renderEntryLinesByKind(
         align: 'none',
       });
     }
-    case 'error': {
-      const errorColor = roleHex(theme, 'error');
-      const segments = [
-        segment(theme.glyphs.cross, { color: errorColor }),
-        segment(` ${sanitizeModelText(entry.text)}`, { color: errorColor }),
-      ];
-      return wrapStyledSegments(segments, safeWidth, {
-        continuationIndent: displayWidth(theme.glyphs.cross) + 1,
-      });
-    }
+    case 'error':
+      return renderErrorEntry(entry.text, safeWidth, theme);
+    case 'system':
+      return renderSystemEntry(entry, safeWidth, theme);
     default: {
       const segments = [segment(entry.text)];
       return wrapStyledSegments(segments, safeWidth).map((line) => ({
@@ -1127,7 +1458,7 @@ function renderEntryLinesByKind(
 const entryRenderCache = new WeakMap<TranscriptEntry, Map<string, StyledLine[]>>();
 
 function themeSignature(theme: Theme): string {
-  return `${theme.color ? 1 : 0}:${theme.colorDepth}:${theme.mode}:${theme.ascii ? 1 : 0}`;
+  return `${theme.color ? 1 : 0}:${theme.colorDepth}:${theme.mode}:${theme.scheme}:${theme.ascii ? 1 : 0}`;
 }
 
 function entryCacheKey(

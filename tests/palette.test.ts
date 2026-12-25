@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getRoles, resolveTheme } from '../src/ui/theme.js';
-import { paletteRowStyle } from '../src/ui/palette.js';
+import { paletteRowStyle } from '../src/ui/commandPalette.js';
 import { approvalOptionStyle } from '../src/ui/components/ApprovalPanel.js';
 
 function channel(value: number): number {
@@ -8,8 +8,10 @@ function channel(value: number): number {
   return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
 }
 
+const NAMED: Record<string, string> = { black: '#000000', white: '#ffffff', red: '#ff0000', gray: '#808080' };
+
 function luminance(hex: string): number {
-  const value = hex.replace('#', '');
+  const value = (NAMED[hex.toLowerCase()] ?? hex).replace('#', '');
   const r = Number.parseInt(value.slice(0, 2), 16);
   const g = Number.parseInt(value.slice(2, 4), 16);
   const b = Number.parseInt(value.slice(4, 6), 16);

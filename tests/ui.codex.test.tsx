@@ -209,7 +209,7 @@ describe('type and queue while running', () => {
     const frame = view.lastFrame() ?? '';
     expect(frame).toContain('steering…');
     expect(frame).not.toContain('Queued follow-up inputs');
-    expect(frame).toContain('Ask OrdoDev to do anything');
+    expect(frame).toContain('What can I do for you?');
     view.unmount();
   });
 
@@ -408,7 +408,7 @@ describe('Codex-style components', () => {
       <InputBox state={createInputState()} width={60} theme={theme} />,
     );
     expect(empty.lastFrame()).toContain('›');
-    expect(empty.lastFrame()).toContain('Ask OrdoDev to do anything');
+    expect(empty.lastFrame()).toContain('What can I do for you?');
     empty.unmount();
 
     const arabic = render(
@@ -485,7 +485,7 @@ describe('Codex-style components', () => {
       <InputBox state={createInputState()} width={60} theme={asciiTheme} />,
     );
     expect(view.lastFrame()).toContain('>');
-    expect(view.lastFrame()).toContain('Ask OrdoDev to do anything');
+    expect(view.lastFrame()).toContain('What can I do for you?');
     view.unmount();
   });
 });

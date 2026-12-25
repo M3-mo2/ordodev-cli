@@ -101,9 +101,9 @@ function assertValidFrame(model: TerminalModel, columns: number, rows: number): 
   }
   const joined = rowsText.join('\n');
   // Composer/footer remains visible and sane at every size.
-  expect(joined).toMatch(/Ask OrdoDev|Ordo \/|› |\? (?:for )?shortcuts|Ctrl\+C/);
+  expect(joined).toMatch(/What can I do for you|Ordo \/|› |\? (?:for )?shortcuts|Ctrl\+C/);
   // Never multiple composer borders stacked by a stale geometry.
-  const composerRows = rowsText.filter((row) => row.includes('Ask OrdoDev to do anything'));
+  const composerRows = rowsText.filter((row) => row.includes('What can I do for you?'));
   expect(composerRows.length).toBeLessThanOrEqual(1);
   const topBorders = rowsText.filter((row) => row.trimEnd().endsWith('╮'));
   expect(topBorders.length).toBeLessThanOrEqual(2);
@@ -183,7 +183,7 @@ describe('TUI sticky-footer resize storm on Termux-like environment', () => {
       // The visible screen is not duplicated by resize handling.
       const visible = screenRows(model).join('\n');
       expect(visible.split('storm transcript marker').length - 1).toBeLessThanOrEqual(1);
-      expect(visible.split('Ask OrdoDev to do anything').length - 1).toBeLessThanOrEqual(1);
+      expect(visible.split('What can I do for you?').length - 1).toBeLessThanOrEqual(1);
       // Final 120x40 footer is laid out for the current width.
       const footer = model.row(model.rows - 1);
       expect(footer.length).toBeLessThanOrEqual(120);

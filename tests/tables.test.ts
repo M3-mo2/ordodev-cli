@@ -52,13 +52,14 @@ describe('table rendering', () => {
   )[0]!;
   if (block.type !== 'table') throw new Error('expected table block');
 
-  it('renders aligned rounded box tables with emphasised header and display-width cells', () => {
+  it('renders aligned grid tables with emphasised header and display-width cells', () => {
     const lines = renderMarkdownTableLines(block, 40, plain);
     const text = styledLinesText(lines);
-    expect(text).toContain('╭');
+    expect(text).toContain('┌');
     expect(text).toContain('┬');
     expect(text).toContain('┼');
-    expect(text).toContain('╰');
+    expect(text).toContain('└');
+    expect(text).not.toContain('╭');
     expect(text).toContain('Name');
     expect(text).toContain('Amount');
     expect(lines[1]!.segments.some((segment) => segment.bold)).toBe(true);
@@ -89,7 +90,7 @@ describe('table rendering', () => {
   it('falls back to a compact key: value layout on narrow terminals', () => {
     const lines = renderMarkdownTableLines(block, 24, plain);
     const text = styledLinesText(lines);
-    expect(text).not.toContain('╭');
+    expect(text).not.toContain('┌');
     expect(text).toContain('Name:');
     expect(text).toContain('Amount:');
     expect(text).toContain('مرحبا'.length > 0 ? 'رم' : '');

@@ -251,7 +251,9 @@ describe('fullscreen first-launch layout and pinned footer', () => {
 
     const welcomeTopIndex = rows.findIndex((row) => row.includes('Welcome to OrdoDev') && row.includes('╭'));
     const welcomeBottomIndex = rows.findIndex((row, index) => index > welcomeTopIndex && row.trimEnd().endsWith('╯'));
-    const composerTopIndex = rows.findIndex((row, index) => index > welcomeBottomIndex && row.includes('╭'));
+    const composerTopIndex = rows.findIndex(
+      (row, index) => index > welcomeBottomIndex && row.trim().length > 8 && /^[─-]{8,}$/.test(row.trim()),
+    );
     expect(welcomeTopIndex).toBeGreaterThanOrEqual(0);
     expect(welcomeBottomIndex).toBeGreaterThan(welcomeTopIndex);
     expect(composerTopIndex).toBeGreaterThan(welcomeBottomIndex);
@@ -266,7 +268,7 @@ describe('fullscreen first-launch layout and pinned footer', () => {
     }
     expect(rows[23]).toContain('? for shortcuts');
     expect(rows[22]).toContain('Ordo');
-    expect(rows.join('\n')).toContain('Ask OrdoDev to do anything');
+    expect(rows.join('\n')).toContain('What can I do for you?');
   });
 
   it('keeps the footer pinned when the transcript is long and at tiny sizes', () => {
@@ -285,13 +287,13 @@ describe('fullscreen first-launch layout and pinned footer', () => {
     const tinyRows = plainRows(tiny.lines);
     expect(tinyRows).toHaveLength(4);
     expect(tinyRows[3]).toContain('? for shortcuts');
-    expect(tinyRows.join('\n')).toContain('Ask OrdoDev to do anything');
+    expect(tinyRows.join('\n')).toContain('What can I do for you?');
 
     const short = buildFullscreenFrame(frameInput({ size: { columns: 80, rows: 10 } }));
     const shortText = plainRows(short.lines).join('\n');
     expect(shortText).not.toContain('Welcome to OrdoDev');
     expect(shortText).toContain('OrdoDev 0.11.1');
-    expect(shortText).toContain('Ask OrdoDev to do anything');
+    expect(shortText).toContain('What can I do for you?');
     expect(shortText).toContain('? for shortcuts');
   });
 
@@ -301,14 +303,14 @@ describe('fullscreen first-launch layout and pinned footer', () => {
     );
     const text = plainRows(frame.lines).join('\n');
     expect(text).toContain('OrdoDev 0.11.1');
-    expect(text).toContain('Ask OrdoDev to do anything');
+    expect(text).toContain('What can I do for you?');
     expect(text).toContain('No messages yet');
     expect(frame.lines.length).toBe(8);
   });
 });
 
-describe('prompt and marker styling without background bleed', () => {
-  it('renders the user marker › and following space with the prompt accent and no background', () => {
+describe('prompt and marker styling', () => {
+  it('renders the user marker › and following space with the prompt accent over the tinted block', () => {
     const lines = renderEntryLines({ id: 'u1', kind: 'user', text: 'explore my project' }, 50, vivid);
     const row = renderFrameRows(lines, 50, 1, vivid)[0]!;
     const cells = parseAnsiCells(row);
@@ -321,19 +323,23 @@ describe('prompt and marker styling without background bleed', () => {
     expect(gap.char).toBe(' ');
     expect(glyph.fg).toBe(accentAnsi(vivid, 'accent'));
     expect(gap.fg).toBe(glyph.fg);
-    expect(glyph.bg).toBe('');
-    expect(gap.bg).toBe('');
     expect(glyph.bold).toBe(true);
     expect(gap.bold).toBe(true);
     expect(text.fg).toBe('');
-    expect(text.bg).toBe('');
-    expect(row).not.toMatch(/\x1b\[(?:4\d|10\d)(?:;|m)/);
+    const userBg = vivid.roles.userBg;
+    const r = Number.parseInt(userBg.slice(1, 3), 16);
+    const g = Number.parseInt(userBg.slice(3, 5), 16);
+    const b = Number.parseInt(userBg.slice(5, 7), 16);
+    const bgAnsi = `48;2;${r};${g};${b}`;
+    expect(glyph.bg).toBe(bgAnsi);
+    expect(gap.bg).toBe(bgAnsi);
+    expect(text.bg).toBe(bgAnsi);
   });
 
   it('renders composer prompt cells and assistant bullet with no background', () => {
     const frame = buildFullscreenFrame(frameInput({ theme: vivid }));
     const rows = renderFrameRows(frame.lines, 80, 24, vivid);
-    const promptRow = rows.find((row) => stripAnsi(row).includes('Ask OrdoDev'))!;
+    const promptRow = rows.find((row) => stripAnsi(row).includes('What can I do for you'))!;
     const cells = parseAnsiCells(promptRow);
     const glyphIndex = cells.findIndex((cell) => cell.char === '›');
     expect(glyphIndex).toBeGreaterThanOrEqual(0);
@@ -351,7 +357,7 @@ describe('prompt and marker styling without background bleed', () => {
       vivid,
     )[0]!;
     const assistantCells = parseAnsiCells(assistant);
-    const bullet = assistantCells.find((cell) => cell.char === '•');
+    const bullet = assistantCells.find((cell) => cell.char === '*');
     expect(bullet).toBeDefined();
     expect(bullet!.fg).toBe(accentAnsi(vivid, 'accent'));
     expect(bullet!.bg).toBe('');
@@ -390,7 +396,7 @@ describe('session switch and attach frames', () => {
     const mid = stripAnsi(view.lastFrame() ?? '');
     expect(mid).not.toContain('old conversation text');
     expect(mid).toContain('Welcome to OrdoDev');
-    expect(mid).toContain('Ask OrdoDev to do anything');
+    expect(mid).toContain('What can I do for you?');
     expect(mid).toContain('? for shortcuts');
     resolveNew();
     await wait(50);
@@ -427,7 +433,7 @@ describe('session switch and attach frames', () => {
     const loading = stripAnsi(view.lastFrame() ?? '');
     expect(loading).toContain('OrdoDev 0.11.1');
     expect(loading).toContain('Loading session…');
-    expect(loading).toContain('Ask OrdoDev to do anything');
+    expect(loading).toContain('What can I do for you?');
     expect(loading).toContain('? for shortcuts');
 
     Object.defineProperty(view.stdout, 'columns', { value: 40, configurable: true });
@@ -435,12 +441,12 @@ describe('session switch and attach frames', () => {
     view.stdout.emit('resize');
     await waitUntil(() => {
       const frame = stripAnsi(view.lastFrame() ?? '');
-      return frame.includes('Loading session…') && frame.includes('Ask OrdoDev to do anything');
+      return frame.includes('Loading session…') && frame.includes('What can I do for you?');
     });
     await wait(20);
     const resized = stripAnsi(view.lastFrame() ?? '');
     expect(resized).toContain('Loading session…');
-    expect(resized).toContain('Ask OrdoDev to do anything');
+    expect(resized).toContain('What can I do for you?');
     expect(resized).not.toContain('Welcome to OrdoDev');
 
     resolveAttach();
@@ -448,7 +454,7 @@ describe('session switch and attach frames', () => {
     const replayed = stripAnsi(view.lastFrame() ?? '');
     expect(replayed).toContain('old session prompt');
     expect(replayed).toContain('old session reply');
-    expect(replayed).toContain('Ask OrdoDev to do anything');
+    expect(replayed).toContain('What can I do for you?');
     expect(replayed).toContain('? for shortcuts');
     view.unmount();
   });
@@ -470,7 +476,7 @@ describe('session switch and attach frames', () => {
       );
       const text = plainRows(frame.lines).join('\n');
       expect(text.length).toBeGreaterThan(0);
-      expect(text).toContain('Ask OrdoDev');
+      expect(text).toMatch(/What can I do|› /);
       expect(text.includes('? for shortcuts') || text.includes('? shortcuts')).toBe(true);
       for (const line of frame.lines) expect(displayWidth(styledLineText(line))).toBeLessThanOrEqual(columns);
       if (rows >= 12) expect(text).toContain('Loading session…');

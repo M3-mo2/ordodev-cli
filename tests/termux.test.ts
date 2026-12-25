@@ -160,7 +160,7 @@ describe('Termux environment compatibility', () => {
     });
     terminal.enter();
     terminal.paintReserved([
-      { segments: [{ text: '› Ask OrdoDev to do anything' }] },
+      { segments: [{ text: '› What can I do for you?' }] },
       { segments: [{ text: 'Ordo · 40x20 · Ctrl+C' }] },
     ]);
     terminal.writeScrollback([{ segments: [{ text: 'مرحبا بالعالم — Termux' }] }]);

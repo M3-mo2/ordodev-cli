@@ -223,7 +223,7 @@ function buildCardGroups(
 ): CardGroups {
   const ascii = theme.ascii;
   const flow = input.flow;
-  const accent = roleColor(theme, 'composerBorder') ?? roleColor(theme, 'accent');
+  const accent = roleColor(theme, 'accent');
   const warning = roleColor(theme, 'warning');
   const success = roleColor(theme, 'success') ?? accent;
   const dimColor = roleColor(theme, 'description') ?? roleColor(theme, 'muted');
@@ -347,10 +347,10 @@ export function buildWelcomeScreen(input: WelcomeViewInput): WelcomeLine[] {
   const forcedSubtitle = reason === 'refresh' ? subtitleLines : [];
   const optionalSubtitle = reason === 'refresh' ? [] : subtitleLines;
 
-  const panelWidth = Math.max(4, Math.min(contentWidth, compact ? contentWidth : 72));
+  const panelWidth = Math.max(4, Math.min(contentWidth, compact ? contentWidth : 88));
   const bordered = panelWidth >= 8;
   const innerWidth = Math.max(1, panelWidth - 4);
-  const borderColor = roleColor(theme, 'composerBorder') ?? roleColor(theme, 'border');
+  const borderColor = roleColor(theme, 'border');
   const groups = buildCardGroups(input, bordered ? innerWidth : contentWidth, compact, theme);
 
   const row = (content: WelcomeLine): WelcomeLine => {

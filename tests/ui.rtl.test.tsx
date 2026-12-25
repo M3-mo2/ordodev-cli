@@ -84,16 +84,17 @@ describe('luminous composer', () => {
     expect(idle.colorRole).toBe('composerBorder');
     expect(idle.color).toBe(vivid.roles.composerBorder);
     expect(vivid.roles.composerBorder).toMatch(/^#[0-9a-f]{6}$/);
-    expect(idle.bold).toBe(true);
-    expect(idle.dim).toBe(true);
-    expect(composerBorderStyle(vivid, true, false).dim).toBe(false);
-    expect(composerBorderStyle(vivid, false, true).dim).toBe(false);
+    expect(idle.bold).toBe(false);
+    expect(idle.dim).toBe(false);
+    expect(composerBorderStyle(vivid, true, false).color).toBe(vivid.roles.composerBorder);
+    expect(composerBorderStyle(vivid, false, true).color).toBe(vivid.roles.composerBorder);
     expect(composerBorderStyle(plain, false, false).color).toBeUndefined();
     const view = render(<InputBox state={createInputState()} width={60} theme={vivid} />);
     const frame = view.lastFrame() ?? '';
-    expect(frame).toContain('╭');
-    expect(frame).toContain('╰');
-    expect(frame).toContain('Ask OrdoDev to do anything');
+    expect(frame).toContain('─');
+    expect(frame).not.toContain('╭');
+    expect(frame).not.toContain('╰');
+    expect(frame).toContain('What can I do for you?');
     view.unmount();
   });
 

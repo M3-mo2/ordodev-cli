@@ -46,7 +46,7 @@ import {
   formatFooterHint,
   formatTranscriptHeader,
 } from './layout.js';
-import { CommandPalette, moveSelection, paletteOverlayRows } from './palette.js';
+import { CommandPalette, moveSelection, paletteOverlayRows } from './commandPalette.js';
 import { colorName, resolveTheme, roleColor, type Theme } from './theme.js';
 import { useAgentState } from './useAgentState.js';
 import { useTerminalInput, type ParsedKey } from './useTerminalInput.js';
@@ -74,7 +74,7 @@ import { resolveStickyFooter } from './stickyFooter.js';
 import { StickyInline } from './stickyInline.js';
 import type { StickyTerminal } from './stickyFooter.js';
 import { preloadInkInstances, resetInkStaticOutput } from './inkReset.js';
-import { BANNER_REVEAL_FRAME_MS, logoRevealFrames } from './logo.js';
+import { BANNER_REVEAL_FRAME_MS, brandRevealFrames } from './logo.js';
 import {
   clipStyledLines,
   renderEntryLines,
@@ -290,6 +290,7 @@ export function App({
     return keys;
   }, [staticEntries, state.sessionId]);
   const renderActive = active || optimisticPending.length > 0;
+  const homeView = mergedEntries.length === 0 && extras.length === 0 && !active;
   const splitEntries = useMemo(
     () => splitLiveTail(mergedEntries, renderActive),
     [mergedEntries, renderActive],
@@ -448,7 +449,7 @@ export function App({
     [version, state.cwd, state.sessionId, state.balanceCredits, layout.width, theme],
   );
   const revealFrames = useMemo(
-    () => (shouldAnimateBanner ? logoRevealFrames(layout.width, theme) : []),
+    () => (shouldAnimateBanner ? brandRevealFrames(layout.width, theme) : []),
     [shouldAnimateBanner, layout.width, theme],
   );
 
@@ -618,16 +619,6 @@ export function App({
       setStaticEntries((current) => [...current, ...pending]);
     }
   }, [mode, state.sessionId, state.status, state.transcript, hiddenBefore, extras, active, staticGeneration]);
-
-  const lastWidthRef = useRef(layout.width);
-  useEffect(() => {
-    if (lastWidthRef.current === layout.width) return;
-    lastWidthRef.current = layout.width;
-    if (mode !== 'inline' || stickyEnabled) return;
-    writeAbove?.(CLEAR_SCREEN_AND_SCROLLBACK);
-    resetInkStaticOutput(stdout);
-    resetStatic();
-  }, [layout.width, mode, stickyEnabled]);
 
   useEffect(() => {
     const wasActive = prevActiveRef.current;
@@ -1511,20 +1502,19 @@ export function App({
   const rule = <Box height={1} />;
 
   const inputBox = (
-    <Box paddingX={1}>
-      <InputBox
-        state={displayInput}
-        width={layout.contentWidth}
-        theme={theme}
-        focused={!state.pendingApproval && !picker && !confirmLogout}
-        active={active}
-        expandedPastes={expandedPastes}
-      />
-    </Box>
+    <InputBox
+      state={displayInput}
+      width={layout.width}
+      theme={theme}
+      focused={!state.pendingApproval && !picker && !confirmLogout}
+      active={active}
+      expandedPastes={expandedPastes}
+      home={homeView}
+    />
   );
 
   const statusBar = (
-    <Box paddingX={1} flexDirection="column">
+    <Box paddingX={1} width={layout.width} flexDirection="column">
       <StatusBar
         state={state}
         startedAt={startedAt}
@@ -1584,6 +1574,7 @@ export function App({
         bannerRevealed={bannerRevealed}
         animateBanner={shouldAnimateBanner}
         showBanner={showBanner}
+        home={homeView}
         bannerFrame={bannerFrame}
         startedAt={startedAt}
         clockTick={clockTick}

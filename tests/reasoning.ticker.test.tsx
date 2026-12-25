@@ -128,7 +128,7 @@ describe('live reasoning ticker window', () => {
       const screen = Array.from({ length: model.rows }, (_, row) => model.row(row));
       rows.push({
         region: model.regionBottom,
-        footer: screen.findIndex((row) => row.includes('Ask OrdoDev')),
+        footer: screen.findIndex((row) => row.includes('What can I do for you')),
         status: screen.findIndex((row) => row.includes('esc to interrupt')),
         scrollback: model.scrollback.length,
       });

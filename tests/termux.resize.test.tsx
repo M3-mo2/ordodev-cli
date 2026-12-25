@@ -114,9 +114,9 @@ function assertFrameInvariants(model: TerminalModel, options: { draft?: string }
   }
   expect(model.consecutiveDuplicateRows()).toEqual([]);
   const text = rows.join('\n');
-  expect(text).toMatch(/Ask OrdoDev|Ordo \/|› |\| /);
+  expect(text).toMatch(/What can I do for you|Ordo \/|› |\| /);
   if (options.draft) expect(model.allText()).toContain(options.draft);
-  const composers = rows.filter((row) => row.includes('Ask OrdoDev to do anything'));
+  const composers = rows.filter((row) => row.includes('What can I do for you?'));
   expect(composers.length).toBeLessThanOrEqual(1);
   // Footer/composer is bottom-anchored: the last row always has status/hint/prompt content.
   expect(rows[rows.length - 1]!.trim()).not.toBe('');
@@ -493,7 +493,7 @@ describe('Termux keyboard open/close and resize resilience', () => {
       const model = new TerminalModel({ columns, rows });
       for (const write of view.frames) model.write(write);
       const screenText = model.text();
-      expect(screenText).toMatch(/Ask OrdoDev|Ordo \/|› |\| |No messages/);
+      expect(screenText).toMatch(/What can I do for you|Ordo \/|› |\| |No messages/);
       for (const row of rowsOf(model)) {
         expect(displayWidth(row)).toBeLessThanOrEqual(columns);
       }
@@ -570,6 +570,6 @@ describe('Termux keyboard open/close and resize resilience', () => {
     });
     expect(footer.lines.length).toBeGreaterThan(0);
     expect(footer.lines.length).toBeLessThanOrEqual(4);
-    expect(footer.lines.map((line) => line.segments.map((s) => s.text).join('')).join('\n')).toMatch(/Ask OrdoDev|› |\/ /);
+    expect(footer.lines.map((line) => line.segments.map((s) => s.text).join('')).join('\n')).toMatch(/What can I do for you|› |\/ /);
   });
 });
