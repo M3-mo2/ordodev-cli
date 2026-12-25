@@ -1,4 +1,5 @@
 import { clamp } from '../../../src/ui/layout.js';
+import type { MentionCandidate } from '../../../src/ui/mentions.js';
 import { displayWidth, truncateMiddleDisplay } from '../../../src/ui/width.js';
 import type { Theme } from '../../../src/ui/theme.js';
 import { role } from '../theme.js';
@@ -12,7 +13,7 @@ export function MentionPopup({
   theme,
   query,
 }: {
-  candidates: readonly string[];
+  candidates: readonly (string | MentionCandidate)[];
   selectedIndex: number;
   width: number;
   theme: Theme;
@@ -62,7 +63,10 @@ export function MentionPopup({
     >
       {visible.map((candidate, offset) => {
         const isSelected = windowStart + offset === selected;
-        const label = `@${candidate}`;
+        const path = typeof candidate === 'string' ? candidate : candidate.path;
+        const dir = typeof candidate === 'string' ? false : candidate.isDirectory;
+        const label = `@${path}${dir && !path.endsWith('/') ? '/' : ''}`;
+        const key = `${path}:${dir ? 'd' : 'f'}`;
         const available = Math.max(8, innerWidth - 2);
         const shown =
           displayWidth(label) <= available
@@ -70,7 +74,7 @@ export function MentionPopup({
             : truncateMiddleDisplay(label, available, theme.glyphs.ellipsis);
         return (
           <box
-            key={candidate}
+            key={key}
             flexDirection="row"
             width={innerWidth}
             height={1}

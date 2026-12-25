@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        node-version: [20, 22]
+        node-version: [20, 22, 26]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -35,3 +35,11 @@ jobs:
         run: npm run build
       - name: Check dist bundle
         run: node scripts/check-dist.mjs
+      - name: Install tmux (OpenTUI e2e)
+        if: matrix.node-version == 26
+        run: sudo apt-get update && sudo apt-get install -y tmux
+      - name: OpenTUI tests + PTY e2e
+        if: matrix.node-version == 26
+        run: npm run test:opentui
+        env:
+          CI: 'false'

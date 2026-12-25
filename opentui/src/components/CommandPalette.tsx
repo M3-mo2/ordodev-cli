@@ -1,4 +1,4 @@
-import { commandUsage } from '../../../src/cli/slashCommands.js';
+import { commandUsage, type SlashCommandSpec } from '../../../src/cli/slashCommands.js';
 import { paletteMatches } from '../model.js';
 import { clamp } from '../../../src/ui/layout.js';
 import { displayWidth, truncateDisplay } from '../../../src/ui/width.js';
@@ -12,14 +12,16 @@ export function CommandPalette({
   selectedIndex,
   width,
   theme,
+  matches: matchesProp,
 }: {
   query: string;
   selectedIndex: number;
   width: number;
   theme: Theme;
+  matches?: readonly SlashCommandSpec[];
 }) {
   const effectiveQuery = query.trim() === '' ? '/' : query;
-  const matches = paletteMatches(effectiveQuery);
+  const matches = matchesProp ?? paletteMatches(effectiveQuery);
   const innerWidth = Math.max(16, width - 4);
   const count = matches.length;
   if (count === 0) {

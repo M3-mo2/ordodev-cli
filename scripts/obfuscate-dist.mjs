@@ -3,7 +3,7 @@
 
 import { createHash } from 'node:crypto';
 import { chmodSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { minify } from 'terser';
 import JavaScriptObfuscator from 'javascript-obfuscator';
@@ -31,7 +31,11 @@ function stripShebang(code) {
 }
 
 async function main() {
-  const files = collect(dist).filter((file) => /\.(?:js|mjs|cjs)$/.test(file)).sort();
+  const opentuiDir = join(dist, 'opentui') + sep;
+  const files = collect(dist)
+    .filter((file) => /\.(?:js|mjs|cjs)$/.test(file))
+    .filter((file) => !file.startsWith(opentuiDir))
+    .sort();
   if (files.length === 0) throw new Error('No dist bundles found to obfuscate.');
 
   const hash = createHash('sha256');

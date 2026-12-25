@@ -75,6 +75,17 @@ stale pid/socket are cleaned and the spawn retried once on an early exit, and an
 the daemon log tail. If the daemon still cannot start, the TUI automatically opens in local
 in-process mode so you can keep working immediately.
 
+## UI on Termux: Ink v1 fallback (v0.19+)
+
+OpenTUI requires Node >= 26.4 plus a native `@opentui/core` binary and has **no Android/bionic
+build**, so `ordo` automatically stays on the v1 Ink inline/sticky-footer UI on Termux (the
+selection reason is shown by `ordo doctor`: `tui: ink (fallback) · reason: fallback:
+Termux/Android (no native OpenTUI binary)`). `@opentui/core` is an optional dependency and is
+skipped/failed harmlessly on Termux; all existing Ink behaviour, welcome sign-in, daemon
+self-healing and Termux tests are unchanged. `ORDODEV_TUI=opentui` on Termux safely falls back
+to Ink. A future Termux **Mini App / proot-distro desktop** path is deferred to Phase 2; see
+[`OPENTUI.md`](OPENTUI.md).
+
 ## What is optimized for Termux
 
 - **Shell/tools**: resolution order is `ORDODEV_SHELL` / `$SHELL` /

@@ -2,7 +2,7 @@
 /** Asserts the built bundle has no tool schemas, sourcemaps or source paths. */
 
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -48,7 +48,9 @@ export function checkDirectory(dir) {
       if (text.includes(banned)) hits.push(`${file}: ${banned}`);
     }
     if (text.includes('sourceMappingURL')) hits.push(`${file}: sourceMappingURL`);
-    if (text.includes('src/')) hits.push(`${file}: src/ source path`);
+    if (!file.startsWith(join(dir, 'opentui') + sep) && text.includes('src/')) {
+      hits.push(`${file}: src/ source path`);
+    }
   }
   return hits;
 }

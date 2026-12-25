@@ -318,3 +318,16 @@ for ok/warning, and the compact layout still fits 40 columns.
   `#79b8ff` selection with black text, exact syntax/diff tables), OKLAB
   adaptive user-block/rule/dialog surfaces, terminal foreground default, and
   the `*` assistant gutter + padded user block.
+
+
+---
+
+## OpenTUI renderer (v0.19.0)
+
+Phase 1 adds the real OpenTUI desktop UI (`opentui/src/**`, bundled to `dist/opentui/app.mjs`)
+using the same Cline palette / OKLAB surfaces (`src/ui/palette.ts`, `src/ui/theme.ts`), shared
+transcript renderer (`src/ui/entryLines.ts`), bidi/Arabic text layout (`src/ui/textLayout.ts`),
+composer layout (`src/ui/composer.ts`) and input/queue/transcript models. The Ink UI in
+`src/ui/**` remains the automatic fallback (Termux, older Node, non-TTY/CI, missing native
+binary) and is not redesigned here. See [`OPENTUI.md`](OPENTUI.md) for the fallback matrix,
+keyboard map, RTL notes, frames and Phase 2 gaps.

@@ -1,108 +1,181 @@
+import { TextAttributes } from '@opentui/core';
 import type { Theme } from '../../../src/ui/theme.js';
-import type { StyledLine, StyledSegment } from '../../../src/ui/entryLines.js';
-import { layoutStyledRuns } from '../../../src/ui/textLayout.js';
+import type { InputState } from '../../../src/ui/inputModel.js';
+import { layoutComposer, type ComposerCell, type ComposerRow } from '../../../src/ui/composer.js';
 import { MAX_INPUT_ROWS } from '../../../src/ui/layout.js';
+import { displayWidth, truncateDisplay } from '../../../src/ui/width.js';
 import { role } from '../theme.js';
-import { StyledLines } from '../Segments.js';
+
+export interface InputBarProps {
+  width: number;
+  theme: Theme;
+  draft?: string;
+  input?: InputState;
+  placeholder?: string;
+  home?: boolean;
+  expandedPastes?: boolean;
+  focused?: boolean;
+}
+
+function cellStyle(cell: ComposerCell, theme: Theme): { fg?: string; attributes: number } {
+  if (cell.kind === 'mention') {
+    return { fg: role(theme, 'accent'), attributes: TextAttributes.BOLD };
+  }
+  if (cell.kind === 'paste') {
+    return { fg: role(theme, 'accentAlt'), attributes: TextAttributes.BOLD };
+  }
+  return { fg: role(theme, 'inputText'), attributes: 0 };
+}
 
 export function InputBar({
   width,
   theme,
   draft,
+  input,
   placeholder = 'What can I do for you?',
-}: {
-  width: number;
-  theme: Theme;
-  draft: string;
-  placeholder?: string;
-}) {
+  expandedPastes = false,
+}: InputBarProps) {
   const promptGlyph = theme.ascii ? '>' : theme.glyphs.prompt;
   const accent = role(theme, 'accent');
   const rule = role(theme, 'composerBorder');
-  const inputText = role(theme, 'inputText');
   const placeholderColor = role(theme, 'placeholder');
-  const innerWidth = Math.max(4, width - 5);
+  const muted = role(theme, 'muted');
+  const warning = role(theme, 'warning');
+  const bordered = width >= 40;
+  const promptText = `${promptGlyph} `;
+  const promptWidth = displayWidth(promptText);
+  const continuation = ' '.repeat(promptWidth);
+  const innerWidth = Math.max(4, width - (bordered ? 2 : 0) - promptWidth);
+  const state: InputState = input ?? {
+    text: draft ?? '',
+    cursor: (draft ?? '').length,
+  };
+  const layout = layoutComposer(state, innerWidth, { maxRows: MAX_INPUT_ROWS });
+  const visibleRows = layout.rows.slice(layout.visibleStart, layout.visibleEnd);
+  const hiddenTotal = layout.hiddenAbove + layout.hiddenBelow;
+  const overflowText = `${theme.glyphs.ellipsis} +${hiddenTotal} lines`;
 
-  let lines: StyledLine[] = [];
-  if (draft === '') {
-    const layout = layoutStyledRuns(
-      [{ text: placeholder, style: { color: placeholderColor } }],
-      innerWidth,
-      { align: 'auto' },
+  const renderRow = (row: ComposerRow, globalRow: number) => {
+    const hasCaret = globalRow === layout.cursorRow;
+    const caretCell = row.caretCell ?? 0;
+    const caretAtEnd = hasCaret && caretCell >= row.cells.length;
+    const padLeft = row.direction === 'rtl' ? Math.max(0, innerWidth - row.width) : 0;
+    const prefix = globalRow === 0 ? promptText : continuation;
+    return (
+      <box key={globalRow} flexDirection="row" width={innerWidth + promptWidth} height={1}>
+        <text fg={globalRow === 0 ? accent : muted} attributes={globalRow === 0 ? TextAttributes.BOLD : 0} height={1} wrapMode="none">
+          {prefix}
+        </text>
+        <text height={1} wrapMode="none">
+          {padLeft > 0 ? ' '.repeat(padLeft) : ''}
+          {row.cells.map((cell, index) => {
+            const style = cellStyle(cell, theme);
+            const isCaret = hasCaret && caretCell === index;
+            return (
+              <span
+                key={`${index}-${cell.logicalStart}`}
+                fg={isCaret ? role(theme, 'selectionFg') : style.fg}
+                bg={isCaret ? role(theme, 'selectionBg') : undefined}
+                attributes={isCaret ? TextAttributes.BOLD : style.attributes}
+              >
+                {cell.text}
+              </span>
+            );
+          })}
+          {caretAtEnd ? (
+            <span fg={role(theme, 'selectionFg')} bg={role(theme, 'selectionBg')} attributes={TextAttributes.BOLD}>
+              {' '}
+            </span>
+          ) : null}
+        </text>
+      </box>
     );
-    lines = layout.lines.map((line) => ({
-      segments: line.map((grapheme) => ({
-        ...grapheme.style,
-        text: grapheme.text,
-      })),
-    }));
-  } else {
-    const paragraphs = draft.split('\n');
-    let lastDirection: 'ltr' | 'rtl' = 'ltr';
-    paragraphs.forEach((paragraph, paragraphIndex) => {
-      const layout = layoutStyledRuns(
-        [{ text: paragraph, style: { color: inputText } }],
-        innerWidth,
-        { align: 'auto' },
-      );
-      lastDirection = layout.direction;
-      const mapped = layout.lines.map((line) => ({
-        segments: line.map((grapheme) => ({
-          ...grapheme.style,
-          text: grapheme.text,
-        })),
-      }));
-      if (paragraphIndex === paragraphs.length - 1) {
-        const last = mapped[mapped.length - 1] ?? { segments: [] as StyledSegment[] };
-        if (mapped.length === 0) mapped.push(last);
-        const cursor: StyledSegment = { text: '▌', color: accent, bold: true };
-        if (lastDirection === 'rtl') {
-          const firstText = last.segments.findIndex((segment) => segment.text.trim() !== '');
-          if (firstText > 0) last.segments.splice(firstText, 0, cursor);
-          else if (firstText === -1) last.segments.push(cursor);
-          else last.segments.unshift(cursor);
-        } else {
-          last.segments.push(cursor);
-        }
-      }
-      lines.push(...mapped);
-    });
-  }
+  };
 
-  if (lines.length === 0) lines = [{ segments: [{ text: ' ' }] }];
-  if (lines.length > MAX_INPUT_ROWS) {
-    const hidden = lines.length - (MAX_INPUT_ROWS - 1);
-    const visible = lines.slice(-(MAX_INPUT_ROWS - 1));
-    lines = [
-      {
-        segments: [
-          {
-            text: `${theme.glyphs.ellipsis} +${hidden} lines`,
-            color: role(theme, 'muted'),
-            dim: true,
-          },
-        ],
-      },
-      ...visible,
-    ];
+  const rows =
+    state.text === '' ? (
+      <box flexDirection="row" width={innerWidth + promptWidth} height={1}>
+        <text fg={accent} attributes={TextAttributes.BOLD} height={1} wrapMode="none">
+          {promptText}
+        </text>
+        <text height={1} wrapMode="none">
+          <span fg={role(theme, 'selectionFg')} bg={role(theme, 'selectionBg')} attributes={TextAttributes.BOLD}>
+            {' '}
+          </span>
+          <span fg={placeholderColor}>
+            {truncateDisplay(placeholder, Math.max(4, innerWidth - 1), theme.glyphs.ellipsis)}
+          </span>
+        </text>
+      </box>
+    ) : (
+      <>
+        {state.notice ? (
+          <box flexDirection="row" width={innerWidth + promptWidth} height={1}>
+            <text fg={warning} height={1} wrapMode="none">
+              {continuation}
+            </text>
+            <text fg={warning} height={1} wrapMode="none">
+              {truncateDisplay(state.notice, innerWidth, theme.glyphs.ellipsis)}
+            </text>
+          </box>
+        ) : null}
+        {layout.hiddenAbove > 0 && layout.hiddenBelow === 0 ? (
+          <box flexDirection="row" width={innerWidth + promptWidth} height={1}>
+            <text fg={muted} height={1} wrapMode="none">
+              {continuation}
+            </text>
+            <text fg={muted} attributes={TextAttributes.DIM} height={1} wrapMode="none">
+              {overflowText}
+            </text>
+          </box>
+        ) : null}
+        {visibleRows.map((row, offset) => renderRow(row, layout.visibleStart + offset))}
+        {layout.hiddenBelow > 0 || (layout.hiddenAbove > 0 && layout.hiddenBelow > 0) ? (
+          <box flexDirection="row" width={innerWidth + promptWidth} height={1}>
+            <text fg={muted} height={1} wrapMode="none">
+              {continuation}
+            </text>
+            <text fg={muted} attributes={TextAttributes.DIM} height={1} wrapMode="none">
+              {overflowText}
+            </text>
+          </box>
+        ) : null}
+        {expandedPastes && (state.pastes?.length ?? 0) > 0 ? (
+          <box flexDirection="row" width={innerWidth + promptWidth} height={1}>
+            <text fg={role(theme, 'accentAlt')} height={1} wrapMode="none">
+              {continuation}
+            </text>
+            <text fg={role(theme, 'accentAlt')} attributes={TextAttributes.DIM | TextAttributes.ITALIC} height={1} wrapMode="none">
+              {truncateDisplay(
+                `${state.pastes![0]!.text.split('\n').slice(0, 3).join(' ⏎ ')}${state.pastes![0]!.lines > 3 ? ' …' : ''}`,
+                innerWidth,
+                theme.glyphs.ellipsis,
+              )}
+            </text>
+          </box>
+        ) : null}
+      </>
+    );
+
+  if (!bordered) {
+    return (
+      <box flexDirection="column" width={width}>
+        {rows}
+      </box>
+    );
   }
 
   return (
     <box width={width} flexDirection="column">
       <box
         width={width}
-        flexDirection="row"
+        flexDirection="column"
         border={['top', 'bottom']}
         borderStyle="single"
         borderColor={rule}
         paddingX={1}
       >
-        <text fg={accent} height={1} attributes={1}>
-          {promptGlyph}
-        </text>
-        <box flexGrow={1} paddingLeft={2} flexDirection="column">
-          <StyledLines lines={lines} theme={theme} />
-        </box>
+        {rows}
       </box>
     </box>
   );

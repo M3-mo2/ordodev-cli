@@ -1,6 +1,6 @@
 {
   "name": "ordodev",
-  "version": "0.18.2",
+  "version": "0.19.0",
   "description": "OrdoDev - interactive terminal agent for Ordo",
   "author": "Ordo Labs",
   "license": "MIT",
@@ -26,16 +26,18 @@
     "node": ">=20"
   },
   "scripts": {
-    "build": "tsup && node scripts/obfuscate-dist.mjs && node scripts/check-dist.mjs",
+    "build": "tsup && node scripts/build-opentui.mjs && node scripts/obfuscate-dist.mjs && node scripts/check-dist.mjs",
     "prepare": "npm run build",
     "dev": "node --experimental-strip-types src/main.ts",
     "test": "vitest run",
     "audit:ui": "vitest run --config vitest.audit.config.ts",
     "test:watch": "vitest",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p opentui/tsconfig.json",
     "prepack": "npm run build",
     "release:check": "node scripts/release-check.mjs",
-    "opentui:demo": "node opentui/scripts/run-demo.mjs"
+    "opentui:demo": "node opentui/scripts/run-demo.mjs",
+    "test:opentui": "vitest run --config vitest.opentui.config.ts",
+    "e2e:opentui": "bash scripts/e2e-opentui.sh"
   },
   "dependencies": {
     "@bidiscope/core": "^0.1.0",
@@ -48,7 +50,8 @@
     "wrap-ansi": "^9.0.2"
   },
   "optionalDependencies": {
-    "@napi-rs/keyring": "^1.1.1"
+    "@napi-rs/keyring": "^1.1.1",
+    "@opentui/core": "0.9.19"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

@@ -1,7 +1,7 @@
 # OrdoDev OpenTUI spike — Cline-stack TUI prototype + feasibility
 
 Branch: `spike/opentui` (from `7536154`, v0.18.2) · Date: 2026-12-25
-Status: **runnable prototype in isolated `opentui/` package**; v1 Ink UI remains untouched and default.
+Status: **spike prototype** (superseded by Phase 1 real integration in v0.19.0 — see [`OPENTUI.md`](OPENTUI.md); the spike demo remains available via `npm run opentui:demo`). v1 Ink UI remains untouched and the automatic fallback.
 
 ## TL;DR
 

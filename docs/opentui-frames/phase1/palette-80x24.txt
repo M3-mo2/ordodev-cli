@@ -1,0 +1,24 @@
+
+
+      ╭──────────────────────────────────────────────────────────────────╮
+      │                                                                  │
+      │  Welcome to OrdoDev — your terminal agent for Ordo               │
+      │  • › commands · ? shortcuts · Ctrl+P palette · Ctrl+Q quit       │
+      │  model Ordo · session cli-fake · balance 18.50 cr                │
+      │  cwd …/work/ordodev-opentui-app · 1.2k / 128k ctx · 1% used      │
+      ╭──────────────────────────────────────────────────────────────────╮
+      │ › /help                     Show commands and keybindings        │
+      │   /sessions                 List and resume saved sessions       │
+      │   /new                      Start a fresh session (previous kee… │
+      │   /resume [id]              Resume a session by id (picker if o… │
+      │   /clear                    Clear the visible transcript (sessi… │
+      │   /whoami                   Show signed-in user and balance (cr… │
+      │   /usage                    Show current balance and this sessi… │
+      │   /context [all]            Show context window usage and break… │
+      ╰──────────────────────────────────────────────────────────────────╯
+
+      ────────────────────────────────────────────────────────────────────
+       › /
+      ────────────────────────────────────────────────────────────────────
+ Ordo · …/work/ordod…opentui-app · 1.2k / 128k ctx · 1% used ▰▱▱▱ · 18.50 cr
+ ? for shortcuts · / commands · Ctrl+T transcript

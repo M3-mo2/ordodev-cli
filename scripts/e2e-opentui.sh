@@ -1,0 +1,239 @@
+#!/usr/bin/env bash
+# PTY/tmux e2e for the real OpenTUI app (deterministic fake controller; no network).
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+OUT="${CAPTURE_DIR:-$(mktemp -d /tmp/ordodev-opentui-e2e-XXXXXX)}"
+mkdir -p "$OUT"
+SESSIONS=()
+FAILED=0
+MOCK_PID=""
+
+cleanup() {
+  for session in "${SESSIONS[@]}"; do
+    tmux kill-session -t "$session" 2>/dev/null || true
+  done
+  if [ -n "$MOCK_PID" ]; then kill "$MOCK_PID" 2>/dev/null || true; fi
+}
+trap cleanup EXIT
+
+if ! command -v tmux >/dev/null 2>&1; then
+  echo "SKIP: tmux not available" >&2
+  exit 2
+fi
+
+if [ ! -f "$ROOT/dist/opentui/app.mjs" ]; then
+  (cd "$ROOT" && node scripts/build-opentui.mjs >/dev/null)
+fi
+
+new_session() {
+  local name="$1" cols="$2" rows="$3" cmd="$4"
+  SESSIONS+=("$name")
+  tmux new-session -d -s "$name" -x "$cols" -y "$rows" "cd '$ROOT' && $cmd"
+}
+
+wait_for() {
+  local name="$1" needle="$2" tries="${3:-200}"
+  for _ in $(seq 1 "$tries"); do
+    if tmux capture-pane -t "$name" -p 2>/dev/null | grep -q -F -- "$needle"; then
+      return 0
+    fi
+    sleep 0.05
+  done
+  echo "FAIL: timeout waiting for '$needle' in $name" >&2
+  tmux capture-pane -t "$name" -p >&2 || true
+  FAILED=1
+  return 1
+}
+
+capture() {
+  local name="$1" file="$2"
+  tmux capture-pane -t "$name" -p > "$OUT/$file"
+}
+
+assert_contains() {
+  local file="$1" needle="$2"
+  if ! grep -q -F -- "$needle" "$OUT/$file"; then
+    echo "FAIL: $file missing '$needle'" >&2
+    cat "$OUT/$file" >&2
+    FAILED=1
+  fi
+}
+
+assert_not_contains() {
+  local file="$1" needle="$2"
+  if grep -q -F -- "$needle" "$OUT/$file"; then
+    echo "FAIL: $file unexpectedly contains '$needle'" >&2
+    FAILED=1
+  fi
+}
+
+# 1) Launch + palette + mention at 80x24
+S="e2e-launch-$$"
+new_session "$S" 80 24 "node tests/opentui/fakeApp.mjs"
+wait_for "$S" "Welcome to OrdoDev"
+sleep 0.15
+capture "$S" "launch-80x24.txt"
+assert_contains "launch-80x24.txt" "What can I do for you?"
+tmux send-keys -t "$S" -l '/'
+wait_for "$S" "Show commands and keybindings"
+capture "$S" "palette-80x24.txt"
+assert_contains "palette-80x24.txt" "/sessions"
+assert_contains "palette-80x24.txt" "/context [all]"
+tmux send-keys -t "$S" Escape
+sleep 0.1
+tmux send-keys -t "$S" BSpace
+sleep 0.1
+tmux send-keys -t "$S" -l 'hello @src'
+wait_for "$S" "@src/"
+sleep 0.1
+capture "$S" "mention-80x24.txt"
+assert_contains "mention-80x24.txt" "@src/"
+tmux send-keys -t "$S" C-c
+sleep 0.2
+
+# 2) Arabic chat + tools + approval + final table/code at 80x24
+S="e2e-chat-$$"
+new_session "$S" 80 24 "ORDODEV_OPENTUI_PROBE='$OUT/probe.jsonl' node tests/opentui/fakeApp.mjs"
+wait_for "$S" "Welcome to OrdoDev"
+tmux send-keys -t "$S" -l 'اعمل ملف hello.py واشرح النتيجة'
+sleep 0.15
+tmux send-keys -t "$S" Enter
+wait_for "$S" "Thinking"
+capture "$S" "chat-reasoning-80x24.txt"
+wait_for "$S" "$ python hello.py"
+sleep 0.1
+capture "$S" "approval-80x24.txt"
+assert_contains "approval-80x24.txt" "python hello.py"
+assert_contains "approval-80x24.txt" "Yes, proceed (y)"
+assert_contains "approval-80x24.txt" "write_file"
+tmux send-keys -t "$S" -l 'y'
+wait_for "$S" "print(greeting"
+wait_for "$S" "? for shortcuts"
+sleep 0.15
+capture "$S" "chat-80x24.txt"
+assert_contains "chat-80x24.txt" "┌"
+assert_contains "chat-80x24.txt" "python"
+assert_contains "chat-80x24.txt" "hello.py"
+tmux send-keys -t "$S" C-c
+sleep 0.6
+
+# 3) Palette + chat at 40x20
+S="e2e-40-$$"
+new_session "$S" 40 20 "node tests/opentui/fakeApp.mjs"
+wait_for "$S" "Welcome to OrdoDev"
+tmux send-keys -t "$S" -l '/'
+wait_for "$S" "Show commands and"
+capture "$S" "palette-40x20.txt"
+assert_contains "palette-40x20.txt" "/help"
+tmux send-keys -t "$S" Escape
+sleep 0.1
+tmux send-keys -t "$S" BSpace
+sleep 0.1
+tmux send-keys -t "$S" -l 'اعمل ملف hello.py'
+sleep 0.1
+tmux send-keys -t "$S" Enter
+wait_for "$S" "$ python hello.py"
+tmux send-keys -t "$S" -l 'y'
+wait_for "$S" "print(greeting"
+wait_for "$S" "? shortcuts"
+sleep 0.15
+capture "$S" "chat-40x20.txt"
+assert_contains "chat-40x20.txt" "python"
+tmux send-keys -t "$S" C-c
+sleep 0.2
+
+# 4) Resize 120x40 -> 40x20 and quit restores terminal
+S="e2e-resize-$$"
+new_session "$S" 120 40 "FAKE_PREFILL=1 node tests/opentui/fakeApp.mjs; code=\$?; sleep 0.2; echo RESTORED:\$code; sleep 5"
+wait_for "$S" "What can I do for you?"
+sleep 0.3
+capture "$S" "resize-120x40.txt"
+assert_contains "resize-120x40.txt" "hello.py"
+tmux resize-window -t "$S" -x 40 -y 20
+sleep 0.6
+capture "$S" "resize-40x20.txt"
+assert_contains "resize-40x20.txt" "hello.py"
+tmux resize-window -t "$S" -x 80 -y 24
+sleep 0.5
+capture "$S" "resize-80x24.txt"
+assert_contains "resize-80x24.txt" "What can I do for you?"
+tmux send-keys -t "$S" C-c
+wait_for "$S" "RESTORED:0"
+capture "$S" "after-quit.txt"
+assert_contains "after-quit.txt" "RESTORED:0"
+tmux kill-session -t "$S" 2>/dev/null || true
+
+# 5) OpenTUI welcome/login screen + cancel
+S="e2e-welcome-$$"
+new_session "$S" 80 24 "node tests/opentui/welcomeHarness.mjs; code=\$?; sleep 0.2; echo WELCOME_EXIT:\$code; sleep 5"
+wait_for "$S" "Waiting for you to approve in Telegram"
+sleep 0.15
+capture "$S" "welcome-80x24.txt"
+assert_contains "welcome-80x24.txt" "https://t.me/OrdoLabsBot?start=dev_dev-e2e-1"
+assert_contains "welcome-80x24.txt" "Sign in to OrdoDev"
+tmux send-keys -t "$S" Escape
+wait_for "$S" "WELCOME_EXIT:0"
+tmux kill-session -t "$S" 2>/dev/null || true
+
+# 6) Real `ordo` CLI boot with mock server + OpenTUI default selection: streaming chat + clean exit
+S="e2e-cli-$$"
+PORT=$((21000 + ($$ % 10000)))
+MOCK_PORT=$PORT node scripts/mock-server.mjs >/dev/null 2>&1 &
+MOCK_PID=$!
+sleep 0.4
+HOME_DIR=$(mktemp -d /tmp/ordodev-opentui-cli-XXXXXX)
+new_session "$S" 80 24 "CI=false ORDODEV_TOKEN=mock-token-123 ORDODEV_HOME='$HOME_DIR' ORDODEV_API_BASE='http://127.0.0.1:$PORT' ORDODEV_NO_DAEMON=1 node dist/main.js; code=\$?; sleep 0.2; echo CLI_EXIT:\$code; sleep 5"
+wait_for "$S" "Welcome to OrdoDev" 300
+sleep 0.2
+tmux send-keys -t "$S" -l 'hi'
+sleep 0.15
+tmux send-keys -t "$S" Enter
+wait_for "$S" "Hello from the Ordo mock server!" 300
+wait_for "$S" "? for shortcuts" 300
+sleep 0.15
+capture "$S" "chat-cli-80x24.txt"
+assert_contains "chat-cli-80x24.txt" "Hello from the Ordo mock server!"
+tmux send-keys -t "$S" C-c
+wait_for "$S" "CLI_EXIT:0" 300
+tmux kill-session -t "$S" 2>/dev/null || true
+rm -rf "$HOME_DIR"
+kill "$MOCK_PID" 2>/dev/null || true
+MOCK_PID=""
+
+# 7) Real `ordo` signed-out welcome screen in OpenTUI (pending mock; cancel with Esc)
+S="e2e-cli-welcome-$$"
+PORT2=$((PORT + 1))
+PORT=$PORT2 node tests/opentui/pendingServer.mjs >/dev/null 2>&1 &
+MOCK_PID=$!
+sleep 0.4
+HOME_DIR2=$(mktemp -d /tmp/ordodev-opentui-welcome-XXXXXX)
+new_session "$S" 80 24 "CI=false ORDODEV_TOKEN=invalid ORDODEV_HOME='$HOME_DIR2' ORDODEV_API_BASE='http://127.0.0.1:$PORT2' ORDODEV_NO_DAEMON=1 node dist/main.js; code=\$?; sleep 0.2; echo CLI_EXIT:\$code; sleep 5"
+wait_for "$S" "Waiting for you to approve in Telegram" 300
+sleep 0.15
+capture "$S" "welcome-cli-80x24.txt"
+assert_contains "welcome-cli-80x24.txt" "https://t.me/OrdoLabsBot?start=dev_e2e-pending"
+assert_contains "welcome-cli-80x24.txt" "Sign in to OrdoDev"
+tmux send-keys -t "$S" Escape
+wait_for "$S" "CLI_EXIT:0" 300
+tmux kill-session -t "$S" 2>/dev/null || true
+rm -rf "$HOME_DIR2"
+kill "$MOCK_PID" 2>/dev/null || true
+MOCK_PID=""
+
+if [ -f "$OUT/probe.jsonl" ]; then
+  if ! grep -q '"event":"first-frame"' "$OUT/probe.jsonl"; then
+    echo "FAIL: probe missing first-frame" >&2
+    FAILED=1
+  fi
+  if ! grep -q '"event":"destroy"' "$OUT/probe.jsonl"; then
+    echo "FAIL: probe missing destroy" >&2
+    FAILED=1
+  fi
+fi
+
+if [ "$FAILED" -ne 0 ]; then
+  echo "OpenTUI e2e FAILED (frames in $OUT)" >&2
+  exit 1
+fi
+echo "OpenTUI e2e passed (frames in $OUT)"
