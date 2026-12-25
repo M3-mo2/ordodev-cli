@@ -20,10 +20,11 @@ import {
 import { formatSessionAge, MAX_PICKER_ROWS, sessionPickerOverlayRows } from './components/SessionPicker.js';
 import { MAX_MENTION_ROWS, mentionCandidateLabel, mentionOverlayRows } from './components/MentionPopup.js';
 import { CONFIRM_LOGOUT_ROWS, type BackgroundStatus } from './components/StatusBar.js';
+import { COMPOSER_PLACEHOLDER } from './components/InputBox.js';
 import { formatFooterHint, formatHeaderLine, truncateEnd, clamp } from './layout.js';
 import type { MentionCandidate } from './mentions.js';
 import { commandUsage, matchCommands } from '../cli/slashCommands.js';
-import { paletteOverlayRows, paletteRowStyle, MAX_PALETTE_ROWS } from './palette.js';
+import { paletteOverlayRows, paletteRowStyle, MAX_PALETTE_ROWS } from './commandPalette.js';
 import { MAX_INPUT_ROWS } from './layout.js';
 import type { InputState } from './inputModel.js';
 import type { QueueState } from './queue.js';
@@ -1031,11 +1032,17 @@ function composerContent(
   theme: Theme,
   expandedPastes: boolean,
   maxRows: number,
-  options: { bordered?: boolean } = {},
+  options: { bordered?: boolean; active?: boolean } = {},
 ): StyledLine[] {
-  const safeWidth = Math.max(1, Math.floor(width));
-  const bordered = options.bordered ?? safeWidth >= 40;
-  const horizontalChrome = bordered ? 4 : 0;
+  const totalWidth = Math.max(1, Math.floor(width));
+  const safeWidth = Math.min(totalWidth, 88);
+  const centerOffset = Math.max(0, Math.floor((totalWidth - safeWidth) / 2));
+  const centered = (lineValue: StyledLine): StyledLine =>
+    centerOffset > 0
+      ? lineFromSegments([segment(' '.repeat(centerOffset)), ...lineValue.segments])
+      : lineValue;
+  const bordered = (options.bordered ?? safeWidth >= 40) && totalWidth >= 40;
+  const horizontalChrome = bordered ? 2 : 0;
   const prompt = `${theme.glyphs.prompt} `;
   const promptWidth = displayWidth(prompt);
   const continuation = ' '.repeat(promptWidth);
@@ -1082,7 +1089,7 @@ function composerContent(
         segment(prompt, { bold: true, color: accent }),
         segment(' ', { inverse: true }),
         segment(
-          truncateDisplay('Ask OrdoDev to do anything', Math.max(1, innerWidth - 1), theme.glyphs.ellipsis),
+          truncateDisplay(COMPOSER_PLACEHOLDER, Math.max(1, innerWidth - 1), theme.glyphs.ellipsis),
           { dim: true },
         ),
       ]),
@@ -1131,44 +1138,34 @@ function composerContent(
     }
   }
 
-  if (!bordered) return content;
-  const borderColor = roleColor(theme, 'composerBorder');
+  if (!bordered) return content.map(centered);
+  const borderColor = options.active
+    ? roleColor(theme, 'accent')
+    : roleColor(theme, 'composerBorder');
   const box = theme.glyphs.box;
-  const innerTotal = Math.max(1, safeWidth - 4);
+  const innerTotal = Math.max(1, safeWidth - 2);
+  const rule = [segment(box.horizontal.repeat(Math.max(1, safeWidth)), { color: borderColor })];
   const lines: StyledLine[] = [];
-  lines.push(
-    lineFromSegments([
-      segment(box.topLeft, { color: borderColor, bold: true }),
-      segment(box.horizontal.repeat(Math.max(0, safeWidth - 2)), { color: borderColor, bold: true }),
-      segment(box.topRight, { color: borderColor, bold: true }),
-    ]),
-  );
+  lines.push(lineFromSegments(rule));
   for (const line of content) {
     const fitted = fitStyledLine(line, innerTotal);
     lines.push(
       lineFromSegments([
-        segment(box.vertical, { color: borderColor, bold: true }),
         segment(' '),
         ...fitted.segments,
         segment(' '),
-        segment(box.vertical, { color: borderColor, bold: true }),
       ]),
     );
   }
-  lines.push(
-    lineFromSegments([
-      segment(box.bottomLeft, { color: borderColor, bold: true }),
-      segment(box.horizontal.repeat(Math.max(0, safeWidth - 2)), { color: borderColor, bold: true }),
-      segment(box.bottomRight, { color: borderColor, bold: true }),
-    ]),
-  );
-  return lines;
+  lines.push(lineFromSegments(rule));
+  return lines.map(centered);
 }
 
 function buildMetaParts(state: AgentState, width: number, theme: Theme, background?: BackgroundStatus) {
   const ascii = theme.ascii;
   const sep = ascii ? ' | ' : ' · ';
   const model = displayModel();
+  const session = state.sessionId.slice(0, 8) || (ascii ? '-' : '—');
   const cwd = shortenCwd(state.cwd, Math.max(10, Math.min(28, Math.floor((width || 80) * 0.3)))).replace(
     /…/g,
     ascii ? '...' : '…',
@@ -1178,33 +1175,47 @@ function buildMetaParts(state: AgentState, width: number, theme: Theme, backgrou
   const balance = formatBalance(state.balanceCredits, ascii);
   const percent = contextPercentUsed(state) ?? 0;
   const barRole: keyof ThemeRoles = percent >= 80 ? 'error' : percent >= 50 ? 'warning' : 'success';
+  const bullet = ascii ? '*' : '●';
+  const sepPart = { text: sep, dim: true };
+  if ((width || 80) < 46) {
+    const compact: Array<{ text: string; color?: string; dim?: boolean; bold?: boolean }> = [
+      { text: model, color: roleHex(theme, 'accent'), bold: true },
+      sepPart,
+      { text: `ctx ${percent}%`, color: roleHex(theme, 'assistant') },
+      sepPart,
+      { text: balance, color: roleHex(theme, 'warning'), bold: true },
+    ];
+    if (bar) compact.splice(2, 0, { text: bar, color: roleHex(theme, barRole) }, { text: ' ' });
+    return compact;
+  }
   const parts: Array<{ text: string; color?: string; dim?: boolean; bold?: boolean }> = [
     { text: model, color: roleHex(theme, 'accent'), bold: true },
-    { text: sep, dim: true },
+    sepPart,
     { text: cwd, color: roleHex(theme, 'muted') },
-    { text: sep, dim: true },
+    sepPart,
     { text: usage, color: roleHex(theme, 'assistant') },
   ];
   if (bar) {
     parts.push({ text: ' ' }, { text: bar, color: roleHex(theme, barRole) });
   }
+  parts.push(sepPart, { text: balance, color: roleHex(theme, 'warning'), bold: true });
   if (background && background.running > 0) {
-    parts.push(
-      { text: sep, dim: true },
-      {
-        text: `${theme.ascii ? '*' : '●'} ${background.running} running`,
-        color: roleHex(theme, 'accent'),
-        bold: true,
-      },
-    );
+    parts.push(sepPart, {
+      text: `${bullet} ${background.running} running`,
+      color: roleHex(theme, 'accent'),
+      bold: true,
+    });
   }
   if (background?.otherApproval) {
-    parts.push(
-      { text: sep, dim: true },
-      { text: `${theme.ascii ? '*' : '●'} needs approval`, color: roleHex(theme, 'warning'), bold: true },
-    );
+    parts.push(sepPart, {
+      text: `${bullet} needs approval`,
+      color: roleHex(theme, 'warning'),
+      bold: true,
+    });
   }
-  parts.push({ text: sep, dim: true }, { text: balance, color: roleHex(theme, 'warning'), bold: true });
+  if ((width || 80) >= 64) {
+    parts.push(sepPart, { text: `sess ${session}`, color: roleHex(theme, 'muted') });
+  }
   return parts;
 }
 
@@ -1356,6 +1367,7 @@ export function buildFullscreenFrame(input: FullscreenFrameInput): FullscreenFra
         theme,
         input.expandedPastes,
         MAX_INPUT_ROWS,
+        { active },
       );
       if (full.length <= composerBudget) {
         composerLines = full;
@@ -1366,6 +1378,7 @@ export function buildFullscreenFrame(input: FullscreenFrameInput): FullscreenFra
           theme,
           input.expandedPastes,
           Math.max(1, composerBudget - 2),
+          { active },
         );
         if (shrunk.length <= composerBudget) {
           composerLines = shrunk;
@@ -1376,7 +1389,7 @@ export function buildFullscreenFrame(input: FullscreenFrameInput): FullscreenFra
             theme,
             input.expandedPastes,
             1,
-            { bordered: false },
+            { bordered: false, active },
           ).slice(0, composerBudget);
         }
       }
@@ -1693,12 +1706,14 @@ function fitStickyComposer(
   expandedPastes: boolean,
   budget: number,
   bordered: boolean,
+  active = false,
 ): StyledLine[] {
   const safeBudget = Math.max(1, budget);
   if (!bordered) {
     const maxRows = Math.min(safeBudget, MAX_STICKY_COMPOSER_ROWS);
     const lines = composerContent(input, contentWidth, theme, expandedPastes, maxRows, {
       bordered: false,
+      active,
     });
     return lines.length <= safeBudget ? lines : lines.slice(0, safeBudget);
   }
@@ -1709,13 +1724,14 @@ function fitStickyComposer(
   ) {
     const lines = composerContent(input, contentWidth, theme, expandedPastes, maxRows, {
       bordered: true,
+      active,
     });
     if (lines.length <= safeBudget) return lines;
   }
-  return composerContent(input, contentWidth, theme, expandedPastes, 1, { bordered: false }).slice(
-    0,
-    safeBudget,
-  );
+  return composerContent(input, contentWidth, theme, expandedPastes, 1, {
+    bordered: false,
+    active,
+  }).slice(0, safeBudget);
 }
 
 /** Pure sticky-footer builder: activity/overlay/queue + composer + status, clamped to the terminal. */
@@ -1755,6 +1771,7 @@ export function buildStickyFooter(input: StickyFooterInput): StickyFooterResult 
     input.expandedPastes,
     narrowOneLine ? 1 : composerBudget,
     bordered,
+    active,
   );
 
   const overlayLines: StyledLine[] = [];

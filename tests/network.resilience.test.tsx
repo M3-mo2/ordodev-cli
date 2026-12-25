@@ -352,7 +352,7 @@ describe('network resilience (controller + UI)', () => {
         history={createMemoryHistoryStore()}
       />,
     );
-    await waitFor(() => stripContaining(view, 'Ask OrdoDev'));
+    await waitFor(() => stripContaining(view, 'What can I do for you'));
     await new Promise((resolve) => setTimeout(resolve, 30));
     view.stdin.write('try this prompt');
     await waitFor(() => stripContaining(view, 'try this prompt'));
@@ -421,7 +421,7 @@ describe('network resilience (controller + UI)', () => {
     await waitFor(() => stripContaining(view, 'Balance could not be refreshed'));
     const frame = view.lastFrame() ?? '';
     expect(frame).toContain('old answer');
-    expect(frame).toContain('Ask OrdoDev to do anything');
+    expect(frame).toContain('What can I do for you?');
     expect(frame).toContain('? for shortcuts');
     view.unmount();
   });
@@ -453,7 +453,7 @@ describe('network resilience (controller + UI)', () => {
     );
     await waitFor(() => stripContaining(view, 'Could not list sessions'));
     expect(stripContaining(view, 'existing reply')).toBe(true);
-    expect(stripContaining(view, 'Ask OrdoDev to do anything')).toBe(true);
+    expect(stripContaining(view, 'What can I do for you?')).toBe(true);
     view.unmount();
     controller.dispose();
   });
@@ -484,7 +484,7 @@ describe('network resilience (controller + UI)', () => {
     expect(frame).toContain('daemon old prompt');
     expect(frame).toContain('daemon old reply');
     expect(frame).toContain('daemon unreachable — retrying…');
-    expect(frame).toContain('Ask OrdoDev to do anything');
+    expect(frame).toContain('What can I do for you?');
     expect(frame).toContain('? for shortcuts');
 
     client.emitReconnectAttempt(2);
@@ -502,7 +502,7 @@ describe('network resilience (controller + UI)', () => {
     expect(frame).toContain('daemon old prompt');
     expect(frame).toContain('daemon old reply');
     expect(frame).toContain('replayed after reconnect');
-    expect(frame).toContain('Ask OrdoDev to do anything');
+    expect(frame).toContain('What can I do for you?');
     expect(frame).toContain('? for shortcuts');
     view.unmount();
     controller.dispose();
@@ -573,7 +573,7 @@ describe('network resilience (controller + UI)', () => {
     const frame = stripAnsi(view.lastFrame() ?? '');
     expect(frame).toContain('keep this prompt');
     expect(frame).toContain('keep this reply');
-    expect(frame).toContain('Ask OrdoDev to do anything');
+    expect(frame).toContain('What can I do for you?');
     expect(frame).toContain('? for shortcuts');
     view.unmount();
     controller.dispose();

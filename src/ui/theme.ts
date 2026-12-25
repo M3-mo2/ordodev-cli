@@ -1,6 +1,7 @@
 /** Colour and glyph theming with NO_COLOR / ORDODEV_ASCII / ORDODEV_THEME fallbacks. */
 
 import { quantizeColor, resolveColorDepth, type ColorDepth } from './gradient.js';
+import { detectColorScheme, resolvePalette, type ColorScheme, type UiPalette } from './palette.js';
 
 export type ThemeMode = 'vivid' | 'minimal';
 
@@ -86,6 +87,15 @@ export interface ThemeRoles {
   codeComment: string;
   codeNumber: string;
   codePunct: string;
+  codeInline: string;
+  codeFunction: string;
+  codeOperator: string;
+  codeType: string;
+  plan: string;
+  blockBg: string;
+  userBlockBg: string;
+  codeBg: string;
+  codeBorder: string;
   gradientStart: string;
   gradientEnd: string;
 }
@@ -94,6 +104,7 @@ export interface Theme {
   color: boolean;
   colorDepth: ColorDepth;
   mode: ThemeMode;
+  scheme: ColorScheme;
   ascii: boolean;
   glyphs: Glyphs;
   roles: ThemeRoles;
@@ -125,17 +136,60 @@ export function resolveTheme(
   const color = isTTY && !noColor;
   const colorDepth = color ? resolveColorDepth(env, isTTY) : 'none';
   const mode = options.theme ?? resolveThemeMode(env.ORDODEV_THEME);
+  const scheme = detectColorScheme(env);
   return {
     color,
     colorDepth,
     mode,
+    scheme,
     ascii,
     glyphs: getGlyphs(ascii),
-    roles: getRoles(mode),
+    roles: getRoles(mode, scheme),
   };
 }
 
-export function getRoles(mode: ThemeMode = 'vivid'): ThemeRoles {
+export function paletteToRoles(palette: UiPalette): ThemeRoles {
+  return {
+    user: palette.user,
+    assistant: palette.assistant,
+    tool: palette.tool,
+    error: palette.error,
+    warning: palette.warning,
+    success: palette.success,
+    accent: palette.accent,
+    accentAlt: palette.accentAlt,
+    muted: palette.muted,
+    description: palette.description,
+    border: palette.border,
+    tableBorder: palette.tableBorder,
+    composerBorder: palette.composerBorder,
+    selectionBg: palette.selectionBg,
+    selectionFg: palette.selectionFg,
+    userBg: palette.userBg,
+    diffAdd: palette.diffAdd,
+    diffDel: palette.diffDel,
+    diffAddBg: palette.diffAddBg,
+    diffDelBg: palette.diffDelBg,
+    codeKeyword: palette.codeKeyword,
+    codeString: palette.codeString,
+    codeComment: palette.codeComment,
+    codeNumber: palette.codeNumber,
+    codePunct: palette.codePunct,
+    codeInline: palette.codeInline,
+    codeFunction: palette.codeFunction,
+    codeOperator: palette.codeOperator,
+    codeType: palette.codeType,
+    plan: palette.plan,
+    blockBg: palette.blockBg,
+    userBlockBg: palette.userBg,
+    codeBg: palette.codeBg,
+    codeBorder: palette.codeBorder,
+    gradientStart: palette.gradientStart,
+    gradientEnd: palette.gradientEnd,
+  };
+}
+
+export function getRoles(mode: ThemeMode = 'vivid', scheme: ColorScheme = 'dark'): ThemeRoles {
   if (mode === 'minimal') {
     return {
       user: 'cyan',
@@ -163,39 +217,20 @@ export function getRoles(mode: ThemeMode = 'vivid'): ThemeRoles {
       codeComment: 'gray',
       codeNumber: 'yellow',
       codePunct: 'gray',
+      codeInline: 'gray',
+      codeFunction: 'cyan',
+      codeOperator: 'gray',
+      codeType: 'yellow',
+      plan: 'yellow',
+      blockBg: '#303030',
+      userBlockBg: '#303030',
+      codeBg: '#1a1a1a',
+      codeBorder: 'gray',
       gradientStart: '#38bdf8',
       gradientEnd: '#38bdf8',
     };
   }
-  return {
-    user: '#67e8f9',
-    assistant: '#93c5fd',
-    tool: '#7dd3fc',
-    error: '#f87171',
-    warning: '#fbbf24',
-    success: '#4ade80',
-    accent: '#38bdf8',
-    accentAlt: '#c084fc',
-    muted: '#94a3b8',
-    description: '#94a3b8',
-    border: '#475569',
-    tableBorder: '#e0f2fe',
-    composerBorder: '#67e8f9',
-    selectionBg: '#0e7490',
-    selectionFg: '#f8fafc',
-    userBg: '#153e52',
-    diffAdd: '#86efac',
-    diffDel: '#fca5a5',
-    diffAddBg: '#052e16',
-    diffDelBg: '#450a0a',
-    codeKeyword: '#c084fc',
-    codeString: '#86efac',
-    codeComment: '#64748b',
-    codeNumber: '#fbbf24',
-    codePunct: '#94a3b8',
-    gradientStart: '#22d3ee',
-    gradientEnd: '#c084fc',
-  };
+  return paletteToRoles(resolvePalette(scheme));
 }
 
 export function getGlyphs(ascii: boolean): Glyphs {

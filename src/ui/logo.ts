@@ -243,3 +243,64 @@ export function logoRevealFrames(
   }
   return frames;
 }
+
+
+/** Compact home/launch brand mark (one line) with a calm gradient reveal. */
+export function brandRevealFrames(
+  width: number,
+  theme: Theme,
+  frameCount = BANNER_REVEAL_FRAMES,
+): StyledLine[][] {
+  const text = isPlainLogoWidth(width) ? plainLogoText(theme.ascii) : compactLogoText(theme.ascii);
+  const count = Math.max(1, Math.floor(frameCount));
+  const totalWidth = Math.max(1, displayWidth(text));
+  const start = roleHex(theme, 'gradientStart');
+  const end = roleHex(theme, 'gradientEnd');
+  if (!theme.color || count === 1) {
+    return [
+      [
+        {
+          segments: [
+            {
+              text,
+              bold: true,
+              ...(roleColor(theme, 'accent') ? { color: roleColor(theme, 'accent') } : {}),
+            },
+          ],
+        },
+      ],
+    ];
+  }
+  const frames: StyledLine[][] = [];
+  const muted = roleColor(theme, 'muted');
+  for (let frame = 0; frame < count; frame += 1) {
+    const revealColumn = Math.round(((frame + 1) / count) * totalWidth);
+    const colors = gradientColors(Math.max(1, totalWidth), start, end, theme.colorDepth);
+    const segments: StyledLine['segments'] = [];
+    let column = 0;
+    for (const grapheme of splitGraphemes(text)) {
+      const w = Math.max(1, graphemeWidth(grapheme));
+      const revealed = column + w <= revealColumn;
+      const color = revealed ? colors[Math.min(column, colors.length - 1)] : muted;
+      const last = segments[segments.length - 1];
+      if (last && last.color === color && last.dim === !revealed && last.bold === revealed) {
+        last.text += grapheme;
+      } else {
+        segments.push({
+          text: grapheme,
+          bold: revealed,
+          ...(color ? { color } : {}),
+          ...(!revealed ? { dim: true } : {}),
+        });
+      }
+      column += w;
+    }
+    frames.push([{ segments }]);
+  }
+  return frames;
+}
+
+export function renderBrandLine(width: number, theme: Theme): StyledLine {
+  const frames = brandRevealFrames(width, theme, 1);
+  return frames[frames.length - 1]?.[0] ?? { segments: [{ text: WORDMARK }] };
+}

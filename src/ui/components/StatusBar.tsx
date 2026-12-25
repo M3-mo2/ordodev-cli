@@ -135,6 +135,7 @@ function buildMetaParts(
   const ascii = theme.ascii;
   const sep = ascii ? ' | ' : ' · ';
   const model = displayModel();
+  const session = state.sessionId.slice(0, 8) || (ascii ? '-' : '—');
   const cwd = shortenCwd(state.cwd, Math.max(10, Math.min(28, Math.floor((width || 80) * 0.3)))).replace(
     /…/g,
     ascii ? '...' : '…',
@@ -144,33 +145,49 @@ function buildMetaParts(
   const balance = formatBalance(state.balanceCredits, ascii);
   const percent = contextPercentUsed(state) ?? 0;
   const barRole: keyof ThemeRoles = percent >= 80 ? 'error' : percent >= 50 ? 'warning' : 'success';
+  const bullet = ascii ? '*' : '●';
+  const sepPart: MetaPart = { text: sep, dim: true };
+
+  if ((width || 80) < 46) {
+    const parts: MetaPart[] = [
+      { text: model, color: 'accent', bold: true },
+      sepPart,
+      { text: `ctx ${percent}%`, color: 'assistant' },
+      sepPart,
+      { text: balance, color: 'warning', bold: true },
+    ];
+    if (bar) parts.splice(2, 0, { text: bar, color: barRole }, { text: ' ' });
+    return parts;
+  }
+
   const parts: MetaPart[] = [
     { text: model, color: 'accent', bold: true },
-    { text: sep, dim: true },
+    sepPart,
     { text: cwd, color: 'muted' },
-    { text: sep, dim: true },
+    sepPart,
     { text: usage, color: 'assistant' },
   ];
   if (bar) {
     parts.push({ text: ' ' }, { text: bar, color: barRole });
   }
+  parts.push(sepPart, { text: balance, color: 'warning', bold: true });
   if (background && background.running > 0) {
-    parts.push(
-      { text: sep, dim: true },
-      {
-        text: `${theme.ascii ? '*' : '●'} ${background.running} running`,
-        color: 'accent',
-        bold: true,
-      },
-    );
+    parts.push(sepPart, {
+      text: `${bullet} ${background.running} running`,
+      color: 'accent',
+      bold: true,
+    });
   }
   if (background?.otherApproval) {
-    parts.push(
-      { text: sep, dim: true },
-      { text: `${theme.ascii ? '*' : '●'} needs approval`, color: 'warning', bold: true },
-    );
+    parts.push(sepPart, {
+      text: `${bullet} needs approval`,
+      color: 'warning',
+      bold: true,
+    });
   }
-  parts.push({ text: sep, dim: true }, { text: balance, color: 'warning', bold: true });
+  if ((width || 80) >= 64) {
+    parts.push(sepPart, { text: `sess ${session}`, color: 'muted' });
+  }
   return parts;
 }
 

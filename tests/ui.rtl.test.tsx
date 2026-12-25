@@ -91,9 +91,10 @@ describe('luminous composer', () => {
     expect(composerBorderStyle(plain, false, false).color).toBeUndefined();
     const view = render(<InputBox state={createInputState()} width={60} theme={vivid} />);
     const frame = view.lastFrame() ?? '';
-    expect(frame).toContain('╭');
-    expect(frame).toContain('╰');
-    expect(frame).toContain('Ask OrdoDev to do anything');
+    expect(frame).toContain('─');
+    expect(frame).not.toContain('╭');
+    expect(frame).not.toContain('╰');
+    expect(frame).toContain('What can I do for you?');
     view.unmount();
   });
 

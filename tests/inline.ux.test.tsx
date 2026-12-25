@@ -286,7 +286,7 @@ describe('sticky footer layout clamping', () => {
   it('keeps composer + status inside 80x24 and reports width/height', () => {
     const footer = buildStickyFooter(footerInput());
     const text = styledLinesText(footer.lines);
-    expect(text).toContain('Ask OrdoDev to do anything');
+    expect(text).toContain('What can I do for you?');
     expect(text).toContain('Ordo');
     expect(text).toContain('? for shortcuts');
     expect(footer.height).toBeLessThanOrEqual(23);
@@ -300,12 +300,12 @@ describe('sticky footer layout clamping', () => {
     const shortText = styledLinesText(short.lines);
     expect(shortText).not.toContain('? for shortcuts');
     expect(shortText).toContain('Ordo');
-    expect(shortText).toContain('Ask OrdoDev to do anything');
+    expect(shortText).toContain('What can I do for you?');
     expect(short.height).toBeLessThanOrEqual(9);
 
     const tiny = buildStickyFooter(footerInput({ rows: 4 }));
     const tinyText = styledLinesText(tiny.lines);
-    expect(tinyText).toContain('Ask OrdoDev to do anything');
+    expect(tinyText).toContain('What can I do for you?');
     expect(tinyText).not.toContain('? for shortcuts');
     expect(tiny.height).toBeLessThanOrEqual(3);
     expect(tiny.height).toBeGreaterThan(0);
@@ -352,7 +352,7 @@ describe('sticky footer layout clamping', () => {
     );
     const text = styledLinesText(withApproval.lines);
     expect(text).toContain('Would you like to run the following command?');
-    expect(text).toContain('Ask OrdoDev to do anything');
+    expect(text).toContain('What can I do for you?');
     expect(withApproval.height).toBeLessThanOrEqual(23);
   });
 });
@@ -369,7 +369,7 @@ describe('inline sticky app integration', () => {
     const all = model.allText();
     expect(all).toContain('OrdoDev 0.12.0');
     expect(all).toContain('Welcome to OrdoDev');
-    expect(all).toContain('Ask OrdoDev to do anything');
+    expect(all).toContain('What can I do for you?');
     expect(all).toContain('? for shortcuts');
 
     const rows = model.screen.map((_, index) => model.row(index));
@@ -378,7 +378,7 @@ describe('inline sticky app integration', () => {
       (row, index) => index > welcomeTop && row.trimEnd().endsWith('╯'),
     );
     const composerTop = rows.findIndex(
-      (row, index) => index > welcomeBottom && row.includes('╭'),
+      (row, index) => index > welcomeBottom && /^[─-]{8,}$/.test(row.trim()),
     );
     expect(welcomeTop).toBeGreaterThanOrEqual(0);
     expect(welcomeBottom).toBeGreaterThan(welcomeTop);
@@ -557,7 +557,7 @@ describe('inline sticky app integration', () => {
     next = feed(view, model, next);
     expect(model.scrollRegionHistory.at(-1)).toEqual({ top: 1, bottom: 11 });
     expect(model.row(15)).toContain('? for shortcuts');
-    expect(model.row(12)).toContain('Ask OrdoDev');
+    expect(model.row(12)).toContain('What can I do for you');
     expect(model.allText().split('resize transcript line').length - 1).toBe(1);
 
     Object.defineProperty(view.stdout, 'columns', { value: 40, configurable: true });
@@ -568,7 +568,7 @@ describe('inline sticky app integration', () => {
     next = feed(view, model, next);
     expect(model.scrollRegionHistory.at(-1)!.bottom).toBe(13);
     expect(model.row(15)).toContain('? shortcuts');
-    expect(model.row(13)).toContain('Ask OrdoDev');
+    expect(model.row(13)).toContain('What can I do for you');
     expect(model.allText().split('resize transcript line').length - 1).toBe(1);
     view.unmount();
   });
@@ -592,7 +592,7 @@ describe('inline sticky app integration', () => {
     expect(raw).not.toContain('\x1b[?1049h');
     expect(raw).not.toMatch(/\x1b\[1;\d+r/);
     expect(raw).toContain('OrdoDev 0.12.0');
-    expect(raw).toContain('Ask OrdoDev to do anything');
+    expect(raw).toContain('What can I do for you?');
     view.unmount();
   });
 
@@ -609,7 +609,7 @@ describe('inline sticky app integration', () => {
       feed(view, model);
       expect(() => view.unmount()).not.toThrow();
       expect(model.altScreen).toBe(false);
-      expect(model.allText()).toContain('Ask OrdoDev');
+      expect(model.allText()).toMatch(/What can I do|› /);
       if (rows < 8 || columns < 24) {
         expect(model.raw()).not.toMatch(/\x1b\[1;\d+r/);
       } else {
@@ -618,7 +618,7 @@ describe('inline sticky app integration', () => {
         const footerText = Array.from({ length: rows - regionTop }, (_, offset) =>
           model.row(regionTop + offset),
         ).join('\n');
-        expect(footerText).toContain('Ask OrdoDev');
+        expect(footerText).toMatch(/What can I do|› /);
       }
       if (rows < 12) expect(model.text()).not.toContain('? for shortcuts');
     }

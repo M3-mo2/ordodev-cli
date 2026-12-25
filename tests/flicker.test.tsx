@@ -171,7 +171,7 @@ describe('inline sticky streaming geometry (flicker/jitter)', () => {
     const regionBottom = model.regionBottom;
     const regionHistoryLength = model.scrollRegionHistory.length;
     const footerTop = Array.from({ length: model.rows }, (_, row) => model.row(row)).findIndex((row) =>
-      row.includes('Ask OrdoDev'),
+      row.includes('What can I do for you'),
     );
     const statusHintRow = lastIndexWhere(
       Array.from({ length: model.rows }, (_, row) => model.row(row)),
@@ -200,7 +200,7 @@ describe('inline sticky streaming geometry (flicker/jitter)', () => {
       const rows = Array.from({ length: model.rows }, (_, row) => model.row(row));
       snapshots.push({
         regionBottom: model.regionBottom,
-        footerTop: rows.findIndex((row) => row.includes('Ask OrdoDev')),
+        footerTop: rows.findIndex((row) => row.includes('What can I do for you')),
         statusHintRow: lastIndexWhere(rows, (row) => row.includes('esc to interrupt')),
         scrollback: model.scrollback.length,
       });
@@ -232,7 +232,7 @@ describe('inline sticky streaming geometry (flicker/jitter)', () => {
     }
     expect(model.regionBottom).toBe(regionBottom);
     expect(model.scrollRegionHistory.length).toBe(regionHistoryLength);
-    expect(finalRows.findIndex((row) => row.includes('Ask OrdoDev'))).toBe(footerTop);
+    expect(finalRows.findIndex((row) => row.includes('What can I do for you'))).toBe(footerTop);
     expect(finalRows.findIndex((row) => row.includes('? for shortcuts'))).toBeGreaterThan(footerTop);
 
     // Writes are bounded: at most one write per streamed frame tick plus clock ticks, small frames.
@@ -302,7 +302,7 @@ describe('inline sticky streaming geometry (flicker/jitter)', () => {
       });
       expect(frame.lines).toHaveLength(24);
       footerGeometry.push(
-        frame.lines.findIndex((line) => line.segments.map((seg) => seg.text).join('').includes('Ask OrdoDev')),
+        frame.lines.findIndex((line) => line.segments.map((seg) => seg.text).join('').includes('What can I do for you')),
       );
       painter.paint(frame.lines, frame.width, frame.height);
     }

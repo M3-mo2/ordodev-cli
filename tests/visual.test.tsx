@@ -11,7 +11,7 @@ import { DiffView } from '../src/ui/components/DiffView.js';
 import { InputBox } from '../src/ui/components/InputBox.js';
 import { SessionPicker } from '../src/ui/components/SessionPicker.js';
 import { StatusBar } from '../src/ui/components/StatusBar.js';
-import { CommandPalette } from '../src/ui/palette.js';
+import { CommandPalette } from '../src/ui/commandPalette.js';
 import { resolveTheme } from '../src/ui/theme.js';
 import { createInputState } from '../src/ui/inputModel.js';
 import { buildDiff } from '../src/ui/diff.js';
@@ -196,7 +196,8 @@ describe('syntax highlighter and diff colours', () => {
       vivid,
     );
     expect(lines[0]!.segments.some((segment) => segment.bold)).toBe(true);
-    expect(styledLinesText([lines[0]!])).toContain('Edited src/a.ts (+2 -2)');
+    expect(styledLinesText([lines[0]!])).toContain('✓ edit_file src/a.ts');
+    expect(styledLinesText([lines[0]!])).toContain('+2 -2 lines');
     const added = lines.find((line) => styledLinesText([line]).includes('+TWO'));
     expect(added).toBeDefined();
     expect(added!.segments.some((segment) => segment.color === vivid.roles.diffAdd)).toBe(true);
@@ -273,22 +274,24 @@ describe('rich component rendering snapshots', () => {
   it('renders the rounded composer, collapsing to borderless on narrow widths', () => {
     const wide = render(<InputBox state={createInputState()} width={60} theme={theme} />);
     const wideFrame = wide.lastFrame() ?? '';
-    expect(wideFrame).toContain('╭');
-    expect(wideFrame).toContain('╰');
-    expect(wideFrame).toContain('Ask OrdoDev to do anything');
+    expect(wideFrame).toContain('─');
+    expect(wideFrame).not.toContain('╭');
+    expect(wideFrame).not.toContain('│');
+    expect(wideFrame).toContain('What can I do for you?');
     wide.unmount();
 
     const narrow = render(<InputBox state={createInputState()} width={32} theme={theme} />);
     const narrowFrame = narrow.lastFrame() ?? '';
     expect(narrowFrame).not.toContain('╭');
-    expect(narrowFrame).toContain('Ask OrdoDev to do anything');
+    expect(narrowFrame).toContain('What can I do for you?');
     narrow.unmount();
 
     const ascii = render(<InputBox state={createInputState()} width={60} theme={asciiTheme} />);
     const asciiFrame = ascii.lastFrame() ?? '';
     expect(asciiFrame).not.toMatch(/[╭╮╰╯─│]/);
-    expect(asciiFrame).toContain('+');
-    expect(asciiFrame).toContain('Ask OrdoDev to do anything');
+    expect(asciiFrame).toContain('-');
+    expect(asciiFrame).toContain('>');
+    expect(asciiFrame).toContain('What can I do for you?');
     ascii.unmount();
   });
 

@@ -234,17 +234,17 @@ describe('post-login hand-off', () => {
       expect(clearIndex).toBeGreaterThan(0);
       const afterClear = () => writes.slice(clearIndex + 1);
       await waitFor(() =>
-        afterClear().some((write) => /[\u2588\u2591\u2592\u2593]/.test(stripAnsi(write))),
+        afterClear().some((write) => stripAnsi(write).includes('OrdoDev')),
       );
       const animationWrites = afterClear().map((write) => stripAnsi(write));
       await waitFor(() => stripAnsi(afterClear().join('')).includes(`OrdoDev ${PKG_VERSION}`));
       await waitFor(() => {
         const text = stripAnsi(afterClear().join(''));
-        return text.includes('Welcome to OrdoDev') && text.includes('Ask OrdoDev to do anything');
+        return text.includes('Welcome to OrdoDev') && text.includes('What can I do for you?');
       });
       const settledText = stripAnsi(afterClear().join(''));
       expect(settledText).toContain('Welcome to OrdoDev');
-      expect(settledText).toContain('Ask OrdoDev to do anything');
+      expect(settledText).toContain('What can I do for you?');
       expect(new Set(afterClear().filter((write) => write.length > 0)).size).toBeGreaterThan(2);
       expect(writes.join('')).not.toContain('Starting OrdoDev');
 
@@ -261,7 +261,7 @@ describe('post-login hand-off', () => {
       const postClearSettled = stripAnsi(postClearWrites.join(''));
       expect(postClearSettled).toContain(`OrdoDev ${PKG_VERSION}`);
       expect(postClearSettled).toContain('Welcome to OrdoDev');
-      expect(postClearSettled).toContain('Ask OrdoDev to do anything');
+      expect(postClearSettled).toContain('What can I do for you?');
       expect(postClearSettled.split(`OrdoDev ${PKG_VERSION}`).length - 1).toBe(1);
       expect(postClearSettled.split('╭─ Welcome to OrdoDev').length - 1).toBe(1);
       expect(postClearSettled).not.toContain('Sign in to OrdoDev');

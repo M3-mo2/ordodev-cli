@@ -46,7 +46,7 @@ import {
   formatFooterHint,
   formatTranscriptHeader,
 } from './layout.js';
-import { CommandPalette, moveSelection, paletteOverlayRows } from './palette.js';
+import { CommandPalette, moveSelection, paletteOverlayRows } from './commandPalette.js';
 import { colorName, resolveTheme, roleColor, type Theme } from './theme.js';
 import { useAgentState } from './useAgentState.js';
 import { useTerminalInput, type ParsedKey } from './useTerminalInput.js';
@@ -74,7 +74,7 @@ import { resolveStickyFooter } from './stickyFooter.js';
 import { StickyInline } from './stickyInline.js';
 import type { StickyTerminal } from './stickyFooter.js';
 import { preloadInkInstances, resetInkStaticOutput } from './inkReset.js';
-import { BANNER_REVEAL_FRAME_MS, logoRevealFrames } from './logo.js';
+import { BANNER_REVEAL_FRAME_MS, brandRevealFrames } from './logo.js';
 import {
   clipStyledLines,
   renderEntryLines,
@@ -448,7 +448,7 @@ export function App({
     [version, state.cwd, state.sessionId, state.balanceCredits, layout.width, theme],
   );
   const revealFrames = useMemo(
-    () => (shouldAnimateBanner ? logoRevealFrames(layout.width, theme) : []),
+    () => (shouldAnimateBanner ? brandRevealFrames(layout.width, theme) : []),
     [shouldAnimateBanner, layout.width, theme],
   );
 

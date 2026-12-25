@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getRoles, resolveTheme } from '../src/ui/theme.js';
-import { paletteRowStyle } from '../src/ui/palette.js';
+import { paletteRowStyle } from '../src/ui/commandPalette.js';
 import { approvalOptionStyle } from '../src/ui/components/ApprovalPanel.js';
 
 function channel(value: number): number {

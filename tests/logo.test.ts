@@ -110,10 +110,11 @@ describe('startup banner', () => {
     theme: vivid,
   };
 
-  it('shows the big figlet wordmark and a bordered welcome panel on wide terminals', () => {
+  it('shows the compact brand header and a centered welcome panel on wide terminals', () => {
     const lines = formatBannerLines({ ...base, width: 100 });
     const text = lines.map(styledLineText).join('\n');
-    expect(text).toContain('██████╗');
+    expect(text).toContain('▰  OrdoDev  ▰');
+    expect(text).not.toContain('██████╗');
     expect(text).toContain('OrdoDev 0.5.0 · Ordo');
     expect(text).not.toContain('deepseek');
     expect(text).toContain('Welcome to OrdoDev');
@@ -124,6 +125,10 @@ describe('startup banner', () => {
     expect(text).toContain('╭');
     expect(text).toContain('╰');
     expect(text.split('OrdoDev 0.5.0')).toHaveLength(2);
+    // Centered max-width column inside the wide terminal.
+    const top = lines.find((line) => styledLineText(line).includes('╭─ Welcome'))!;
+    expect(displayWidth(styledLineText(top).trim())).toBeLessThanOrEqual(88);
+    expect(styledLineText(top).startsWith(' ')).toBe(true);
   });
 
   it('uses the compact wordmark and stays within narrow widths', () => {

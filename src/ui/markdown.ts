@@ -187,18 +187,25 @@ function parseMarkdownUncached(source: string): MarkdownBlock[] {
       continue;
     }
 
-    const listMatch = /^\s{0,3}([-*+]|\d+[.)])\s+(.*)$/.exec(line);
+    const listMatch = /^(\s{0,3})([-*+]|\d+[.)])\s+(.*)$/.exec(line);
     if (listMatch) {
-      const marker = listMatch[1]!;
+      const marker = listMatch[2]!;
+      const baseIndent = listMatch[1]!.length;
       const ordered = /\d/.test(marker);
       const start = ordered ? Number.parseInt(marker, 10) || 1 : 1;
       const items: string[] = [];
       while (index < lines.length) {
         const current = lines[index]!;
-        const itemMatch = /^\s{0,3}([-*+]|\d+[.)])\s+(.*)$/.exec(current);
+        const itemMatch = /^(\s{0,3})([-*+]|\d+[.)])\s+(.*)$/.exec(current);
         if (!itemMatch) break;
-        if (/\d/.test(itemMatch[1]!) !== ordered) break;
-        let item = itemMatch[2]!;
+        if (/\d/.test(itemMatch[2]!) !== ordered) break;
+        const indent = itemMatch[1]!.length;
+        if (indent > baseIndent && items.length > 0) {
+          items[items.length - 1] += `\n${' '.repeat(indent)}${itemMatch[2]} ${itemMatch[3]}`;
+          index += 1;
+          continue;
+        }
+        let item = itemMatch[3]!;
         index += 1;
         while (
           index < lines.length &&
@@ -315,7 +322,16 @@ function parseInlineUncached(text: string): InlineToken[] {
   return tokens;
 }
 
-export type CodeTokenType = 'plain' | 'keyword' | 'string' | 'comment' | 'number' | 'punct';
+export type CodeTokenType =
+  | 'plain'
+  | 'keyword'
+  | 'string'
+  | 'comment'
+  | 'number'
+  | 'punct'
+  | 'operator'
+  | 'function'
+  | 'type';
 
 export interface CodeToken {
   type: CodeTokenType;
@@ -508,9 +524,17 @@ export function tokenizeCodeLine(line: string, lang = ''): CodeToken[] {
       let end = index + 1;
       while (end < line.length && /[\w$]/.test(line[end]!)) end += 1;
       const word = line.slice(index, end);
+      let after = end;
+      while (after < line.length && line[after] === ' ') after += 1;
       if (KEYWORDS.has(word)) {
         flush();
         tokens.push({ type: 'keyword', text: word });
+      } else if (line[end] === '(') {
+        flush();
+        tokens.push({ type: 'function', text: word });
+      } else if (/^[A-Z]/.test(word) && word.length > 1) {
+        flush();
+        tokens.push({ type: 'type', text: word });
       } else {
         plain += word;
       }
@@ -518,7 +542,14 @@ export function tokenizeCodeLine(line: string, lang = ''): CodeToken[] {
       continue;
     }
 
-    if (/[{}()[\].,;:<>+\-*/%=&|!?]/.test(ch)) {
+    if (/[+\-*/%=&|!?<>~^]/.test(ch)) {
+      flush();
+      tokens.push({ type: 'operator', text: ch });
+      index += 1;
+      continue;
+    }
+
+    if (/[{}()[\].,;:]/.test(ch)) {
       flush();
       tokens.push({ type: 'punct', text: ch });
       index += 1;

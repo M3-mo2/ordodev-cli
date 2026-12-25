@@ -152,11 +152,19 @@ describe('markdown paragraph spacing', () => {
     expect(blankBetween(lines, 'item two', 'first')).toBe(true);
     expect(blankBetween(lines, 'first', 'second')).toBe(false);
     expect(blankBetween(lines, 'second', 'quoted line')).toBe(true);
-    expect(blankBetween(lines, 'quoted line', 'const x = 1;')).toBe(true);
+    const codeTopIndex = lines.findIndex((line) => line.includes('─ ts ─'));
+    expect(codeTopIndex).toBeGreaterThan(0);
+    expect(blankBetween(lines, 'quoted line', '─ ts ─')).toBe(true);
     const xIndex = lines.findIndex((line) => line.includes('const x = 1;'));
-    expect(lines[xIndex + 1]).toBe('');
+    expect(lines[xIndex + 1]).toContain('│');
+    expect(lines[xIndex + 1]!.replace(/[│╭╮╰╯─]/g, '').trim()).toBe('');
     expect(lines[xIndex + 2]).toContain('const y = 2;');
-    expect(blankBetween(lines, 'const y = 2;', 'Final paragraph.')).toBe(true);
+    const yIndex = lines.findIndex((line) => line.includes('const y = 2;'));
+    const codeBottom = lines.findIndex((line, index) => index > yIndex && line.includes('╰'));
+    expect(codeBottom).toBeGreaterThan(yIndex);
+    const finalIndex = lines.findIndex((line, index) => index > codeBottom && line.includes('Final paragraph.'));
+    expect(finalIndex).toBeGreaterThan(codeBottom + 1);
+    expect(lines.slice(codeBottom + 1, finalIndex).every((line) => line.trim() === '')).toBe(true);
   });
 
   it('preserves blank lines inside lists and keeps a single soft line break inside a paragraph', () => {

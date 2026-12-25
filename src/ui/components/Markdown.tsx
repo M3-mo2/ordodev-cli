@@ -37,7 +37,7 @@ function inlineRuns(tokens: InlineToken[], theme: Theme, base: TextStyle = {}): 
         runs.push({ text: token.text, style: { ...base, italic: true } });
         break;
       case 'code':
-        runs.push({ text: token.text, style: { ...base, color: roleHex(theme, 'accent') } });
+        runs.push({ text: token.text, style: { ...base, color: roleHex(theme, 'codeInline'), dim: true } });
         break;
       case 'link':
         runs.push({ text: token.text, style: { ...base, color: roleHex(theme, 'accentAlt') } });
@@ -185,13 +185,29 @@ function Block({ block, theme, width }: { block: MarkdownBlock; theme: Theme; wi
     );
   }
   const lines = tokenizeCode(block.code, block.lang);
+  const box = theme.glyphs.box;
+  const borderColor = roleHex(theme, 'codeBorder');
+  const accent = roleHex(theme, 'accent');
+  const label = ` ${(block.lang || 'code').trim()} `;
+  const rem = Math.max(0, width - 3 - displayWidth(label));
+  const inner = Math.max(2, width - 4);
   return (
-    <Box flexDirection="column" paddingLeft={1}>
-      {lines.map((line, index) => (
-        <Text key={index}>
-          <Text dimColor>{theme.glyphs.box.vertical} </Text>
-          {line.tokens.length === 0
-            ? ' '
+    <Box flexDirection="column">
+      <Text color={borderColor}>
+        <Text color={accent}>
+          {box.topLeft}
+          {box.horizontal}
+        </Text>
+        <Text color={accent} bold>
+          {label}
+        </Text>
+        {box.horizontal.repeat(rem)}
+        {box.topRight}
+      </Text>
+      {lines.map((line, index) => {
+        const tokens =
+          line.tokens.length === 0
+            ? [<Text key="empty"> </Text>]
             : line.tokens.map((token, tokenIndex) => (
                 <Text
                   key={tokenIndex}
@@ -200,9 +216,24 @@ function Block({ block, theme, width }: { block: MarkdownBlock; theme: Theme; wi
                 >
                   {token.text}
                 </Text>
-              ))}
-        </Text>
-      ))}
+              ));
+        const lineText = line.tokens.map((token) => token.text).join('');
+        const pad = Math.max(0, inner - displayWidth(lineText));
+        return (
+          <Text key={index}>
+            <Text color={accent}>{box.vertical}</Text>
+            <Text> </Text>
+            {tokens}
+            {' '.repeat(pad + 1)}
+            <Text color={borderColor}>{box.vertical}</Text>
+          </Text>
+        );
+      })}
+      <Text color={borderColor}>
+        {box.bottomLeft}
+        {box.horizontal.repeat(Math.max(0, width - 2))}
+        {box.bottomRight}
+      </Text>
     </Box>
   );
 }
@@ -219,6 +250,18 @@ function codeColor(type: CodeTokenType, theme: Theme): string | undefined {
       return roleHex(theme, 'codeComment');
     case 'punct':
       return roleHex(theme, 'codePunct');
+    case 'operator':
+      return roleHex(theme, 'codeOperator');
+    case 'function':
+      return roleHex(theme, 'codeFunction');
+    case 'type':
+      return roleHex(theme, 'codeType');
+    case 'operator':
+      return roleHex(theme, 'codeOperator');
+    case 'function':
+      return roleHex(theme, 'codeFunction');
+    case 'type':
+      return roleHex(theme, 'codeType');
     default:
       return undefined;
   }
