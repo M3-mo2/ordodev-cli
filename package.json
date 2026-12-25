@@ -34,7 +34,8 @@
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
     "prepack": "npm run build",
-    "release:check": "node scripts/release-check.mjs"
+    "release:check": "node scripts/release-check.mjs",
+    "opentui:demo": "node opentui/scripts/run-demo.mjs"
   },
   "dependencies": {
     "@bidiscope/core": "^0.1.0",
