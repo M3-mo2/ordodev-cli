@@ -10,6 +10,7 @@ import {
 } from '../../src/ui/entryLines.js';
 import { resolveTheme } from '../../src/ui/theme.js';
 import {
+  TranscriptProjection,
   dedupeTranscriptEntries,
   entrySessionKeys,
   entryStableKey,
@@ -31,23 +32,14 @@ function makeEntries(count: number): TranscriptEntry[] {
   return entries;
 }
 
-function simulateDeltaWork(entries: readonly TranscriptEntry[]): void {
-  // Mirrors the O(n) passes App runs per state change (memos invalidate on new transcript arrays).
-  const deduped = dedupeTranscriptEntries(entries);
-  const merged = dedupeTranscriptEntries([...deduped, deduped[deduped.length - 1]!]);
-  const staticEntries = merged.slice(0, -1);
-  const keys = new Set<string>();
-  for (const entry of staticEntries) for (const key of entrySessionKeys('sess', entry)) keys.add(key);
-  const pending = merged.filter((entry) => !isDuplicateEntry(keys, entry, 'sess:'));
-  const display = dedupeTranscriptEntries([...staticEntries, ...pending]);
-  const committed = new Set<string>();
-  for (const entry of display) for (const key of entrySessionKeys('sess', entry)) committed.add(key);
-  merged.filter((entry) => !isDuplicateEntry(committed, entry, 'sess:'));
-  for (const entry of merged) entryStableKey(entry);
+function simulateDeltaWork(ledger: TranscriptProjection, entries: readonly TranscriptEntry[]): void {
+  const merged = ledger.sync(entries);
+  const last = merged[merged.length - 1];
+  if (last) entryStableKey(last);
 }
 
 describe('AUDIT performance', () => {
-  it('live markdown render is re-parsed/re-laid-out per delta (cache miss every token), scaling with reply length', () => {
+  it('live markdown render is incremental/block-cached and stays within the frame budget', () => {
     const base = 'This is a paragraph with **bold** and `code` and some Arabic نص عربي مختلط.\n\n';
     const results: string[] = [];
     for (const size of [500, 5000, 20000, 50000]) {
@@ -68,29 +60,32 @@ describe('AUDIT performance', () => {
       results.push(
         `size=${size}: avg=${avg.toFixed(2)}ms max=${Math.max(...times).toFixed(2)}ms misses=${stats.misses}/${stats.hits + stats.misses}`,
       );
-      if (stats.misses !== 20) throw new Error('Expected a cache miss for every streamed prefix');
+      if (size <= 20000 && avg > 16) throw new Error(`Live render exceeded 16ms budget at ${size}`);
     }
     console.log('AUDIT P1 live render scaling:\n' + results.join('\n'));
   });
 
-  it('per-delta transcript bookkeeping is linear in history size (500 / 1000 / 2000 entries)', () => {
+  it('per-delta transcript bookkeeping stays incremental with the ledger (500 / 1000 / 2000 entries)', () => {
     const results: string[] = [];
     for (const count of [500, 1000, 2000]) {
       const entries = makeEntries(count);
-      for (let i = 0; i < 5; i += 1) simulateDeltaWork([...entries, { id: `live`, kind: 'assistant', text: `live ${i}` }]);
+      const ledger = new TranscriptProjection();
+      ledger.sync([...entries, { id: 'live', kind: 'assistant', text: 'live 0' }]);
+      for (let i = 0; i < 5; i += 1) simulateDeltaWork(ledger, [...entries, { id: 'live', kind: 'assistant', text: `live ${i}` }]);
       const iterations = 30;
       const start = performance.now();
       for (let i = 0; i < iterations; i += 1) {
-        simulateDeltaWork([...entries, { id: 'live', kind: 'assistant', text: `streamed ${i}` }]);
+        simulateDeltaWork(ledger, [...entries, { id: 'live', kind: 'assistant', text: `streamed ${i}` }]);
       }
       const perDelta = (performance.now() - start) / iterations;
       results.push(`entries=${count}: ${perDelta.toFixed(2)}ms/delta`);
+      if (perDelta > 16) throw new Error(`Per-delta bookkeeping exceeded 16ms at ${count}`);
     }
     console.log('AUDIT P2 transcript rescans:\n' + results.join('\n'));
     if (!results.every((line) => /entries=/.test(line))) throw new Error('missing benchmark');
   });
 
-  it('500-entry session: streaming writes/bytes stay bounded but App still rescans history each delta', async () => {
+  it('500-entry session: streaming frame writes/bytes stay bounded and incremental', async () => {
     const entries = makeEntries(500);
     const c = new AuditController(baseState({ transcript: entries }));
     const v = mountAudit(c, { columns: 80, rows: 24 });
@@ -113,6 +108,8 @@ describe('AUDIT performance', () => {
     console.log(
       `AUDIT P2 500-entry stream: elapsed=${elapsed.toFixed(0)}ms writes=${writes} bytes=${bytes} avgBytesPerWrite=${(bytes / Math.max(1, writes)).toFixed(0)}`,
     );
+    if (writes === 0 || bytes / Math.max(1, writes) >= 1500) throw new Error('Streaming writes are not bounded');
+    if (elapsed > 3000) throw new Error('500-entry stream stalled');
     v.unmount();
   });
 });

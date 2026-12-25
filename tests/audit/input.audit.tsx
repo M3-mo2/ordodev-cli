@@ -44,9 +44,13 @@ describe('AUDIT input and key handling', () => {
     console.log('AUDIT input parse matrix:\n' + out.join('\n'));
     const shiftTab = parseInputChunk('\x1b[Z');
     const ctrlLeft = parseInputChunk('\x1b[1;5D');
-    if (!(shiftTab.some((k) => k.type === 'text' && k.text.includes('[Z')) && ctrlLeft.some((k) => k.type === 'text' && k.text.includes('[1;5D')))) {
-      throw new Error('Expected unknown CSI sequences to become text');
+    const focus = parseInputChunk('\x1b[I');
+    const hasLiteral = (keys: ReturnType<typeof parseInputChunk>, needle: string) =>
+      keys.some((k) => k.type === 'text' && k.text.includes(needle));
+    if (hasLiteral(shiftTab, '[Z') || hasLiteral(ctrlLeft, '[1;5D') || hasLiteral(focus, '[I')) {
+      throw new Error('Complete CSI sequences must be consumed without literal text');
     }
+    if (!shiftTab.some((k) => k.type === 'shift-tab')) throw new Error('Expected Shift+Tab to be recognised');
   });
 
   it('Shift+Tab inserts literal "[Z" into the draft', async () => {
@@ -61,7 +65,7 @@ describe('AUDIT input and key handling', () => {
     rec.feed();
     const text = screenText(rec);
     console.log('AUDIT P1 shift-tab: draft row=' + JSON.stringify(nonEmptyRows(rec.model.screen.map((_, i) => rec.model.row(i))).find(([, r]) => r.includes('hello'))?.[1]?.trim()));
-    if (!text.includes('hello[Z')) throw new Error('Expected Shift+Tab to insert [Z');
+    if (!text.includes('hello') || text.includes('hello[Z')) throw new Error('Shift+Tab must not inject literal [Z');
     v.unmount();
   });
 
@@ -74,11 +78,11 @@ describe('AUDIT input and key handling', () => {
     const rec = new Recorder(v, { columns: 80, rows: 24 });
     rec.feed();
     console.log(`AUDIT P1 burst-enter: submitted=${JSON.stringify(c.submitted)} composer=${JSON.stringify(nonEmptyRows(rec.model.screen.map((_, i) => rec.model.row(i))).filter(([, r]) => r.includes('send me')).map(([, r]) => r.trim()))}`);
-    if (c.submitted.length !== 0) throw new Error('Expected burst Enter not to submit');
+    if (c.submitted.length !== 1 || c.submitted[0] !== 'send me') throw new Error('Burst text+Enter must submit once');
     v.unmount();
   });
 
-  it('approval mode: multi-char chunk misses shortcut; single a/n/y/d approves; draft starting with a approves', async () => {
+  it('approval mode: shortcuts require exact single key with empty draft; drafts stay safe', async () => {
     const pending = { id: 'ap', tool: 'run_command', target: 'ls', permission: 'exec' as const, arguments: { command: 'ls' } };
     const c = new AuditController(baseState({ status: 'awaiting_approval', pendingApproval: pending }));
     const v = mountAudit(c, { columns: 80, rows: 24 });
@@ -91,21 +95,35 @@ describe('AUDIT input and key handling', () => {
     v.stdin.write('y');
     await wait(60);
     const afterY = [...c.approved];
-    // reset approval and type a draft starting with 'a'
     c.approved = [];
     c.setState({ pendingApproval: pending });
+    await wait(40);
+    v.stdin.write('ask');
     await wait(50);
-    const rec = new Recorder(v, { columns: 80, rows: 24 });
-    rec.feed();
+    const afterAsk = [...c.approved];
+    v.stdin.write('y');
+    await wait(50);
+    const whileDraft = [...c.approved];
+    v.stdin.write('\x7f\x7f\x7f\x7f');
+    await wait(50);
+    c.approved = [];
+    c.setState({ pendingApproval: pending });
+    await wait(40);
     v.stdin.write('a');
-    await wait(60);
-    const recAfter = new Recorder(v, { columns: 80, rows: 24 });
-    recAfter.feed();
+    await wait(50);
+    const emptyA = [...c.approved];
     console.log(
-      `AUDIT P1 approval: chunk yn approved=${JSON.stringify(afterChunk)} single y approved=${JSON.stringify(afterY)} draft-a approved=${JSON.stringify(c.approved)}`,
+      `AUDIT P1 approval: chunk yn approved=${JSON.stringify(afterChunk)} single y approved=${JSON.stringify(afterY)} draft-ask approved=${JSON.stringify(afterAsk)} draft-y approved=${JSON.stringify(whileDraft)} empty-a approved=${JSON.stringify(emptyA)}`,
     );
-    if (!(afterChunk.length === 0 && afterY.length === 1 && c.approved.length === 1)) {
-      throw new Error('Expected approval shortcut/chunk behavior to reproduce');
+    if (
+      afterChunk.length !== 0 ||
+      afterY.length !== 1 ||
+      afterAsk.length !== 0 ||
+      whileDraft.length !== 0 ||
+      emptyA.length !== 1 ||
+      emptyA[0]?.decision !== 'always'
+    ) {
+      throw new Error('Approval shortcut safety failed');
     }
     v.unmount();
   });
@@ -180,8 +198,8 @@ describe('AUDIT input and key handling', () => {
     rec.feed();
     const text = screenText(rec);
     console.log(`AUDIT P2 edit-queued: hasQueued=${text.includes('queued message')} hasDraft=${text.includes('my current draft')}`);
-    if (!(text.includes('queued message') && !text.includes('my current draft'))) {
-      throw new Error('Expected queued edit to drop current draft');
+    if (!(text.includes('queued message') && text.includes('my current draft'))) {
+      throw new Error('Queued edit must preserve the current draft');
     }
     v.unmount();
   });
@@ -198,7 +216,9 @@ describe('AUDIT input and key handling', () => {
     rec.feed();
     const text = screenText(rec);
     console.log(`AUDIT P2 split-paste: hasGarbage=${text.includes('[20') || text.includes('[201~')} hasHello=${text.includes('hello')}`);
-    if (!text.includes('[20')) throw new Error('Expected split paste start to leak sequence text');
+    if (text.includes('[20') || text.includes('[201~') || !text.includes('hello')) {
+      throw new Error('Split bracketed paste start must be buffered cleanly');
+    }
     v.unmount();
 
     let state = createInputState();

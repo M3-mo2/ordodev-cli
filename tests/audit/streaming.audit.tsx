@@ -10,7 +10,7 @@ const plain = resolveTheme({ NO_COLOR: '1' }, true);
 const user: TranscriptEntry = { id: 'u1', kind: 'user', text: 'hello' };
 
 describe('AUDIT P0-1 reply streaming', () => {
-  it('reproduces up/down jumps from prefix markdown reflow inside the bottom-anchored live window', async () => {
+  it('keeps live markdown rows stable (no downward reflow jumps) during streaming', async () => {
     const c = new AuditController(baseState());
     const v = mountAudit(c, { columns: 44, rows: 20 });
     await wait(100);
@@ -53,14 +53,15 @@ describe('AUDIT P0-1 reply streaming', () => {
       `AUDIT P0-1 shifts: link open→close first-line row ${linkOpenLine}→${linkCloseLine} (${linkCloseLine > linkOpenLine ? 'DOWN' : 'UP'}), list 2→2. row ${listStartLine}→${listDotLine} (${listDotLine > listStartLine ? 'DOWN' : 'UP'}), table header row ${tableStartLine}→${tableMoreLine}`,
     );
 
-    // Record the documented current behaviour: height decreases move the block down.
-    if (!(linkCloseLine > linkOpenLine && listDotLine > listStartLine)) {
-      throw new Error('Expected downward reflow jumps to reproduce');
-    }
+    if (linkOpenLine < 0 || linkCloseLine < 0) throw new Error('Link line missing from live frame');
+    if (linkCloseLine > linkOpenLine) throw new Error(`Link close jumped DOWN ${linkOpenLine}->${linkCloseLine}`);
+    if (listStartLine < 0 || listDotLine < 0) throw new Error('List item missing from live frame');
+    if (listDotLine > listStartLine) throw new Error(`List dot jumped DOWN ${listStartLine}->${listDotLine}`);
+    if (tableMoreLine > tableStartLine) throw new Error(`Table header jumped DOWN ${tableStartLine}->${tableMoreLine}`);
     v.unmount();
   });
 
-  it('measures pure prefix reflow (height oscillates up and down while a markdown reply streams)', () => {
+  it('measures pure prefix reflow (height is monotonic, no shrinking reflows)', () => {
     const samples: Array<{ name: string; text: string }> = [
       {
         name: 'link',
@@ -117,13 +118,22 @@ describe('AUDIT P0-1 reply streaming', () => {
     const listLine = summary.find((s) => s.startsWith('ordered-list:'))!;
     const codeLine = summary.find((s) => s.startsWith('code-fence:'))!;
     const tableLine = summary.find((s) => s.startsWith('table:'))!;
-    if (!linkLine.includes('downs=1') || !listLine.includes('downs=2') || !codeLine.includes('downs=1')) {
-      throw new Error('Expected height-decreasing markdown prefixes to reproduce');
+    for (const line of [linkLine, listLine, codeLine, tableLine]) {
+      const match = /downs=(\d+)/.exec(line);
+      if (!match || Number.parseInt(match[1]!, 10) !== 0) {
+        throw new Error(`Markdown prefix height shrank during streaming: ${line}`);
+      }
     }
-    if (!tableLine.includes('sameHeightReflows=')) throw new Error('missing table reflow metric');
+    const arabicLine = summary.find((entry) => entry.startsWith('arabic-mixed:'))!;
+    for (const line of [linkLine, listLine, codeLine, tableLine, arabicLine]) {
+      const match = /sameHeightReflows=(\d+)/.exec(line);
+      if (!match || Number.parseInt(match[1]!, 10) !== 0) {
+        throw new Error(`Same-height full reflow during streaming: ${line}`);
+      }
+    }
   });
 
-  it('table streaming recomputes column widths and rewrites rows on every character', async () => {
+  it('table streaming keeps row rewrites bounded and never moves rows down', async () => {
     const c = new AuditController(baseState());
     const v = mountAudit(c, { columns: 60, rows: 20 });
     await wait(100);
@@ -174,10 +184,12 @@ describe('AUDIT P0-1 reply streaming', () => {
     console.log(
       `AUDIT P0-1 table: steps=${counts.length} maxRowsChanged=${maxChanged} avgRowsChanged=${avg.toFixed(2)} framesChanged>=4=${framesWithManyChanged} rowMovesUp=${upEvents} rowMovesDown=${downEvents}`,
     );
+    if (downEvents !== 0) throw new Error('Table rows moved down during streaming');
+    if (avg > 2.5 || framesWithManyChanged > 4) throw new Error('Table streaming rewrote too many rows per character');
     v.unmount();
   });
 
-  it('a >3-screen reply only shows the last 8 live rows, then dumps to scrollback at finalize (large jump + blank band)', async () => {
+  it('a >3-screen reply commits completed rows incrementally and finalizes without a jump/blank band', async () => {
     const c = new AuditController(baseState());
     const v = mountAudit(c, { columns: 80, rows: 24 });
     await wait(100);
@@ -193,31 +205,33 @@ describe('AUDIT P0-1 reply streaming', () => {
     c.setState({ status: 'streaming', transcript: [user, a] });
     await wait(90);
     const live = rec.feed();
+    const liveAll = [...live.scrollback, ...live.rows].join('\n');
     const liveText = live.rows.join('\n');
-    const liveRows = nonEmptyRows(live.rows);
     c.setState({ status: 'idle', transcript: [user, a] });
     await wait(120);
     const final = rec.feed();
     const finalRows = nonEmptyRows(final.rows);
-    const blankBand = (() => {
-      const footerTop = final.rows.findIndex((r) => r.includes('╭'));
-      let lastContent = 0;
-      for (let i = footerTop - 1; i >= 0; i -= 1) {
-        if (final.rows[i]!.trim() !== '') {
-          lastContent = i;
-          break;
-        }
+    const footerTop = final.rows.findIndex((r) => r.includes('What can I do for you'));
+    let lastContent = 0;
+    for (let i = footerTop - 1; i >= 0; i -= 1) {
+      if (final.rows[i]!.trim() !== '') {
+        lastContent = i;
+        break;
       }
-      return { footerTop, lastContent, blankCount: footerTop - lastContent - 1 };
-    })();
+    }
+    const blankBand = {
+      footerTop,
+      lastContent,
+      blankCount: footerTop >= 0 ? footerTop - lastContent - 1 : 0,
+    };
     console.log(
-      `AUDIT P0-1 long reply: liveShowsLine00=${liveText.includes('line 00')} liveShowsFinal=${liveText.includes('FINAL_UNIQUE_MARK')} liveFirstRow=${liveRows[0]?.[0]} liveLastRow=${liveRows[liveRows.length - 1]?.[0]}`,
+      `AUDIT P0-1 long reply: liveShowsFirstLine=${liveAll.includes('line 00')} liveShowsFinal=${liveText.includes('FINAL_UNIQUE_MARK')} liveScrollback=${live.scrollback.length}`,
     );
     console.log(`AUDIT P0-1 finalize: bytes=${final.bytes} scrollbackLines=${final.scrollback.length} finalFirstRow=${finalRows[0]?.[0]} footerTopRow=${blankBand.footerTop} lastContentRow=${blankBand.lastContent} trailingBlankRowsBeforeFooter=${blankBand.blankCount}`);
     console.log('AUDIT P0-1 finalize screen excerpt:\n' + final.rows.map((r, i) => `${String(i).padStart(2)}|${r.trimEnd()}`).join('\n'));
-    // Current behaviour: live window clips all but last 8 lines; finalize inserts >30 scrollback lines and leaves a blank band.
-    if (liveText.includes('line 00')) throw new Error('Expected the live 8-row window to clip early reply lines');
-    if (blankBand.blankCount < 8) throw new Error('Expected a blank band before footer after finalize');
+    if (!liveAll.includes('line 00')) throw new Error('Completed early reply lines were not committed during streaming');
+    if (blankBand.blankCount >= 8) throw new Error('Finalize left a large blank band before footer');
+    if (final.bytes > 2500) throw new Error(`Finalize replayed too much output (${final.bytes} bytes)`);
     v.unmount();
   });
 

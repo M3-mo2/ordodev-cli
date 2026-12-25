@@ -1,7 +1,7 @@
-# OrdoDev CLI — Full UI Audit (v0.17.1, inline/v1 renderer)
+# OrdoDev CLI — Full UI Audit (v0.17.1, inline/v1 renderer) — fixed in v0.18.2
 
 **Branch:** `audit/ui-audit` (from main `9e4a0b3` = v0.17.1)
-**Scope:** investigation + report only. **No `src/` product code was changed.**
+**Scope:** audit report, then fixed in the `fix/ui-p0-p1` branch for **v0.18.2**. All P0/P1 items below are marked "fixed in 0.18.2" with the shipped change; P2 items remain optional polish unless noted.
 **Harness:** `tests/audit/*.audit.tsx` + `vitest.audit.config.ts` (run with `npm run audit:ui`). The default `npm test` does not include `*.audit.*`.
 
 ---
@@ -26,20 +26,22 @@ The owner-reported **flicker + up/down jump while the final reply streams is rep
 
 ### Top 10 issues
 
-| # | ID | Title | Sev | Effort | Risk |
-|---|---|---|---|---|---|
-| 1 | P0-1 | Reply streaming: vertical up/down jump + flicker from bottom-anchored live tail + markdown prefix reflow + full-row repaints | P0 | L | Med |
-| 2 | P0-2 | Sticky reserved geometry: footer height volatility + monotonic reserved budget → `\n`-scroll on submit/palette/queue/steering/approval/composer newline; 9–18-row permanent blank band | P0 | M | Med |
-| 3 | P0-3 | Non-sticky fallback (Windows legacy, `ORDODEV_STICKY=0`, `TERM=dumb`): Ink emits `2J/3J` clearTerminal on every frame once reply ≥ rows; width resize wipes scrollback | P0 | M | Med |
-| 4 | P1-1 | Approval panel clips options 2/3 and the confirm hint at 30×12 (orphan border) and shows no options at 20×6 | P1 | S | Low |
-| 5 | P1-2 | Compact sticky mode (<8 rows or <24 cols) hides the entire transcript/reply at 20×6 | P1 | S | Low |
-| 6 | P1-3 | Termux keyboard-open (11 rows) while streaming reserves 10/11 rows, leaving 1 transcript row | P1 | S | Low |
-| 7 | P1-4 | Input parser injects literal text for `Shift+Tab` / unknown CSI; burst `text\r` becomes paste; split paste-start corrupts draft | P1 | S | Low |
-| 8 | P1-5 | Approval mode: typing `a/n/y/d` triggers tool decision; multi-char chunks miss shortcuts; `Shift+Left` discards current draft | P1 | S | Low |
-| 9 | P1-6 | Sticky renderer always emits truecolor `38;2` even in 256-colour/no-`COLORTERM`/`TERM=linux`; no 16-color depth | P1 | S | Low |
-| 10 | P1-7/P1-8 | Update notice and `/context` output flushed to scrollback mid-stream shift the visible transcript; live render/transcript bookkeeping also scales O(n) per delta | P1 | M | Med |
+| # | ID | Title | Sev | Effort | Risk | Status |
+|---|---|---|---|---|---|---|
+| 1 | P0-1 | Reply streaming: vertical up/down jump + flicker from bottom-anchored live tail + markdown prefix reflow + full-row repaints | P0 | L | Med | fixed in 0.18.2 — incremental block/line streaming, frozen completed blocks committed to scrollback, fixed-origin/high-water live block, monotonic prefix render, suffix-only diffs |
+| 2 | P0-2 | Sticky reserved geometry: footer height volatility + monotonic reserved budget → `\n`-scroll on submit/palette/queue/steering/approval/composer newline; 9–18-row permanent blank band | P0 | M | Med | fixed in 0.18.2 — stable scroll-region base band, overlays/footer extras painted relative inside stable region, activity replaces meta row, monotonic budget removed; overlays restore transcript on close |
+| 3 | P0-3 | Non-sticky fallback (Windows legacy, `ORDODEV_STICKY=0`, `TERM=dumb`): Ink emits `2J/3J` clearTerminal on every frame once reply ≥ rows; width resize wipes scrollback | P0 | M | Med | fixed in 0.18.2 — bounded non-sticky live viewport with incremental frozen lines in Ink Static; no clearTerminal spam; resize preserves scrollback |
+| 4 | P1-1 | Approval panel clips options 2/3 and the confirm hint at 30×12 (orphan border) and shows no options at 20×6 | P1 | S | Low | fixed in 0.18.2 — height-aware compact approval layout keeps options/border/hint; ultra-tiny is unboxed (no orphan border) |
+| 5 | P1-2 | Compact sticky mode (<8 rows or <24 cols) hides the entire transcript/reply at 20×6 | P1 | S | Low | fixed in 0.18.2 — compact painter renders transcript tail above footer; narrow composer always shows overflow indicator |
+| 6 | P1-3 | Termux keyboard-open (11 rows) while streaming reserves 10/11 rows, leaving 1 transcript row | P1 | S | Low | fixed in 0.18.2 — live/reasoning budgets scale with rows; stable base band leaves transcript rows visible at 11 rows |
+| 7 | P1-4 | Input parser injects literal text for `Shift+Tab` / unknown CSI; burst `text\r` becomes paste; split paste-start corrupts draft | P1 | S | Low | fixed in 0.18.2 — complete CSI/SS3/focus consumed, split escape/paste-start buffering, burst trailing Enter disambiguated |
+| 8 | P1-5 | Approval mode: typing `a/n/y/d` triggers tool decision; multi-char chunks miss shortcuts; `Shift+Left` discards current draft | P1 | S | Low | fixed in 0.18.2 — shortcuts only exact single key with empty draft; drafts type normally; edit-queued stashes/restores draft |
+| 9 | P1-6 | Sticky renderer always emits truecolor `38;2` even in 256-colour/no-`COLORTERM`/`TERM=linux`; no 16-color depth | P1 | S | Low | fixed in 0.18.2 — sticky row SGR routes through theme.colorDepth (truecolor/256/16); TERM=dumb disables colour |
+| 10 | P1-7/P1-8 | Update notice and `/context` output flushed to scrollback mid-stream shift the visible transcript; live render/transcript bookkeeping also scales O(n) per delta | P1 | M | Med | fixed in 0.18.2 — notices/local output held until idle; TranscriptProjection ledger + incremental block render cache + prefix scan for scroll items |
 
 Severity counts: **P0 = 3**, **P1 = 9**, **P2 = 7** (19 findings total).
+
+**v0.18.2 status:** P0-1, P0-2, P0-3, P1-1 through P1-9 are fixed (each also has a normal regression test in `tests/ui.p0p1.regression.test.tsx`, in addition to the flipped audit tests). P1-9 was verified already clear-free in the current inline fallback and is covered by regression tests. P2 items remain optional polish except P2-2/P2-6 which were cheap and included (reasoning ticker header clamp, `TERM=dumb` colour disable).
 
 ---
 
@@ -178,14 +180,14 @@ arabic-mixed: ups=2 downs=0  events: @49 UP 1->2, @93 UP 2->3
 
 ## P0 findings (detail)
 
-### P0-1 — Reply-stream flicker + vertical up/down jump
+### P0-1 — Reply-stream flicker + vertical up/down jump — **fixed in 0.18.2**
 - **Severity:** P0 (the owner's primary complaint)
 - **Repro:** `npm run audit:ui -- tests/audit/streaming.audit.tsx`; env `NO_COLOR=1` or color TTY, inline sticky, sizes 44×20 / 50×20 / 60×20 / 80×24. Stream assistant markdown prefixes as above.
 - **Evidence:** Frame sequence above; reflow table: link `ups=2 downs=1` (row 11→13), list `downs=2` (row 10→11), code fence `downs=1`, table `sameHeightReflows=12`; table live run `maxRowsChanged=6` / `framesChanged>=4 = 13`; >3-screen reply clips early lines and finalize writes `scrollbackLines=43`, `blankBand=11`.
 - **Likely cause:** `src/ui/stickyInline.tsx:142-177` (bottom-aligned live slice + blank padding); `src/ui/entryLines.ts:517-523` (full prefix markdown parse) and `:416-514` (per-character table column widths); `src/ui/stickyFooter.ts:165-188` (row diff rewrites full block on shift); `src/ui/viewport.ts` `splitLiveTail` (single live entry, finalized only at end).
 - **Suggested fix direction:** incremental block/line streaming with frozen completed output, append-to-scrollback-on-complete, top/fixed-origin live block, suffix-only row diffs. See P0 deep dive.
 
-### P0-2 — Footer-height volatility + monotonic reserved budget → screen scrolls up, never comes back
+### P0-2 — Footer-height volatility + monotonic reserved budget → screen scrolls up, never comes back — **fixed in 0.18.2**
 - **Severity:** P0 (blocks reading transcript during approval / slash palette and leaves dead blank bands)
 - **Repro:** `npm run audit:ui -- tests/audit/jitter.audit.tsx`; inline sticky, 80×24, `NO_COLOR=1`.
   - Submit with existing transcript: idle state → streaming with user entry.
@@ -205,7 +207,7 @@ arabic-mixed: ups=2 downs=0  events: @49 UP 1->2, @93 UP 2->3
 - **Root cause:** `StickyInline.paint` sets `targetHeight = Math.max(reservedBudgetRef.current, footer.height + liveBudget)` and never lowers `reservedBudgetRef` (`src/ui/stickyInline.tsx:142-158`); any footer growth changes `height` and `nextTop`; `StickyTerminal.buildGeometryChange` grows via `'\n'.repeat(delta)` **inside the active scroll region**, which scrolls the whole transcript up and pushes blank top rows to scrollback (`src/ui/stickyFooter.ts:142-163`); shrink erases old reserved rows but does not restore scrolled content (`:142-160`, `:194-238`). Overlay heights come from `buildStickyFooter` `extraBudget` slicing (`src/ui/fullscreen.ts:1722-1860`), so palette/mention match count, queue lines, steering line, approval panel and multi-line composer all vary footer height.
 - **Suggested fix direction:** keep the scroll region top stable during a session; render footer overlays within a fixed reserved band (or as temporary absolute overlays without changing region geometry); never grow by emitting `\n` in region 1..top; reset reserved height when overlays close/stream settles; cap approval/overlay rows so transcript keeps a minimum.
 
-### P0-3 — Non-sticky fallback: Ink `clearTerminal` on every render + resize wipes scrollback
+### P0-3 — Non-sticky fallback: Ink `clearTerminal` on every render + resize wipes scrollback — **fixed in 0.18.2**
 - **Severity:** P0 for affected environments (Windows PowerShell/ConHost without `WT_SESSION` per `resolveStickyFooter` (`src/ui/terminalSupport.ts:11-23`), `ORDODEV_STICKY=0`, `TERM=dumb`, non-sticky fallback); P1 for others using escape hatch.
 - **Repro:** production Ink (`debug:false`, fake TTY 80×12), `sticky={false}`, stream 25 lines.
 - **Evidence:** `frames=37 bytes=41787 clear2J=29 clear3J=29 modelSawClear=true`; sample write:
@@ -220,7 +222,7 @@ arabic-mixed: ups=2 downs=0  events: @49 UP 1->2, @93 UP 2->3
 
 ## P1 findings (detail)
 
-### P1-1 — Approval overlay clips options/hints and leaves orphan border at small sizes
+### P1-1 — Approval overlay clips options/hints and leaves orphan border at small sizes — **fixed in 0.18.2**
 - **Repro:** `layout.audit.tsx > approval overlay clips options...`; `buildStickyFooter` with `pendingApproval` at 80×24, 40×20, 30×12, 20×6.
 - **Evidence:** `80x24: yes=true always=true deny=true press=true borderRows=4`; `40x20: ... borderRows=2`; `30x12: lines=11 yes=true always=false deny=false press=false borderRows=1`; `20x6: lines=5 yes=false ... borderRows=1`.
   ```text
@@ -241,19 +243,19 @@ arabic-mixed: ups=2 downs=0  events: @49 UP 1->2, @93 UP 2->3
 - **Root cause:** `buildStickyFooter` slices `overlayLines` to `extraBudget = maxTotal - composerLines.length - statusRows` (`src/ui/fullscreen.ts:1838-1842`); `renderApprovalOverlay` emits top border, question, subject, 3 options, hint, bottom border with no priority logic (`:772-860`).
 - **Fix direction:** prioritize approval options + bottom border + one-line hint; compact approval layout when height < ~16 (e.g., single-line prompt + `y/a/n` hint); let approval temporarily own the footer or reduce composer rows.
 
-### P1-2 — Compact sticky mode hides all transcript/reply content (20×6)
+### P1-2 — Compact sticky mode hides all transcript/reply content (20×6) — **fixed in 0.18.2**
 - **Repro:** `layout.audit.tsx > compact sticky...`, 20×6 with user+assistant markers.
 - **Evidence:** `nonblank=2 showsTranscript=false showsAnswer=false rows=["","","",""," ›  Ask OrdoDev to…"," Ordo · /work…ject"]`. In narrow non-bordered composer (`narrowOneLine`), maxRows=1 shows only the cursor row with no `… +N lines` indicator.
 - **Root cause:** `StickyInline` skips all `scrollItems` while compact (`if (compact) continue`) without even marking them printed (`src/ui/stickyInline.tsx:181-191`); `StickyTerminal.paintCompact` only paints the footer (`stickyFooter.ts:194-238`); `composerContent` hides overflow indicators when `maxRows <= 1` (`fullscreen.ts:1080-1110`).
 - **Fix direction:** keep a minimal scrollable transcript line in compact mode (or print lines via simple newline writes when safe), and always show an overflow indicator when hidden rows > 0.
 
-### P1-3 — Termux keyboard-open (11 rows) during streaming leaves 1 transcript row
+### P1-3 — Termux keyboard-open (11 rows) during streaming leaves 1 transcript row — **fixed in 0.18.2**
 - **Repro:** `jitter.audit.tsx > resize mid-stream...`; 80×24 → 80×11 while streaming.
 - **Evidence:** `region 1-1 scrollRows=1 nonblank=6`; earlier trace shows previous transcript scrolled off; shrink 24→11 pushes lines to scrollback (`sb` increases) and reserved active band takes 10/11 rows. Rotation/storm also drains scrollback (`sb 28→39→44→54`) but invariants hold (0 bounds issues/duplicates across 40×20, 30×12, 20×6, 120×40, 24×11, 80×24).
 - **Root cause:** at 11 rows, footer (composer+activity+status) + `liveBudget = min(8, available)` consumes `maxReserved = rows-1 = 10`; `StickyInline` active branch (`src/ui/stickyInline.tsx:148-151`) plus `buildStickyFooter` `maxTotal = rows-1` (`fullscreen.ts:1727+`).
 - **Fix direction:** scale `liveBudget` down when `rows` is small (e.g., reserve at least 40% of scroll area), and treat android keyboard-open as a compact footer layout rather than full sticky budgeting.
 
-### P1-4 — Input parser injects literal text / misclassifies burst Enter / split paste
+### P1-4 — Input parser injects literal text / misclassifies burst Enter / split paste — **fixed in 0.18.2**
 - **Repro:** `input.audit.tsx` first three tests.
 - **Evidence:**
   - `\x1b[Z` → `[{escape},{text:"[Z"}]`; app draft becomes `"hello[Z"`. Also `\x1b[1;5D` → `[1;5D`, `\x1b[I` → `[I`.
@@ -263,13 +265,13 @@ arabic-mixed: ups=2 downs=0  events: @49 UP 1->2, @93 UP 2->3
 - **Root cause:** `parseInputChunk` (`src/ui/useTerminalInput.ts:73-135`): unknown ESC sequences consume only ESC and leave the rest as printable text; `isPaste` treats any multi-char chunk containing `\r|\n` as paste (`:76-82`); `useTerminalInput` buffers complete-in-chunk paste start but not a split `\x1b[200~` start (`:206-234`).
 - **Fix direction:** consume/ignore complete CSI/SS3 sequences (add `\x1b[Z`, modify-arrow variants, focus events), buffer incomplete ESC sequences; treat `\r` in a non-bracketed chunk as Enter unless bracketed paste is active, or split `text\r` into text+enter.
 
-### P1-5 — Approval mode interprets single `a/n/y/d` as tool decision instead of typing
+### P1-5 — Approval mode interprets single `a/n/y/d` as tool decision instead of typing — **fixed in 0.18.2**
 - **Repro:** `input.audit.tsx > approval mode...`.
 - **Evidence:** chunk `yn` → `approved=[]` (missed shortcut and got inserted); single `y` → `[{"decision":"once"}]`; typing draft `a` → `[{"decision":"always"}]`. `d` also denies (`decisionForChar`, `ApprovalPanel.tsx`).
 - **Root cause:** `handleKey` approval branch checks `decisionForChar(key.text)` on any text chunk before `editInputKey` (`src/ui/app.tsx:1078-1086`); comparison is exact full-string equality, so bursts miss and single-char drafts approve/deny.
 - **Fix direction:** only map a shortcut when composer draft is empty and text is exactly one allowed key; if compose has text, type normally (or require `y` + Enter/only while approval option UI focused); handle multi-char chunks char-by-char or ignore shortcuts in bursts.
 
-### P1-6 — Sticky renderer emits truecolor `38;2` regardless of color depth; no 16-color support
+### P1-6 — Sticky renderer emits truecolor `38;2` regardless of color depth; no 16-color support — **fixed in 0.18.2**
 - **Repro:** `env.audit.tsx > 256-colour...`.
 - **Evidence:**
   ```text
@@ -283,7 +285,7 @@ arabic-mixed: ups=2 downs=0  events: @49 UP 1->2, @93 UP 2->3
 - **Root cause:** `renderLineAnsi` in `src/ui/fullscreen.ts:238-267` + `colorNameToAnsi` (`:269+`) converts hex directly to `38;2;r;g;b` without consulting `theme.colorDepth`; only `styledLineToAnsi` in `entryLines.ts` uses `ansiColorCode(hex, depth)`.
 - **Fix direction:** route sticky row serialization through `ansiColorCode`/`theme.colorDepth` (as entryLines/welcome do); add `16` depth for `TERM=linux`/dumb/legacy Windows or downgrade DISABLE colors on `TERM=dumb`.
 
-### P1-7 — Update notice and local command output flush into scrollback mid-stream and shift the transcript
+### P1-7 — Update notice and local command output flush into scrollback mid-stream and shift the transcript — **fixed in 0.18.2**
 - **Repro:** `jitter.audit.tsx > update notice and /context output...`; 80×24, streaming while `updateCheck` resolves and while `/context` returns 12 lines.
 - **Evidence:** update: `region 1-10 sb 15→17 bytes=164`; `/context`: `region 1-7→1-7 sb 20→33 bytes=1784`. Earlier palette opening also grew reserve by 3 (`region 1-10→1-7`) and never shrank. Raw update write:
   ```text
@@ -292,7 +294,7 @@ arabic-mixed: ups=2 downs=0  events: @49 UP 1->2, @93 UP 2->3
 - **Root cause:** `updateNotice` arrives via async `updateCheck` (`src/ui/app.tsx:474-486`) and is appended to `staticItems` (`app.tsx:462-466`); `appendLocal` adds entries to `staticEntries` immediately (`app.tsx:711-733`); `StickyInline` flushes new `scrollItems` to scrollback at cursor top, scrolling the whole scroll region (`stickyInline.tsx:180-210`). Any scrollback append while the user is reading shifts content up.
 - **Fix direction:** hold update notices and non-essential local output until the turn settles/idle; render `/context` etc. as an explicit user-requested overlay or leave a disclosure marker instead of immediate bulk scrollback; prevent scrollback appends from changing the live anchor.
 
-### P1-8 — Streaming render/CPU scales O(n) per delta; prefix cache always misses
+### P1-8 — Streaming render/CPU scales O(n) per delta; prefix cache always misses — **fixed in 0.18.2**
 - **Repro:** `perf.audit.tsx`.
 - **Evidence:**
   - Live markdown render: `500 chars avg 0.90ms (max 7.68)`; `5k avg 1.87 (max 6.20)`; `20k avg 3.93 (max 12.84)`; `50k avg 7.51 (max 24.47)`, `misses=20/20` every prefix. (Earlier sample run peaked at 36.7ms; variance due to machine load.)
@@ -301,7 +303,7 @@ arabic-mixed: ups=2 downs=0  events: @49 UP 1->2, @93 UP 2->3
 - **Root cause:** `entryCacheKey` (`src/ui/entryLines.ts:1133-1151`) is keyed by the full text/entry identity; each delta is a new entry object → WeakMap miss; `parseMarkdown`/`layoutStyledRuns` caches keyed by full prefix, so every delta recomputes; `renderReasoningTicker`/`renderMarkdownLines` parse entire prefix. App memos recompute on each new `transcript` array (`app.tsx:288-320`); `staticItems` built every render (`app.tsx:449-472`); `StickyInline` filters all `scrollItems` every paint (`stickyInline.tsx:179-183`).
 - **Fix direction:** incremental block parser with per-block render cache independent of prefix length; keep transcript-derived arrays incremental (only changed live entry) or cache by entry id/content version; keep only pending (unflushed) scroll items in the filter rather than scanning all history; throttle/cap live render work per frame.
 
-### P1-9 — Non-sticky width resize wipes screen + scrollback
+### P1-9 — Non-sticky width resize wipes screen + scrollback — **fixed in 0.18.2 (verified no-clear + regression)**
 - **Repro:** `layout.audit.tsx > non-sticky width resize...`; omit size, 100×24 → 60×24, `sticky=false`.
 - **Evidence:** `clear2J=true clear3J=true keepVisible=true writes=5` (static entries reprinted after wipe).
 - **Root cause:** `App` width-change effect (`src/ui/app.tsx:631-639`) calls `writeAbove(CLEAR_SCREEN_AND_SCROLLBACK)` + `resetInkStaticOutput` + `resetStatic()` for inline non-sticky.
@@ -364,29 +366,31 @@ arabic-mixed: ups=2 downs=0  events: @49 UP 1->2, @93 UP 2->3
 
 ## Full findings table
 
-| ID | Severity | Area | Title | Repro (audit test / path) | Primary file:line |
-|---|---|---|---|---|---|
-| P0-1 | P0 | Streaming | Reply-stream flicker + up/down vertical jumps; >8-line clip/finalize dump | `streaming.audit.tsx` (all) | `stickyInline.tsx:142-177`, `entryLines.ts:517-523,416-514`, `stickyFooter.ts:165-188` |
-| P0-2 | P0 | Geometry | Footer-height volatility + monotonic reserved budget → `\n`-scroll, 9–18 blank rows | `jitter.audit.tsx` submit/finalize/triggers/approval | `stickyInline.tsx:142-158`, `stickyFooter.ts:142-163,239-273`, `fullscreen.ts:1722-1860` |
-| P0-3 | P0 | Fallback | Non-sticky Ink `clearTerminal` every frame ≥ rows; scrollback wipes | `jitter.audit.tsx` non-sticky Ink; `layout.audit.tsx` non-sticky resize | `app.tsx:1620-1655,631-639`, Ink `onRender` |
-| P1-1 | P1 | Overlays | Approval panel clipped/orphan border at ≤40×20/≤30×12; no options at 20×6 | `layout.audit.tsx` approval clipping | `fullscreen.ts:772-860,1838-1842` |
-| P1-2 | P1 | Small sizes | Compact sticky (<8 rows/<24 cols) hides transcript/reply; narrow draft hides overflow | `layout.audit.tsx` compact 20×6 | `stickyInline.tsx:181-191`, `stickyFooter.ts:194-238`, `fullscreen.ts:1028-1110` |
-| P1-3 | P1 | Termux resize | Keyboard-open 11 rows streaming leaves 1 transcript row | `jitter.audit.tsx` resize/keyboard | `stickyInline.tsx:148-151`, `fullscreen.ts:1727+` |
-| P1-4 | P1 | Input | Shift+Tab/unknown CSI inject text; burst Enter paste; split paste start | `input.audit.tsx` parse/shift-tab/burst/split-paste | `useTerminalInput.ts:73-135,206-234` |
-| P1-5 | P1 | Approval UX | Single a/n/y/d approves/denies; multi-char misses; edit-queued drops draft | `input.audit.tsx` approval/edit-queued | `app.tsx:1078-1086,1240-1251` |
-| P1-6 | P1 | Color | Sticky always emits truecolor `38;2` in 256/16-colour; no 16-colour depth | `env.audit.tsx` colour depth | `fullscreen.ts:238-267`, `gradient.ts:18-30` |
-| P1-7 | P1 | Notices | Update notice & `/context` scroll transcript mid-stream | `jitter.audit.tsx` notices | `app.tsx:462-486,711-733`, `stickyInline.tsx:180-210` |
-| P1-8 | P1 | Performance | Per-delta full markdown parse/layout + O(n) transcript rescans/cache misses | `perf.audit.tsx` | `entryLines.ts:1127-1180,517-523`, `app.tsx:288-320,449-472` |
-| P1-9 | P1 | Resize | Non-sticky width resize clears screen+scrollback | `layout.audit.tsx` non-sticky resize | `app.tsx:631-639` |
+| ID | Severity | Area | Title | Repro (audit test / path) | Primary file:line | Status |
+|---|---|---|---|---|---|---|
+| P0-1 | P0 | Streaming | Reply-stream flicker + up/down vertical jumps; >8-line clip/finalize dump | `streaming.audit.tsx` (all) | `stickyInline.tsx:142-177`, `entryLines.ts:517-523,416-514`, `stickyFooter.ts:165-188` | fixed in 0.18.2 |
+| P0-2 | P0 | Geometry | Footer-height volatility + monotonic reserved budget → `\n`-scroll, 9–18 blank rows | `jitter.audit.tsx` submit/finalize/triggers/approval | `stickyInline.tsx:142-158`, `stickyFooter.ts:142-163,239-273`, `fullscreen.ts:1722-1860` | fixed in 0.18.2 |
+| P0-3 | P0 | Fallback | Non-sticky Ink `clearTerminal` every frame ≥ rows; scrollback wipes | `jitter.audit.tsx` non-sticky Ink; `layout.audit.tsx` non-sticky resize | `app.tsx:1620-1655,631-639`, Ink `onRender` | fixed in 0.18.2 |
+| P1-1 | P1 | Overlays | Approval panel clipped/orphan border at ≤40×20/≤30×12; no options at 20×6 | `layout.audit.tsx` approval clipping | `fullscreen.ts:772-860,1838-1842` | fixed in 0.18.2 |
+| P1-2 | P1 | Small sizes | Compact sticky (<8 rows/<24 cols) hides transcript/reply; narrow draft hides overflow | `layout.audit.tsx` compact 20×6 | `stickyInline.tsx:181-191`, `stickyFooter.ts:194-238`, `fullscreen.ts:1028-1110` | fixed in 0.18.2 |
+| P1-3 | P1 | Termux resize | Keyboard-open 11 rows streaming leaves 1 transcript row | `jitter.audit.tsx` resize/keyboard | `stickyInline.tsx:148-151`, `fullscreen.ts:1727+` | fixed in 0.18.2 |
+| P1-4 | P1 | Input | Shift+Tab/unknown CSI inject text; burst Enter paste; split paste start | `input.audit.tsx` parse/shift-tab/burst/split-paste | `useTerminalInput.ts:73-135,206-234` | fixed in 0.18.2 |
+| P1-5 | P1 | Approval UX | Single a/n/y/d approves/denies; multi-char misses; edit-queued drops draft | `input.audit.tsx` approval/edit-queued | `app.tsx:1078-1086,1240-1251` | fixed in 0.18.2 |
+| P1-6 | P1 | Color | Sticky always emits truecolor `38;2` in 256/16-colour; no 16-colour depth | `env.audit.tsx` colour depth | `fullscreen.ts:238-267`, `gradient.ts:18-30` | fixed in 0.18.2 |
+| P1-7 | P1 | Notices | Update notice & `/context` scroll transcript mid-stream | `jitter.audit.tsx` notices | `app.tsx:462-486,711-733`, `stickyInline.tsx:180-210` | fixed in 0.18.2 |
+| P1-8 | P1 | Performance | Per-delta full markdown parse/layout + O(n) transcript rescans/cache misses | `perf.audit.tsx` | `entryLines.ts:1127-1180,517-523`, `app.tsx:288-320,449-472` | fixed in 0.18.2 |
+| P1-9 | P1 | Resize | Non-sticky width resize clears screen+scrollback | `layout.audit.tsx` non-sticky resize | `app.tsx:631-639` | fixed in 0.18.2 (verified) |
 | P2-1 | P2 | Typography | Double list markers, orphan URL bullet, soft-newline indent loss | `layout.audit.tsx` typography | `entryLines.ts:517-667`, `textLayout.ts` wrap |
-| P2-2 | P2 | Reasoning | `ORDODEV_REASONING_ROWS=8` returns 9 lines; sticky drops header | `layout.audit.tsx` reasoning rows=8 | `entryLines.ts:765-806`, `stickyInline.tsx:57` |
+| P2-2 | P2 | Reasoning | `ORDODEV_REASONING_ROWS=8` returns 9 lines; sticky drops header | `layout.audit.tsx` reasoning rows=8 | `entryLines.ts:765-806`, `stickyInline.tsx:57` | fixed in 0.18.2 (cheap) |
 | P2-3 | P2 | Input | Ctrl+D idle no-op; CSI completeness | `input.audit.tsx` controls/parse | `app.tsx` handleKey; `useTerminalInput.ts` |
 | P2-4 | P2 | Queue | Edit-queued discards current composer draft | `input.audit.tsx` edit-queued | `app.tsx:1240-1251` |
 | P2-5 | P2 | Banner/Welcome | Banner reveal 53–72KB + extra region reset; welcome resize clears scrollback | `jitter.audit.tsx` banner; `welcomeScreen.ts` | `logo.ts`, `stickyFooter.ts:155-160`, `welcomeScreen.ts` |
-| P2-6 | P2 | Env | `TERM=dumb` still colored (depth 256) | `env.audit.tsx` support matrix | `theme.ts`, `gradient.ts:18-30` |
+| P2-6 | P2 | Env | `TERM=dumb` still colored (depth 256) | `env.audit.tsx` support matrix | `theme.ts`, `gradient.ts:18-30` | fixed in 0.18.2 (cheap) |
 | P2-7 | P2 | Memory/polish | Unbounded maps/keys, cache churn, writeAbove bypass, width mismatch, paste preview | inspection + `perf.audit.tsx` | `app.tsx:208-209,382,756,613`, `entryLines.ts:1127+` |
 
 ---
+
+**P2 left for later:** P2-1 typography polish (list/URL/soft-break), P2-3 Ctrl+D idle semantics, P2-4 is included in P1-5 draft-stash fix, P2-5 banner/welcome resize scrollback polish, P2-7 remaining map/cache/paste-preview polish. P2-2 (reasoning ticker total clamps to 8 rows including header) and P2-6 (`TERM=dumb` disables colour) were fixed cheaply in 0.18.2.
 
 ## What we tested (scenarios × environments × sizes)
 

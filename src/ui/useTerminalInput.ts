@@ -23,6 +23,7 @@ export type ParsedKey =
   | { type: 'wheelup' }
   | { type: 'wheeldown' }
   | { type: 'edit-queued' }
+  | { type: 'shift-tab' }
   | { type: 'ctrl'; key: string };
 
 const SPECIAL_SEQUENCES: Array<[string, ParsedKey]> = [
@@ -51,6 +52,7 @@ const SPECIAL_SEQUENCES: Array<[string, ParsedKey]> = [
   ['\x1b[3;5~', { type: 'delete' }],
   ['\x1b[1;2D', { type: 'edit-queued' }],
   ['\x1b[1;3A', { type: 'edit-queued' }],
+  ['\x1b[Z', { type: 'shift-tab' }],
 ];
 
 const CTRL_CHARS: Record<string, string> = {
@@ -70,13 +72,27 @@ const CTRL_CHARS: Record<string, string> = {
 export const BRACKETED_PASTE_ENABLE = '\x1b[?2004h';
 export const BRACKETED_PASTE_DISABLE = '\x1b[?2004l';
 
+function isCsiParam(ch: string): boolean {
+  const code = ch.charCodeAt(0);
+  return (code >= 0x30 && code <= 0x3f) || (code >= 0x20 && code <= 0x2f);
+}
+
+function csiFinalIndex(raw: string, start: number): number {
+  let index = start + 2;
+  while (index < raw.length && isCsiParam(raw[index]!)) index += 1;
+  if (index >= raw.length) return -1;
+  const final = raw[index]!.charCodeAt(0);
+  if (final >= 0x40 && final <= 0x7e) return index;
+  return -1;
+}
+
 export function parseInputChunk(raw: string): ParsedKey[] {
   if (raw === '') return [];
   const keys: ParsedKey[] = [];
+  const singleTrailingBreak = /^[^\r\n]*(?:\r\n|\r|\n)$/.test(raw);
   const isPaste =
-    raw.length > 1 &&
-    !raw.startsWith('\x1b') &&
-    (/[\r\n]/.test(raw) || raw.length >= 512);
+    raw.length >= 512 ||
+    (!raw.includes('\x1b') && /[\r\n]/.test(raw) && !singleTrailingBreak);
   if (isPaste) {
     return [{ type: 'paste', text: raw.replace(/\r\n?/g, '\n') }];
   }
@@ -110,12 +126,17 @@ export function parseInputChunk(raw: string): ParsedKey[] {
           if (code === 64 || code === 65) {
             flush();
             keys.push({ type: code === 64 ? 'wheelup' : 'wheeldown' });
-            index += match[0].length;
-            continue;
           }
           index += match[0].length;
           continue;
         }
+        const finalAt = csiFinalIndex(raw, index);
+        if (finalAt !== -1) {
+          index = finalAt + 1;
+          continue;
+        }
+        index = raw.length;
+        continue;
       }
       let matched = false;
       for (const [sequence, key] of SPECIAL_SEQUENCES) {
@@ -130,6 +151,48 @@ export function parseInputChunk(raw: string): ParsedKey[] {
         }
       }
       if (matched) continue;
+      if (rest.startsWith('\x1b[')) {
+        const finalAt = csiFinalIndex(raw, index);
+        if (finalAt === -1) {
+          index = raw.length;
+          continue;
+        }
+        const final = raw[finalAt]!;
+        const params = raw.slice(index + 2, finalAt);
+        flush();
+        if (final === 'Z') {
+          keys.push({ type: 'shift-tab' });
+        } else if (final === 'I' || final === 'O') {
+          // focus in/out
+        } else if (params === '' && final === 'A') keys.push({ type: 'up' });
+        else if (params === '' && final === 'B') keys.push({ type: 'down' });
+        else if (params === '' && final === 'C') keys.push({ type: 'right' });
+        else if (params === '' && final === 'D') keys.push({ type: 'left' });
+        index = finalAt + 1;
+        continue;
+      }
+      if (rest.startsWith('\x1bO')) {
+        if (rest.length >= 3) {
+          const final = rest[2]!;
+          flush();
+          if (final === 'A') keys.push({ type: 'up' });
+          else if (final === 'B') keys.push({ type: 'down' });
+          else if (final === 'C') keys.push({ type: 'right' });
+          else if (final === 'D') keys.push({ type: 'left' });
+          else if (final === 'H') keys.push({ type: 'home' });
+          else if (final === 'F') keys.push({ type: 'end' });
+          index += 3;
+          continue;
+        }
+        index = raw.length;
+        continue;
+      }
+      if (rest.length >= 2) {
+        // Alt+<key> or unknown ESC-prefixed sequence: consume without injecting literal text.
+        flush();
+        index += 2;
+        continue;
+      }
       flush();
       keys.push({ type: 'escape' });
       index += 1;
@@ -184,6 +247,26 @@ export function parseInputChunk(raw: string): ParsedKey[] {
   return keys;
 }
 
+function incompleteEscapeStart(buffer: string): number {
+  const lastEsc = buffer.lastIndexOf('\x1b');
+  if (lastEsc === -1) return -1;
+  const suffix = buffer.slice(lastEsc);
+  if (suffix === '\x1b') return lastEsc;
+  if (suffix.startsWith('\x1b[')) {
+    if (suffix.startsWith('\x1b[200~')) return -1;
+    if (csiFinalIndex(buffer, lastEsc) === -1) return lastEsc;
+    return -1;
+  }
+  if (suffix.startsWith('\x1bO')) {
+    return suffix.length < 3 ? lastEsc : -1;
+  }
+  if (suffix.startsWith('\x1b]')) {
+    if (suffix.includes('\x07') || suffix.includes('\x1b\\')) return -1;
+    return lastEsc;
+  }
+  return -1;
+}
+
 export function useTerminalInput(
   handler: (key: ParsedKey) => void,
   options: { isActive?: boolean } = {},
@@ -199,42 +282,64 @@ export function useTerminalInput(
     setRawMode(true);
     const tty = Boolean((stdout as unknown as { isTTY?: boolean })?.isTTY);
     if (tty) stdout.write(BRACKETED_PASTE_ENABLE);
-    let pasteBuffer: string | null = null;
+    let buffer = '';
+    let escapeTimer: ReturnType<typeof setTimeout> | null = null;
+    const clearEscapeTimer = () => {
+      if (escapeTimer !== null) {
+        clearTimeout(escapeTimer);
+        escapeTimer = null;
+      }
+    };
     const dispatch = (keys: ParsedKey[]) => {
       for (const key of keys) handlerRef.current(key);
     };
-    const onData = (data: string | Buffer) => {
-      let chunk = typeof data === 'string' ? data : data.toString('utf8');
-      if (pasteBuffer !== null) {
-        const end = chunk.indexOf('\x1b[201~');
-        if (end === -1) {
-          pasteBuffer += chunk;
-          return;
-        }
-        const pasted = pasteBuffer + chunk.slice(0, end);
-        pasteBuffer = null;
-        dispatch(parseInputChunk(`\x1b[200~${pasted}\x1b[201~`));
-        chunk = chunk.slice(end + 6);
-        if (chunk === '') return;
-      }
+    const processBuffer = () => {
+      clearEscapeTimer();
       for (;;) {
-        const start = chunk.indexOf('\x1b[200~');
-        if (start === -1) break;
-        if (start > 0) dispatch(parseInputChunk(chunk.slice(0, start)));
-        const rest = chunk.slice(start + 6);
-        const end = rest.indexOf('\x1b[201~');
-        if (end === -1) {
-          pasteBuffer = rest;
+        if (buffer === '') return;
+        if (buffer.startsWith('\x1b[200~')) {
+          const end = buffer.indexOf('\x1b[201~', 6);
+          if (end === -1) return;
+          dispatch(parseInputChunk(buffer.slice(0, end + 6)));
+          buffer = buffer.slice(end + 6);
+          continue;
+        }
+        const pasteStart = buffer.indexOf('\x1b[200~');
+        if (pasteStart > 0) {
+          dispatch(parseInputChunk(buffer.slice(0, pasteStart)));
+          buffer = buffer.slice(pasteStart);
+          continue;
+        }
+        const hold = incompleteEscapeStart(buffer);
+        if (hold !== -1) {
+          if (hold > 0) {
+            dispatch(parseInputChunk(buffer.slice(0, hold)));
+            buffer = buffer.slice(hold);
+          }
+          if (buffer === '\x1b') {
+            escapeTimer = setTimeout(() => {
+              escapeTimer = null;
+              if (buffer === '\x1b') {
+                buffer = '';
+                dispatch([{ type: 'escape' }]);
+              }
+            }, 12);
+          }
           return;
         }
-        dispatch(parseInputChunk(`\x1b[200~${rest.slice(0, end)}\x1b[201~`));
-        chunk = rest.slice(end + 6);
-        if (chunk === '') return;
+        dispatch(parseInputChunk(buffer));
+        buffer = '';
       }
-      dispatch(parseInputChunk(chunk));
+    };
+    const onData = (data: string | Buffer) => {
+      clearEscapeTimer();
+      const chunk = typeof data === 'string' ? data : data.toString('utf8');
+      buffer += chunk;
+      processBuffer();
     };
     stdin.on('data', onData);
     return () => {
+      clearEscapeTimer();
       stdin.off('data', onData);
       setRawMode(false);
       if (tty) stdout.write(BRACKETED_PASTE_DISABLE);

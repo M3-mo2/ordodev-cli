@@ -14,7 +14,7 @@ import type { HistoryStore } from '../cli/history.js';
 import type { LiveSessionSummary } from '../daemon/protocol.js';
 import { isMultiSessionController } from '../daemon/client.js';
 import { pushHistoryEntry } from '../cli/history.js';
-import { entrySessionKeys, entryStableKey, isDuplicateEntry } from '../core/transcript.js';
+import { TranscriptProjection, entrySessionKeys, entryStableKey, isDuplicateEntry } from '../core/transcript.js';
 import type { CommandDispatcher, CommandResult, SlashInvocation } from '../cli/commands/types.js';
 import { matchCommands, parseSlash } from '../cli/slashCommands.js';
 import {
@@ -76,6 +76,7 @@ import type { StickyTerminal } from './stickyFooter.js';
 import { preloadInkInstances, resetInkStaticOutput } from './inkReset.js';
 import { BANNER_REVEAL_FRAME_MS, brandRevealFrames } from './logo.js';
 import {
+  AssistantStream,
   clipStyledLines,
   renderEntryLines,
   type EntryRenderOptions,
@@ -135,7 +136,8 @@ export interface AppProps {
 type StaticItem =
   | { kind: 'banner'; key: string }
   | { kind: 'notice'; key: string; text: string }
-  | { kind: 'entry'; key: string; entry: TranscriptEntry };
+  | { kind: 'entry'; key: string; entry: TranscriptEntry }
+  | { kind: 'lines'; key: string; lines: StyledLine[]; blankAfter?: boolean };
 
 export function App({
   controller,
@@ -216,6 +218,25 @@ export function App({
   const ctrlCArmedAtRef = useRef(0);
   const ctrlCTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const stickyTerminalRef = useRef<StickyTerminal | null>(null);
+  const transcriptProjectionRef = useRef(new TranscriptProjection());
+  const splitCacheRef = useRef<{ finalized: TranscriptEntry[]; live: TranscriptEntry[] } | null>(null);
+  const finalizedScanRef = useRef<{
+    entries: readonly TranscriptEntry[] | null;
+    count: number;
+    sessionId: string;
+    generation: number;
+  }>({ entries: null, count: 0, sessionId: '', generation: -1 });
+  const streamRenderersRef = useRef(
+    new Map<string, { renderer: AssistantStream; width: number; theme: Theme }>(),
+  );
+  const streamChunksRef = useRef(
+    new Map<string, Array<{ key: string; lines: StyledLine[]; blankAfter?: boolean }>>(),
+  );
+  const streamExportedRef = useRef(new Map<string, number>());
+  const streamFinalizedRef = useRef(new Set<string>());
+  const pendingLocalEntriesRef = useRef<TranscriptEntry[]>([]);
+  const draftStashRef = useRef<InputState | null>(null);
+  const pendingStaticFlushRef = useRef(false);
 
   const finish = (outcome: InkOutcome) => {
     if (finishedRef.current) return;
@@ -226,6 +247,12 @@ export function App({
 
   const resetStatic = () => {
     flushedKeysRef.current = new Set();
+    streamRenderersRef.current.clear();
+    streamChunksRef.current.clear();
+    streamExportedRef.current.clear();
+    streamFinalizedRef.current.clear();
+    pendingLocalEntriesRef.current = [];
+    finalizedScanRef.current = { entries: null, count: 0, sessionId: '', generation: -1 };
     setStaticEntries([]);
     setStaticGeneration((value) => value + 1);
   };
@@ -250,7 +277,7 @@ export function App({
     state.activity ??
     (state.status === 'streaming' && lastTranscriptEntry?.kind === 'reasoning' ? 'Thinking' : undefined);
   const dedupedTranscript = useMemo(
-    () => dedupeTranscriptEntries(state.transcript),
+    () => transcriptProjectionRef.current.sync(state.transcript),
     [state.transcript],
   );
   const transcriptEntries = useMemo(
@@ -275,11 +302,17 @@ export function App({
   );
   const displayInput = composerTextHidden ? createInputState() : input;
   const mergedEntries = useMemo(
-    () => dedupeTranscriptEntries([...transcriptEntries, ...optimisticPending]),
+    () =>
+      optimisticPending.length === 0
+        ? transcriptEntries
+        : dedupeTranscriptEntries([...transcriptEntries, ...optimisticPending]),
     [transcriptEntries, optimisticPending],
   );
   const allEntries = useMemo(
-    () => dedupeTranscriptEntries([...mergedEntries, ...extras]),
+    () =>
+      extras.length === 0
+        ? mergedEntries
+        : dedupeTranscriptEntries([...mergedEntries, ...extras]),
     [mergedEntries, extras],
   );
   const staticKeySet = useMemo(() => {
@@ -291,10 +324,19 @@ export function App({
   }, [staticEntries, state.sessionId]);
   const renderActive = active || optimisticPending.length > 0;
   const homeView = mergedEntries.length === 0 && extras.length === 0 && !active;
-  const splitEntries = useMemo(
-    () => splitLiveTail(mergedEntries, renderActive),
-    [mergedEntries, renderActive],
-  );
+  const splitEntries = useMemo(() => {
+    const next = splitLiveTail(mergedEntries, renderActive);
+    const previous = splitCacheRef.current;
+    if (
+      previous &&
+      previous.finalized.length === next.finalized.length &&
+      previous.finalized.every((entry, index) => entry === next.finalized[index])
+    ) {
+      next.finalized = previous.finalized;
+    }
+    splitCacheRef.current = next;
+    return next;
+  }, [mergedEntries, renderActive]);
   const pendingFinalized = useMemo(
     () =>
       splitEntries.finalized.filter(
@@ -397,6 +439,57 @@ export function App({
     Math.max(0, provisionalLayout.height - 1 - provisionalLayout.inputRows - STATUS_ROWS - 1),
   );
   const layout = computeLayout({ columns, rows, inputLines: inputRowsCount, overlayRows: cappedOverlayRows });
+  const streamThemeKey = `${theme.color ? 1 : 0}:${theme.colorDepth}:${theme.mode}:${theme.scheme}:${theme.ascii ? 1 : 0}`;
+  const liveRenderBlocks: StyledLine[][] = [];
+  const liveEntryIds: string[] = [];
+  liveEntries.forEach((entry, index) => {
+    if (entry.kind === 'assistant') {
+      let slot = streamRenderersRef.current.get(entry.id);
+      if (!slot || slot.width !== layout.contentWidth || slot.theme !== theme) {
+        slot = {
+          renderer: new AssistantStream(entry.id, layout.contentWidth, theme),
+          width: layout.contentWidth,
+          theme,
+        };
+        streamRenderersRef.current.set(entry.id, slot);
+        streamExportedRef.current.delete(entry.id);
+        streamChunksRef.current.delete(entry.id);
+        streamFinalizedRef.current.delete(entry.id);
+      }
+      const frame = slot.renderer.update(entry.text, reasoningOptions(entry, true));
+      const exported = streamExportedRef.current.get(entry.id) ?? 0;
+      if (frame.frozenLines.length > exported) {
+        const chunkLines = frame.frozenLines.slice(exported);
+        const chunks = streamChunksRef.current.get(entry.id) ?? [];
+        chunks.push({
+          key: `${entry.id}:stream:${chunks.length}`,
+          lines: [...chunkLines],
+          blankAfter: false,
+        });
+        streamChunksRef.current.set(entry.id, chunks);
+        streamExportedRef.current.set(entry.id, frame.frozenLines.length);
+      }
+      liveRenderBlocks.push(frame.activeLines);
+      liveEntryIds.push(entry.id);
+    } else {
+      const rendered = renderEntryLines(
+        entry,
+        layout.contentWidth,
+        theme,
+        reasoningOptions(entry, true),
+      );
+      const block =
+        entry.kind === 'user' || entry.kind === 'reasoning'
+          ? rendered
+          : clipStyledLines(rendered, MAX_LIVE_ENTRY_LINES, theme);
+      liveRenderBlocks.push(block);
+      liveEntryIds.push(entry.id);
+    }
+  });
+  const liveLines = liveRenderBlocks.flatMap((block, index) =>
+    index === 0 ? block : [{ segments: [{ text: '' }] }, ...block],
+  );
+  const liveKey = liveEntryIds[liveEntryIds.length - 1] ?? '';
   const queuePreview = queuePreviewLines(queue.items, layout.contentWidth, theme);
   const queueRows = queuePreview.length;
   const transcriptViewHeight = Math.max(
@@ -453,6 +546,40 @@ export function App({
     [shouldAnimateBanner, layout.width, theme],
   );
 
+  const finalizeStreamEntry = (entry: TranscriptEntry): void => {
+    if (
+      entry.kind !== 'assistant' ||
+      !streamRenderersRef.current.has(entry.id) ||
+      streamFinalizedRef.current.has(entry.id)
+    ) {
+      return;
+    }
+    const slot = streamRenderersRef.current.get(entry.id)!;
+    const frame = slot.renderer.finalize(entry.text, reasoningOptions(entry, false));
+    const exported = streamExportedRef.current.get(entry.id) ?? 0;
+    const remaining = frame.frozenLines.slice(exported);
+    const chunks = streamChunksRef.current.get(entry.id) ?? [];
+    if (remaining.length > 0) {
+      chunks.push({
+        key: `${entry.id}:stream:${chunks.length}`,
+        lines: [...remaining, { segments: [{ text: '' }] }],
+        blankAfter: false,
+      });
+    } else {
+      chunks.push({
+        key: `${entry.id}:stream:${chunks.length}`,
+        lines: [{ segments: [{ text: '' }] }],
+        blankAfter: false,
+      });
+    }
+    streamChunksRef.current.set(entry.id, chunks);
+    streamExportedRef.current.set(entry.id, frame.frozenLines.length);
+    streamFinalizedRef.current.add(entry.id);
+    streamRenderersRef.current.delete(entry.id);
+  };
+  const lastFinalizedEntry = splitEntries.finalized[splitEntries.finalized.length - 1];
+  if (lastFinalizedEntry) finalizeStreamEntry(lastFinalizedEntry);
+
   const bannerItems: StaticItem[] = [];
   if (showBanner && mode === 'inline' && bannerRevealed) {
     bannerItems.push({ kind: 'banner', key: `banner-${staticGeneration}` });
@@ -460,15 +587,40 @@ export function App({
   const staticItems: StaticItem[] = [];
   if (mode === 'inline') {
     staticItems.push(...bannerItems);
-    if (updateNotice) {
+    if (updateNotice && !active) {
       staticItems.push({ kind: 'notice', key: `update-notice-${staticGeneration}`, text: updateNotice });
     }
     for (const entry of displayStaticEntries) {
-      staticItems.push({
-        kind: 'entry',
-        key: `${staticGeneration}:${entryStableKey(entry)}`,
-        entry,
-      });
+      const chunks = streamChunksRef.current.get(entry.id);
+      if (chunks) {
+        for (const chunk of chunks) {
+          staticItems.push({
+            kind: 'lines',
+            key: chunk.key,
+            lines: chunk.lines,
+            blankAfter: chunk.blankAfter,
+          });
+        }
+      } else {
+        staticItems.push({
+          kind: 'entry',
+          key: `${staticGeneration}:${entryStableKey(entry)}`,
+          entry,
+        });
+      }
+    }
+    for (const entry of liveEntries) {
+      if (entry.kind !== 'assistant') continue;
+      const chunks = streamChunksRef.current.get(entry.id);
+      if (!chunks) continue;
+      for (const chunk of chunks) {
+        staticItems.push({
+          kind: 'lines',
+          key: chunk.key,
+          lines: chunk.lines,
+          blankAfter: chunk.blankAfter,
+        });
+      }
     }
   }
 
@@ -577,13 +729,25 @@ export function App({
 
   useEffect(() => {
     const lastEntry = state.transcript[state.transcript.length - 1];
-    if (!lastEntry || lastEntry.kind !== 'reasoning') return;
-    const now = Date.now();
-    const existing = reasoningTimes.current.get(lastEntry.id);
-    if (!existing) {
-      reasoningTimes.current.set(lastEntry.id, { start: now, last: now });
-    } else if (state.status === 'streaming') {
-      existing.last = now;
+    if (lastEntry && lastEntry.kind === 'reasoning') {
+      const now = Date.now();
+      const existing = reasoningTimes.current.get(lastEntry.id);
+      if (!existing) {
+        reasoningTimes.current.set(lastEntry.id, { start: now, last: now });
+      } else if (state.status === 'streaming') {
+        existing.last = now;
+      }
+    }
+    if (reasoningTimes.current.size > 128) {
+      const keep = new Set(
+        state.transcript
+          .slice(-64)
+          .filter((entry) => entry.kind === 'reasoning')
+          .map((entry) => entry.id),
+      );
+      for (const key of [...reasoningTimes.current.keys()]) {
+        if (!keep.has(key)) reasoningTimes.current.delete(key);
+      }
     }
   }, [state.transcript, state.status]);
 
@@ -607,18 +771,77 @@ export function App({
 
   useEffect(() => {
     if (mode !== 'inline') return;
-    const finalizedEntries = [...splitEntries.finalized, ...extras];
-    const pending: TranscriptEntry[] = [];
-    for (const entry of finalizedEntries) {
-      const keys = entrySessionKeys(state.sessionId, entry);
-      if (keys.some((key) => flushedKeysRef.current.has(key))) continue;
-      for (const key of keys) flushedKeysRef.current.add(key);
-      pending.push(entry);
+    const scan = finalizedScanRef.current;
+    const resetKey = scan.sessionId !== state.sessionId || scan.generation !== staticGeneration;
+    let start = 0;
+    if (!resetKey) {
+      if (scan.entries === splitEntries.finalized) {
+        start = scan.count;
+      } else if (
+        scan.entries &&
+        splitEntries.finalized.length >= scan.count &&
+        (scan.count === 0 || scan.entries[scan.count - 1] === splitEntries.finalized[scan.count - 1])
+      ) {
+        start = scan.count;
+      }
     }
+    finalizedScanRef.current = {
+      entries: splitEntries.finalized,
+      count: splitEntries.finalized.length,
+      sessionId: state.sessionId,
+      generation: staticGeneration,
+    };
+    const pending: TranscriptEntry[] = [];
+    const processEntry = (entry: TranscriptEntry) => {
+      const keys = entrySessionKeys(state.sessionId, entry);
+      if (keys.some((key) => flushedKeysRef.current.has(key))) return;
+      for (const key of keys) flushedKeysRef.current.add(key);
+      if (
+        entry.kind === 'assistant' &&
+        streamRenderersRef.current.has(entry.id) &&
+        !streamFinalizedRef.current.has(entry.id)
+      ) {
+        const slot = streamRenderersRef.current.get(entry.id)!;
+        const frame = slot.renderer.finalize(entry.text, reasoningOptions(entry, false));
+        const exported = streamExportedRef.current.get(entry.id) ?? 0;
+        const remaining = frame.frozenLines.slice(exported);
+        const chunks = streamChunksRef.current.get(entry.id) ?? [];
+        if (remaining.length > 0) {
+          chunks.push({
+            key: `${entry.id}:stream:${chunks.length}`,
+            lines: [...remaining, { segments: [{ text: '' }] }],
+            blankAfter: false,
+          });
+        } else {
+          chunks.push({
+            key: `${entry.id}:stream:${chunks.length}`,
+            lines: [{ segments: [{ text: '' }] }],
+            blankAfter: false,
+          });
+        }
+        streamChunksRef.current.set(entry.id, chunks);
+        streamExportedRef.current.set(entry.id, frame.frozenLines.length);
+        streamFinalizedRef.current.add(entry.id);
+        streamRenderersRef.current.delete(entry.id);
+      }
+      pending.push(entry);
+    };
+    for (let index = start; index < splitEntries.finalized.length; index += 1) {
+      processEntry(splitEntries.finalized[index]!);
+    }
+    for (const entry of extras) processEntry(entry);
     if (pending.length > 0) {
       setStaticEntries((current) => [...current, ...pending]);
     }
-  }, [mode, state.sessionId, state.status, state.transcript, hiddenBefore, extras, active, staticGeneration]);
+  }, [mode, state.sessionId, state.status, state.transcript, hiddenBefore, extras, active, staticGeneration, splitEntries.finalized]);
+
+  useEffect(() => {
+    if (mode !== 'inline' || active) return;
+    const queued = pendingLocalEntriesRef.current;
+    if (queued.length === 0) return;
+    pendingLocalEntriesRef.current = [];
+    setStaticEntries((current) => [...current, ...queued]);
+  }, [mode, active, state.status]);
 
   useEffect(() => {
     const wasActive = prevActiveRef.current;
@@ -716,6 +939,11 @@ export function App({
     if (mode === 'inline') {
       for (const key of entrySessionKeys(stateRef.current.sessionId, entry)) {
         flushedKeysRef.current.add(key);
+      }
+      const status = stateRef.current.status;
+      if (status === 'streaming' || status === 'awaiting_approval') {
+        pendingLocalEntriesRef.current.push(entry);
+        return;
       }
       setStaticEntries((current) => [...current, entry]);
       return;
@@ -949,7 +1177,9 @@ export function App({
     const wasActive = active;
     const clientMessageId = nextClientMessageId();
     addOptimisticUser(current.text, clientMessageId);
-    replaceInput(createInputState());
+    const stashedDraft = draftStashRef.current;
+    draftStashRef.current = null;
+    replaceInput(stashedDraft ? createInputState(stashedDraft.text) : createInputState());
     setPaletteDismissed(false);
     setPaletteSelection(0);
     disarmCtrlC();
@@ -1069,10 +1299,12 @@ export function App({
     if (state.pendingApproval) {
       const id = state.pendingApproval.id;
       if (key.type === 'text') {
-        const decision = decisionForChar(key.text);
-        if (decision) {
-          controller.approve(id, decision);
-          return;
+        if (inputRef.current.text === '' && key.text.length === 1) {
+          const decision = decisionForChar(key.text);
+          if (decision) {
+            controller.approve(id, decision);
+            return;
+          }
         }
         editInputKey(key);
         return;
@@ -1233,7 +1465,18 @@ export function App({
       const popped = popLastQueue(queueRef.current);
       queueRef.current = popped.queue;
       setQueue(popped.queue);
-      if (popped.text !== null) replaceInput(createInputState(popped.text));
+      if (popped.text !== null) {
+        const currentDraft = inputRef.current;
+        if (currentDraft.text.trim() !== '') {
+          draftStashRef.current = createInputState(currentDraft.text);
+          replaceInput({
+            ...createInputState(popped.text),
+            notice: `Draft stashed: ${currentDraft.text.slice(0, 40)}`,
+          });
+        } else {
+          replaceInput(createInputState(popped.text));
+        }
+      }
       setHistoryNav(createHistoryNav());
       leavesTranscript();
       return;
@@ -1309,6 +1552,12 @@ export function App({
       return;
     }
     if (key.type === 'escape') {
+      if (draftStashRef.current) {
+        const stashed = draftStashRef.current;
+        draftStashRef.current = null;
+        replaceInput(createInputState(stashed.text));
+        return;
+      }
       if (active) {
         controller.interrupt();
       } else if (paletteOpen) {
@@ -1404,19 +1653,6 @@ export function App({
     );
   };
 
-  const liveLines = liveEntries.flatMap((entry, index) => {
-    const rendered = renderEntryLines(
-      entry,
-      layout.contentWidth,
-      theme,
-      reasoningOptions(entry, true),
-    );
-    const block =
-      entry.kind === 'assistant' || entry.kind === 'user' || entry.kind === 'reasoning'
-        ? rendered
-        : clipStyledLines(rendered, MAX_LIVE_ENTRY_LINES, theme);
-    return index === 0 ? block : [{ segments: [{ text: '' }] }, ...block];
-  });
 
   const transcriptSlice =
     transcriptState.mode === 'scroll'
@@ -1568,6 +1804,7 @@ export function App({
         expanded={expanded}
         expandedPastes={expandedPastes}
         liveLines={liveLines}
+        liveKey={liveKey}
         liveTail={renderActive}
         scrollItems={staticItems}
         clearToken={inlineClearToken}
@@ -1601,6 +1838,14 @@ export function App({
               <Box key={item.key} paddingX={1}>
                 <Text>{item.text}</Text>
               </Box>
+            ) : item.kind === 'lines' ? (
+              <Box
+                key={item.key}
+                paddingX={1}
+                marginBottom={item.blankAfter ? 1 : 0}
+              >
+                <StyledLinesView lines={item.lines} theme={theme} />
+              </Box>
             ) : (
               renderStaticEntry(item.entry)
             )
@@ -1629,11 +1874,28 @@ export function App({
             />
           </Box>
         )}
-        {!(transcriptState.mode === 'scroll') && liveEntries.length > 0 && (
-          <Box paddingX={1} marginBottom={1}>
-            <StyledLinesView lines={liveLines} theme={theme} />
-          </Box>
-        )}
+        {!(transcriptState.mode === 'scroll') && liveEntries.length > 0 && (() => {
+          const availableLiveRows = Math.max(
+            1,
+            layout.height -
+              layout.inputRows -
+              STATUS_ROWS -
+              cappedOverlayRows -
+              queueRows -
+              (activityBar ? 1 : 0) -
+              (steeringLines.length > 0 ? 1 : 0) -
+              3,
+          );
+          const bounded =
+            liveLines.length > availableLiveRows
+              ? liveLines.slice(liveLines.length - availableLiveRows)
+              : liveLines;
+          return (
+            <Box paddingX={1} marginBottom={1}>
+              <StyledLinesView lines={bounded} theme={theme} />
+            </Box>
+          );
+        })()}
         {activityBar}
         {overlay}
         {steeringView}

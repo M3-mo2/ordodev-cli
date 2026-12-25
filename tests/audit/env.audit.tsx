@@ -19,7 +19,7 @@ function sgrCounts(raw: string): { truecolor: number; ansi256: number; basic: nu
 }
 
 describe('AUDIT environment and rendering modes', () => {
-  it('256-colour and 16-colour terminals still receive truecolor 38;2 SGR in the sticky renderer', async () => {
+  it('sticky renderer honors truecolor / 256 / 16 / NO_COLOR colour depth', async () => {
     const envs: Array<{ name: string; env: NodeJS.ProcessEnv }> = [
       { name: 'truecolor', env: { COLORTERM: 'truecolor', TERM: 'xterm-256color' } },
       { name: '256', env: { TERM: 'xterm-256color' } },
@@ -38,8 +38,14 @@ describe('AUDIT environment and rendering modes', () => {
       out.push(
         `${name}: depth=${depth} themeDepth=${theme.colorDepth} color=${theme.color} truecolorSgr=${counts.truecolor} 256Sgr=${counts.ansi256} basic=${counts.basic} total=${counts.total}`,
       );
-      if (name !== 'nocolor' && !(counts.truecolor > 0 && counts.ansi256 === 0)) {
-        throw new Error('Expected sticky renderer to emit truecolor even in 256 mode');
+      if (name === 'truecolor' && !(counts.truecolor > 0 && counts.ansi256 === 0)) {
+        throw new Error('truecolor theme must emit 38;2');
+      }
+      if (name === '256' && !(counts.truecolor === 0 && counts.ansi256 > 0)) {
+        throw new Error('256-colour theme must emit 38;5 without 38;2');
+      }
+      if (name === '16-linux' && !(counts.truecolor === 0 && counts.ansi256 === 0 && counts.basic > 0)) {
+        throw new Error('16-colour theme must emit basic SGR only');
       }
       if (name === 'nocolor' && counts.total !== 0) throw new Error('NO_COLOR emitted SGR');
       v.unmount();
@@ -76,7 +82,8 @@ describe('AUDIT environment and rendering modes', () => {
     };
     console.log('AUDIT support matrix: ' + JSON.stringify(matrix));
     const dumbTheme = resolveTheme({ TERM: 'dumb' }, true);
-    console.log(`AUDIT env: TERM=dumb theme.color=${dumbTheme.color} depth=${dumbTheme.colorDepth} (no explicit dumb downgrade)`);
+    console.log(`AUDIT env: TERM=dumb theme.color=${dumbTheme.color} depth=${dumbTheme.colorDepth}`);
+    if (dumbTheme.color || dumbTheme.colorDepth !== 'none') throw new Error('TERM=dumb must disable colour');
     const asciiTheme = resolveTheme({ ORDODEV_ASCII: '1' }, true);
     const noColorTheme = resolveTheme({ NO_COLOR: '1' }, true);
     console.log(`AUDIT env: ascii=${asciiTheme.ascii} noColor.color=${noColorTheme.color} noColor.depth=${noColorTheme.colorDepth}`);
