@@ -130,6 +130,9 @@ export function RealApp({
   const [ctrlCArmed, setCtrlCArmed] = useState(false);
   const ctrlCArmedAtRef = useRef(0);
   const ctrlCTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [escArmed, setEscArmed] = useState(false);
+  const escArmedAtRef = useRef(0);
+  const escTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [hiddenBefore, setHiddenBefore] = useState(0);
   const [extras, setExtras] = useState<TranscriptEntry[]>([]);
@@ -436,6 +439,34 @@ export function RealApp({
     setCtrlCArmed(false);
   }, []);
 
+  const disarmEsc = useCallback(() => {
+    escArmedAtRef.current = 0;
+    if (escTimerRef.current !== null) {
+      clearTimeout(escTimerRef.current);
+      escTimerRef.current = null;
+    }
+    setEscArmed(false);
+  }, []);
+
+  // Esc interrupts a running turn only on a deliberate double press (within 1.5s):
+  // one Esc arms the window, the second cancels the stream / approval.
+  const armEscOrInterrupt = useCallback(() => {
+    const now = Date.now();
+    if (escArmedAtRef.current > 0 && now - escArmedAtRef.current <= 1500) {
+      disarmEsc();
+      controller.interrupt();
+      return;
+    }
+    escArmedAtRef.current = now;
+    setEscArmed(true);
+    if (escTimerRef.current !== null) clearTimeout(escTimerRef.current);
+    escTimerRef.current = setTimeout(() => {
+      escArmedAtRef.current = 0;
+      escTimerRef.current = null;
+      setEscArmed(false);
+    }, 1500);
+  }, [controller, disarmEsc]);
+
   const quitNow = useCallback(() => {
     disarmCtrlC();
     clearQueueWithNote();
@@ -622,6 +653,7 @@ export function RealApp({
         if (!parsed) return;
         recordHistory(parsed.raw);
         replaceEditor(createEditor());
+        disarmEsc();
         setPaletteDismissed(false);
         setPaletteSelection(0);
         void runInvocation(parsed);
@@ -643,6 +675,7 @@ export function RealApp({
       setPaletteDismissed(false);
       setPaletteSelection(0);
       disarmCtrlC();
+      disarmEsc();
       setHistoryNav(createHistoryNav());
       void (async () => {
         const prepared = await prepareOutgoing(currentEditor.input);
@@ -746,13 +779,13 @@ export function RealApp({
         return true;
       }
       if (action?.type === 'escape') {
-        controller.interrupt();
+        armEscOrInterrupt();
         return true;
       }
       if (action && applyEdit(action)) return true;
       return true;
     },
-    [applyEdit, approvalSelection, controller, submitCurrentInput],
+    [applyEdit, approvalSelection, armEscOrInterrupt, submitCurrentInput],
   );
 
   const handleKey = useCallback(
@@ -969,7 +1002,7 @@ export function RealApp({
           replaceEditor(createEditor(stashed.text));
           return;
         }
-        if (active) controller.interrupt();
+        if (active) armEscOrInterrupt();
         else if (showPalette) setPaletteDismissed(true);
         else if (editorRef.current.input.text === '') quitNow();
         return;
@@ -1023,8 +1056,10 @@ export function RealApp({
       applyEdit,
       applyMention,
       active,
+      armEscOrInterrupt,
       controller,
       disarmCtrlC,
+      disarmEsc,
       handleApprovalKey,
       historyEntries,
       mentionCandidates,
@@ -1199,7 +1234,7 @@ export function RealApp({
             />
           </box>
           <StatusBar width={width} theme={theme} agent={state} />
-          <HintsRow width={width} theme={theme} agent={state} hasDraft={editor.input.text.length > 0} />
+          <HintsRow width={width} theme={theme} agent={state} hasDraft={editor.input.text.length > 0} escArmed={escArmed} />
         </box>
       </box>
     );
@@ -1220,7 +1255,7 @@ export function RealApp({
           scrollY
           verticalScrollbarOptions={{ visible: false }}
         >
-          <box flexDirection="column" width="100%" paddingX={1} paddingY={1} gap={1}>
+          <box flexDirection="column" width="100%" paddingX={1} paddingY={1} gap={2}>
             {allEntries.map((entry) => {
               const live = entry.id === liveId;
               const toolLive =
@@ -1264,6 +1299,7 @@ export function RealApp({
           startedAt={startedAt}
           now={now}
           tick={clockTick}
+          escArmed={escArmed}
         />
         {noticeView}
         <InputBar width={width} theme={theme} input={editor.input} expandedPastes={expandedPastes} />

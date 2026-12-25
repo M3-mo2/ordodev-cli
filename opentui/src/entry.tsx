@@ -18,7 +18,14 @@ import type { WelcomeReason } from '../../src/ui/welcomeView.js';
 import { RealApp, type OpenTuiOutcome } from './RealApp.js';
 import { WelcomeApp } from './WelcomeApp.js';
 
-if (!process.env.ORDODEV_SHAPING) process.env.ORDODEV_SHAPING = 'on';
+if (!process.env.ORDODEV_SHAPING) {
+  // Windows Terminal / VS Code shape Arabic natively (DirectWrite): keep base letters and let the
+  // terminal shape them, otherwise shaped presentation forms fall back to a proportional font and
+  // overlap in cells. Everywhere else OpenTUI must ship shaped glyphs itself.
+  const nativeShaping =
+    process.platform === 'win32' && Boolean(process.env.WT_SESSION || process.env.TERM_PROGRAM);
+  process.env.ORDODEV_SHAPING = nativeShaping ? 'off' : 'on';
+}
 
 export interface RunOpenTuiAppOptions {
   controller: AgentController;

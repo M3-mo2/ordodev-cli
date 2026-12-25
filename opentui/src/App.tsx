@@ -538,7 +538,7 @@ export function App() {
             width="100%"
             paddingX={1}
             paddingY={1}
-            gap={1}
+            gap={2}
           >
             {state.agent.transcript.map((entry) => {
               const live = entry.id === state.liveEntryId;

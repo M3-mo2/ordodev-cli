@@ -176,7 +176,7 @@ describe('CliCommandDispatcher', () => {
     expect(help.lines.join('\n')).not.toContain('/config');
     expect(help.lines.join('\n')).not.toContain('/cost');
     expect(help.lines.join('\n')).toContain('/usage');
-    expect(help.lines.join('\n')).toContain('/context');
+    expect(help.lines.join('\n')).not.toContain('/context');
 
     const confirm = await run(h.dispatcher, '/logout');
     expect(confirm.effect?.type).toBe('confirm-logout');

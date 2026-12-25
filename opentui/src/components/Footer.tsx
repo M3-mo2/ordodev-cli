@@ -119,20 +119,28 @@ export function HintsRow({
   theme,
   agent,
   hasDraft,
+  escArmed = false,
 }: {
   width: number;
   theme: Theme;
   agent: AgentState;
   hasDraft: boolean;
+  escArmed?: boolean;
 }) {
   const active = agent.status === 'streaming' || agent.status === 'awaiting_approval';
+  const rawHint = formatFooterHint(Math.max(20, width), {
+    active,
+    awaitingApproval: agent.status === 'awaiting_approval',
+    hasDraft,
+    ascii: theme.ascii,
+  });
+  const escHint = escArmed
+    ? 'esc again to interrupt'
+    : theme.ascii
+      ? 'esc x2 to interrupt'
+      : 'esc ×2 to interrupt';
   const hint = truncateDisplay(
-    formatFooterHint(Math.max(20, width), {
-      active,
-      awaitingApproval: agent.status === 'awaiting_approval',
-      hasDraft,
-      ascii: theme.ascii,
-    }),
+    active ? rawHint.replace('esc to interrupt', escHint) : rawHint,
     Math.max(1, width - 2),
     theme.glyphs.ellipsis,
   );
@@ -157,6 +165,7 @@ export function ActivityBar({
   startedAt,
   now,
   tick,
+  escArmed = false,
 }: {
   width: number;
   theme: Theme;
@@ -164,6 +173,7 @@ export function ActivityBar({
   startedAt: number | null;
   now: number;
   tick: number;
+  escArmed?: boolean;
 }) {
   const active = agent.status === 'streaming' || agent.status === 'awaiting_approval';
   if (!active) return null;
@@ -178,7 +188,7 @@ export function ActivityBar({
     (agent.lastCompletionTokens ?? agent.completionTokens ?? 0);
   const tokenPart = tokens > 0 ? `${ascii ? ' | ' : ' · '}${ascii ? '^' : '↑'}${formatTokenCount(tokens)}` : '';
   const sep = ascii ? ' | ' : ' · ';
-  const line = `${glyph} ${label}${ellipsis} (${formatElapsed(elapsedMs)}${tokenPart}${sep}esc to interrupt)${sep}${displayModel()}`;
+  const line = `${glyph} ${label}${ellipsis} (${formatElapsed(elapsedMs)}${tokenPart}${sep}${escArmed ? 'esc again to interrupt' : 'esc twice to interrupt'})${sep}${displayModel()}`;
   const shown = truncateDisplay(line, Math.max(1, width - 2), theme.glyphs.ellipsis);
   const rest = shown.slice(glyph.length);
   void formatActivityLine;

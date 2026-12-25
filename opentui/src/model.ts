@@ -232,7 +232,7 @@ function runSlash(state: DemoState, text: string): DemoState {
     case 'help':
       return appendNotice(
         state,
-        'Commands: /help · /sessions · /new · /clear · /context · /usage · /quit · /approval · /errors',
+        'Commands: /help · /sessions · /new · /clear · /usage · /quit · /approval · /errors',
       );
     case 'clear':
       return {
@@ -262,11 +262,6 @@ function runSlash(state: DemoState, text: string): DemoState {
       return { ...state, quitSeq: state.quitSeq + 1 };
     case 'new':
       return appendNotice(state, 'Started a fresh demo session (previous transcript kept until clear).');
-    case 'context':
-      return appendNotice(
-        state,
-        'Context: 1200 / 128000 tokens · 1% used · system 320 · tools 440 · messages 440',
-      );
     case 'usage':
     case 'whoami':
       return appendNotice(state, 'Ordo demo session · balance 18.50 cr · usage 1200 tokens');

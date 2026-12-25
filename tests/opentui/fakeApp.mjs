@@ -92,7 +92,7 @@ class FakeController {
       this.append({ id: `err-${this.entrySeq}`, kind: 'error', text: 'تعذر تنفيذ الأمر مؤقتاً — تمت إعادة المحاولة تلقائياً.' });
       return;
     }
-    if (text.trim() === '/context' || text.trim() === '/usage' || text.trim() === '/help') return;
+    if (text.trim() === '/usage' || text.trim() === '/help') return;
     this.emit({ status: 'streaming', error: null });
     const reasoningId = `r-${this.entrySeq}`;
     this.append({ id: reasoningId, kind: 'reasoning', text: '' });
@@ -190,23 +190,6 @@ class FakeController {
 class FakeDispatcher {
   async dispatch(invocation) {
     if (invocation.name === 'help') return { lines: ['Commands:', '  /help  Show commands and keybindings'] };
-    if (invocation.name === 'context') {
-      return {
-        lines: ['Context: 1400 / 128000 tokens (1% used)', '  system 320 · tools 440 · messages 640'],
-        context: {
-          window: 128000,
-          total: 1400,
-          usedPercent: 1,
-          estimated: false,
-          categories: [
-            { key: 'system', label: 'system', tokens: 320, percent: 23 },
-            { key: 'tools', label: 'tools', tokens: 440, percent: 31 },
-            { key: 'messages', label: 'messages', tokens: 640, percent: 46 },
-            { key: 'free', label: 'free', tokens: 126600, percent: 99 },
-          ],
-        },
-      };
-    }
     if (invocation.name === 'usage') return { lines: ['Balance   18.50 cr', 'Session   1200 in / 86 out tokens'] };
     if (invocation.name === 'clear') return { lines: ['Transcript cleared (session continues).'], effect: { type: 'clear' } };
     if (invocation.name === 'new') return { lines: [], effect: { type: 'new' } };

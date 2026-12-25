@@ -86,7 +86,7 @@ describe('OpenTUI key routing and editor model', () => {
     const matches = paletteMatches('/sess');
     expect(matches[0]?.name).toBe('sessions');
     expect(paletteSelectedSpec('/', 0)?.name).toBe('help');
-    expect(paletteMatches('/context').some((m) => m.name === 'context')).toBe(true);
+    expect(paletteMatches('/context').some((m) => m.name === 'context')).toBe(false);
     expect(paletteMatches('hello')).toEqual([]);
   });
 

@@ -4,7 +4,14 @@ import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { App } from './App.js';
 
-if (!process.env.ORDODEV_SHAPING) process.env.ORDODEV_SHAPING = 'on';
+if (!process.env.ORDODEV_SHAPING) {
+  // Windows Terminal / VS Code shape Arabic natively (DirectWrite): keep base letters and let the
+  // terminal shape them, otherwise shaped presentation forms fall back to a proportional font and
+  // overlap in cells. Everywhere else OpenTUI must ship shaped glyphs itself.
+  const nativeShaping =
+    process.platform === 'win32' && Boolean(process.env.WT_SESSION || process.env.TERM_PROGRAM);
+  process.env.ORDODEV_SHAPING = nativeShaping ? 'off' : 'on';
+}
 
 const probePath = process.env.ORDODEV_OPENTUI_PROBE;
 const bootTime = performance.now();

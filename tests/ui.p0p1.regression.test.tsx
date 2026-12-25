@@ -508,7 +508,7 @@ describe('UI audit P0/P1 regressions', () => {
     await wait(80);
     const afterUpdate = rec.feed();
     expect(afterUpdate.scrollback.length).toBe(before.scrollback.length);
-    view.stdin.write('/context');
+    view.stdin.write('/usage');
     await wait(40);
     rec.feed();
     view.stdin.write('\r');

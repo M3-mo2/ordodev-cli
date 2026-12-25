@@ -15,7 +15,6 @@ export const SLASH_COMMANDS: readonly SlashCommandSpec[] = [
   { name: 'clear', description: 'Clear the visible transcript (session continues)' },
   { name: 'whoami', aliases: ['me'], description: 'Show signed-in user and balance (credits)' },
   { name: 'usage', aliases: ['useage'], description: 'Show current balance and this session’s usage' },
-  { name: 'context', args: '[all]', description: 'Show context window usage and breakdown' },
   { name: 'logout', description: 'Log out and delete stored credentials' },
   { name: 'quit', aliases: ['exit'], description: 'Quit and stop running sessions (ORDODEV_KEEP_SESSIONS=1 keeps them)' },
 ];

@@ -360,7 +360,7 @@ describe('AUDIT P0-2 geometry and footer volatility', () => {
     resolveUpdate('Update available 0.17.1 → 0.18.0 · npm i -g ordodev@latest');
     await wait(120);
     const n1 = rec.feed();
-    v.stdin.write('/context');
+    v.stdin.write('/usage');
     await wait(60);
     rec.feed();
     const n2 = rec.feed();

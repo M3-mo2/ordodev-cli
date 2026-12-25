@@ -1,5 +1,5 @@
 /** Package version exposed to CLI and auth requests. */
 
-export const VERSION = '0.19.0';
+export const VERSION = '0.19.3';
 
 export const ORDODEV_BUILD_HASH = '__ORDODEV_BUILD_HASH__';
