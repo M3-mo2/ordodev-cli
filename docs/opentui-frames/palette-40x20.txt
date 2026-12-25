@@ -1,0 +1,20 @@
+                OrdoDev
+    v0.20.0 · terminal agent for Ordo
+           Welcome to OrdoDev
+     ● Ordo   ● 18.50 cr   ● ctx 1%
+╭──────────────────────────────────────╮
+│ › /help           Show commands and… │
+│   /sessions       List and resume s… │
+│   /new            Start a fresh ses… │
+│   /resume [id]    Resume a session … │
+│   /clear          Clear the visible… │
+│   /whoami         Show signed-in us… │
+│   /usage          Show current bala… │
+│   /logout         Log out and delet… │
+╰──────────────────────────────────────╯
+
+────────────────────────────────────────
+ › /
+────────────────────────────────────────
+ Ordo · ▰▱▱▱ ctx 1% · 18.50 cr
+ ? shortcuts · / cmds · ^C cancel

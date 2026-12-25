@@ -1,4 +1,3 @@
-   └──────────────┴──────┴────────────┘
 
    ╭─ python ─────────────────────────╮
    │ def greeting(name: str) -> str:  │
@@ -9,6 +8,7 @@
 
         python ﺮﺒﻋ ﻯﺭﺧﺃ ﺓﺭﻣ ﻒﻠﻤﻟﺍ ﻞﻐّﺷ
               .ﺰﻫﺍﺟ ﺀﻲﺷ ﻞﻛ — hello.py
+
 
  Demo complete · fake streaming · type
  a message, / for commands, @ for files

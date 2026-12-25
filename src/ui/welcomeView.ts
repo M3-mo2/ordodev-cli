@@ -2,6 +2,7 @@
 
 import type { StyledLine, StyledSegment } from './entryLines.js';
 import { renderLogoLines } from './logo.js';
+import { mascotVariantFor, renderMascotLines } from './mascot.js';
 import { roleColor, type Theme } from './theme.js';
 import { layoutStyledRuns, type TextStyle } from './textLayout.js';
 import { displayWidth, splitGraphemes, graphemeWidth } from './width.js';
@@ -34,6 +35,8 @@ export interface WelcomeViewInput {
   spinnerTick?: number;
   /** Optional reveal frame; when provided it replaces the static wordmark. */
   logoLines?: readonly StyledLine[];
+  /** Idle mascot animation tick (~3 Hz); static when omitted. */
+  mascotTick?: number;
 }
 
 export const WELCOME_SUBTITLE = 'Sign in to Ordo to start — it takes a tap.';
@@ -326,6 +329,18 @@ export function buildWelcomeScreen(input: WelcomeViewInput): WelcomeLine[] {
   const contentWidth = Math.max(1, width - 2);
   const reason = input.reason ?? 'first-run';
 
+  const mascotSource = renderMascotLines({
+    theme,
+    variant: mascotVariantFor(width, height),
+    tick: input.mascotTick ?? 0,
+  });
+  const mascotLines = mascotSource.map((item) =>
+    centerWelcomeLine(
+      line(item.segments.map((seg) => ({ ...seg }))),
+      width,
+    ),
+  );
+
   const logoSource: readonly StyledLine[] = input.logoLines ?? renderLogoLines(width, theme);
   const logoLines = fromStyled(logoSource)
     .flatMap((item) => shapeSegments(item.segments, width, { align: 'none' }))
@@ -375,6 +390,7 @@ export function buildWelcomeScreen(input: WelcomeViewInput): WelcomeLine[] {
   const blankRows = groups.blank.map(row);
 
   const coreCount =
+    mascotLines.length +
     logoLines.length +
     forcedSubtitle.length +
     topRow.length +
@@ -383,7 +399,7 @@ export function buildWelcomeScreen(input: WelcomeViewInput): WelcomeLine[] {
     bottomRow.length;
   let room = Math.max(0, height - coreCount);
 
-  const result: WelcomeLine[] = [...logoLines, ...forcedSubtitle];
+  const result: WelcomeLine[] = [...mascotLines, ...logoLines, ...forcedSubtitle];
 
   if (optionalSubtitle.length > 0) {
     const take = Math.min(optionalSubtitle.length, room);

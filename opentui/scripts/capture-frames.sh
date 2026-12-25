@@ -44,20 +44,36 @@ capture_ansi() {
   tmux capture-pane -t "$name" -e -p > "$OUT/$file"
 }
 
-# Launch / home views
+# Launch / home views (static mascot for reproducible captures)
 S="cap-launch-$$"
-start_session "$S" 80 24 "ORDODEV_OPENTUI_AUTOSTART=0"
+start_session "$S" 80 24 "ORDODEV_NO_ANIMATION=1 ORDODEV_OPENTUI_AUTOSTART=0"
 wait_for "$S" "Welcome to OrdoDev"
 sleep 0.2
 capture "$S" "launch-80x24.txt"
 capture_ansi "$S" "launch-80x24.ans"
 tmux kill-session -t "$S" 2>/dev/null || true
 
+S="cap-launch120-$$"
+start_session "$S" 120 40 "ORDODEV_NO_ANIMATION=1 ORDODEV_OPENTUI_AUTOSTART=0"
+wait_for "$S" "Welcome to OrdoDev"
+sleep 0.2
+capture "$S" "launch-120x40.txt"
+capture_ansi "$S" "launch-120x40.ans"
+tmux kill-session -t "$S" 2>/dev/null || true
+
 S="cap-launch40-$$"
-start_session "$S" 40 20 "ORDODEV_OPENTUI_AUTOSTART=0"
+start_session "$S" 40 20 "ORDODEV_NO_ANIMATION=1 ORDODEV_OPENTUI_AUTOSTART=0"
 wait_for "$S" "Welcome to OrdoDev"
 sleep 0.2
 capture "$S" "launch-40x20.txt"
+capture_ansi "$S" "launch-40x20.ans"
+tmux kill-session -t "$S" 2>/dev/null || true
+
+S="cap-launch-ascii-$$"
+start_session "$S" 80 24 "ORDODEV_ASCII=1 ORDODEV_NO_ANIMATION=1 ORDODEV_OPENTUI_AUTOSTART=0"
+wait_for "$S" "Welcome to OrdoDev"
+sleep 0.2
+capture "$S" "launch-ascii-80x24.txt"
 tmux kill-session -t "$S" 2>/dev/null || true
 
 # Slash palette

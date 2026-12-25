@@ -1,0 +1,40 @@
+
+
+
+
+
+
+
+
+
+                                                         ▄▄▄▄▄▄▄
+                                                      ▄▄█████████▄▄
+                                                    ▄██▓▓▓▓▓▓▓▓▓▓▓██▄
+                                                   ███▓▛▀▀▀▀▀▀▀▀▀▜▓███
+                                                   ███▓▌  ◉   ◉  ▐▓███
+                                                   ███▓▌   ▁▁▁   ▐▓███
+                                                   ███▓▙▄▄▄▄▄▄▄▄▄▟▓███
+                                                      ▀▀█████████▀▀
+
+
+                                                     ▰  OrdoDev  ▰
+
+                                         v0.20.0 · your terminal agent for Ordo
+
+                                 Welcome to OrdoDev — ask anything, / commands, @ files
+
+                                   ● model Ordo   ● balance 18.50 cr   ● ctx 0 / 128k
+
+
+
+
+
+
+
+
+
+                          ────────────────────────────────────────────────────────────────────
+                           ›  What can I do for you?
+                          ────────────────────────────────────────────────────────────────────
+ Ordo · …/work/ordodev-otui-launch · 0 / 128k ctx · 0% used ▱▱▱▱ · 18.50 cr · sess cli-1a2b
+ ? for shortcuts · / commands · Ctrl+T transcript

@@ -438,7 +438,9 @@ export function App() {
   const candidates = mentionText !== null ? mentionCandidates(mentionText) : [];
 
   let overlay: React.ReactNode = null;
+  let overlayRows = 0;
   if (state.approval) {
+    overlayRows = 11 + 1;
     overlay = (
       <ApprovalPanel
         request={state.approval.request}
@@ -448,6 +450,7 @@ export function App() {
       />
     );
   } else if (state.sessionsOpen) {
+    overlayRows = Math.min(Math.max(1, DEMO_SESSIONS.length), 8) + 4 + 1;
     overlay = (
       <SessionPicker
         sessions={DEMO_SESSIONS}
@@ -457,6 +460,7 @@ export function App() {
       />
     );
   } else if (state.paletteOpen) {
+    overlayRows = 8 + 2 + 1;
     overlay = (
       <CommandPalette
         query={state.draft.startsWith('/') ? state.draft : ''}
@@ -466,6 +470,7 @@ export function App() {
       />
     );
   } else if (mentionOpen) {
+    overlayRows = Math.min(Math.max(1, candidates.length), 8) + 2 + 1;
     overlay = (
       <MentionPopup
         candidates={candidates}
@@ -478,6 +483,8 @@ export function App() {
   }
 
   if (!hasTranscript) {
+    const inputRows = homeWidth >= 40 ? 3 : 1;
+    const launchHeight = Math.max(1, height - (inputRows + 1 + 1) - overlayRows);
     return (
       <box flexDirection="column" width="100%" height="100%">
         <box
@@ -488,7 +495,7 @@ export function App() {
           minHeight={0}
           overflow="hidden"
         >
-          <LaunchView width={homeWidth} theme={theme} version={VERSION} agent={state.agent} />
+          <LaunchView width={homeWidth} height={launchHeight} theme={theme} version={VERSION} agent={state.agent} env={process.env} />
         </box>
         <box width="100%" flexDirection="column" flexShrink={0}>
           {overlay ? (

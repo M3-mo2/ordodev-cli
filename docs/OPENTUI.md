@@ -1,11 +1,11 @@
-# OrdoDev OpenTUI UI (v0.19.0, desktop beta)
+# OrdoDev OpenTUI UI (v0.20.0, desktop beta)
 
 `ordo` ships two interactive UIs sharing the same headless controller, daemon client,
 command dispatcher, history store, session store, transcript renderer and theme tokens:
 
 - **OpenTUI (default on capable desktops)** — full-screen React 19 app rendered by
-  `@opentui/core` + `@opentui/react` (Cline-inspired launch, chat, palette, mentions,
-  approval, session picker, input editor, RTL Arabic shaping).
+  `@opentui/core` + `@opentui/react` (Cline-inspired launch with a 3D mascot, chat,
+  palette, mentions, approval, session picker, input editor, RTL Arabic shaping).
 - **Ink v1 (automatic fallback)** — the existing inline/sticky scrollback UI in `src/ui/**`,
   unchanged for Termux, Node < 26.4, non-TTY/CI, or if the native OpenTUI binary cannot load.
 
@@ -76,6 +76,18 @@ Entry point: `opentui/src/entry.tsx` (`runOpenTuiApp`, `runOpenTuiWelcome`) ->
   (`src/cli/deviceLogin.ts`) in the OpenTUI welcome screen (link, device code, spinner/elapsed,
   refresh/retry, Esc/Ctrl+C cancel, auto-continue when approved). Signed in starts the normal
   daemon/controller path; OpenTUI subscribes to the same `AgentController` API as Ink.
+- **Launch screen (v0.20.0):** centered Cline-style home capped at 68 columns (full width when
+  narrower): a shaded block-glyph mascot (lit accent shell `█`, muted shadow `▓`, accentAlt visor
+  `▛▀▜▙▄▟▌▐`, front-facing `◉` eyes) sits above the gradient `OrdoDev` wordmark, `v0.20.0` tagline,
+  welcome line, status chips (`model`, `balance`, `ctx`) and the Cline-style input bar plus the
+  shared status/hints rows. Idle animation runs at ~3 Hz (`333 ms` tick): eyes scan
+  center/left/right, occasional blink and a subtle 1-row bob — cheap and flicker-free. It is
+  static when `ORDODEV_NO_ANIMATION=1`, `NO_COLOR`, or `ORDODEV_ASCII=1` (ASCII art variant).
+  Full art appears at ≥52×17 available rows, a compact 4-row mascot at ≥28×14, hidden below that
+  (e.g. 40×20 keeps the compact figure; 30×12 keeps the wordmark/title). The sign-in welcome
+  screen (`WelcomeApp` / shared `buildWelcomeScreen`) uses the same mascot art and theme tokens.
+  Mascot art is pure glyph cells (never sent through bidi/Arabic shaping); launch text stays
+  LTR.
 - **Streaming chat:** SSE deltas, reasoning ticker, tool rows (`✓/✗/?/spinner` + args + diff),
   approvals (`once/always/deny`, `y/a/n/d` only when the draft is empty and single-char),
   context/usage updates, errors → error card, notices, balance/credits, update notice, `/new`
@@ -87,13 +99,23 @@ Entry point: `opentui/src/entry.tsx` (`runOpenTuiApp`, `runOpenTuiWelcome`) ->
   `[Pasted text #1 +N lines]` with expansion on submit, `… +N lines` overflow, Enter submit /
   Shift+Enter & Ctrl+J newline, Tab completion/queue while active, Enter steering mid-turn,
   queue preview / edit-last-queued (`Shift+Left` / `Alt+Up`), mentions and RTL Arabic.
+- **Transient local command output (v0.20.0):** local command output (`/usage`, `/help`,
+  `/whoami`, empty `/sessions`, command errors) and submit-time mention errors live in a single
+  replaceable local-output slot (`src/ui/localOutput.ts`) rendered after the transcript inside the
+  same ScrollBox, so `/help` stays readable/scrollable while visible. Running another local
+  command **replaces** the previous local output instead of stacking. Sending a message to the AI
+  — submit, steer, queue, retry, queued auto-send, starting/resuming streaming — or `/clear`,
+  `/new`, `/resume`/session switch **clears** that slot; after `/usage` → send "hello", the frame
+  shows only the conversation and no Usage/Balance card. Submit-time mention errors may be shown
+  in the transient slot after clearing prior output, and disappear when streaming starts or the
+  next command/message replaces them.
 - **Overlays:** real slash-command registry (`/help`, `/sessions`, `/new`, `/resume`, `/clear`,
-  `/whoami`, `/usage`, `/context [all]` grid, `/logout`, `/quit`), `@` file mention resolver
+  `/whoami`, `/usage`, `/logout`, `/quit`), `@` file mention resolver
   via `src/ui/mentionFs.ts`, real approval panel, real session picker (switch/resume via
   `/resume <id>` or daemon attach), confirm-logout panel, queued/steering preview.
 - **Transcript/sessions:** real `TranscriptEntry[]` rendered through `src/ui/entryLines.ts`
-  (markdown, grid tables, code fences, diffs, reasoning, tool rows, error cards, `/context`
-  grid, compaction/system notices); ScrollBox with sticky bottom, PgUp/PgDn, Home/End (when
+  (markdown, grid tables, code fences, diffs, reasoning, tool rows, error cards,
+  compaction/system notices); ScrollBox with sticky bottom, PgUp/PgDn, Home/End (when
   draft is empty or `Ctrl+T`), scroll to end, `/clear` (hides current transcript), `/new`.
 - **Exit:** `Ctrl+Q` or idle `Ctrl+C`/`Esc` (no overlay) quits cleanly; while streaming the
   first `Ctrl+C` arms + interrupts and a second within 1.5s exits (same as Ink). The renderer is
@@ -135,7 +157,7 @@ honored through the same theme/palette tokens as Ink.
 
 ```bash
 npm run build            # root CLI + OpenTUI bundle + obfuscation + dist check
-npm test                 # 551 tests (Ink + pure OpenTUI selection/model tests)
+npm test                 # 551 tests (Ink + pure OpenTUI selection/model/mascot/local-output tests)
 npm run test:opentui     # pure OpenTUI tests + PTY/tmux e2e (requires tmux)
 npm run e2e:opentui      # standalone PTY/tmux e2e script
 npm run opentui:demo     # original offline spike demo (opentui/src/demo.tsx)
@@ -145,9 +167,15 @@ CAPTURE_DIR=docs/opentui-frames/phase1 npm run e2e:opentui
 The e2e script (`scripts/e2e-opentui.sh`) boots the real OpenTUI bundle with deterministic fake
 controllers (`tests/opentui/fakeApp.mjs`, `tests/opentui/welcomeHarness.mjs`), captures frames
 (launch, palette, mention, reasoning, approval, Arabic+English table/code chat at 80×24 and
-40×20, resize 120×40→40×20→80×24, welcome/login, clean quit/restore) and also boots the real
-`ordo` CLI against `scripts/mock-server.mjs` and `tests/opentui/pendingServer.mjs`. Captured
-frames live in [`opentui-frames/phase1/`](opentui-frames/phase1/).
+40×20, `/usage` before/after next-message transient-output proof, resize 120×40→40×20→80×24,
+welcome/login, clean quit/restore) and also boots the real `ordo` CLI against
+`scripts/mock-server.mjs` and `tests/opentui/pendingServer.mjs`. Captured frames live in
+[`opentui-frames/`](opentui-frames/) (`launch-120x40.txt`, `launch-80x24.txt`,
+`launch-40x20.txt`, `.ans`/`.png` renders, `launch-ascii-80x24.txt`,
+`usage-80x24.txt`/`after-usage-80x24.txt`) with the original Phase 1 set in
+[`opentui-frames/phase1/`](opentui-frames/phase1/).
+`opentui/scripts/capture-frames.sh` regenerates the static launch/chat frames with
+`ORDODEV_NO_ANIMATION=1`.
 
 Probe/startup measurements (`ORDODEV_OPENTUI_PROBE=/tmp/probe.jsonl`, final captured run): first
 frame ~75 ms after renderer boot (~299 ms since process start); streaming ~23–35 fps in tmux

@@ -1,14 +1,14 @@
+
+
+
+
                                  ▰  OrdoDev  ▰
+                     v0.20.0 · your terminal agent for Ordo
+             Welcome to OrdoDev — ask anything, / commands, @ files
+               ● model Ordo   ● balance 18.50 cr   ● ctx 0 / 128k
 
 
-      ╭──────────────────────────────────────────────────────────────────╮
-      │                                                                  │
-      │  Welcome to OrdoDev — your terminal agent for Ordo               │
-      │  • › commands · ? shortcuts · Ctrl+P palette · Ctrl+Q quit       │
-      │  model Ordo · session cli-1a2b · balance 18.50 cr                │
-      │  cwd …/work/ordodev-opentui · 0 / 128k ctx · 0% used             │
-      │                                                                  │
-      ╰──────────────────────────────────────────────────────────────────╯
+
       ╭──────────────────────────────────────────────────────────────────╮
       │ Sessions                                                         │
       │ › cli-9f3a1c2b إصلاح واجهة Cline … ○ idle · 1m · 14 msg · 18.50 cr
@@ -20,5 +20,5 @@
       ────────────────────────────────────────────────────────────────────
        ›  What can I do for you?
       ────────────────────────────────────────────────────────────────────
- Ordo · …/work/ordodev-opentui · 0 / 128k ctx · 0% used ▱▱▱▱ · 18.50 cr
+ Ordo · …/work/ordod…otui-launch · 0 / 128k ctx · 0% used ▱▱▱▱ · 18.50 cr
  ? for shortcuts · / commands · Ctrl+T transcript

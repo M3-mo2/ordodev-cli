@@ -1,24 +1,24 @@
 
-       Also add a .ﻲﺑﺭﻌﻟﺍﺑ ﺔﺠﻴﺘﻨﻟﺍ ﺡﺭﺷﺍﻭ ﻪﻠﻐّﺷ ﻢﺛ ،ﺔﻴﺤﺗ ﻊﺒﻄﻳ hello.py ﻒﻠﻣ ﻞﻤﻋﺍ ›
-                                        .summary table and a short code block
-
- ⠸ Thinking… (0s · ↑11)
+                                              ﺔﺠﻴﺘﻨﻟﺍ ﺡﺭﺷﺍﻭ hello.py ﻒﻠﻣ ﻞﻤﻋﺍ ›
 
 
+ ⠋ Thinking (0s · ↑2)
 
 
-                                 gre ﺔﻟﺍﺩ ﻱﻭﺘﺤﻳ ﻂﻴﺴﺑ Python ﻒﻠﻣ ﺀﺎﺸﻧﺇ ﻲﻓ ﺮﻜﻓﺃ
 
 
+                                                                      ﻲﻓ ﺮﻜﻓﺃ
 
 
 
 
 
 
- ⠸ Working… (0s · esc to interrupt) · Ordo
+
+
+ ⠋ Working (0s · ↑1.3k · esc twice to interrupt) · Ordo
 ────────────────────────────────────────────────────────────────────────────────
  ›  What can I do for you?
 ────────────────────────────────────────────────────────────────────────────────
- Ordo · …/work/ordodev-opentui · 0 / 128k ctx · 0% used ▱▱▱▱ · 18.50 cr
- esc to interrupt
+ Ordo · …/work/ordod…otui-launch · 1.2k / 128k ctx · 1% used ▰▱▱▱ · 18.50 cr
+ esc ×2 to interrupt
