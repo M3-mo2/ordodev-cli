@@ -218,13 +218,15 @@ export function clipStyledLines(lines: StyledLine[], maxLines: number, theme: Th
 
 function inlineSegments(tokens: InlineToken[], theme: Theme): StyledSegment[] {
   const segments: StyledSegment[] = [];
+  const foreground = theme.roles.foreground;
+  const base = foreground ? { color: foreground } : {};
   for (const token of tokens) {
     switch (token.type) {
       case 'bold':
-        segments.push(segment(token.text, { bold: true }));
+        segments.push(segment(token.text, { ...base, bold: true }));
         break;
       case 'italic':
-        segments.push(segment(token.text, { italic: true }));
+        segments.push(segment(token.text, { ...base, italic: true }));
         break;
       case 'code':
         segments.push(segment(token.text, { color: roleHex(theme, 'codeInline'), dim: true }));
@@ -233,7 +235,7 @@ function inlineSegments(tokens: InlineToken[], theme: Theme): StyledSegment[] {
         segments.push(segment(token.text, { color: roleHex(theme, 'accentAlt') }));
         break;
       default:
-        segments.push(segment(token.text));
+        segments.push(segment(token.text, base));
     }
   }
   if (segments.length === 0) segments.push(segment(''));
@@ -267,9 +269,12 @@ export function computeTableColumnWidths(
   if (sumMin > available) return null;
   const sumNatural = normalized.reduce((sum, value) => sum + value, 0);
   if (sumNatural <= available) return normalized;
-  const widths = [...normalized];
-  let sum = sumNatural;
-  while (sum > available) {
+  const scale = available / sumNatural;
+  const widths = normalized.map((value, index) =>
+    Math.max(mins[index]!, Math.min(value, Math.floor(value * scale))),
+  );
+  let total = widths.reduce((sum, value) => sum + value, 0);
+  while (total > available) {
     let target = -1;
     let bestSlack = 0;
     for (let index = 0; index < cols; index += 1) {
@@ -281,7 +286,21 @@ export function computeTableColumnWidths(
     }
     if (target < 0) return null;
     widths[target]! -= 1;
-    sum -= 1;
+    total -= 1;
+  }
+  while (total < available) {
+    let target = 0;
+    let bestNeed = -1;
+    for (let index = 0; index < cols; index += 1) {
+      const need = normalized[index]! - widths[index]!;
+      if (need > bestNeed) {
+        bestNeed = need;
+        target = index;
+      }
+    }
+    if (bestNeed <= 0) break;
+    widths[target]! += 1;
+    total += 1;
   }
   return widths;
 }
@@ -311,7 +330,7 @@ function padCellLine(
   return { segments: mergeSegments([...line.segments, segment(' '.repeat(missing))]) };
 }
 
-const TABLE_CELL_PADDING = 2;
+const TABLE_CELL_PADDING = 1;
 
 function tableBorder(
   theme: Theme,
@@ -321,7 +340,7 @@ function tableBorder(
   widths: readonly number[],
 ): StyledLine {
   const table = theme.glyphs.table;
-  const style = { color: roleHex(theme, 'tableBorder'), bold: true };
+  const style = { color: roleHex(theme, 'tableBorder') };
   const segments: StyledSegment[] = [segment(left, style)];
   widths.forEach((width, index) => {
     if (index > 0) segments.push(segment(mid, style));
@@ -341,7 +360,7 @@ function renderTableRow(
   rowIndex = 0,
 ): StyledLine[] {
   const table = theme.glyphs.table;
-  const borderStyle = { color: roleHex(theme, 'tableBorder'), bold: true };
+  const borderStyle = { color: roleHex(theme, 'tableBorder') };
   const pad = ' '.repeat(TABLE_CELL_PADDING);
   const height = Math.max(1, ...wrapped.map((lines) => lines.length));
   const output: StyledLine[] = [];
@@ -356,7 +375,6 @@ function renderTableRow(
             segments: padded.segments.map((seg) => ({
               ...seg,
               bold: true,
-              color: seg.color ?? roleHex(theme, 'accent'),
             })),
           }
         : padded;
@@ -464,10 +482,17 @@ export function renderMarkdownTableLines(
       segments = segments.map((seg) => ({
         ...seg,
         bold: true,
-        color: seg.color ?? roleHex(theme, 'accent'),
       }));
     }
-    const wrapped = wrapStyledSegments(segments, widths[column]!, { align: 'none' });
+    const plainCell = plainInlineText(rawCell).trim();
+    if (plainCell !== '' && !/\s/.test(plainCell) && displayWidth(plainCell) > widths[column]!) {
+      return [truncateStyledLine({ segments }, widths[column]!, theme.glyphs.ellipsis)];
+    }
+    const wrapped = wrapStyledSegments(segments, widths[column]!, { align: 'none' }).map((lineValue) =>
+      displayWidth(styledLineText(lineValue)) > widths[column]!
+        ? truncateStyledLine(lineValue, widths[column]!, theme.glyphs.ellipsis)
+        : lineValue,
+    );
     if (wrapped.length > MAX_TABLE_CELL_LINES) {
       const visible = wrapped.slice(0, MAX_TABLE_CELL_LINES - 1);
       return [
@@ -542,7 +567,7 @@ function renderMarkdownLines(
     if (lines.length > 0) lines.push(lineFromText(''));
     switch (block.type) {
       case 'heading': {
-        const base = { bold: true, color: block.level <= 2 ? roleHex(theme, 'accent') : undefined };
+        const base = { bold: true, color: block.level <= 2 ? roleHex(theme, 'accent') : theme.roles.foreground };
         const pre = takePrefix();
         const segments = [
           ...pre.segments,
@@ -602,7 +627,27 @@ function renderMarkdownLines(
               { continuationIndent: pre.indent + markerWidth },
             ),
           );
-          for (const rest of itemLines.slice(1)) {
+          const restLines = itemLines.slice(1);
+          if (restLines.length > 0) {
+            const restText = restLines.join('\n');
+            const restBlocks = parseMarkdown(restText);
+            if (restBlocks.some((restBlock) => restBlock.type === 'table')) {
+              const nestedLines = renderMarkdownLines(
+                restText,
+                Math.max(8, safeWidth - 2),
+                theme,
+                {
+                  marker: '  ',
+                  markerStyle: {},
+                  indentText: '  ',
+                  indent: 2,
+                },
+              );
+              lines.push(...nestedLines);
+              return;
+            }
+          }
+          for (const rest of restLines) {
             const nested = /^\s{0,3}([-*+]|\d+[.)])\s+(.*)$/.exec(rest);
             const restPre = takePrefix();
             if (nested) {
@@ -705,7 +750,7 @@ function renderMarkdownLines(
                   segments.push(segment(text, { color: roleHex(theme, 'codeType') }));
                   break;
                 default:
-                  segments.push(segment(text));
+                  segments.push(segment(text, theme.roles.foreground ? { color: theme.roles.foreground } : {}));
               }
             }
             const raw: StyledLine = { segments: mergeSegments(segments) };
@@ -787,8 +832,39 @@ function renderMarkdownLines(
 export function truncateStyledLine(line: StyledLine, width: number, ellipsis = '…'): StyledLine {
   const text = styledLineText(line);
   if (displayWidth(text) <= width) return line;
-  const truncated = truncateDisplay(text, width, ellipsis);
-  return { segments: [segment(truncated, styleOf(line.segments[0] ?? segment('')))] };
+  const limit = Math.max(0, Math.floor(width));
+  const ellipsisWidth = displayWidth(ellipsis);
+  if (limit <= ellipsisWidth) {
+    return { segments: [segment(truncateDisplay(text, limit, ellipsis), styleOf(line.segments[0] ?? segment('')))] };
+  }
+  const budget = limit - ellipsisWidth;
+  const segments: StyledSegment[] = [];
+  let used = 0;
+  let truncated = false;
+  let lastStyle: TextStyle | undefined;
+  for (const seg of line.segments) {
+    if (truncated) break;
+    let kept = '';
+    for (const grapheme of splitGraphemes(seg.text)) {
+      const w = graphemeWidth(grapheme);
+      if (used + w > budget) {
+        truncated = true;
+        break;
+      }
+      kept += grapheme;
+      used += w;
+    }
+    if (kept !== '') {
+      const next = { ...seg, text: kept };
+      segments.push(next);
+      lastStyle = styleOf(next);
+    }
+  }
+  if (segments.length === 0) {
+    return { segments: [segment(ellipsis, styleOf(line.segments[0] ?? segment('')))] };
+  }
+  segments.push(segment(ellipsis, lastStyle ?? {}));
+  return { segments: mergeSegments(segments) };
 }
 
 
@@ -796,6 +872,9 @@ function renderUser(entry: TranscriptEntry, width: number, theme: Theme): Styled
   const prefix = `${theme.glyphs.user} `;
   const prefixWidth = displayWidth(prefix);
   const blockBg = theme.color ? roleHex(theme, 'userBlockBg') : undefined;
+  const bgStyle = blockBg ? { bg: blockBg } : {};
+  const fullWidth = Math.max(1, Math.floor(width));
+  const contentWidth = Math.max(1, fullWidth - 1);
   const lines = entry.text.split('\n');
   const text = lines
     .map((line, index) => (index === 0 ? line : `${' '.repeat(prefixWidth)}${line}`))
@@ -805,22 +884,25 @@ function renderUser(entry: TranscriptEntry, width: number, theme: Theme): Styled
       segment(prefix, {
         color: roleHex(theme, 'accent'),
         bold: true,
-        ...(blockBg ? { bg: blockBg } : {}),
+        ...bgStyle,
       }),
-      segment(text, blockBg ? { bg: blockBg } : {}),
+      segment(text, { ...bgStyle, ...(theme.roles.foreground ? { color: theme.roles.foreground } : {}) }),
     ],
-    width,
+    contentWidth,
     { continuationIndent: prefixWidth },
   );
   return wrapped.map((line) => {
-    const tinted = line.segments.map((seg) => ({
-      ...seg,
-      ...(blockBg ? { bg: blockBg } : {}),
-    }));
+    const tinted = [
+      segment(' ', bgStyle),
+      ...line.segments.map((seg) => ({
+        ...seg,
+        ...bgStyle,
+      })),
+    ];
     const used = displayWidth(styledLineText({ segments: tinted }));
-    const missing = Math.max(0, Math.floor(width) - used);
+    const missing = Math.max(0, fullWidth - used);
     if (missing > 0) {
-      tinted.push(segment(' '.repeat(missing), blockBg ? { bg: blockBg } : {}));
+      tinted.push(segment(' '.repeat(missing), bgStyle));
     }
     return { segments: mergeSegments(tinted) };
   });
@@ -1332,9 +1414,13 @@ function renderEntryLinesByKind(
     case 'user':
       return renderUser(entry, safeWidth, theme);
     case 'assistant': {
+      const markerGlyph =
+        options.live === true
+          ? spinnerFrame(options.tick ?? 0, theme.ascii)
+          : theme.glyphs.assistant;
       return renderMarkdownLines(entry.text, safeWidth, theme, {
-        marker: `${theme.glyphs.assistant} `,
-        markerStyle: { color: roleHex(theme, 'accent'), bold: true },
+        marker: `${markerGlyph} `,
+        markerStyle: { color: roleHex(theme, 'accent') },
         indentText: '  ',
         indent: 2,
       });

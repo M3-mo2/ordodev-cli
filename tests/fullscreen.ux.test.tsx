@@ -357,7 +357,7 @@ describe('prompt and marker styling', () => {
       vivid,
     )[0]!;
     const assistantCells = parseAnsiCells(assistant);
-    const bullet = assistantCells.find((cell) => cell.char === '•');
+    const bullet = assistantCells.find((cell) => cell.char === '*');
     expect(bullet).toBeDefined();
     expect(bullet!.fg).toBe(accentAnsi(vivid, 'accent'));
     expect(bullet!.bg).toBe('');

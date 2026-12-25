@@ -82,7 +82,16 @@ describe('Cline-inspired design tokens', () => {
     expect(CLINE_DARK_PALETTE.accent).toBe('#79b8ff');
     expect(CLINE_DARK_PALETTE.plan).toBe('#ffea7f');
     expect(CLINE_DARK_PALETTE.success).toBe('#99e89b');
-    expect(CLINE_DARK_PALETTE.error).toBe('#ee939b');
+    expect(CLINE_DARK_PALETTE.error).toBe('red');
+    expect(CLINE_DARK_PALETTE.muted).toBe('gray');
+    expect(CLINE_DARK_PALETTE.selectionBg).toBe('#79b8ff');
+    expect(CLINE_DARK_PALETTE.selectionFg).toBe('black');
+    expect(CLINE_DARK_PALETTE.foreground).toBeUndefined();
+    expect(CLINE_LIGHT_PALETTE.accent).toBe('#0f72cb');
+    expect(CLINE_LIGHT_PALETTE.plan).toBe('#867100');
+    expect(CLINE_LIGHT_PALETTE.success).toBe('#116329');
+    expect(CLINE_LIGHT_PALETTE.foreground).toBe('#1a1a1a');
+    expect(CLINE_LIGHT_PALETTE.codePunct).toBe('#57606a');
     expect(CLINE_DARK_PALETTE.codeKeyword).toBe('#d7a0e3');
     expect(CLINE_LIGHT_PALETTE.accent).not.toBe(CLINE_DARK_PALETTE.accent);
 
@@ -97,7 +106,7 @@ describe('Cline-inspired design tokens', () => {
     expect(dark.codeInline).toBeTruthy();
     expect(dark.codeBorder).toBeTruthy();
     expect(dark.user).toBeTruthy();
-    expect(dark.assistant).toBeTruthy();
+    expect(dark.assistant).toBeUndefined();
     expect(dark.tool).toBeTruthy();
     expect(dark.border).toBeTruthy();
 
@@ -147,14 +156,19 @@ describe('Cline-inspired launch/home screen', () => {
       expect(displayWidth(line)).toBeLessThanOrEqual(80);
     }
 
-    const box = render(<InputBox state={createInputState()} width={120} theme={vivid} />);
+    const box = render(<InputBox state={createInputState()} width={120} theme={vivid} home />);
     const frame = stripAnsi(box.lastFrame() ?? '');
     expect(frame).toContain(COMPOSER_PLACEHOLDER);
     expect(frame.split('\n')[0]!.trim()).toMatch(/^─+$/);
     const ruleLine = frame.split('\n')[0]!;
-    expect(displayWidth(ruleLine.trim())).toBeLessThanOrEqual(88);
-    expect(ruleLine.startsWith(' ')).toBe(true);
+    expect(displayWidth(ruleLine.trim())).toBe(68);
+    expect(ruleLine.startsWith(' '.repeat(26))).toBe(true);
     box.unmount();
+
+    const chatBox = render(<InputBox state={createInputState()} width={120} theme={vivid} />);
+    const chatFrame = stripAnsi(chatBox.lastFrame() ?? '');
+    expect(displayWidth(chatFrame.split('\n')[0]!.trim())).toBe(120);
+    chatBox.unmount();
   });
 
   it('renders the sign-in launch screen Arabic and English cleanly with the new palette', async () => {
@@ -184,10 +198,10 @@ describe('Cline-inspired launch/home screen', () => {
 describe('Cline-inspired input bar', () => {
   it('uses top/bottom rules, accent prompt, placeholder and accent on focus', () => {
     expect(composerBorderStyle(vivid, false, false).color).toBe(vivid.roles.composerBorder);
-    expect(composerBorderStyle(vivid, false, false).dim).toBe(true);
-    expect(composerBorderStyle(vivid, true, false).color).toBe(vivid.roles.accent);
+    expect(composerBorderStyle(vivid, false, false).dim).toBe(false);
+    expect(composerBorderStyle(vivid, true, false).color).toBe(vivid.roles.composerBorder);
     expect(composerBorderStyle(vivid, true, false).dim).toBe(false);
-    expect(composerBorderStyle(vivid, false, true).color).toBe(vivid.roles.accent);
+    expect(composerBorderStyle(vivid, false, true).color).toBe(vivid.roles.composerBorder);
 
     const view = render(<InputBox state={createInputState()} width={72} theme={vivid} />);
     const frame = stripAnsi(view.lastFrame() ?? '');

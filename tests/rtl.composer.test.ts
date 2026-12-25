@@ -112,9 +112,10 @@ describe('RTL paragraph pipeline', () => {
     if (block.type !== 'table') throw new Error('table expected');
     const lines = renderMarkdownTableLines(block, 46, vivid);
     const top = lines[0]!;
-    expect(top.segments.some((seg) => seg.color === vivid.roles.tableBorder && seg.bold)).toBe(true);
+    expect(top.segments.some((seg) => seg.color === vivid.roles.tableBorder)).toBe(true);
     const header = lines[1]!;
-    expect(header.segments.some((seg) => seg.bold && seg.color === vivid.roles.accent)).toBe(true);
+    expect(header.segments.some((seg) => seg.bold && seg.color === undefined)).toBe(true);
+    expect(header.segments.some((seg) => seg.bold && seg.color === vivid.roles.accent)).toBe(false);
     const border = lines[2]!;
     expect(border.segments.some((seg) => seg.color === vivid.roles.tableBorder)).toBe(true);
   });

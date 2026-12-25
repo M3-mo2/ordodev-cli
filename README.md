@@ -52,7 +52,7 @@ ordo -p "summarize README.md"
 Once per day (cached at `~/.ordodev/update-check.json`) the CLI checks npm `ordodev` in a background non-blocking request (~3 s timeout) and prints one line after the banner on a TTY when a newer version exists:
 
 ```text
-Update available 0.17.0 → 0.18.0 · npm i -g ordodev@latest
+Update available 0.17.0 → 0.18.1 · npm i -g ordodev@latest
 ```
 
 It is silent when offline or when the check fails, is skipped in `-p`/non-TTY runs, and can be disabled with `ORDODEV_NO_UPDATE_CHECK=1`.
@@ -225,7 +225,7 @@ See `docs/ARCHITECTURE.md` for the full daemon/IPC/session state-machine design.
 
 ```text
                        ▰  OrdoDev  ▰
-                    OrdoDev 0.18.0 · Ordo
+                    OrdoDev 0.18.1 · Ordo
       ╭─ Welcome to OrdoDev ──────────────────────────────────────────╮
       │ Welcome to OrdoDev — your terminal agent for Ordo             │
       │ • › commands · ? shortcuts · Ctrl+Q quit                     │

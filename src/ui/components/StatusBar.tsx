@@ -144,33 +144,34 @@ function buildMetaParts(
   const bar = formatContextBar(state, undefined, { ascii });
   const balance = formatBalance(state.balanceCredits, ascii);
   const percent = contextPercentUsed(state) ?? 0;
-  const barRole: keyof ThemeRoles = percent >= 80 ? 'error' : percent >= 50 ? 'warning' : 'success';
+  const active = state.status === 'streaming' || state.status === 'awaiting_approval';
+  const barRole: keyof ThemeRoles = percent >= 50 ? 'warning' : 'success';
   const bullet = ascii ? '*' : '●';
   const sepPart: MetaPart = { text: sep, dim: true };
 
   if ((width || 80) < 46) {
     const parts: MetaPart[] = [
-      { text: model, color: 'accent', bold: true },
+      { text: model, color: active ? 'accent' : 'muted', bold: active },
       sepPart,
-      { text: `ctx ${percent}%`, color: 'assistant' },
+      { text: `ctx ${percent}%`, color: 'muted' },
       sepPart,
-      { text: balance, color: 'warning', bold: true },
+      { text: balance, color: 'muted', bold: false },
     ];
     if (bar) parts.splice(2, 0, { text: bar, color: barRole }, { text: ' ' });
     return parts;
   }
 
   const parts: MetaPart[] = [
-    { text: model, color: 'accent', bold: true },
+    { text: model, color: active ? 'accent' : 'muted', bold: active },
     sepPart,
     { text: cwd, color: 'muted' },
     sepPart,
-    { text: usage, color: 'assistant' },
+    { text: usage, color: 'muted' },
   ];
   if (bar) {
     parts.push({ text: ' ' }, { text: bar, color: barRole });
   }
-  parts.push(sepPart, { text: balance, color: 'warning', bold: true });
+  parts.push(sepPart, { text: balance, color: 'muted', bold: false });
   if (background && background.running > 0) {
     parts.push(sepPart, {
       text: `${bullet} ${background.running} running`,
@@ -238,6 +239,7 @@ export function StatusBar({
   background,
 }: StatusBarProps) {
   const active = state.status === 'streaming' || state.status === 'awaiting_approval';
+  void active;
   const metaParts = fitParts(buildMetaParts(state, width, theme, background), width, theme);
   const hint = formatFooterHint(width, {
     active,

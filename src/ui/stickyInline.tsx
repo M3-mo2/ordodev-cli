@@ -44,6 +44,7 @@ export interface StickyInlineProps {
   bannerRevealed: boolean;
   animateBanner: boolean;
   showBanner?: boolean;
+  home?: boolean;
   bannerFrame: number;
   startedAt: number | null;
   clockTick: number;
@@ -135,6 +136,7 @@ export function StickyInline(props: StickyInlineProps) {
       activityLabel: current.activityLabel,
       background: current.background,
       detach: current.detach,
+      home: current.home === true,
     });
 
     const maxReserved = rows >= 2 ? rows - 1 : 1;

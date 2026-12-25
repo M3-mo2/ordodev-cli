@@ -7,6 +7,7 @@ import { shortenCwd } from './spinner.js';
 import { wrapStyledSegments, type StyledLine, type StyledSegment } from './entryLines.js';
 import { roleColor, type Theme } from './theme.js';
 import { displayWidth, truncateDisplay, truncateMiddleDisplay } from './width.js';
+import { HOME_VIEW_MAX_WIDTH } from './layout.js';
 
 export interface BannerInput {
   version: string;
@@ -81,7 +82,7 @@ export function formatBannerLines(input: BannerInput): StyledLine[] {
   const glyphs = theme.glyphs;
   const fullWidth = Math.max(8, Math.floor(input.width));
   const available = Math.max(8, fullWidth - 2);
-  const maxWidth = Math.min(available, 88);
+  const maxWidth = Math.min(available, HOME_VIEW_MAX_WIDTH);
   const padLeft = Math.max(0, Math.floor((available - maxWidth) / 2));
   const center = (lineValue: StyledLine): StyledLine =>
     padLeft > 0

@@ -188,6 +188,7 @@ export interface LayoutResult {
 }
 
 export const MAX_INPUT_ROWS = 5;
+export const HOME_VIEW_MAX_WIDTH = 68;
 export const HEADER_ROWS = 1;
 export const STATUS_ROWS = 2;
 export const MAX_LIVE_ENTRY_LINES = 8;

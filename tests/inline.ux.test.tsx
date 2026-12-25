@@ -566,9 +566,9 @@ describe('inline sticky app integration', () => {
     view.stdout.emit('resize');
     await wait(80);
     next = feed(view, model, next);
-    expect(model.scrollRegionHistory.at(-1)!.bottom).toBe(13);
+    expect(model.scrollRegionHistory.at(-1)!.bottom).toBe(11);
     expect(model.row(15)).toContain('? shortcuts');
-    expect(model.row(13)).toContain('What can I do for you');
+    expect(model.row(12)).toContain('What can I do for you');
     expect(model.allText().split('resize transcript line').length - 1).toBe(1);
     view.unmount();
   });

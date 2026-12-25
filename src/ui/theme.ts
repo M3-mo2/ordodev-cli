@@ -1,7 +1,18 @@
 /** Colour and glyph theming with NO_COLOR / ORDODEV_ASCII / ORDODEV_THEME fallbacks. */
 
 import { quantizeColor, resolveColorDepth, type ColorDepth } from './gradient.js';
-import { detectColorScheme, resolvePalette, type ColorScheme, type UiPalette } from './palette.js';
+import {
+  detectColorScheme,
+  getDialogSurfaceBackground,
+  getInputRuleColor,
+  getModeInputForeground,
+  getModeInputPlaceholder,
+  getUserMessageBackground,
+  resolvePalette,
+  resolveTerminalBackground,
+  type ColorScheme,
+  type UiPalette,
+} from './palette.js';
 
 export type ThemeMode = 'vivid' | 'minimal';
 
@@ -63,7 +74,8 @@ export interface Glyphs {
 
 export interface ThemeRoles {
   user: string;
-  assistant: string;
+  assistant: string | undefined;
+  foreground: string | undefined;
   tool: string;
   error: string;
   warning: string;
@@ -91,6 +103,12 @@ export interface ThemeRoles {
   codeFunction: string;
   codeOperator: string;
   codeType: string;
+  codeVariable: string;
+  codeProperty: string;
+  codeConstant: string;
+  codeTag: string;
+  codeAttribute: string;
+  diffLineNumber: string;
   plan: string;
   blockBg: string;
   userBlockBg: string;
@@ -98,6 +116,10 @@ export interface ThemeRoles {
   codeBorder: string;
   gradientStart: string;
   gradientEnd: string;
+  dialogBg: string;
+  inputText: string;
+  placeholder: string;
+  terminalBg: string;
 }
 
 export interface Theme {
@@ -106,6 +128,7 @@ export interface Theme {
   mode: ThemeMode;
   scheme: ColorScheme;
   ascii: boolean;
+  terminalBg: string;
   glyphs: Glyphs;
   roles: ThemeRoles;
 }
@@ -137,21 +160,24 @@ export function resolveTheme(
   const colorDepth = color ? resolveColorDepth(env, isTTY) : 'none';
   const mode = options.theme ?? resolveThemeMode(env.ORDODEV_THEME);
   const scheme = detectColorScheme(env);
+  const terminalBg = resolveTerminalBackground(env);
   return {
     color,
     colorDepth,
     mode,
     scheme,
     ascii,
+    terminalBg,
     glyphs: getGlyphs(ascii),
-    roles: getRoles(mode, scheme),
+    roles: getRoles(mode, scheme, terminalBg),
   };
 }
 
-export function paletteToRoles(palette: UiPalette): ThemeRoles {
+export function paletteToRoles(palette: UiPalette, terminalBg = '#000000'): ThemeRoles {
   return {
     user: palette.user,
     assistant: palette.assistant,
+    foreground: palette.foreground,
     tool: palette.tool,
     error: palette.error,
     warning: palette.warning,
@@ -162,7 +188,7 @@ export function paletteToRoles(palette: UiPalette): ThemeRoles {
     description: palette.description,
     border: palette.border,
     tableBorder: palette.tableBorder,
-    composerBorder: palette.composerBorder,
+    composerBorder: getInputRuleColor(terminalBg),
     selectionBg: palette.selectionBg,
     selectionFg: palette.selectionFg,
     userBg: palette.userBg,
@@ -179,21 +205,36 @@ export function paletteToRoles(palette: UiPalette): ThemeRoles {
     codeFunction: palette.codeFunction,
     codeOperator: palette.codeOperator,
     codeType: palette.codeType,
+    codeVariable: palette.codeVariable,
+    codeProperty: palette.codeProperty,
+    codeConstant: palette.codeConstant,
+    codeTag: palette.codeTag,
+    codeAttribute: palette.codeAttribute,
+    diffLineNumber: palette.diffLineNumber,
     plan: palette.plan,
     blockBg: palette.blockBg,
-    userBlockBg: palette.userBg,
+    userBlockBg: getUserMessageBackground(terminalBg),
     codeBg: palette.codeBg,
     codeBorder: palette.codeBorder,
     gradientStart: palette.gradientStart,
     gradientEnd: palette.gradientEnd,
+    dialogBg: getDialogSurfaceBackground(terminalBg),
+    inputText: getModeInputForeground('act', terminalBg),
+    placeholder: getModeInputPlaceholder('act', terminalBg),
+    terminalBg,
   };
 }
 
-export function getRoles(mode: ThemeMode = 'vivid', scheme: ColorScheme = 'dark'): ThemeRoles {
+export function getRoles(
+  mode: ThemeMode = 'vivid',
+  scheme: ColorScheme = 'dark',
+  terminalBg?: string,
+): ThemeRoles {
   if (mode === 'minimal') {
     return {
       user: 'cyan',
       assistant: 'cyan',
+      foreground: 'white',
       tool: 'cyan',
       error: 'red',
       warning: 'yellow',
@@ -221,6 +262,12 @@ export function getRoles(mode: ThemeMode = 'vivid', scheme: ColorScheme = 'dark'
       codeFunction: 'cyan',
       codeOperator: 'gray',
       codeType: 'yellow',
+      codeVariable: 'cyan',
+      codeProperty: 'cyan',
+      codeConstant: 'yellow',
+      codeTag: 'red',
+      codeAttribute: 'yellow',
+      diffLineNumber: 'gray',
       plan: 'yellow',
       blockBg: '#303030',
       userBlockBg: '#303030',
@@ -228,9 +275,13 @@ export function getRoles(mode: ThemeMode = 'vivid', scheme: ColorScheme = 'dark'
       codeBorder: 'gray',
       gradientStart: '#38bdf8',
       gradientEnd: '#38bdf8',
+      dialogBg: '#303030',
+      inputText: '#f0f0f0',
+      placeholder: 'gray',
+      terminalBg: terminalBg ?? '#000000',
     };
   }
-  return paletteToRoles(resolvePalette(scheme));
+  return paletteToRoles(resolvePalette(scheme), terminalBg ?? (scheme === 'light' ? '#ffffff' : '#000000'));
 }
 
 export function getGlyphs(ascii: boolean): Glyphs {
@@ -290,7 +341,7 @@ export function getGlyphs(ascii: boolean): Glyphs {
   return {
     user: '›',
     prompt: '›',
-    assistant: '•',
+    assistant: '*',
     toolRunning: '⏺',
     toolDone: '✓',
     toolError: '✗',
@@ -325,10 +376,10 @@ export function getGlyphs(ascii: boolean): Glyphs {
       vertical: '│',
     },
     table: {
-      topLeft: '╭',
-      topRight: '╮',
-      bottomLeft: '╰',
-      bottomRight: '╯',
+      topLeft: '┌',
+      topRight: '┐',
+      bottomLeft: '└',
+      bottomRight: '┘',
       horizontal: '─',
       vertical: '│',
       topTee: '┬',
@@ -351,7 +402,7 @@ export function roleColor(theme: Theme, role: keyof ThemeRoles): string | undefi
 }
 
 export function roleHex(theme: Theme, role: keyof ThemeRoles): string {
-  return theme.roles[role];
+  return theme.roles[role] ?? '';
 }
 
 export interface SelectionColors {

@@ -21,7 +21,7 @@ import { formatSessionAge, MAX_PICKER_ROWS, sessionPickerOverlayRows } from './c
 import { MAX_MENTION_ROWS, mentionCandidateLabel, mentionOverlayRows } from './components/MentionPopup.js';
 import { CONFIRM_LOGOUT_ROWS, type BackgroundStatus } from './components/StatusBar.js';
 import { COMPOSER_PLACEHOLDER } from './components/InputBox.js';
-import { formatFooterHint, formatHeaderLine, truncateEnd, clamp } from './layout.js';
+import { HOME_VIEW_MAX_WIDTH, formatFooterHint, formatHeaderLine, truncateEnd, clamp } from './layout.js';
 import type { MentionCandidate } from './mentions.js';
 import { commandUsage, matchCommands } from '../cli/slashCommands.js';
 import { paletteOverlayRows, paletteRowStyle, MAX_PALETTE_ROWS } from './commandPalette.js';
@@ -1032,16 +1032,10 @@ function composerContent(
   theme: Theme,
   expandedPastes: boolean,
   maxRows: number,
-  options: { bordered?: boolean; active?: boolean } = {},
+  options: { bordered?: boolean; active?: boolean; home?: boolean } = {},
 ): StyledLine[] {
-  const totalWidth = Math.max(1, Math.floor(width));
-  const safeWidth = Math.min(totalWidth, 88);
-  const centerOffset = Math.max(0, Math.floor((totalWidth - safeWidth) / 2));
-  const centered = (lineValue: StyledLine): StyledLine =>
-    centerOffset > 0
-      ? lineFromSegments([segment(' '.repeat(centerOffset)), ...lineValue.segments])
-      : lineValue;
-  const bordered = (options.bordered ?? safeWidth >= 40) && totalWidth >= 40;
+  const safeWidth = Math.max(1, Math.floor(width));
+  const bordered = (options.bordered ?? safeWidth >= 40) && safeWidth >= 40;
   const horizontalChrome = bordered ? 2 : 0;
   const prompt = `${theme.glyphs.prompt} `;
   const promptWidth = displayWidth(prompt);
@@ -1049,6 +1043,8 @@ function composerContent(
   const innerWidth = Math.max(1, safeWidth - horizontalChrome - promptWidth);
   const accent = roleColor(theme, 'accent');
   const accentAlt = roleColor(theme, 'accentAlt');
+  const inputText = roleColor(theme, 'inputText');
+  const placeholderColor = roleColor(theme, 'placeholder');
   const layout = layoutComposer(input, innerWidth, { maxRows: Math.min(maxRows, MAX_INPUT_ROWS) });
   const visibleRows = layout.rows.slice(layout.visibleStart, layout.visibleEnd);
   const hiddenTotal = layout.hiddenAbove + layout.hiddenBelow;
@@ -1064,7 +1060,7 @@ function composerContent(
       const caretCell = row.caretCell ?? row.cells.length;
       row.cells.forEach((cell, index) => {
         const color =
-          cell.kind === 'mention' ? accent : cell.kind === 'paste' ? accentAlt : undefined;
+          cell.kind === 'mention' ? accent : cell.kind === 'paste' ? accentAlt : inputText;
         segments.push(
           segment(cell.text, {
             color,
@@ -1076,7 +1072,8 @@ function composerContent(
       if (caretCell >= row.cells.length) segments.push(segment(' ', { inverse: true }));
     } else {
       for (const cell of row.cells) {
-        const color = cell.kind === 'mention' ? accent : cell.kind === 'paste' ? accentAlt : undefined;
+        const color =
+          cell.kind === 'mention' ? accent : cell.kind === 'paste' ? accentAlt : inputText;
         segments.push(segment(cell.text, { color, bold: cell.kind !== 'text' }));
       }
     }
@@ -1090,7 +1087,7 @@ function composerContent(
         segment(' ', { inverse: true }),
         segment(
           truncateDisplay(COMPOSER_PLACEHOLDER, Math.max(1, innerWidth - 1), theme.glyphs.ellipsis),
-          { dim: true },
+          { color: placeholderColor },
         ),
       ]),
     );
@@ -1138,10 +1135,8 @@ function composerContent(
     }
   }
 
-  if (!bordered) return content.map(centered);
-  const borderColor = options.active
-    ? roleColor(theme, 'accent')
-    : roleColor(theme, 'composerBorder');
+  if (!bordered) return content;
+  const borderColor = roleColor(theme, 'composerBorder');
   const box = theme.glyphs.box;
   const innerTotal = Math.max(1, safeWidth - 2);
   const rule = [segment(box.horizontal.repeat(Math.max(1, safeWidth)), { color: borderColor })];
@@ -1158,7 +1153,21 @@ function composerContent(
     );
   }
   lines.push(lineFromSegments(rule));
-  return lines.map(centered);
+  return lines;
+}
+
+function placeInColumns(
+  line: StyledLine,
+  offset: number,
+  columns: number,
+  width?: number,
+): StyledLine {
+  const base = width !== undefined && lineWidth(line) > width ? fitStyledLine(line, width) : line;
+  const placed =
+    offset > 0
+      ? lineFromSegments([segment(' '.repeat(Math.max(0, Math.floor(offset)))), ...base.segments])
+      : base;
+  return fitStyledLine(placed, columns);
 }
 
 function buildMetaParts(state: AgentState, width: number, theme: Theme, background?: BackgroundStatus) {
@@ -1174,31 +1183,32 @@ function buildMetaParts(state: AgentState, width: number, theme: Theme, backgrou
   const bar = formatContextBar(state, undefined, { ascii });
   const balance = formatBalance(state.balanceCredits, ascii);
   const percent = contextPercentUsed(state) ?? 0;
-  const barRole: keyof ThemeRoles = percent >= 80 ? 'error' : percent >= 50 ? 'warning' : 'success';
+  const active = state.status === 'streaming' || state.status === 'awaiting_approval';
+  const barRole: keyof ThemeRoles = percent >= 50 ? 'warning' : 'success';
   const bullet = ascii ? '*' : '●';
   const sepPart = { text: sep, dim: true };
   if ((width || 80) < 46) {
     const compact: Array<{ text: string; color?: string; dim?: boolean; bold?: boolean }> = [
-      { text: model, color: roleHex(theme, 'accent'), bold: true },
+      { text: model, color: roleHex(theme, active ? 'accent' : 'muted'), bold: active },
       sepPart,
-      { text: `ctx ${percent}%`, color: roleHex(theme, 'assistant') },
+      { text: `ctx ${percent}%`, color: roleHex(theme, 'muted') },
       sepPart,
-      { text: balance, color: roleHex(theme, 'warning'), bold: true },
+      { text: balance, color: roleHex(theme, 'muted'), bold: false },
     ];
     if (bar) compact.splice(2, 0, { text: bar, color: roleHex(theme, barRole) }, { text: ' ' });
     return compact;
   }
   const parts: Array<{ text: string; color?: string; dim?: boolean; bold?: boolean }> = [
-    { text: model, color: roleHex(theme, 'accent'), bold: true },
+    { text: model, color: roleHex(theme, active ? 'accent' : 'muted'), bold: active },
     sepPart,
     { text: cwd, color: roleHex(theme, 'muted') },
     sepPart,
-    { text: usage, color: roleHex(theme, 'assistant') },
+    { text: usage, color: roleHex(theme, 'muted') },
   ];
   if (bar) {
     parts.push({ text: ' ' }, { text: bar, color: roleHex(theme, barRole) });
   }
-  parts.push(sepPart, { text: balance, color: roleHex(theme, 'warning'), bold: true });
+  parts.push(sepPart, { text: balance, color: roleHex(theme, 'muted'), bold: false });
   if (background && background.running > 0) {
     parts.push(sepPart, {
       text: `${bullet} ${background.running} running`,
@@ -1354,6 +1364,12 @@ export function buildFullscreenFrame(input: FullscreenFrameInput): FullscreenFra
   const loadingSession = input.loadingSession === true || input.state.loading === true;
   const now = input.now ?? Date.now();
   const entries = input.entries;
+  const home = entries.length === 0 && !loadingSession;
+  const homeWidth = Math.min(columns, HOME_VIEW_MAX_WIDTH);
+  const composerColumnWidth = home ? homeWidth : columns;
+  const composerOffset = home ? Math.max(0, Math.floor((columns - homeWidth) / 2)) : 0;
+  const statusWidth = contentWidth;
+  const statusOffset = margin;
 
   const statusRowCount = rows >= 5 ? 2 : rows >= 2 ? 1 : 0;
   const composerBudget = Math.max(0, rows - statusRowCount);
@@ -1363,7 +1379,7 @@ export function buildFullscreenFrame(input: FullscreenFrameInput): FullscreenFra
     if (composerBudget >= 3) {
       const full = composerContent(
         input.input,
-        contentWidth,
+        composerColumnWidth,
         theme,
         input.expandedPastes,
         MAX_INPUT_ROWS,
@@ -1374,7 +1390,7 @@ export function buildFullscreenFrame(input: FullscreenFrameInput): FullscreenFra
       } else {
         const shrunk = composerContent(
           input.input,
-          contentWidth,
+          composerColumnWidth,
           theme,
           input.expandedPastes,
           Math.max(1, composerBudget - 2),
@@ -1385,7 +1401,7 @@ export function buildFullscreenFrame(input: FullscreenFrameInput): FullscreenFra
         } else {
           composerLines = composerContent(
             input.input,
-            contentWidth,
+            composerColumnWidth,
             theme,
             input.expandedPastes,
             1,
@@ -1396,7 +1412,7 @@ export function buildFullscreenFrame(input: FullscreenFrameInput): FullscreenFra
     } else {
       composerLines = composerContent(
         input.input,
-        contentWidth,
+        composerColumnWidth,
         theme,
         input.expandedPastes,
         1,
@@ -1615,7 +1631,7 @@ export function buildFullscreenFrame(input: FullscreenFrameInput): FullscreenFra
     middleLines = middleLines.slice(0, viewportHeight);
   }
 
-  let status = statusLines(input.state, contentWidth, theme, {
+  let status = statusLines(input.state, statusWidth, theme, {
     hasDraft: input.input.text.trim() !== '',
     ctrlCArmed: input.ctrlCArmed,
     scrolled,
@@ -1628,35 +1644,37 @@ export function buildFullscreenFrame(input: FullscreenFrameInput): FullscreenFra
   });
   status = status.slice(0, statusRowCount);
 
-  const body: StyledLine[] = [
+  const prefixLines = [
     ...headerLines,
     ...middleLines,
     ...activityAllowed,
     ...steeringAllowed,
     ...overlayAllowed,
     ...queueAllowed,
-    ...composerLines,
-    ...status,
-  ];
-  const bodyLines = body.slice(0, rows);
+  ].map((line) => placeInColumns(line, margin, columns, contentWidth));
+  const composerPlaced = composerLines.map((line) =>
+    placeInColumns(line, composerOffset, columns, composerColumnWidth),
+  );
+  const statusPlaced = status.map((line) =>
+    placeInColumns(line, statusOffset, columns, statusWidth),
+  );
+  const bodyLines = [...prefixLines, ...composerPlaced, ...statusPlaced].slice(0, rows);
   if (bodyLines.length === 0) {
     bodyLines.push(
-      lineFromSegments([
-        segment(
-          truncateEnd(theme.ascii ? 'No messages yet - type a prompt below.' : 'No messages yet — type a prompt below.', contentWidth, theme.glyphs.ellipsis),
-          { dim: true },
-        ),
-      ]),
+      placeInColumns(
+        lineFromSegments([
+          segment(
+            truncateEnd(theme.ascii ? 'No messages yet - type a prompt below.' : 'No messages yet — type a prompt below.', contentWidth, theme.glyphs.ellipsis),
+            { dim: true },
+          ),
+        ]),
+        margin,
+        columns,
+        contentWidth,
+      ),
     );
   }
-  const lines = bodyLines.map((line) => {
-    const base = lineWidth(line) > contentWidth ? fitStyledLine(line, contentWidth) : line;
-    if (margin > 0) {
-      const withMargin = lineFromSegments([segment(' '.repeat(margin)), ...base.segments]);
-      return fitStyledLine(withMargin, columns);
-    }
-    return fitStyledLine(base, columns);
-  });
+  const lines = bodyLines;
 
   return {
     lines,
@@ -1685,6 +1703,7 @@ export interface StickyFooterInput {
   now?: number;
   background?: BackgroundStatus;
   detach?: boolean;
+  home?: boolean;
 }
 
 export interface StickyFooterResult {
@@ -1741,6 +1760,12 @@ export function buildStickyFooter(input: StickyFooterInput): StickyFooterResult 
   const theme = input.theme;
   const margin = columns >= 14 ? 1 : 0;
   const contentWidth = Math.max(1, columns - margin * 2);
+  const home = input.home === true;
+  const homeWidth = Math.min(columns, HOME_VIEW_MAX_WIDTH);
+  const composerWidth = home ? homeWidth : columns;
+  const composerOffset = home ? Math.max(0, Math.floor((columns - homeWidth) / 2)) : 0;
+  const statusWidth = contentWidth;
+  const statusOffset = margin;
   const now = input.now ?? Date.now();
   const active = input.state.status === 'streaming' || input.state.status === 'awaiting_approval';
 
@@ -1763,10 +1788,10 @@ export function buildStickyFooter(input: StickyFooterInput): StickyFooterResult 
 
   const composerBudget = Math.max(1, maxTotal - statusRows);
   const narrowOneLine = columns < 30;
-  const bordered = !narrowOneLine && contentWidth >= 40 && composerBudget >= 3 && rows >= 8;
+  const bordered = !narrowOneLine && composerWidth >= 40 && composerBudget >= 3 && rows >= 8;
   const composerLines = fitStickyComposer(
     input.input,
-    contentWidth,
+    composerWidth,
     theme,
     input.expandedPastes,
     narrowOneLine ? 1 : composerBudget,
@@ -1865,7 +1890,7 @@ export function buildStickyFooter(input: StickyFooterInput): StickyFooterResult 
   const queueAllowed = queueLines.slice(0, Math.min(3, extraBudget));
   extraBudget -= queueAllowed.length;
 
-  const status = statusLines(input.state, contentWidth, theme, {
+  const status = statusLines(input.state, statusWidth, theme, {
     hasDraft: input.input.text.trim() !== '',
     ctrlCArmed: input.ctrlCArmed,
     scrolled: false,
@@ -1880,29 +1905,24 @@ export function buildStickyFooter(input: StickyFooterInput): StickyFooterResult 
     resendHint: input.state.status === 'error' && input.input.text.trim() === '',
   }).slice(0, statusRows);
 
-  const body: StyledLine[] = [
+  const regularPlaced = [
     ...activityAllowed,
     ...steeringAllowed,
     ...overlayAllowed,
     ...queueAllowed,
-    ...composerLines,
-    ...status,
-  ];
+  ].map((line) => placeInColumns(line, margin, columns, contentWidth));
+  const composerPlaced = composerLines.map((line) =>
+    placeInColumns(line, composerOffset, columns, composerWidth),
+  );
+  const statusPlaced = status.map((line) =>
+    placeInColumns(line, statusOffset, columns, statusWidth),
+  );
+  const body: StyledLine[] = [...regularPlaced, ...composerPlaced, ...statusPlaced];
   const clipped = body.slice(0, maxTotal);
-  const lines = clipped.map((line) => {
-    const base = lineWidth(line) > contentWidth ? fitStyledLine(line, contentWidth) : line;
-    if (margin > 0) {
-      return fitStyledLine(
-        lineFromSegments([segment(' '.repeat(margin)), ...base.segments]),
-        columns,
-      );
-    }
-    return fitStyledLine(base, columns);
-  });
   return {
-    lines,
+    lines: clipped,
     width: columns,
-    height: lines.length,
+    height: clipped.length,
     contentWidth,
     margin,
     composerRows: composerLines.length,
