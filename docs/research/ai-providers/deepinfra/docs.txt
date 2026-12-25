@@ -1,0 +1,134 @@
+What is DeepInfra - DeepInfra
+Documentation Index
+Fetch the complete documentation index at: /llms.txt
+Use this file to discover all available pages before exploring further.
+Skip to main content
+DeepInfra home page[img:light logo] [img:dark logo] 
+Search...
+⌘K
+Support
+Dashboard
+Dashboard
+Search...
+Navigation
+Getting Started
+What is DeepInfra
+Documentation
+API Reference
+Models
+Discord
+Getting Started
+What is DeepInfra
+Quickstart
+Models
+Chat Completions
+Chat Completions
+Streaming
+Tool Calling
+Structured Outputs
+Vision & OCR
+Prompt Caching
+Prompt Cache Retention
+Reasoning Models
+Log Probabilities
+More APIs
+Text Completions
+Responses API
+Embeddings
+Reranking
+Image Generation
+Text to Video
+Speech Recognition
+Realtime transcription
+Text to Speech
+DeepInfra Native API
+Batch API
+Introduction to Batch API
+Batch Objects
+Batch Endpoints
+Files API
+Deploy Private Models
+Deploy Private Models
+Custom LLMs
+Sandboxes
+Sandboxes
+Hosted Agents
+Introduction to Hosted Agents
+OpenClaw
+Hermes-Agent
+Integrations
+NVIDIA OpenShell
+Anthropic SDK & Claude Code
+LangChain
+LlamaIndex
+AI SDK (Vercel)
+CrewAI
+Microsoft Agent Framework
+Pi
+Hermes Agent
+AutoGen
+Clef (decision models)
+API Features
+Webhooks
+Request Compression
+HTTP/2
+Account & Security
+Signing In
+Authentication
+Rate Limits
+Okta SSO
+Data Privacy
+Subprocessors
+Tutorials
+Stable Diffusion
+Whisper Speech Recognition
+On this page
+Back to top
+What you can do
+Why DeepInfra
+Get started in 60 seconds
+Quick example
+Getting Started
+What is DeepInfra
+Copy pageCopy page
+AI inference cloud — OpenAI-compatible API, 100s of open-source models, private GPU deployments, and GPU rental.
+Copy pageCopy page
+DeepInfra is an AI inference cloud that makes it simple to run the latest machine learning models at scale — LLMs, vision, embeddings, image generation, video generation, speech, and more.
+What you can do
+LLMs & Chat
+OpenAI-compatible API for 100+ LLMs. Swap your base URL, keep your code.
+Vision & OCR
+Multimodal models for visual understanding and document text extraction.
+Embeddings & Reranking
+State-of-the-art embedding and reranker models for search and RAG.
+Image & Video Generation
+FLUX, Stable Diffusion, text-to-video, and more.
+Speech
+Speech recognition (Whisper) and text-to-speech models.
+Deploy Private Models
+Run your own fine-tuned LLM on A100 / H100 / H200 / B200 / B300 with autoscaling.
+Why DeepInfra
+Drop-in OpenAI replacement. Point your existing OpenAI SDK to https://api.deepinfra.com/v1/openai and your code works without changes. No migration required.
+Best price for open-source models. DeepInfra consistently offers the lowest prices for open-source model inference. You only pay per token — no idle GPU time, no minimums, no seat fees. DeepInfra is also the provider with the most models on OpenRouter.
+Always-fresh model catalog. DeepInfra is typically among the first providers to deploy a newly released model.
+Private deployments for compliance and customization. Need to run your own fine-tuned weights, or require data isolation? Deploy a dedicated instance on A100/H100/H200/B200/B300 with autoscaling and a private endpoint — competitive GPU pricing, deployable in just a few clicks.
+GPU Clusters for training and full control. Rent a B200 or B300 cluster with SSH access and run whatever you want.
+Get started in 60 seconds
+Quickstart
+Make your first API call — no installation required.
+Quick example
+import os
+from openai import OpenAI
+client = OpenAI(
+ api_key=os.environ["DEEPINFRA_API_KEY"],
+ base_url="https://api.deepinfra.com/v1/openai",
+)
+response = client.chat.completions.create(
+ model="deepseek-ai/DeepSeek-V4-Flash-0731",
+ messages=[{"role": "user", "content": "Hello!"}],
+)
+print(response.choices[0].message.content)
+Get your API key from the Dashboard.
+Quickstart
+xgithublinkedin
+Powered byThis documentation is built and hosted on Mintlify, a developer documentation platform

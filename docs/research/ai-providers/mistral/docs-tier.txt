@@ -1,0 +1,205 @@
+Usage and rate limits | Mistral documentation
+Mistral Docs
+Getting Started
+Getting Started
+Vibe
+Vibe
+Studio
+Studio
+Inference & Models
+Inference & Models
+Resources
+Resources
+Admin
+Admin
+API
+API
+Reach out
+Try Studio
+⌘K
+Admin
+Overview
+Set up your Organization
+Set up your Organization
+Create your Organization
+Enterprise Accounts
+Verify your domain
+Choose a sign-in method
+Choose a sign-in method
+Email domain authentication
+SAML SSO
+Access and permissions
+Access and permissions
+User management
+SCIM provisioning
+Overview
+Microsoft Entra ID
+Roles and permissions (RBAC)
+Groups
+Connectors
+Web search domain filtering
+API keys
+Service accounts
+Workload identity federation
+Configure Workspaces
+Your first Workspace
+Workspaces in Studio
+Workspaces in Vibe
+Workspace usage and limits
+Billing and usage
+Billing and usage
+Subscriptions
+Billing
+Invoices
+Usage and rate limits
+Limits
+Studio Pricing
+Admin API
+Overview
+Authentication
+Manage users
+Manage Workspaces
+Manage groups and roles
+User provisioning
+Usage metrics
+API reference
+Monitor and comply
+Monitor and comply
+Audit logs
+Overview
+Workflows
+Managed deployments
+Reference
+Zero data retention
+Content marking
+Admin overview
+Billing and usage
+Usage and rate limits
+Copy page
+Usage and rate limits
+Monitor Organization usage and review API rate limits.
+Use this page to understand how your Organization consumes Mistral services and which rate limits apply. It covers the usage dashboard and API rate limits. To cap what your Organization, Workspaces, users, or API keys spend, see Limits.
+Open usage and rate limits
+Copy section link
+Use these Admin Panel pages depending on what you need to check or change:
+Task
+Admin Panel page
+Review usage and cost breakdowns
+Admin Panel › API › Usage
+Review API rate limits
+Admin Panel › API › Rate limits
+Set spending limits
+Admin Panel › Billing › Limits
+Usage dashboard
+Copy section link
+The usage dashboard shows Organization usage for a selected billing period. Use it to understand spend, identify heavy usage areas, and decide whether to adjust spending limits or rate limits.
+The dashboard can show:
+total cost;
+cost per day;
+completion usage;
+Vibe usage beyond quota;
+OCR usage;
+Agents and Connectors usage;
+Libraries API usage;
+Audio usage;
+Document Library storage.
+Usage breakdowns
+Copy section link
+Use breakdowns to find where usage comes from. Depending on the service, the dashboard can break usage down by:
+model;
+input and output tokens;
+API or capability;
+Workspace;
+storage and Libraries.
+Note
+On Enterprise plans, you can also retrieve usage programmatically with the Admin API. The Admin API isn't available on other plans. Use the usage dashboard instead.
+Spending limits
+Copy section link
+To stop requests once spend reaches an amount you choose, set spending limits for the Organization, Workspaces, users, or API keys. See Limits.
+The Monthly overage spending cap on the Subscription page is separate: it caps only the pay-as-you-go spend billed once your included usage (weekly or monthly) runs out. See Monthly overage spending cap.
+API rate limits
+Copy section link
+API rate limits define how much traffic your Organization can send. They are shown in Admin Panel › API › Rate limits.
+Completion rate limits
+Copy section link
+Completion rate limits are listed per model and include:
+Tokens per minute: the token throughput limit for the model.
+Requests per second: the request throughput limit for the model.
+Audio rate limits
+Copy section link
+Audio limits apply to audio API consumption and can include:
+audio seconds per minute;
+audio seconds per month.
+Document OCR rate limits
+Copy section link
+Document OCR limits apply to OCR API consumption and can include pages per minute.
+Document limits
+Copy section link
+Document limits control document upload and download behavior. They can include:
+maximum file size for document uploads;
+whether users can download documents from Libraries.
+Plan, usage, and limits
+Copy section link
+Your Mistral plan defines the included monthly usage and limits available to your Organization.
+Free mode includes a monthly allowance for trying Vibe and Studio, but no API usage. You can create API keys in Studio › API keys. Model requests made with these keys, such as chat completions, fail with HTTP status 402 (code 2314). The requests fail until you enable pay-as-you-go with prepaid credits, or move to a plan that includes API usage: Pro, Max, or Team.
+Pro, Max, and Team include Vibe usage and API usage. Pro has more usage than Free, and Max has 5x Pro's usage in Vibe and in the API. Included monthly usage renews every month. On Pro and Max plans, Vibe usage also has a weekly limit. For details, see Included monthly usage.
+Pay-as-you-go lets you keep going once your included usage (weekly or monthly) runs out, and this extra usage draws from your prepaid credits. It isn't a separate plan for the API.
+For current pricing and model availability, see Mistral pricing. To review your plan, included monthly usage, and pay-as-you-go settings, see Subscriptions.
+Request higher limits
+Copy section link
+If you need higher limits, contact support with:
+the models or APIs you plan to use;
+the target requests per second;
+the expected tokens per minute and tokens per month;
+a short description of your use case.
+Invoices
+Previous
+Limits
+Next
+On this page
+Open usage and rate limits
+Usage dashboard
+Usage breakdowns
+Spending limits
+API rate limits
+Completion rate limits
+Audio rate limits
+Document OCR rate limits
+Document limits
+Plan, usage, and limits
+Request higher limits
+Why Mistral
+About us
+Our Customers
+Careers
+Contact us
+Explore
+AI Solutions
+Partners
+Research
+Documentation
+Documentation
+FAQ
+Ambassadors
+Cookbooks
+Build
+Studio
+Vibe
+Compute
+Try the API
+Legal
+Terms of service
+Privacy policy
+Legal notice
+Privacy Choices
+Brand
+Community
+Discord
+X
+Github
+LinkedIn
+© 2026 Mistral AI
+[img:gradient background] 
+[img:cat sitting] [img:cat sitting] 
+Select Language
+English

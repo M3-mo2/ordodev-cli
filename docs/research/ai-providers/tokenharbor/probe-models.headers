@@ -1,0 +1,18 @@
+HTTP/2 401 
+date: Fri, 25 Dec 2026 22:35:54 GMT
+content-type: application/json; charset=utf-8
+cf-placement: remote-IAD
+access-control-allow-origin: *
+cache-control: no-store
+strict-transport-security: max-age=63072000; includeSubDomains; preload
+vary: rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch
+access-control-expose-headers: *
+referrer-policy: strict-origin-when-cross-origin
+x-content-type-options: nosniff
+x-frame-options: SAMEORIGIN
+x-th-request-id: threq_41f909bc0c2049cfb44e2889c6a8c129
+report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=QX9MHm65hSkoEflpH2R%2FARAWwd8imuJbhh3aRYktNGrJCPyzqTqqcxp6SsjDL7nKZ2XEtnidQjfh576LedSN1a8hzOEpKtH67KmuNhKxBYo2xbfrCXlfdghgFz5cOtP1"}]}
+nel: {"report_to":"cf-nel","success_fraction":0.0,"max_age":604800}
+server: cloudflare
+cf-ray: a6fb524ece2f8836-PRG
+

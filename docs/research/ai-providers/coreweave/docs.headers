@@ -1,0 +1,28 @@
+HTTP/2 200 
+date: Fri, 25 Dec 2026 22:21:36 GMT
+content-type: text/html; charset=utf-8
+cf-ray: a6fb3d5dbc77c63c-PRG
+cf-cache-status: HIT
+age: 11196
+cache-control: no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0
+expires: 0
+last-modified: Fri, 25 Dec 2026 22:21:36 GMT
+link: </_mintlify/assets/index-Co4s5UiK.css?dpl=dpl_CxC3CCivCNQVnVSEa6gnk8iuVwMF>; rel=preload; as=style; crossorigin, </_mintlify/assets/index-BFYpBaq3.js?dpl=dpl_CxC3CCivCNQVnVSEa6gnk8iuVwMF>; rel=modulepreload; crossorigin; fetchpriority=low, </llms.txt>; rel="llms-txt", </llms-full.txt>; rel="llms-full-txt", </.well-known/api-catalog>; rel="api-catalog", </.well-known/mcp/server-card.json>; rel="mcp-server-card", </.well-known/agent-card.json>; rel="agent-card", </.well-known/agent-skills/index.json>; rel="agent-skills", </.well-known/oauth-protected-resource>; rel="oauth-protected-resource", </products/inference.md>; rel="alternate"; type="text/markdown"
+server: cloudflare
+strict-transport-security: max-age=63072000
+vary: accept, accept-encoding, User-Agent
+pragma: no-cache
+x-mint-proxy-version: 1.0.0-auth-prod
+x-served-version: dpl_CxC3CCivCNQVnVSEa6gnk8iuVwMF
+content-security-policy: worker-src 'self' blob:; object-src 'none'; base-uri 'self'; upgrade-insecure-requests; frame-ancestors 'self' https://dashboard.mintlify.com https://app.mintlify.com; form-action 'self'; default-src 'self' https:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https:; font-src 'self' data: https:; media-src 'self' data: blob: https:; frame-src 'self' blob: https:; connect-src 'self' data: https: wss:;
+server-timing: data;dur=608, mdx;dur=59, render;dur=32, total;dur=719
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-llms-txt: /llms.txt
+x-mintlify-client-version: 0.0.4616
+x-vercel-cache: MISS
+x-vercel-id: iad1::iad1::xmh79-1798226099495-c324a1c581f2
+x-vercel-project-id: prj_neSy1SiSf0SUN840VCdsSI99q0Ec
+x-version: dpl_CxC3CCivCNQVnVSEa6gnk8iuVwMF
+alt-svc: h3=":443"; ma=86400
+

@@ -1,0 +1,2369 @@
+Azure OpenAI Service - Pricing | Microsoft Azure 
+This browser is no longer supported.
+Upgrade to Microsoft Edge to take advantage of the latest features, security updates, and technical support.
+ Download Microsoft Edge 
+ More information 
+ Skip to main content
+ [img:Microsoft] 
+ Azure 
+ Get to know Azure
+ Microsoft as Customer Zero
+ View all products (200+)
+ Microsoft Foundry
+ Azure Copilot
+ GitHub Copilot
+ Azure Kubernetes Service (AKS)
+ Azure Cosmos DB
+ Azure Database for PostgreSQL
+ Azure Arc
+ Microsoft Fabric
+ Linux virtual machines in Azure
+ Foundry Models
+ Foundry Agent Service
+ Foundry IQ
+ Foundry Tools
+ Foundry Safety
+ Continuous improvement in Microsoft Foundry
+ Azure OpenAI in Foundry Models
+ Azure Speech in Foundry Tools
+ Azure Machine Learning
+ View all databases
+ Azure Cosmos DB
+ Azure DocumentDB
+ Azure SQL
+ Azure Database for PostgreSQL
+ Azure Managed Redis
+ Microsoft Fabric
+ Azure Databricks
+ Linux virtual machines in Azure
+ Windows Server on Azure
+ Azure Functions
+ Azure Virtual Machine Scale Sets
+ Azure API Management
+ Azure Container Apps
+ Azure Kubernetes Service (AKS)
+ Azure Kubernetes Fleet Manager
+ Azure Container Registry
+ Azure Red Hat OpenShift
+ Azure Container Instances
+ Azure Container Storage
+ Azure Arc
+ Azure Local
+ Microsoft Defender for Cloud
+ Azure Monitor
+ Microsoft Sentinel
+ Azure Catalyst
+ View all solutions (40+)
+ Cloud solutions for small and medium businesses
+ Cloud migration and modernization center
+ Data analytics for AI
+ Azure Databases
+ AI apps and agents
+ Microsoft Marketplace
+ Microsoft Sovereign Cloud
+ AI apps and agents
+ Responsible AI with Azure
+ AI Infrastructure
+ Data analytics for AI
+ Machine learning operations (MLOps)
+ Low-code application development on Azure
+ Integration Services
+ Serverless computing
+ DevOps
+ Migration and modernization center
+ .NET apps migration
+ Databases on Azure
+ Linux on Azure
+ Oracle on Azure
+ SAP on the Microsoft Cloud
+ Adaptive cloud
+ High-performance computing (HPC)
+ Infrastructure as a service (IaaS)
+ Resiliency
+ Azure Essentials
+ Frontier Accelerate for Azure
+ FinOps on Azure
+ Microsoft Marketplace
+ Azure pricing overview
+ Create an Azure account
+ Free Azure services
+ Flexible purchase options
+ Pricing calculator
+ FinOps on Azure
+ Maximize ROI from AI
+ Azure savings plans
+ Azure reservations
+ Azure Hybrid Benefit
+ Virtual Machines
+ Azure SQL
+ Microsoft Foundry
+ Microsoft Fabric
+ Azure Kubernetes Service (AKS)
+ Microsoft Defender for Cloud
+ View more
+ Software Development Companies
+ Microsoft Marketplace
+ Find a partner
+ Resources for Azure partners
+ Get started with Azure
+ Customer stories
+ Analyst reports, white papers, and e-books
+ Videos
+ Learn more about cloud computing
+ Documentation
+ Explore Azure portal
+ Developer resources
+ Quickstart templates
+ Resources for startups
+ Developer community
+ Students
+ Azure for partners
+ Blog
+ Events and Webinars
+ Learn
+ Support
+ Contact Sales
+ Get started with Azure
+ Sign in
+ Home 
+ Azure pricing 
+ Azure OpenAI pricing 
+Azure OpenAI pricing
+ Request a pricing quote 
+ Try Azure for free 
+ Overview 
+ Pricing table 
+ Purchase options 
+ Resources 
+ FAQ 
+ Azure OpenAI 
+ More 
+ Free account 
+Azure OpenAI Service pricing overview
+Azure OpenAI Service delivers enterprise-ready generative AI featuring powerful models from OpenAI, enabling organizations to innovate with text, audio, and vision capabilities. Beyond the cutting-edge models, companies choose Azure OpenAI Service for built-in data privacy, regional/area/global flexibility, and seamless integration into the Azure ecosystem including Fabric, Cosmos DB and Azure AI Search. Companies of all sizes can confidently scale AI solutions to enhance customer experience, automate workflows, and unlock creative potential, driving measurable impact and competitive differentiation.
+ To help customers in the journey, we offer pricing and cost management solutions to meet your needs. including: 
+Standard (On-Demand): Pay-as-you-go for input and output tokens. 
+Provisioned (PTUs): Allocate throughput with predictable costs, with monthly and annual reservations available to reduce overall spend. 
+Batch API: Language models are also now available in the Batch API for global deployments and three regions, that returns completions within 24 hours for a 50% discount on Global Standard Pricing. 
+You can choose from the following deployment types for Standard and Provisioned, which enable greater flexibility and control of pricing and performance. This flexibility helps when there is increasingly more restrictive data processing boundaries and need for increased throughput and lower price. 
+Global Deployment – Global SKU 
+Data Zone Deployment – Geographic based (EU or US)
+Regional Deployment – Local Region (up to 27 regions)
+Explore pricing options
+Apply filters to customize pricing options to your needs.
+Prices are estimates only and are not intended as actual price quotes. Actual pricing may vary depending on the type of agreement entered with Microsoft, date of purchase, and the currency exchange rate. Prices are calculated based on US dollars and converted using London closing spot rates that are captured in the two business days prior to the last business day of the previous month end. If the two business days prior to the end of the month fall on a bank holiday in major markets, the rate setting day is generally the day immediately preceding the two business days. This rate applies to all transactions during the upcoming month. Sign in to the Azure pricing calculator to see pricing based on your current program/offer with Microsoft. Contact an Azure sales specialist for more information on pricing or to request a price quote. See frequently asked questions about Azure pricing.
+ Region: 
+ Central US 
+ East US 
+ East US 2 
+ North Central US 
+ South Central US 
+ West Central US 
+ West US 
+ West US 2 
+ West US 3 
+ UK South 
+ UK West 
+ UAE Central 
+ UAE North 
+ Taiwan North 
+ Switzerland North 
+ Switzerland West 
+ Sweden Central 
+ Sweden South 
+ Spain Central 
+ Qatar Central 
+ Poland Central 
+ Norway East 
+ Norway West 
+ New Zealand North 
+ Mexico Central 
+ Malaysia West 
+ Korea Central 
+ Korea South 
+ Japan East 
+ Japan West 
+ Italy North 
+ Israel Central 
+ Indonesia Central 
+ Central India 
+ India South Central 
+ South India 
+ West India 
+ Germany North 
+ Germany West Central 
+ France Central 
+ France South 
+ North Europe 
+ West Europe 
+ Denmark East 
+ Chile Central 
+ Canada Central 
+ Canada East 
+ Brazil South 
+ Brazil Southeast 
+ Belgium Central 
+ US Gov Arizona 
+ US Gov Texas 
+ US Gov Virginia 
+ Austria East 
+ Australia Central 
+ Australia Central 2 
+ Australia East 
+ Australia Southeast 
+ East Asia 
+ Southeast Asia 
+ South Africa North 
+ South Africa West 
+ Currency: 
+ United States – Dollar ($) USD 
+ Australia – Dollar ($) AUD 
+ Brazil – Real (R$) BRL 
+ Canada – Dollar ($) CAD 
+ Denmark – Krone (kr) DKK 
+ Euro Zone – Euro (€) EUR 
+ India – Rupee (₹) INR 
+ Japan – Yen (¥) JPY 
+ Korea – Won (₩) KRW 
+ New Zealand – Dollar ($) NZD 
+ Norway – Krone (kr) NOK 
+ Russia – Ruble (руб) RUB 
+ Sweden – Krona (kr) SEK 
+ Switzerland – Franc (chf) CHF 
+ Taiwan – Dollar (NT$) TWD 
+ United Kingdom – Pound (£) GBP 
+US government entities are eligible to purchase Azure Government services from a licensing solution provider with no upfront financial commitment, or directly through a pay-as-you-go online subscription.
+Learn more
+Important—The price in R$ is merely a reference; this is an international transaction and the final price is subject to exchange rates and the inclusion of IOF taxes. An eNF will not be issued.
+US government entities are eligible to purchase Azure Government services from a licensing solution provider with no upfront financial commitment, or directly through a pay-as-you-go online subscription.
+Learn more
+Important—The price in R$ is merely a reference; this is an international transaction and the final price is subject to exchange rates and the inclusion of IOF taxes. An eNF will not be issued.
+ Frontier 
+ Audio 
+ Image 
+ Codex 
+ Provisioned 
+ o-Series 
+ Embedding 
+ Built-in tools 
+ Fine-Tuning Models 
+ Legacy 
+GPT-Chat Latest
+Model
+Pricing (1M Tokens)
+GPT-Chat Latest 10142026 Global
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+GPT-Chat Latest 10142026
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+GPT-6.3 Series
+Model
+Pricing (1M Tokens)
+GPT-6.3 Astra (short context) Global
+ Input: $- 
+ Cached Input: $- 
+ Cache writes (30min): $- 
+ Cache writes (12hr): $- 
+ Output: $- 
+GPT-6.3 Astra (short context) Data Zone
+ Input: $- 
+ Cached Input: $- 
+ Cache writes (30min): $- 
+ Cache writes (12hr): $- 
+ Output: $- 
+GPT-6.3 Astra (long context) Global
+ Input: $- 
+ Cached Input: $- 
+ Cache writes (30min): $- 
+ Cache writes (12hr): $- 
+ Output: $- 
+GPT-6.3 Astra (long context) Data Zone
+ Input: $- 
+ Cached Input: $- 
+ Cache writes (30min): $- 
+ Cache writes (12hr): $- 
+ Output: $- 
+GPT-6.2 Series
+Model
+Pricing (1M Tokens)
+GPT-6.2 Astra (short context) Global
+ Input: $- 
+ Cached Input: $- 
+ Cache writes (30 min): $- 
+ Cache writes (12hr): $- 
+ Output: $- 
+GPT-6.2 Astra (short context) Data Zone
+ Input: $- 
+ Cached Input: $- 
+ Cache writes (30 min): $- 
+ Cache writes (12hr): $- 
+ Output: $- 
+GPT-6.2 Astra (long context) Global
+ Input: $- 
+ Cached Input: $- 
+ Cache writes (30 min): $- 
+ Cache writes (12hr): $- 
+ Output: $- 
+GPT-6.2 Astra (long context) Data Zone
+ Input: $- 
+ Cached Input: $- 
+ Cache writes (30 min): $- 
+ Cache writes (12hr): $- 
+ Output: $- 
+GPT-6.2 Sol (short context) Global
+ Input: $- 
+ Cached Input: $- 
+ Cache writes (30 min): $- 
+ Cache writes (12hr): $- 
+ Output: $- 
+GPT-6.2 Sol (short context) Data Zone
+ Input: $- 
+ Cached Input: $- 
+ Cache writes (30 min): $- 
+ Cache writes (12hr): $- 
+ Output: $- 
+GPT-6.2 Sol (long context) Global
+ Input: $- 
+ Cached Input: $- 
+ Cache writes (30 min): $- 
+ Cache writes (12hr): $- 
+ Output: $- 
+GPT-6.2 Sol (long context) Data Zone
+ Input: $- 
+ Cached Input: $- 
+ Cache writes (30 min): $- 
+ Cache writes (12hr): $- 
+ Output: $- 
+GPT-6.1 Series
+Model
+Pricing (1M Tokens)
+Priority Processing (1M Tokens)
+GPT-6.1 Sol (short context) Global
+ Input: $- 
+ Cached Input: $- 
+ Cache writes: $- 
+ Cache writes (12hr): $- 
+ Output: $- 
+N/A
+GPT-6.1 Sol (short context) Data Zone
+ Input: $- 
+ Cached Input: $- 
+ Cache writes: $- 
+ Cache writes (12hr): $- 
+ Output: $- 
+N/A
+GPT-6.1 Sol (long context) Global
+ Input: $- 
+ Cached Input: $- 
+ Cache writes: $- 
+ Cache writes (12hr): $- 
+ Output: $- 
+N/A
+GPT-6.1 Sol (long context) Data Zone
+ Input: $- 
+ Cached Input: $- 
+ Cache writes: $- 
+ Cache writes (12hr): $- 
+ Output: $- 
+N/A
+GPT-6.1 Terra Short Context Global
+ Input: $- 
+ Cached Input: $- 
+ Cache writes: $- 
+ Cache writes (12hr): $- 
+ Output: $- 
+N/A
+GPT-6.1 Terra Short Context Data Zone
+ Input: $- 
+ Cached Input: $- 
+ Cache writes: $- 
+ Cache writes (12hr): $- 
+ Output: $- 
+N/A
+GPT-6.1 Terra Long Context Global
+ Input: $- 
+ Cached Input: $- 
+ Cache writes: $- 
+ Cache writes (12hr): $- 
+ Output: $- 
+N/A
+GPT-6.1 Terra Long Context Data Zone
+ Input: $- 
+ Cached Input: $- 
+ Cache writes: $- 
+ Cache writes (12hr): $- 
+ Output: $- 
+N/A
+GPT-6 Series
+GPT-6 Astra, OpenAI's newest frontier model, is built to decide for organization, it reasons before it acts, commits to a course of action, and executes across the applications customers already run. Computer use is the marquee capability of this release.
+Model
+Pricing (1M Tokens)
+Flex Pricing (1M Tokens)
+Priority Processing (1M Tokens)
+GPT-6 Astra (short context) Global
+ Input: $- 
+ Cached Input: $- 
+ Cache writes: $- 
+ Cache writes (12hr): $- 
+ Output: $- 
+ Input: $-
+ Cached Input: $-
+ Cache writes: $-
+ Output: $- 
+N/A
+GPT-6 Astra (short context) Data Zone
+ Input: $- 
+ Cached Input: $- 
+ Cache writes: $- 
+ Cache writes (12hr): $- 
+ Output: $- 
+N/A
+N/A
+GPT-6 Astra (long context) Global
+ Input: $- 
+ Cached Input: $- 
+ Cache writes: $- 
+ Cache writes (12hr): $- 
+ Output: $- 
+ Input: $-
+ Cached Input: $-
+ Cache writes: $-
+ Output: $- 
+N/A
+GPT-6 Astra (long context) Data Zone
+ Input: $- 
+ Cached Input: $- 
+ Cache writes: $- 
+ Cache writes (12hr): $- 
+ Output: $- 
+N/A
+N/A
+GPT-6 Sol (short context) Global
+ Input: $- 
+ Cached Input: $- 
+ Cache writes: $- 
+ Cache writes (12hr): $- 
+ Output: $- 
+ Input: $-
+ Cached Input: $-
+ Cache writes: $-
+ Output: $- 
+ Input: $- 
+ Cached Input: $- 
+ Cache writes: $- 
+ Output: $- 
+GPT-6 Sol (short context) Data Zone
+ Input: $- 
+ Cached Input: $- 
+ Cache writes: $- 
+ Cache writes (12hr): $- 
+ Output: $- 
+N/A
+ Input: $- 
+ Cached Input: $- 
+ Cache writes: $- 
+ Output: $- 
+GPT-6 Sol (long context) Global
+ Input: $- 
+ Cached Input: $- 
+ Cache writes: $- 
+ Cache writes (12hr): $- 
+ Output: $- 
+ Input: $-
+ Cached Input: $-
+ Cache writes: $-
+ Output: $- 
+ Input: $- 
+ Cached Input: $- 
+ Cache writes: $- 
+ Output: $- 
+GPT-6 Sol (long context) Data Zone
+ Input: $- 
+ Cached Input: $- 
+ Cache writes: $- 
+ Cache writes (12hr): $- 
+ Output: $- 
+N/A
+ Input: $- 
+ Cached Input: $- 
+ Cache writes: $- 
+ Output: $- 
+GPT-6 Luna (short context) Global
+ Input: $- 
+ Cached Input: $- 
+ Cache writes: $- 
+ Cache writes (12hr): $- 
+ Output: $- 
+ Input: $-
+ Cached Input: $-
+ Cache writes: $-
+ Output: $- 
+N/A
+GPT-6 Luna (short context) Data Zone
+ Input: $- 
+ Cached Input: $- 
+ Cache writes: $- 
+ Cache writes (12hr): $- 
+ Output: $- 
+N/A
+N/A
+GPT-6 Luna (long context) Global
+ Input: $- 
+ Cached Input: $- 
+ Cache writes: $- 
+ Cache writes (12hr): $- 
+ Output: $- 
+ Input: $-
+ Cached Input: $-
+ Cache writes: $-
+ Output: $- 
+N/A
+GPT-6 Luna (long context) Data Zone
+ Input: $- 
+ Cached Input: $- 
+ Cache writes: $- 
+ Cache writes (12hr): $- 
+ Output: $- 
+N/A
+N/A
+GPT-5.6 Series
+Model
+Pricing (1M Tokens)
+Flex Pricing (1M Tokens)
+Priority Processing (1M Tokens)
+GPT-5.6-sol (short context) Global
+ Input: $-
+ Cached Input: $-
+ Cache writes: $-
+ Output: $- 
+ Input: $- 
+ Cached Input: $- 
+ Cache writes: $- 
+ Output: $- 
+ Input: $-
+ Cached Input: $-
+ Cache writes: $-
+ Output: $- 
+ GPT-5.6-sol (short context) Data Zone 
+ Input: $-
+ Cached Input: $-
+ Cache writes: $-
+ Output: $- 
+N/A
+ Input: $-
+ Cached Input: $-
+ Cache writes: $-
+ Output: $- 
+GPT-5.6-sol (long context) Global
+ Input: $-
+ Cached Input: $-
+ Cache writes: $-
+ Output: $- 
+ Input: $- 
+ Cached Input: $- 
+ Cache writes: $- 
+ Output: $- 
+ Input: $- 
+ Cached Input: $- 
+ Cache writes: $- 
+ Output: $- 
+GPT-5.6-sol (long context) Data Zone
+ Input: $-
+ Cached Input: $-
+ Cache writes: $-
+ Output: $- 
+N/A
+ Input: $- 
+ Cached Input: $- 
+ Cache writes: $- 
+ Output: $- 
+GPT-5.6-terra (short context) Global
+ Input: $-
+ Cached Input: $-
+ Cache writes: $-
+ Output: $- 
+ Input: $- 
+ Cached Input: $- 
+ Cache writes: $- 
+ Output: $- 
+ Input: $-
+ Cached Input: $-
+ Cache writes: $-
+ Output: $- 
+ GPT-5.6-terra (short context) Data Zone 
+ Input: $- 
+ Cached Input: $- 
+ Cache writes: $- 
+ Output: $- 
+N/A
+ Input: $-
+ Cached Input: $-
+ Cache writes: $-
+ Output: $- 
+GPT-5.6-terra (long context) Global
+ Input: $-
+ Cached Input: $-
+ Cache writes: $-
+ Output: $- 
+ Input: $- 
+ Cached Input: $- 
+ Cache writes: $- 
+ Output: $- 
+ Input: $- 
+ Cached Input: $- 
+ Cache writes: $- 
+ Output: $- 
+ GPT-5.6-terra (long context) Data Zone 
+ Input: $-
+ Cached Input: $-
+ Cache writes: $-
+ Output: $- 
+N/A
+ Input: $- 
+ Cached Input: $- 
+ Cache writes: $- 
+ Output: $- 
+GPT-5.6-luna (short context) Global
+ Input: $-
+ Cached Input: $-
+ Cache writes: $-
+ Output: $- 
+ Input: $- 
+ Cached Input: $- 
+ Cache writes: $- 
+ Output: $- 
+N/A
+ GPT-5.6-luna (short context) Data Zone 
+ Input: $-
+ Cached Input: $-
+ Cache writes: $-
+ Output: $- 
+N/A
+N/A
+GPT-5.6-luna (long context) Global
+ Input: $-
+ Cached Input: $-
+ Cache writes: $-
+ Output: $- 
+ Input: $- 
+ Cached Input: $- 
+ Cache writes: $- 
+ Output: $- 
+ Input: $- 
+ Cached Input: $- 
+ Cache writes: $- 
+ Output: $- 
+ GPT-5.6-luna (long context) Data Zone 
+ Input: $-
+ Cached Input: $-
+ Cache writes: $-
+ Output: $- 
+N/A
+ Input: $- 
+ Cached Input: $- 
+ Cache writes: $- 
+ Output: $- 
+GPT 5.5 Series
+GPT-5.5 delivers advanced reasoning, instruction following, and agentic capabilities for production AI workloads.
+Model
+Pricing (1M Tokens)
+Priority Processing (1M Tokens)
+GPT-5.5 Global
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+GPT-5.5 Data Zone
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+GPT-5.5 Long Context Global
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+ N/A 
+GPT-5.5 Long Context Data Zone
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+ N/A 
+GPT 5.4 Series
+Built for Reliable AI Production: Stronger reasoning, dependable execution, and agentic workflows at scale.
+Model
+Pricing (1M Tokens)
+Priority Processing (1M Tokens)
+Pricing with Batch API (1M Tokens)
+GPT-5.4 (<272k context length) Global
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+GPT-5.4 (<272k context length) Data Zone
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+N/A
+GPT-5.4 (>272k context length) Global
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+N/A
+ N/A 
+GPT-5.4 Pro (<272k context length) Global
+ Input: $-
+ Output: $- 
+N/A
+N/A
+GPT-5.4 Pro (>272k context length) Global
+ Input: $-
+ Output: $- 
+N/A
+N/A
+GPT-5.4 mini Global
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+GPT-5.4 mini Data Zone
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+N/A
+GPT-5.4 nano Global
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+N/A
+N/A
+GPT-5.3 Series
+Unifies the frontier coding performance of GPT-5.2-Codex with the reasoning and professional knowledge capabilities of GPT-5.2.
+Model
+Pricing (1M Tokens)
+Priority Processing (1M Tokens)
+GPT-5.3 Chat Global
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+N/A
+GPT-5.2
+GPT-5.2 delivers the deep reasoning and expanded context handling necessary for building sophisticated AI agents capable of automating complex, long-running tasks across all business functions.
+Model
+Pricing (1M Tokens)
+Priority Processing (1M Tokens)
+GPT-5.2 Global
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+GPT-5.2 Data Zone
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+GPT-5.2-chat latest Global
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+N/A
+GPT-5.2-chat Data Zone
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+N/A
+GPT-5.1
+The GPT-5.1 series is built to respond faster to users in a variety of situations with adaptive reasoning, improving latency and cost efficiency across the series by varying thinking time more significantly. This, combined with other tooling improvements, enhanced stepwise reasoning visibility, multimodal intelligence, and enterprise-grade compliance.
+Model
+Pricing (1M Tokens)
+Priority Processing (1M Tokens)
+GPT-5.1 Global
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+GPT-5.1 Data Zone
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+GPT-5.1-chat Global
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+N/A
+GPT-5 series
+Model
+Pricing (1M Tokens)
+Priority Processing (1M Tokens)
+Pricing with Batch API (1M Tokens)
+GPT-5 2025-08-07 Global
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+N/A
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+GPT-5 Data Zone
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+N/A
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+GPT-5 Pro Global
+ Input: $-
+ Output: $- 
+N/A
+N/A
+GPT-5-mini Global
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+N/A
+N/A
+GPT-5-mini Data Zone
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+N/A
+N/A
+GPT-5-nano Global
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+N/A
+N/A
+GPT-5-nano Data Zone
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+N/A
+N/A
+GPT-5 chat Global
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+N/A
+N/A
+GPT-4.1 series
+GPT-4.1 series is a highly advanced general-purpose model with extensive world knowledge and an enhanced ability to understand user intent, making it particularly adept at creative tasks and agentic planning. The series features a 1 million token context window and has a knowledge cutoff of June 2024.
+Model
+Standard Pricing (1M Tokens)
+Priority Processing (1M Tokens)
+Pricing with Batch API (1M Tokens)
+GPT-4.1-2025-04-14 Global
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+ Input: $-
+ Output: $- 
+GPT-4.1-2025-04-14 Data Zone
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+ Input: $-
+ Output: $- 
+GPT-4.1-2025-04-14 Regional
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+N/A
+N/A
+GPT-4.1-mini-2025-04-14 Global
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+ Input: $-
+ Output: $- 
+GPT-4.1-mini-2025-04-14 Data Zone
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+ Input: $-
+ Output: $- 
+GPT-4.1-mini-2025-04-14 Regional
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+N/A
+N/A
+GPT-4.1-nano-2025-04-14 Global
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+N/A
+ Input: $-
+ Output: $- 
+GPT-4.1-nano-2025-04-14 Data Zone
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+N/A
+ Input: $-
+ Output: $- 
+GPT-4.1-nano-2025-04-14 Regional
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+N/A
+N/A
+GPT-4.5
+GPT-4.5-preview is the latest general purpose model with deep world knowledge and better understanding of user intent that makes it good at creative tasks and agentic planning. The model has 128K context and an October 2023 knowledge cutoff.
+Model
+Pricing (1M Tokens)
+Pricing with Batch API (1M Tokens)
+GPT-4.5-Preview-2025-02-27 Global
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+N/A
+GPT-4o
+GPT-4o is the most advanced multimodal model that’s faster and cheaper than GPT-4 Turbo with stronger vision capabilities. The model has 128K context and an October 2023 knowledge cutoff.
+Model
+Pricing (1M Tokens)
+Pricing with Batch API (1M Tokens)
+GPT-4o-2024-1120 Global
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+ Input: $-
+ Output: $- 
+GPT-4o-2024-1120 US/EU – Data Zones
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+ Input: $-
+ Output: $- 
+GPT-4o-2024-1120 Regional
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+N/A
+GPT-4o-2024-08-06 Global
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+ Input: $-
+ Output: $- 
+GPT-4o-2024-08-06 US/EU – Data Zones
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+ Input: $-
+ Output: $- 
+GPT-4o-2024-08-06 Regional
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+N/A
+GPT-4o-2024-0513 Global
+ Input: $-
+ Output: $- 
+ Input: $-
+ Output: $- 
+GPT-4o-2024-0513 US/EU – Data Zones
+ Input: $-
+ Output: $- 
+N/A
+GPT-4o-2024-0513 Regional
+ Input: $-
+ Output: $- 
+N/A
+Plan with the Pricing Calculator
+GPT-4o mini
+GPT-4o mini is the most cost-efficient small model, and has vision capabilities. The model has 128K context and an October 2023 knowledge cutoff.
+Model
+Pricing (1M Tokens)
+Pricing with Batch API (1M Tokens)
+GPT-4o-mini-0718 Global
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+ Input: $-
+ Output: $- 
+GPT-4o-mini-0718 US/EU – Data Zones
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+ Input: $-
+ Output: $- 
+GPT-4o-mini-0718 Regional
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+N/A
+Plan with the Pricing Calculator
+GPT-Live
+Model
+Price
+GPT-Live Global
+ $-/per 1 unit hour 
+GPT-Live Data Zone
+ $-/per 1 unit hour 
+GPT-Live 1.1 Global
+ $-/per 1 unit hour 
+GPT-Live 1.1 Data Zone
+ $-/per 1 unit hour 
+Audio Models
+GPT-realtime and GPT-audio models are now available via Azure AI Foundry and Azure OpenAI Service, enabling high-fidelity, low-latency voice interactions for production-grade applications. Additional audio models include GPT-4o, transcribe mini, and mini-tts, which deliver advanced speech-to-text and text-to-speech capabilities with emotionally expressive voices, customizable outputs, and superior accuracy—ideal for live customer call centers, real-time captioning, and interactive voice agents. The models leverage pretraining and distillation techniques to support natural turn-taking and stable APIs for multimodal deployments.
+Model
+Pricing (1M Tokens)
+Pricing with Batch API (1M Tokens)
+GPT-Realtime-2.1 Global
+ Text
+ Input: $-
+ Cached Input: $-
+ Output: $-
+ Audio
+ Input: $-
+ Cached Input: $-
+ Output: $-
+ Image
+ Input: $-
+ Cached Input: $-
+N/A
+GPT-Realtime 2.1 Data Zone
+ Text
+ Input: $-
+ Cached Input: $-
+ Output: $-
+ Audio
+ Input: $-
+ Cached Input: $-
+ Output: $-
+ Image
+ Input: $-
+ Cached Input: $-
+N/A
+GPT-Realtime 2.1 mini Global
+ Text
+ Input: $-
+ Cached Input: $-
+ Output: $-
+ Audio
+ Input: $-
+ Cached Input: $-
+ Output: $-
+ Image
+ Input: $-
+ Cached Input: $-
+N/A
+GPT-Realtime 2.1 mini Data Zone
+ Text
+ Input: $-
+ Cached Input: $-
+ Output: $-
+ Audio
+ Input: $-
+ Cached Input: $-
+ Output: $-
+ Image
+ Input: $-
+ Cached Input: $-
+N/A
+GPT-Realtime-2 Global
+ Text
+ Input: $-
+ Cached Input: $-
+ Output: $-
+ Audio
+ Input: $-
+ Cached Input: $-
+ Output: $-
+ Image
+ Input: $-
+ Cached Input: $-
+N/A
+GPT-Realtime-Translate Global
+Output: $-/hour
+N/A
+GPT-Realtime-Whisper Global
+Output: $-/hour
+N/A
+GPT-realtime-1.5 Global
+ Text
+ Input: $-
+ Cached Input: $-
+ Output: $-
+ Audio
+ Input: $-
+ Cached Input: $-
+ Output: $-
+ Image
+ Input: $-
+ Cached Input: $-
+N/A
+GPT-realtime-1.5 Data Zone
+ Text
+ Input: $-
+ Cached Input: $-
+ Output: $-
+ Audio
+ Input: $-
+ Cached Input: $-
+ Output: $-
+ Image
+ Input: $-
+ Cached Input: $-
+N/A
+GPT-audio-1.5 Global
+ Text
+ Input: $-
+ Output: $-
+ Audio
+ Input: $-
+ Output: $-
+N/A
+GPT-realtime
+ Text
+ Input: $-
+ Cached Input: $-
+ Output: $-
+ Audio
+ Input: $-
+ Cached Input: $-
+ Output: $-
+ Image
+ Input: $-
+ Cached Input: $-
+N/A
+GPT-realtime-mini-2025-12-15 Global
+ Text
+ Input: $-
+ Cached Input: $-
+ Output: $-
+ Audio
+ Input: $-
+ Cached Input: $-
+ Output: $-
+ Image
+ Input: $-
+ Cached Input: $-
+N/A
+GPT-audio
+ Text
+ Input: $-
+ Output: $-
+ Audio
+ Input: $-
+ Output: $-
+N/A
+GPT-audio-mini-2025-12-15 Global
+ Text
+ Input: $-
+ Output: $-
+ Audio
+ Input: $-
+ Output: $-
+N/A
+GPT-Transcribe Global
+ $-/1 Unit Hour 
+N/A
+GPT-Live-Transcribe Global
+ $-/1 Unit Hour 
+N/A
+GPT-4o-Transcribe
+ Text
+ Input: $-
+ Output: $-
+ Audio
+ Input: $-
+ Output: N/A
+N/A
+GPT-4o-transcribe-diarize
+ Text
+ Input: $-
+ Output: $-
+ Audio
+ Input: $-
+ Output: N/A
+N/A
+GPT-4o-mini-transcribe-2025-12-15
+ Text
+ Input: $-
+ Output: $-
+ Audio
+ Input: $-
+ Output: N/A
+N/A
+GPT-4o-mini-TTS-2025-12-15
+ Text
+ Input: $-
+ Output: N/A
+ Audio
+ Input: N/A
+ Output: $-
+N/A
+Realtime API
+Featured in the Realtime API, the GPT-4o-Realtime-Preview supports multilingual speech-to-speech capabilities. Optimized for real-time, low-latency conversations, it enables natural interactions with minimal delay, ideal for chatbots and conversational AI. GPT-4o is the comprehensive, more powerful version designed for complex tasks, while GPT-4o Mini is a smaller, more affordable option ideal for simpler applications where cost-efficiency and speed are priorities.
+Model
+Pricing (1M Tokens)
+GPT-4o-Realtime-Preview-2024-12-17-Global
+ Text
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+ Audio
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+GPT-4o-Realtime-Preview-2024-12-17-US/EU – Data Zones
+ Text
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+ Audio
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+GPT-4o-Realtime-Preview-2024-12-17-Regional
+ Text
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+ Audio
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+GPT-4o-Mini-Realtime-Preview-2024-12-17-Global
+ Text
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+ Audio
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+GPT-4o-Mini-Realtime-Preview-2024-12-17-US/EU – Data Zones
+ Text
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+ Audio
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+GPT-4o-Mini-Realtime-Preview-2024-12-17-Regional
+ Text
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+ Audio
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+GPT-4o-Realtime-Preview-2024-10-01-Global
+ Text
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+ Audio
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+GPT-4o-Realtime-Preview-2024-10-01-US/EU – Data Zones
+ Text
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+ Audio
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+GPT-4o-Realtime-Preview-2024-10-01-Regional
+ Text
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+ Audio
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+Chat Completions API
+Featured in the Chat Completions API, the GPT 4o-Audio-Preview model processes and generates audio content. It supports advanced features like speech recognition and audio synthesis, ideal for asynchronous speech interactions and sentiment analysis. GPT-4o is the comprehensive, more powerful version designed for complex tasks, while GPT-4o Mini is a smaller, more affordable option ideal for simpler applications where cost-efficiency and speed are priorities.
+Model
+Pricing (1M Tokens)
+GPT-4o-Audio-Preview-2024-12-17-Global
+ Text
+ Input: $-
+ Output: $- 
+ Audio
+ Input: $-
+ Output: $- 
+GPT-4o-Audio-Preview-2024-12-17-US/EU – Data Zones
+ Text
+ Input: $-
+ Output: $- 
+ Audio
+ Input: $-
+ Output: $- 
+GPT-4o-Audio-Preview-2024-12-17-Regional
+ Text
+ Input: $-
+ Output: $- 
+ Audio
+ Input: $-
+ Output: $- 
+GPT-4o-Mini-Audio-Preview-2024-12-17-Global
+ Text
+ Input: $-
+ Output: $- 
+ Audio
+ Input: $-
+ Output: $- 
+GPT-4o-Mini-Audio-Preview-2024-12-17-US/EU – Data Zones
+ Text
+ Input: $-
+ Output: $- 
+ Audio
+ Input: $-
+ Output: $- 
+GPT-4o-Mini-Audio-Preview-2024-12-17-Regional
+ Text
+ Input: $-
+ Output: $- 
+ Audio
+ Input: $-
+ Output: $- 
+Sora in Azure OpenAI
+Sora is a multimodal generative AI model now available in Azure AI Foundry, designed to help creative teams bring ideas to life through seamless API-first integration. Built on Azure’s enterprise-grade infrastructure, it offers secure, scalable deployment for transforming concepts into high-quality visual content.
+Sora 2
+Model
+Size: Output Resolution
+Price per second
+Sora 2 Global
+ Portrait: 720x1280
+ Landscape: 1280x720 
+$-
+Sora
+Price per second
+1-5s
+6-10s
+11-15s
+16-20s
+480 Square Global
+$-
+$-
+$-
+$-
+480p Global
+$-
+$-
+$-
+$-
+720 Square Global
+$-
+$-
+$-
+$-
+720p Global
+$-
+$-
+$-
+$-
+1080 Square Global
+$-
+$-
+$-
+$-
+1080p Global
+$-
+$-
+$-
+$-
+GPT-Image Series
+GPT-Image models enhance DALL-E with better instruction following accurate text rendering, and support for image input and editing. The model is priced per token, with different pricing for text and image tokens.
+Model
+Pricing (1M Tokens)
+Pricing with Batch API (1M Tokens)
+Image-2.5-flare Global
+ Input Text: $-
+ Cached Input Text: $-
+ Input Image: $-
+ Cached Input Image: $-
+ Output Image: $- 
+N/A
+Image-2.5-sunburst Global
+ Input Text: $-
+ Cached Input Text: $-
+ Input Image: $-
+ Cached Input Image: $-
+ Output Image: $- 
+N/A
+GPT-Image-2 Global
+ Input Text: $-
+ Cached Input Text: $-
+ Input Image: $-
+ Cached Input Image: $-
+ Output Text: $-
+ Output Image: $- 
+N/A
+GPT-Image-1.5 Global
+ Input Text: $-
+ Cached Input Text: $-
+ Input Image: $-
+ Cached Input Image: $-
+ Output Text: $-
+ Output Image: $- 
+N/A
+GPT-Image-1.5 Data Zone
+ Input Text: $-
+ Cached Input Text: $-
+ Input Image: $-
+ Cached Input Image: $-
+ Output Text: $-
+ Output Image: $- 
+N/A
+GPT-Image-1-mini Global
+ Input Text: $-
+ Cached Input Text: $-
+ Input Image: $-
+ Cached Input Image: $-
+ Output Image: $- 
+N/A
+GPT-Image-1 Global
+ Input Text: $-
+ Cached Input Text: $-
+ Input Image: $-
+ Cached Input Image: $-
+ Output Image: $-
+N/A
+GPT-Image-1 Regional
+ Input Text: $-
+ Cached Input Text: $-
+ Input Image: $-
+ Cached Input Image: $-
+ Output Image: $-
+N/A
+GPT-Image-1 Data Zone
+ Input Text: $-
+ Input Image: $-
+ Output Image: $-
+N/A
+Image models
+Models
+Quality
+Resolution
+Price (per 100 images)
+Dall-E-3
+Standard
+1024 * 1024
+$-
+Standard
+1024 * 1792, 
+ 1792 * 1024
+$-
+Dall-E-3
+HD
+1024 * 1024
+$-
+HD
+1024 * 1792, 
+ 1792 * 1024
+$-
+Dall-E-2
+Standard
+1024 * 1024
+$-
+GPT-5.3 Series
+Model
+Pricing (1M Tokens)
+Priority Processing (1M Tokens)
+GPT-5.3 Codex Global
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+N/A
+GPT-5.2
+Model
+Pricing (1M Tokens)
+Priority Processing (1M Tokens)
+GPT-5.2 Codex Global
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+N/A
+GPT-5.1
+Model
+Pricing (1M Tokens)
+Priority Processing (1M Tokens)
+GPT-5.1-codex Global
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+N/A
+GPT-5.1-codex-max Global
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+N/A
+GPT-5.1-codex-mini Global
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+N/A
+GPT-5 series
+Model
+Pricing (1M Tokens)
+Priority Processing (1M Tokens)
+Pricing with Batch API (1M Tokens)
+GPT-5 Codex Global
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+N/A
+N/A
+Provisioned
+You can allocate and manage throughput for deployments, ensuring predictable performance and stable capacity. You are charged an hourly rate per model regardless of usage, but you can also secure additional savings through monthly and annual reservations. Discover how to transition your regional deployments and provisioned reservations to global and data zones on this Learn page. To understand if your desired model is available in your specific region for provisioned pricing please visit this Learn page or contact your local sales rep for more details.
+Model
+Min PTUs
+Per PTU Hourly pricing
+Per PTU Monthly Reservation Pricing
+Per PTU Yearly Reservation Pricing
+GPT-6.2 Astra (short context) Global
+ 15 
+ $- 
+ $- 
+ $- 
+GPT-6.2 Astra (short context) Data Zone
+ 15 
+ $- 
+ $- 
+ $- 
+GPT-6.2 Sol (short context) Global
+ 15 
+ $- 
+ $- 
+ $- 
+GPT-6.2 Sol (short context) Data Zone
+ 15 
+ $- 
+ $- 
+ $- 
+GPT-6.1 Sol (short context) Global
+ 15 
+ $- 
+ $- 
+ $- 
+GPT-6.1 Sol (short context) Data Zone
+ 15 
+ $- 
+ $- 
+ $- 
+GPT-6 Sol (short context) Global
+15
+$-
+$-
+$-
+GPT-6 Sol (short context) Data Zone
+15
+$-
+$-
+$-
+GPT-6 Astra (short context) Global
+15
+$-
+$-
+$-
+GPT-6 Astra (short context) Data Zone
+15
+$-
+$-
+$-
+GPT-5.6-sol (short context) Global
+15
+$-
+$-
+$-
+GPT-5.6-sol (short context) Data Zone
+15
+$-
+$-
+$-
+GPT-5.6 Sol (Short Context) Regional
+15
+$-
+$-
+$-
+GPT-5.6-terra (short context) Global
+15
+$-
+$-
+$-
+GPT-5.6-terra (short context) Data Zone
+15
+$-
+$-
+$-
+GPT-5.6 Terra (Short Context) Regional
+15
+$-
+$-
+$-
+GPT-5.5 Global
+15
+$-
+$-
+$-
+GPT-5.5 Data Zone
+15
+$-
+$-
+$-
+GPT-5.5 Regional
+15
+$-
+$-
+$-
+GPT-5.4 (<272k context length) Global
+15
+$-
+$-
+$-
+GPT-5.4 (<272k context length) Data Zone
+15
+$-
+$-
+$-
+GPT-5.4 (<272k context length) Regional
+15
+$-
+$-
+$-
+GPT-5.3 Codex Global
+15
+$-
+$-
+$-
+GPT-5.3 Codex Data Zone
+15
+$-
+$-
+$-
+GPT-5.3 Codex Regional
+15
+$-
+$-
+$-
+GPT-5.2 Codex Global
+15
+$-
+$-
+$-
+GPT-5.2 Codex Data Zone
+15
+$-
+$-
+$-
+GPT-5.2 Codex Regional
+15
+$-
+$-
+$-
+GPT-5.2 Global
+15
+$-
+$-
+$-
+GPT-5.2 Data Zones
+15
+$-
+$-
+$-
+GPT-5.2 Regional
+15
+$-
+$-
+$-
+GPT-5.1 Codex Global
+15
+$-
+$-
+$-
+GPT-5.1 Codex Data Zones
+15
+$-
+$-
+$-
+GPT-5.1 Codex Regional
+15
+$-
+$-
+$-
+GPT-5.1 Global
+15
+$-
+$-
+$-
+GPT-5.1 Data Zones
+15
+$-
+$-
+$-
+GPT-5.1 Regional
+15
+$-
+$-
+$-
+GPT-5-mini Global
+15
+$-
+$-
+$-
+GPT-5-mini Data Zones
+15
+$-
+$-
+$-
+GPT-5-mini Regional
+15
+$-
+$-
+$-
+GPT-5 Global
+15
+$-
+$-
+$-
+GPT-5 Data Zones
+15
+$-
+$-
+$-
+GPT-5 Regional
+15
+$-
+$-
+$-
+GPT-4.1 Global
+15
+$-
+$-
+$-
+GPT-4.1 Data Zones
+15
+$-
+$-
+$-
+GPT-4.1 Regional
+15
+$-
+$-
+$-
+GPT-4.1-mini Global
+15
+$-
+$-
+$-
+GPT-4.1-mini US/EU Data Zones
+15
+$-
+$-
+$-
+GPT-4.1-mini Regional
+15
+$-
+$-
+$-
+GPT-4.1-nano Global
+15
+$-
+$-
+$-
+GPT-4.1-nano US/EU Data Zones
+15
+$-
+$-
+$-
+GPT-4.1-nano Regional
+15
+$-
+$-
+$-
+o3-mini Global
+15
+$-
+$-
+$-
+o3-mini US/EU Data Zones
+15
+$-
+$-
+$-
+o3-mini Regional
+15
+$-
+$-
+$-
+o3 Global
+15
+$-
+$-
+$-
+o3 US/EU Data Zones
+15
+$-
+$-
+$-
+o3 Regional
+15
+$-
+$-
+$-
+o4-mini Global
+15
+$-
+$-
+$-
+o4-mini US/EU Data Zones
+15
+$-
+$-
+$-
+o4-mini Regional
+15
+$-
+$-
+$-
+GPT-4o Global
+15
+$-
+$-
+$-
+GPT-4o US/EU Data Zones
+15
+$-
+$-
+$-
+GPT-4o Regional
+15
+$-
+$-
+$-
+Fine-Tuned GPT-4o-Regional
+15
+$-
+$-
+$-
+GPT-4o Mini Global
+15
+$-
+$-
+$-
+GPT-4o Mini US/EU Data Zones
+15
+$-
+$-
+$-
+GPT-4o Mini Regional
+15
+$-
+$-
+$-
+Fine-Tuned GPT-4o-Mini Regional
+15
+$-
+$-
+$-
+Plan with the Pricing Calculator
+o3
+o3 is a powerful reasoning model from the o-series of reasoning models, pushing the frontier across coding, math, science, and visual perception. It excels in complex queries requiring multi-faceted analysis and performs strongly in visual tasks like analyzing images, charts, and graphics. The model features a 200K token context window and has a knowledge cutoff of June 2024.
+Model
+Pricing (1M Tokens)
+Pricing with Batch API (1M Tokens)
+o3 2025-04-16 Global
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+ Input: $-
+ Output: $- 
+o3 2025-04-16 Data Zone
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+ Input: $-
+ Output: $- 
+o3 2025-04-16 Regional
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+N/A
+o3 Mini
+The o3 mini is the updated version of o1 mini model. o3-mini is a fast, cost-efficient reasoning model tailored to coding, math, and science use cases.
+The o3-mini model now boasts an expanded context input window of 200K tokens and a maximum output of 100K tokens, providing ample space for complex and detailed responses. The o1 mini model has 128K context input. Both o3 and o1 models have a knowledge cutoff of October 2023.
+Model
+Pricing (1M Tokens)
+Pricing with Batch API (1M Tokens)
+o3 mini 2025-01-31 Global
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+ Input: $-
+ Output: $- 
+o3 mini 2025-01-31-US/EU – Data Zones
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+ Input: $-
+ Output: $- 
+o3 mini 2025-01-31 Regional
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+N/A
+o1-mini 2024-09-12 Global
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+N/A
+o1-mini 2024-09-12 US/EU – Data Zones
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+N/A
+o1-mini 2024-09-12 Regional
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+N/A
+Plan with the Pricing Calculator
+o4-mini
+o4-mini is a compact, efficient, and cost-effective reasoning model from OpenAI's o-series. It excels in math, coding, and visual tasks. The model features a 200K token context window and has a knowledge cutoff of June 2024.
+Model
+Pricing (1M Tokens)
+Pricing with Batch API (1M Tokens)
+o4-mini 2025-04-16 Global
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+ Input: $-
+ Output: $- 
+o4-mini 2025-04-16 Data Zone
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+ Input: $-
+ Output: $- 
+o4-mini 2025-04-16 Regional
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+N/A
+o1
+o1 is the new reasoning model series for complex tasks. The model has 200K context and an October 2023 knowledge cutoff.
+Model
+Pricing (1M Tokens)
+Pricing with Batch API (1M Tokens)
+o1 2024-12-17 Global
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+N/A
+o1 2024-12-17 US/EU – Data Zones
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+N/A
+o1 2024-12-17 Regional
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+N/A
+o1 preview 2024-09-12 Global
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+N/A
+o1 preview 2024-09-12 US/EU – Data Zones
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+N/A
+o1 preview 2024-09-12 Regional
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+N/A
+Plan with the Pricing Calculator
+Embedding models
+Models
+Per 1,000 tokens
+Ada
+$-
+Ada DataZone
+$-
+text-embedding-3-large
+$-
+text-embedding-3-large DataZone
+$-
+text-embedding-3-small
+$-
+text-embedding-3-small DataZone
+$-
+Built-in tools
+The Responses API and the Assistants API enable seamless interaction with tools like computer use, code interpreter, function calling, and file search, making it easy for developers to build AI agents.
+Tool
+Input
+Computer Use (Responses API only)
+ Input: $-/1M tokens
+ Output: $-/1M tokens 
+File Search Tool Call (Responses API only)
+$-/1K tool calls
+File Search*
+$-/GB of vector-storage per day (1 GB free)
+Code Interpreter**
+$-/session
+*GB refers to binary gigabytes, where 1 gb is 2^30 bytes.
+**If your assistant calls Code Interpreter simultaneously in two different threads, this would create two Code Interpreter sessions (2 * $-). Each session is active by default for one hour, which means that you would only pay this fee once if your user keeps giving instructions to Code Interpreter in the same thread for up to one hour.
+Inference cost (input and output) varies based on the GPT model used with each Assistant. If your assistant calls Code Interpreter simultaneously in two different threads, this would create two Code Interpreter sessions (2 * $-). Each session is active by default for one hour, which means that the price is for up to one hour of giving instructions to Code Interpreter in the same thread.
+Fine-tuning models
+Model
+Pricing
+o4-mini (Reinforcement fine-tuning)
+ Regional
+ Input: $-/1M tokens
+ Output: $-/1M tokens
+ Training: $-/hour
+ Hosting: $-/hour
+ Grader input:
+ GPT-4o: $-/1M tokens
+ o3-mini: $-/1M tokens
+ Grader cached input:
+ GPT-4o: $-/1M tokens
+ o3-mini: $-/1M tokens
+ Grader output:
+ GPT-4o: $-/1M tokens
+ o3-mini: $-/1M tokens
+Global
+ Input: $-/1M tokens
+ Output: $-/1M tokens
+ Training: $-/hour
+ Hosting: $-/hour
+ Grader input:
+ GPT-4o: $-/1M tokens
+ o3-mini: $-/1M tokens
+ Grader cached input:
+ GPT-4o: $-/1M tokens
+ o3-mini: $-/1M tokens
+ Grader output:
+ GPT-4o: $-/1M tokens
+ o3-mini: $-/1M tokens
+Developer
+ Input: $-/1M tokens
+ Cached Input: $-/1M tokens
+ Output: $-/1M tokens
+ Training: $-/hour
+GPT-4.1
+ Regional
+ Input: $-/1M tokens
+ Cached Input: $-/1M tokens
+ Output: $-/1M tokens
+ Training: $-/1M tokens
+ Hosting: $-/hour 
+Global
+ Input: $-/1M tokens
+ Cached Input: $-/1M tokens
+ Output: $-/1M tokens
+ Training: $-/1M tokens
+ Hosting: $-/hour 
+Developer
+ Input: $-/1M tokens
+ Cached Input: $-/1M tokens
+ Output: $-/1M tokens
+ Training: $-/1M tokens
+GPT-4.1-mini
+ Regional
+ Input: $-/1M tokens
+ Cached Input: $-/1M tokens
+ Output: $-/1M tokens
+ Training: $-/1M tokens
+ Hosting: $-/hour 
+Global
+ Input: $-/1M tokens
+ Cached Input: $-/1M tokens
+ Output: $-/1M tokens
+ Training: $-/1M tokens
+ Hosting: $-/hour 
+Developer
+ Input: $-/1M tokens
+ Cached Input: $-/1M tokens
+ Output: $-/1M tokens
+ Training: $-/1M tokens
+GPT-4.1-nano
+ Regional
+ Input: $-/1M tokens
+ Cached Input: $-/1M tokens
+ Output: $-/1M tokens
+ Training: $-/1M tokens
+ Hosting: $-/hour 
+Global
+ Input: $-/1M tokens
+ Cached Input: $-/1M tokens
+ Output: $-/1M tokens
+ Training: $-/1M tokens
+ Hosting: $-/hour 
+Developer
+ Input: $-/1M tokens
+ Cached Input: $-/1M tokens
+ Output: $-/1M tokens
+ Training: $-/1M tokens
+GPT-4o-2024-08-06
+ Regional
+ Input: $-/1M tokens
+ Cached Input: $-/1M tokens
+ Output: $-/1M tokens
+ Training: $-/1M tokens
+ Hosting: $-/hour 
+Global
+ Input: $-/1M tokens
+ Cached Input: $-/1M tokens
+ Output: $-/1M tokens
+ Training: $-/1M tokens
+ Hosting: $-/hour 
+Developer
+ Training: $-/1M tokens
+GPT-4o-mini
+ Regional
+ Input: $-/1M tokens
+ Cached Input: $-/1M tokens
+ Output: $-/1M tokens
+ Training: $-/1M tokens
+ Hosting: $-/hour 
+Global
+ Input: $-/1M tokens
+ Cached Input: $-/1M tokens
+ Output: $-/1M tokens
+ Training: $-/1M tokens
+ Hosting: $-/hour 
+Developer
+ Training: $-/1M tokens
+GPT-3.5-Turbo (16K)
+ Regional
+ Input: $-/1M tokens
+ Output: $-/1M tokens
+ Training: $-/1M tokens
+ Hosting: $-/hour 
+GPT OSS 20B
+ Regional
+ Input: $-/1M tokens
+ Output: $-/1M tokens
+ Training: $-/1M tokens
+ Hosting: $-/hour 
+Data Zone
+ Input: $-/1M tokens
+ Output: $-/1M tokens
+ Training: $-/1M tokens
+ Hosting: $-/hour 
+Speech Models
+Models
+Price
+Whisper
+$-/hour
+TTS (Text to Speech)
+$-/1M characters
+TTS HD
+$-/1M characters
+Computer-Using Agent (CUA)
+The Computer-Using Agent (CUA) is a specialized AI model that allows AI to interact with graphical user interfaces (GUIs), navigate applications, and automate multi-step tasks—all through natural language instructions. The CUA model can be used as a tool in the Responses API.
+Model
+Pricing
+computer-use-preview Global
+ Input: $-/1M tokens
+ Output: $-/1M tokens 
+Legacy Language Models
+Models
+Context
+Input (Per 1M Tokens)
+Output (Per 1M Tokens)
+GPT-3.5-Turbo-0301
+4K
+$-
+$-
+GPT-3.5-Turbo-0613
+4K
+$-
+$-
+GPT-3.5-Turbo-0613
+16K 
+$-
+$-
+GPT-3.5-Turbo-1106
+16K 
+$-
+$-
+GPT-3.5-Turbo-0125
+16K 
+$-
+$-
+GPT-3.5-Turbo-Instruct
+4K
+$-
+$-
+GPT-4-Turbo
+128K
+$-
+$-
+GPT-4-Turbo-Vision
+128K
+$-
+$-
+GPT-4
+8K 
+$-
+$-
+GPT-4
+32K
+$-
+$-
+Deep Research
+Deep Research enables developers and enterprises to automate complex research tasks with structured, citation-rich answers. It is suitable for building customer support bots, internal knowledge assistants, or market analysis tools. Deep Research delivers transparent, auditable insights grounded in real-time web data. Search context tokens are charged input token prices for the model being used. You’ll separately incur charges for Grounding with Bing Search and the base GPT model being used for clarifying questions.
+Model
+Pricing
+o3-deep research Global
+ Input: $-
+ Cached Input: $-
+ Output: $- 
+Open Source Models
+gpt-oss-120b offers a high-performing, open and controllable LLM—blending frontier reasoning skills with enterprise-grade flexibility and deployment autonomy.
+Model
+Pricing (1M Tokens)
+gpt-oss-120b
+ Input: $-
+ Output: $- 
+Base models
+Models
+Usage per 1,000 tokens
+Babbage-002
+$-
+Davinci-002
+$-
+Azure pricing and purchasing options
+Connect with us directly
+Get a walkthrough of Azure pricing. Understand pricing for your cloud solution, learn about cost optimization and request a custom proposal.
+ Talk to a sales specialist 
+See ways to purchase
+Purchase Azure services through the Azure website, a Microsoft representative, or an Azure partner.
+ Explore your options 
+Additional resources
+Azure OpenAI
+Learn more about Azure OpenAI features and capabilities.
+Pricing calculator
+Estimate your expected monthly costs for using any combination of Azure products.
+SLA
+Review the Service Level Agreement for Azure OpenAI.
+Documentation
+Review technical tutorials, videos, and more Azure OpenAI resources.
+Frequently asked questions
+ Frequently asked questions about Azure pricing 
+ How is Azure OpenAI Service priced? 
+Azure OpenAI Service offers pricing based on both Pay-As-You-Go and Provisioned Throughput Units (PTUs). Pay-As-You-Go allows you to pay for the resources you consume, making it flexible for variable workloads. PTUs offers a predictable pricing model where you reserve and deploy a specific amount of model processing capacity. This model is ideal for workloads with consistent or predictable usage patterns, providing stability and cost control.
+ Where is Azure OpenAI Service available? 
+Azure Products by Region | Microsoft Azure
+ What is the SLA for Azure OpenAI Service? 
+SLA for Azure AI Services | Microsoft Azure
+ How can I learn more about provisioned throughput units (PTUs)? 
+To learn more about PTUs and Azure OpenAI pricing please read PTU documentation or contact our sales specialist.
+Talk to a sales specialist for a walk-through of Azure pricing. Understand pricing for your cloud solution.
+ Request a pricing quote 
+Get free cloud services and a $200 credit to explore Azure for 30 days.
+ Try Azure for free 
+ Added to estimate. 
+ Press 'v' to view on calculator 
+ View on calculator 
+ Chat with Sales 
+Can we help you?
+ Chat Now 
+ No thanks 
+ What is Azure? 
+ Get started with Azure 
+ Global infrastructure 
+ Datacenter regions 
+ Trust your cloud 
+ Azure Essentials 
+ Customer stories 
+ Products 
+ Azure pricing 
+ Free Azure services 
+ Flexible purchase options 
+ FinOps on Azure 
+ Maximize ROI from AI 
+ Solutions 
+ Resources for accelerating growth 
+ Solution architectures 
+ Support 
+ Azure demo and live Q&A 
+ Software Development Companies 
+ Microsoft Marketplace 
+ Find a partner 
+ Documentation 
+ Blog 
+ Developer resources 
+ Students 
+ Events and Webinars 
+ Analyst reports, white papers, and e-books 
+ Videos 
+ What is cloud computing? 
+ What is cloud storage? 
+ What are databases? 
+ What is enterprise AI? 
+ What is IaaS? 
+ What are LLMs? 
+ What is serverless computing? 
+ What is SQL database? 
+ English (United States)
+ Your Privacy Choices
+ Consumer Health Privacy
+ Sitemap
+ Contact Microsoft
+ Privacy 
+ Manage cookies
+ Terms of use
+ Trademarks
+ Safety & eco
+ Recycling
+ About our ads

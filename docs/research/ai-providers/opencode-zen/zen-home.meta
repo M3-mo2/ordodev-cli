@@ -1,0 +1,6 @@
+requested_url: https://opencode.ai/zen
+final_url: https://opencode.ai/console/models
+http_status: 200
+content_type: text/html
+size_bytes: 154499
+fetched_at_utc: 2026-12-25T22:36:58Z

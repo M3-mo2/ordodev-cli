@@ -1,0 +1,31 @@
+HTTP/2 103 
+link: </_hcms/googlefonts/Inter/300.woff2>; as=font; rel=preload, </_hcms/googlefonts/Inter/400.woff2>; as=font; rel=preload, <https://sambanova.ai/hubfs/hub_generated/template_assets/1/186252707368/1797885076833/template_main.min.css>; as=style; rel=preload, <https://sambanova.ai/hubfs/hub_generated/template_assets/1/186432035155/1797885074467/template_child-style.min.css>; as=style; rel=preload, <https://sambanova.ai/hubfs/hub_generated/module_assets/1/188658016112/1785218031472/module_call-to-action-slider.min.css>; as=style; rel=preload, <https://sambanova.ai/hubfs/hub_generated/template_assets/1/186252707234/1797885076184/template_blog-card.min.css>; as=style; rel=preload, <https://sambanova.ai/hubfs/hub_generated/template_assets/1/186252738986/1797885080768/template_splide.min.css>; as=style; rel=preload, <https://sambanova.ai/hubfs/hub_generated/template_assets/1/186252914530/1797885082626/template_nav.min.css>; as=style; rel=preload
+
+HTTP/2 200 
+date: Fri, 25 Dec 2026 22:35:52 GMT
+content-type: text/html; charset=UTF-8
+set-cookie: __cf_bm=.35JAjiv7ytt21X43N11XNL9g4zDuHFPCihE2XBm6iA-1798238152.8600795-1.0.1.1-jx4cx2RbKWAlsFPSgqf7Q_.giSjEWNlppUJWP5ekFANAcVoF2x1tv_R6IjdDIwMTdU5vTeUxUchmhLwXiSTHY34JdhPLGRMLtPKAprK1TjZIVrrTJ5xJycl1TNOt6xxf; HttpOnly; SameSite=None; Partitioned; Secure; Path=/; Domain=sambanova.ai; Expires=Fri, 25 Dec 2026 23:05:52 GMT
+set-cookie: _cfuvid=gNNK5hrVQMqwUjurDoDy750AKa5MBsxb98K993al_Jk-1798238152.8600795-1.0.1.1-2Bp0LJY9.nMtOQBPuZvNvX5v0CorHjhy4teBLzc2SN4; HttpOnly; SameSite=None; Secure; Path=/; Domain=sambanova.ai
+cache-control: s-maxage=36000, max-age=5
+last-modified: Mon, 21 Dec 2026 20:32:11 GMT
+link: </_hcms/googlefonts/Inter/300.woff2>; rel=preload; as=font,</_hcms/googlefonts/Inter/400.woff2>; rel=preload; as=font,<https://sambanova.ai/hubfs/hub_generated/template_assets/1/186252707368/1797885076833/template_main.min.css>; rel=preload; as=style,<https://sambanova.ai/hubfs/hub_generated/template_assets/1/186432035155/1797885074467/template_child-style.min.css>; rel=preload; as=style,<https://sambanova.ai/hubfs/hub_generated/module_assets/1/188658016112/1785218031472/module_call-to-action-slider.min.css>; rel=preload; as=style,<https://sambanova.ai/hubfs/hub_generated/template_assets/1/186252707234/1797885076184/template_blog-card.min.css>; rel=preload; as=style,<https://sambanova.ai/hubfs/hub_generated/template_assets/1/186252738986/1797885080768/template_splide.min.css>; rel=preload; as=style,<https://sambanova.ai/hubfs/hub_generated/template_assets/1/186252914530/1797885082626/template_nav.min.css>; rel=preload; as=style
+strict-transport-security: max-age=31536000
+content-security-policy: upgrade-insecure-requests
+edge-cache-tag: CT-188317266825,CT-191547128995,P-23945802,CW-186252707452,CW-186252707459,CW-186252707462,CW-186252707463,CW-186252707469,CW-186252707471,CW-186252707475,CW-186252707477,CW-186252739142,CW-186252914725,CW-188658016112,CW-190305120413,CW-190772546594,CW-191584013089,CW-217598531242,CW-220430574087,CW-221569331728,CW-227967170346,E-186252707209,E-186252707234,E-186252707330,E-186252707348,E-186252707368,E-186252707395,E-186252707398,E-186252707401,E-186252707410,E-186252707440,E-186252738731,E-186252738930,E-186252738941,E-186252738960,E-186252738967,E-186252738986,E-186252739091,E-186252739092,E-186252739110,E-186252739126,E-186252914530,E-186252914543,E-186252914544,E-186252914585,E-186252914613,E-186252914615,E-186430006907,E-186430283690,E-186432035155,E-186852859909,E-190355971615,E-190539553717,E-204749699608,E-216113563692,E-218156878519,MENU-186850162844,PGS-ALL,SW-0,GC-186801211036,GC-186852840794,GC-188324195239,TS-186432034134
+referrer-policy: no-referrer-when-downgrade
+x-hs-cf-cache-status: HIT
+x-hs-cache-config: BrowserCache-5s-EdgeCache-180s
+x-hs-cache-control: s-maxage=36000, max-age=0
+x-hs-content-id: 188317266825
+x-hs-hub-id: 23945802
+x-hs-prerendered: Mon, 21 Dec 2026 20:32:11 GMT
+x-hs-cfworker-meta: {"contentType":"SITE_PAGE","resolver":"PreRenderedContentResolver"}
+x-hs-portal-id: 23945802
+vary: accept-encoding
+report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=pf5hR40zE%2BZZ660wiwR4jLhQQTt31aaxgqPNeW%2FSEEzWHbH6uRmOFkO9zpyIqKwSxhXxrYZJ9DC49AztiFvS3uDeOStFQXFawXi9pz%2F7HT%2FJlxw4t7r7nZFlxHGLlw%3D%3D"}]}
+nel: {"report_to":"cf-nel","success_fraction":0.01,"max_age":604800}
+server: cloudflare
+cf-ray: a6fb52475b449a53-PRG
+alt-svc: h3=":443"; ma=86400
+server-timing: earlyhints
+

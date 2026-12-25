@@ -1,0 +1,20 @@
+HTTP/2 200 
+age: 671
+cache-control: public
+cf-cache-status: HIT
+cf-ray: a6fb42d05d32bb97-FRA
+content-security-policy: worker-src 'self' blob:; object-src 'none'; base-uri 'self'; upgrade-insecure-requests; frame-ancestors 'self' https://dashboard.mintlify.com https://app.mintlify.com; form-action 'self'; default-src 'self' https:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https:; font-src 'self' data: https:; media-src 'self' data: blob: https:; frame-src 'self' blob: https:; connect-src 'self' data: https: wss:;
+content-type: text/plain; charset=utf-8
+date: Fri, 25 Dec 2026 22:25:19 GMT
+etag: W/"o4aNbV65qZgrvtZ_UUdslA4gj5AIUzNwxeBkaSORwus"
+server: Vercel
+strict-transport-security: max-age=63072000
+vary: accept-encoding
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-mintlify-client-version: 0.0.4616
+x-vercel-cache: MISS
+x-vercel-id: fra1:bom1:iad1::iad1::mk7th-1798237519379-d1ebbb49d4a6
+x-vercel-project-id: prj_yXOeaGKuDidfrNqkveqTlVxPRlX9
+x-version: dpl_FWAdMCowogPJkHdeXk6sf9MZRwSC
+

@@ -1,0 +1,28 @@
+HTTP/2 404 
+content-type: text/html
+content-security-policy: default-src *;base-uri 'self';font-src 'self' https: data:;form-action 'self' *.microsoft.com *.azure.cn *.pearsonvue.com;frame-ancestors docs.microsoft.com *.docs.microsoft.com learn.microsoft.com *.learn.microsoft.com labclient.labondemand.com portal.azure.com *.portal.azure.com portal.azure.us portal.azure.cn ai.azure.com *.ai.azure.com learn-video.azurefd.net docs.azure.cn *.onecloud.azure-test.net *.sharepoint.com localhost:3000 local.learn.microsoft-int.com;img-src * data: blob:;object-src 'none';script-src 'self' 'unsafe-inline' 'unsafe-eval' *.microsoft.com js.monitor.azure.com dc.services.visualstudio.com try-ppe.dot.net aznb-ame-prod.azureedge.net client-api.arkoselabs.com markdowneditor-public-e0gpfpcwcbbze3ag.b01.azurefd.net markdowneditor-PubDev-czdhe4dpdyaee6fj.b01.azurefd.net markdowneditor-external-Public-fmgmfefddycxdmfj.b01.azurefd.net MarkdownEditor-external-PubDev-dfgagughg7fub7h5.b01.azurefd.net h64.online-metrix.net *.clarity.ms;script-src-attr 'none';style-src 'self' 'unsafe-inline' *.microsoft.com aznb-ame-prod.azureedge.net try-ppe.dot.net MarkdownEditor-external-PubDev-dfgagughg7fub7h5.b01.azurefd.net markdowneditor-PubDev-czdhe4dpdyaee6fj.b01.azurefd.net markdowneditor-public-e0gpfpcwcbbze3ag.b01.azurefd.net markdowneditor-external-Public-fmgmfefddycxdmfj.b01.azurefd.net;upgrade-insecure-requests;worker-src 'self' blob: *.microsoft.com aznb-ame-prod.azureedge.net;media-src 'self' blob: *.microsoft.com *.azure.cn videoencodingpublic-hgeaeyeba8gycee3.b01.azurefd.net videoencodingpubdevwus.blob.core.windows.net videoencodingpublicwus.blob.core.windows.net
+cross-origin-opener-policy: unsafe-none
+cross-origin-resource-policy: cross-origin
+origin-agent-cluster: ?1
+referrer-policy: strict-origin-when-cross-origin
+x-content-type-options: nosniff
+x-dns-prefetch-control: off
+x-download-options: noopen
+x-frame-options: SAMEORIGIN
+x-permitted-cross-domain-policies: none
+x-xss-protection: 0
+x-buildversion: 0.4.03638.8436-61c025a6
+x-azure-ref: 20261225T222114Z-17cdd8797fcsmdphhC1FRAsghs0000000mg0000000006snz
+nel: {"report_to":"network-errors","max_age":604800,"success_fraction":0.01,"failure_fraction":1.0}
+report-to: {"group":"network-errors","max_age":604800,"endpoints":[{"url":"https://mdec.nelreports.net/api/report?cat=mdocs"}]}
+x-akamai-transformed: 0 - 0 -
+cache-control: must-revalidate, max-age=600, s-maxage=600
+expires: Fri, 25 Dec 2026 22:31:14 GMT
+date: Fri, 25 Dec 2026 22:21:14 GMT
+content-length: 18061
+akamai-cache-status: Miss from child, Miss from parent
+strict-transport-security: max-age=31536000; includeSubDomains; preload
+set-cookie: MSAKBC=3511b757ad31396c154060ca41829acb; path=/; domain=.learn.microsoft.com; Secure
+set-cookie: ak_bmsc=B69FFF624F8732C7FC487DB636AC42FE~000000000000000000000000000000~YAAQfpMRAmp/sHSiAQAAo0JLrwJvO++/+FZi9mTJgQ4b/AUQXu9ULU7rH57fbO8hL70/hW0Gi2kHpDqQv3SG3Z1Vi58D80XBvBGha0Mr0aUwayVTmMRYbmqcqqPFE64phDNHjzE2W+WqAPvZD89PR9uunkUQEqQ9y+vFGoytSBkthnOsmUuxGfBadtgRO1Vysxe0fvkSrfoQDUB6v11KeNe17Q80U3AQsozm9THegxaNbsfxIfN3Pc7DRmVq+qo9GxiipNM+IJ331O1QGIHiQ9jHeLd7V/WaAm5Lbf9CGD7+QGHghxHYzD3GirSyRTQAJ8Rj368G89EKGkKT+Wq8ISUp+/+0tch7JhVF2/JmPPp/nmBdtWyPeowgRvLVCA3ws+xV/WY1wLbyRExpToF5Tw==; Domain=.microsoft.com; Path=/; Expires=Sat, 26 Dec 2026 00:21:14 GMT; Max-Age=7200; HttpOnly
+set-cookie: bm_mi=89E545FB74AACDA81F8F2D3920460F0C~YAAQfpMRAmt/sHSiAQAAo0JLrwKRG+2pmav7BODen5Tg7IX/6eTzZT4mA1QpEbixfFZqExwkYgTKWQTHJFQi0SuL3WSYBYDnkqrxDCIOsrLMAH4dHHQadPfrmqZ+Jx4uzhTjWkDduMjbPi3VB6sBt+Bj99fUww4oMlT0nvjs8QD3/X8QoDQz5RKjj2feoj32161MNbvEnFr0eOP767lKe2Nxwc3HAKuSS3Zb4qbIbWJkzUPBbSmtWmXgSQy0Dzqx+3jpDL4lfpOFuXPJLFXcwS+L5puvCdyXKzTTDseFhNzwCyGQ5zjP7StarN90+lbbjcf8JtB1yzvLiJFi/LcheFonT+5a75y5PZOU7yDouMlxNFScguHlRMTQg8QT1v657wo8quA=~1; Domain=.microsoft.com; Path=/; Expires=Fri, 25 Dec 2026 22:21:14 GMT; Max-Age=0; Secure
+

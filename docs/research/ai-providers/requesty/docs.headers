@@ -1,0 +1,61 @@
+HTTP/2 308 
+date: Fri, 25 Dec 2026 22:21:22 GMT
+content-type: text/plain; charset=UTF-8
+cache-control: no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0
+cf-cache-status: DYNAMIC
+x-version: dpl_FWAdMCowogPJkHdeXk6sf9MZRwSC
+content-security-policy: worker-src 'self' blob:; object-src 'none'; base-uri 'self'; upgrade-insecure-requests; frame-ancestors 'self' https://dashboard.mintlify.com https://app.mintlify.com; form-action 'self'; default-src 'self' https:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https:; font-src 'self' data: https:; media-src 'self' data: blob: https:; frame-src 'self' blob: https:; connect-src 'self' data: https: wss:;
+expires: 0
+link: </llms.txt>; rel="llms-txt", </llms-full.txt>; rel="llms-full-txt", </.well-known/api-catalog>; rel="api-catalog", </.well-known/mcp/server-card.json>; rel="mcp-server-card", </.well-known/agent-card.json>; rel="agent-card", </.well-known/agent-skills/index.json>; rel="agent-skills", </index.md>; rel="alternate"; type="text/markdown"
+location: /quickstart
+pragma: no-cache
+server: cloudflare
+server-timing: data;dur=28, total;dur=29
+server-timing: cfCacheStatus;desc="DYNAMIC"
+server-timing: cfEdge;dur=14,cfOrigin;dur=277
+strict-transport-security: max-age=63072000
+vary: accept, accept-encoding, User-Agent
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-llms-txt: /llms.txt
+x-mint-proxy-version: 1.0.0-prod
+x-mintlify-client-version: 0.0.4616
+x-served-version: dpl_FWAdMCowogPJkHdeXk6sf9MZRwSC
+x-vercel-cache: MISS
+x-vercel-id: fra1:fra1:iad1::iad1::k25cc-1798237282176-d8748c3457de
+x-vercel-project-id: prj_yXOeaGKuDidfrNqkveqTlVxPRlX9
+report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=tHYsJnFdziOCCybbU6kFxswKET5j3X16Z9jxBJH%2Fcah3w4jKl%2FmwX5GQDvl7vjIJgiYyJVASj8FCtiUiyG29YF4F1IQxYF0LCibQRCZMe44H2ywzOBEz9YqOuk0wa3uhbaw%3D"}]}
+nel: {"report_to":"cf-nel","success_fraction":0.0,"max_age":604800}
+cf-ray: a6fb3d054b4d710d-PRG
+
+HTTP/2 200 
+date: Fri, 25 Dec 2026 22:21:22 GMT
+content-type: text/html; charset=utf-8
+age: 10375
+cache-control: no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0
+cf-cache-status: DYNAMIC
+x-version: dpl_FWAdMCowogPJkHdeXk6sf9MZRwSC
+nel: {"report_to":"cf-nel","success_fraction":0.0,"max_age":604800}
+content-security-policy: worker-src 'self' blob:; object-src 'none'; base-uri 'self'; upgrade-insecure-requests; frame-ancestors 'self' https://dashboard.mintlify.com https://app.mintlify.com; form-action 'self'; default-src 'self' https:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https:; font-src 'self' data: https:; media-src 'self' data: blob: https:; frame-src 'self' blob: https:; connect-src 'self' data: https: wss:;
+expires: 0
+last-modified: Fri, 25 Dec 2026 19:37:24 GMT
+link: </_mintlify/assets/index-9QYkK08c.css?dpl=dpl_FWAdMCowogPJkHdeXk6sf9MZRwSC>; rel=preload; as=style; crossorigin, </_mintlify/assets/index-CmdyOlDM.js?dpl=dpl_FWAdMCowogPJkHdeXk6sf9MZRwSC>; rel=modulepreload; crossorigin; fetchpriority=low, </_mintlify/assets/fonts/inter/Inter-latin.woff2>; rel=preload; as=font; type=font/woff2; crossorigin, </llms.txt>; rel="llms-txt", </llms-full.txt>; rel="llms-full-txt", </.well-known/api-catalog>; rel="api-catalog", </.well-known/mcp/server-card.json>; rel="mcp-server-card", </.well-known/agent-card.json>; rel="agent-card", </.well-known/agent-skills/index.json>; rel="agent-skills", </quickstart.md>; rel="alternate"; type="text/markdown"
+pragma: no-cache
+server: cloudflare
+server-timing: data;dur=78, mdx;dur=61, render;dur=25, total;dur=170
+server-timing: cfCacheStatus;desc="DYNAMIC"
+server-timing: cfEdge;dur=12,cfOrigin;dur=49
+strict-transport-security: max-age=63072000
+vary: accept, accept-encoding, User-Agent
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-llms-txt: /llms.txt
+x-mint-proxy-version: 1.0.0-prod
+x-mintlify-client-version: 0.0.4616
+x-served-version: dpl_FWAdMCowogPJkHdeXk6sf9MZRwSC
+x-vercel-cache: BYPASS
+x-vercel-id: fra1:iad1::iad1::fnbtz-1798237282450-b8b749e3daba
+x-vercel-project-id: prj_yXOeaGKuDidfrNqkveqTlVxPRlX9
+report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=hb72ZYUnN%2BrAQhuzIdWtVLZ4EIka%2BAM0DICxQr96ZisPimptTfFG5JmhVD9XHK0Tqbr4aL2IUE8Kyufo1HHn25RQcZsUYD6DhsQ5Liob1gxBxL3MDbuJl9CoLdPIl%2BCsGUg%3D"}]}
+cf-ray: a6fb3d073bfa710d-PRG
+

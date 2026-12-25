@@ -1,0 +1,164 @@
+Nebius Token Factory
+Skip to main content
+[img:Logo] 
+Products
+Managed InferenceAgentic SearchHuman Validation
+AI OrchestrationServerless AIApplicationsDataOpsModelOps
+ComputeNetworkingAI storagePowered by NVIDIA
+Solutions
+Scientific AI & HealthcareMedia & EntertainmentRetail & CommercePhysical AI & RoboticsFinancial services
+AI agentsVision AIKnowledge managementDocument intelligence
+Pre-trainingPost-trainingInferenceSimulation
+Why Nebius
+Customer storiesTrust centerPartner ecosystemResearch and developmentTechnical support
+Nebius FellowsStartup programResearch grantsEarly Talent ProgramPhD Fellowship Program
+Revolut on the Inference Frontier
+Developers
+Builder programCookbooksCertification
+BlogEventsRelease notes
+Nebius AI CloudNebius Token Factory
+Pricing
+AI Cloud PricingLive Spot PVM Pricing
+Company
+About NebiusSustainabilityNewsroomCareersNebius AcademyContacts
+Investors
+Investor hubFinancialsSEC filingsShareholder meetingsGovernanceStock dataInvestors eventsSubscriptions
+Contact sales
+Log in
+Run open models at production scale
+Access leading open models, optimize inference, choose how you deploy, and adapt models with your own data — all through one platform.
+Start freeTalk to sales
+Discover the latest open models
+Compare leading text, code and reasoning models, then choose the right fit for your workload. Explore all models
+GLM-5.4
+Review code, trace failing tests and compare tool results in a single 1M-token context window.
+View GLM-5.4
+Kimi K3.1 Pro
+Build agents that read screenshots alongside code and call tools to carry out multi-step tasks.
+View Kimi K3.1 Pro
+DeepSeek V4.1 Flash 1017 fast
+Extract data from screenshots and text, then return structured JSON that matches your application’s schema.
+View DeepSeek V4.1 Flash
+From model access to production in one platform
+Everything you need to serve, scale and improve open models — without stitching together separate tools
+Optimized inference
+Run open models on serving stacks tuned for latency, throughput and cost.
+Explore optimized inference
+Scalable infrastructure
+Move from early testing to sustained production traffic on infrastructure built for demanding AI workloads.
+Explore scalable infrastructure
+Post-training
+Adapt open models with your own data, then deploy the resulting model on Token Factory.
+Explore post-training
+Choose how you deploy
+Start quickly with serverless inference, or choose dedicated capacity for greater production control.
+Serverless inference
+Explore models and start building through a familiar API, without planning infrastructure upfront.
+Best for: evaluation, prototyping and variable workloads.
+Start nowRead the quickstart
+Dedicated endpoints
+Run models on isolated capacity when you need greater control over performance, scaling, model configuration or regional placement.
+Best for: sustained traffic, custom models and production-critical workloads
+ExploreTalk to sales
+Built for real production workloads
+Put open models to work across high-value applications.
+Coding agents
+Build code generation, review, debugging and agentic software-development experiences.
+Explore AI agents
+AI search
+Build agents that can retrieve, verify and reason over current information.
+Explore agentic search
+Fraud and risk
+Use AI agents to investigate complex signals, support risk workflows and keep human review in the loop.
+Explore AI for financial services
+Proven in production
+See how teams use Token Factory to run demanding AI workloads at scale.
+Revolut is powering FinCrime agents and a support-chat system at global scale.
+Up to 1.2 million support tickets per month
+Read the Revolut story
+Sword Health scales Dawn from a 30B model to 200B+ while keeping safety-sensitive conversations responsive.
+Tail latency: over 20 seconds → under 12 seconds
+Read the Sword Health story
+Build on open models. Keep control of what matters
+Choose the models that fit your workload, deploy them the way your product needs, and improve them with your own data. Token Factory gives you one path from first experiment to production.
+Start freeTalk to sales
+ (opens in a new tab)
+ (opens in a new tab)
+ (opens in a new tab)
+ (opens in a new tab)
+Subscribe to updates
+First nameLast name
+EmailSubscription topics
+Nebius product and eventsNebius Group news
+I agree to receive marketing communications from Nebius, subject to the Privacy Policy. (opens in a new tab)
+Subscribe
+ (opens in a new tab)
+ (opens in a new tab)
+ (opens in a new tab)
+ (opens in a new tab)
+Products
+Managed Inference
+Agentic Search
+Human Validation
+AI Orchestration
+Serverless AI
+DataOps
+ModelOps
+Compute
+Networking
+AI Storage
+Service status
+Infrastructure
+Site selection
+Partnerships
+Solutions
+Scientific AI and Healthcare
+Media & Entertainment
+Retail & Commerce
+Physical AI & Robotics
+Agents & Copilots
+Vision AI
+Pre-Training
+Post-Training
+Inference
+Simulation
+Pricing
+AI Cloud pricing
+Token Factory pricing
+Programs
+Partner program
+Startup program
+PhD Fellowship
+Research grants
+Nebius Fellows
+Resources
+Blog
+Events & webinars
+Customer stories
+Feature requests
+Nebius for AI Builders
+Tech docs
+Nebius AI Cloud
+Nebius Token Factory
+Legal
+Legal documents
+Report abuse
+DMCA notice
+Security and compliance
+Trust center
+Company
+About
+Investor Hub
+Sustainability
+Nebius Academy
+Newsroom
+Careers
+Contacts
+Corporate policies
+Terms of use
+Manage cookies
+Cookie policy
+ (opens in a new tab)
+Privacy policy
+ (opens in a new tab)
+© 2026 Nebius B.V.

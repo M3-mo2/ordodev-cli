@@ -1,0 +1,37 @@
+Build with Targon | Targon Documentation
+Skip to main content
+[img:Targon] Docs
+GuidesAPICLISDKProviders
+Welcome
+Sandboxes
+Virtual Machines
+Bare Metal
+Compute Resources
+How to Pay
+Build with Targon
+Targon is a platform for secure GPUs on a lightning-fast infrastructure.
+We provide a easy-to-use API, SDK, and CLI for managing your workloads.
+Get Started in Minutes
+Targon documentation including general guides and specific sections.
+Guides
+Platform concepts, sandboxes, compute, and workflows.
+API
+REST API for sandboxes, workloads, templates, and inventory.
+CLI
+Deploy, run, and manage workloads from the terminal.
+SDK
+Python SDK for images, compute tiers, and container builds.
+Providers
+Miner, validator, and integration references.
+Guides
+Every guide in the main Targon documentation section.
+Sandboxes
+Short-lived isolated environments with terminal and desktop access.
+Virtual Machines
+Confidential GPU VMs with Intel TDX and direct SSH.
+Bare Metal
+Dedicated physical servers by region with direct SSH.
+Compute resources
+CPUs GPUs memory and selecting shapes.
+Sandboxes
+[img:Targon]

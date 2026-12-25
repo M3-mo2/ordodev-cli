@@ -1,0 +1,439 @@
+Requesty: AI Gateway & LLM Router for 600+ Models
+[img:Requesty] 
+Product
+Solutions
+ModelsRankingsCustomersPricing
+Resources
+Docs
+Sign inGet started free
+The AI Gateway for Production
+Access 600+ models through one API with routing and failover, spend limits, governance and full observability of every request.
+Get started free Speak to founders
+Or email us at sales@requesty.ai
+app.requesty.ai/analytics
+R
+Requesty
+Balance
++ Top Up
+$4,182.14
+OBSERVABILITY
+Analytics
+Leaderboard
+Logs
+Audit Logs
+AI GATEWAY
+Model Library
+Model Discovery
+MCP Gateway
+CONFIGURATIONS
+Prompt Library
+API Keys
+Routing Policies
+Bring Your Own Keys
+My Groups
+ADMIN
+Admin Panel
+Settings
+T
+Thibault Jaigu
+Analytics
+7 Days30 DaysThis Month
+General
+Advanced
+Security
+Cost Overview$445.95
+Request Volume123,200
+Token Usage30.4M
+Total Request Latency407ms
+Model Usage5 models
+Model
+Requests
+Tokens
+Cost
+Avg Latency
+opus-5
+42,180(34.2%)
+18.4M(38.0%)
+$163.15
+892ms
+gpt-5.6-sol
+31,420(25.5%)
+12.8M(26.4%)
+$114.70
+445ms
+gemini-3.7-flash
+24,100(19.6%)
+9.6M(19.8%)
+$81.20
+512ms
+deepseek-v4-flash
+15,600(12.7%)
+5.2M(10.7%)
+$52.90
+380ms
+glm-5.3
+9,900(8.0%)
+2.4M(5.0%)
+$34.00
+310ms
+Trusted by teams at
+[img:Deutsche Bahn] 
+[img:ZoomInfo] 
+[img:Amadeus] 
+[img:Mango] 
+[img:Chargebee] 
+[img:Mozart.ai] 
+[img:PWC] 
+[img:Capgemini] 
+[img:Lendable] 
+[img:Sage] 
+[img:Siemens] 
+[img:Appnovation] 
+[img:Deutsche Bahn] 
+[img:ZoomInfo] 
+[img:Amadeus] 
+[img:Mango] 
+[img:Chargebee] 
+[img:Mozart.ai] 
+[img:PWC] 
+[img:Capgemini] 
+[img:Lendable] 
+[img:Sage] 
+[img:Siemens] 
+[img:Appnovation] 
+600+
+Models
+99.25%
+Success with fallback policies
+4
+Regional gateways
+225B+
+Tokens/day
+Your AI ops, at a glance
+Heatmaps, cost breakdowns, cache gauges across all your AI providers. Sample data.
+Total Requests
+143.2K
++18.7%vs last month
+Across all providers and models. Peak: 8.2K/hr at 14:00 UTC.
+Total Cost
+$1,247
+-12.3%vs last month
+Down from $1,422 last month thanks to auto caching and a cheaper model on two routes.
+Cache Hit Rate
+78.6%
++4.2%vs last month
+111.8K cache hits saved $978 this month. Auto caching enabled.
+Failovers
+3
+30 days
+Auto-failover rerouted traffic 3 times. Zero downtime for your users.
+Latency Distribution
+low
+med
+high
+<50ms
+<200ms
+<500ms
+<1s
+<2s
+>2s
+0003060912151821
+<50ms
+<200ms
+<500ms
+<1s
+<2s
+>2s
+00061218
+Cache Performance
+78.6%
+Hit Rate
+111.8K
+Hits
+30.4K
+Misses
+$978
+Saved
+Daily Cost by Model
+7 days30 days90 days
+MonTueWedThuFriSatSun
+opus-5
+gpt-5.6-sol
+gemini-3.7-flash
+deepseek-v4-flash
+glm-5.3
+By Model
+opus-5
+$42634.2%
+gpt-5.6-sol
+$31825.5%
+gemini-3.7-flash
+$24419.6%
+deepseek-v4-flash
+$15912.7%
+glm-5.3
+$1008%
+Total 143.2K requests$1,247
+🐍Python⬢Node.js//cURL
+from openai import OpenAI
+client = OpenAI(
+ base_url="https://router.requesty.ai/v1",
+ api_key="your-requesty-key"
+)
+response = client.chat.completions.create(
+ model="anthropic/claude-opus-5",
+ messages=[{"role": "user", "content": "Hello!"}]
+)
+print(response.choices[0].message.content)
+Plug & Play
+Integrate in
+a minute
+Integrate Requesty in just 3 lines of code. No changes to your existing stack. Use the OpenAI SDK you already know.
+OpenAI-compatible API, works with any SDK
+No vendor lock-in. Switch models with one line
+Automatic failover & load balancing included
+Routing
+Route every request
+Fail over, load balance or route by latency across 600+ models, and choose the region with the base URL. No retry logic in your app.
+Geo-Based RoutingPick Cheapest, Balanced, Fastest or Most reliable, or set your own weights. Requesty re-ranks your models on every request from live latency, success rate and price.Route requests to the nearest region automatically. EU data stays in Frankfurt, US in Virginia, APAC in Singapore. Full data residency compliance.
+FailoverPick Cheapest, Balanced, Fastest or Most reliable, or set your own weights. Requesty re-ranks your models on every request from live latency, success rate and price.When a provider errors or rate limits you, the request moves to the next model in your chain. Your app never sees the 429.
+Latency RoutingPick Cheapest, Balanced, Fastest or Most reliable, or set your own weights. Requesty re-ranks your models on every request from live latency, success rate and price.Each request goes to the model that has been fastest over the last hour, scored on time to first token and output speed.
+Auto RoutingPick Cheapest, Balanced, Fastest or Most reliable, or set your own weights. Requesty re-ranks your models on every request from live latency, success rate and price.A decision model reads the first message and picks the route you described for it. Easy requests go to a fast model, hard ones to your strongest.
+Advanced RoutingPick Cheapest, Balanced, Fastest or Most reliable, or set your own weights. Requesty re-ranks your models on every request from live latency, success rate and price.Pick Cheapest, Balanced, Fastest or Most reliable, or set your own weights. Requesty re-ranks your models on every request from live latency, success rate and price.
+Load BalancingPick Cheapest, Balanced, Fastest or Most reliable, or set your own weights. Requesty re-ranks your models on every request from live latency, success rate and price.Split traffic across models by the shares you set, for example 70/30. Requests in the same trace stay on the same model.
+See routing and failover
+Geo-Based Routing
+Live
+eu-central-1
+Frankfurt
+Primary
+Latency: 12ms
+Requests: 14.2K/min
+us-east-1
+Virginia
+Active
+Latency: 8ms
+Requests: 22.1K/min
+ap-southeast-1
+Singapore
+Active
+Latency: 18ms
+Requests: 6.8K/min
+Data Residency
+EU requests → eu-central-1 only
+Spend Management
+See where the money goes, then cap it
+Hard limits per key, user, team and organization, alerts before a limit hits or a key leaks, and every dollar attributed to the model, team and customer that spent it.
+Hard Spend LimitsMonthly limits per API key, user, team or organization. At the limit the gateway stops spending, so the month ends without surprises.Monthly limits per API key, user, team or organization. At the limit the gateway stops spending, so the month ends without surprises.
+Alerts and Leaked KeysMonthly limits per API key, user, team or organization. At the limit the gateway stops spending, so the month ends without surprises.Alerts at the budget thresholds you choose, and a flag when a key looks leaked or shared. Expire a suspect key in one click.
+Cost AttributionMonthly limits per API key, user, team or organization. At the limit the gateway stops spending, so the month ends without surprises.Cost by model, team, user and key out of the box. Tag requests with your own metadata to split by feature or end customer.
+Automatic CachingMonthly limits per API key, user, team or organization. At the limit the gateway stops spending, so the month ends without surprises.One flag places the cache breakpoints for you, up to 90% off repeated context. Sessions stay on one provider, so the cache holds.
+See spend management
+Spend Limits
+ORG
+Organization Limit
+Monthly, all teams
+Budget$21,000 / $50,000
+TEAM
+Engineering
+Group limit, monthly
+Budget$3,250 / $5,000
+USER
+sarah@acme.com
+User limit: $180 / $250 this month
+KEY
+rq_live_****7f2a
+Key limit: $412 / $750 | Production checkout agent
+Governance
+Define and enforce the rules
+Decide which models and regions each team can use, mask PII before it reaches a provider, hand auditors the evidence, and sync your teams from Entra.
+Access Lists and RegionsChoose which models each team and key can use, keep the organization on the EU gateway, and require zero data retention models.Choose which models each team and key can use, keep the organization on the EU gateway, and require zero data retention models.
+PII and Secrets GuardrailsChoose which models each team and key can use, keep the organization on the EU gateway, and require zero data retention models.Scan prompts for personal data and credentials before they reach a provider. Report first, then mask, org wide or per team.
+Audit Log and EvidenceChoose which models each team and key can use, keep the organization on the EU gateway, and require zero data retention models.Policy edits, key events and guardrail findings, logged as they happen. Export the compliance report as PDF or verifiable JSON.
+SSO and Directory SyncChoose which models each team and key can use, keep the organization on the EU gateway, and require zero data retention models.Entra ID, Okta or any SAML or OIDC provider. Groups stay in sync with Requesty, and offboarding someone revokes their keys.
+See governance and guardrails
+Groups
+Allowed regions: EU, US
+Group
+Members
+Access list
+Region
+Engineering
+24
+Engineering models · 18 models
+EU
+Support
+32
+Support models · 4 models
+EU
+Research
+15
+All approved · 42 models
+EU+US
+Legal
+6
+EU residency · 7 models
+EU
+Admin
+Group admin
+Member
+Zero data retention: required
+Observability
+Every request, traced and attributed
+Logs and traces for every call, sessions stitched back together, and usage tagged to the user, end customer or pull request it served.
+Logs and TracesTag requests with a user, an end customer, a branch or a pull request using headers. Every chart filters by it, no SDK needed.Every request logged with model, provider, tokens, cost, latency and finish reason. Pass a trace_id to group an agent run.
+Performance MonitoringTag requests with a user, an end customer, a branch or a pull request using headers. Every chart filters by it, no SDK needed.P50 to P99 latency, time to first token and error rates per model and provider, so a regression points at a route.
+AttributionTag requests with a user, an end customer, a branch or a pull request using headers. Every chart filters by it, no SDK needed.Tag requests with a user, an end customer, a branch or a pull request using headers. Every chart filters by it, no SDK needed.
+Sessions and AgentsTag requests with a user, an end customer, a branch or a pull request using headers. Every chart filters by it, no SDK needed.Requests are stitched back into the session they came from automatically. See latency, cost and success per agent and tool.
+See observability and analytics
+Tracetrace_id: run_8f21
+LogsTraces
+Steps
+6
+Duration
+18.4s
+Tokens
+212K
+Cost
+$0.84
+opus-5
+tool_calls
+4.1s
+opus-5
+tool_calls
+2.8s
+gpt-5.6-sol
+429, failed over
+0.4s
+opus-5
+tool_calls
+3.3s
+gemini-3.7-flash
+stop
+1.6s
+opus-5
+stop
+4.4s
+user_id: u_1042X-Requesty-Customer: acme-corpX-Requesty-Branch: feat/checkout
+MCP Gateway
+Give each agent only the tools it needs
+Register every MCP server once and point every AI tool at one URL. Turn tools on one by one, group servers into profiles so each agent sees only its own, and let each member sign in to a server as themselves.
+See the MCP GatewaySet it up in the docs
+One tool call through the gatewayDana · Claude Code
+DClaude Code
+POST
+router.requesty.ai
+/v1/mcp/coding
+Bearer <Requesty key>
+tools/call search_code
+1One URL for every server
+GitHub/coding
+Context7/coding
+Linear
+Notion
+Every server behind one URL; a profile URL shows only its own.
+2Only the tools you pick
+search_code
+get_file_contents
+list_pull_requests
+create_or_update_file
+merge_pull_request
+resolve-library-id
+get-library-docs
+Tools you leave off are never listed to the agent.
+3Signs in as the right person
+GitHubOAuth (per user)
+Runs as
+dana-acme
+Dana's own GitHub account
+One shared key, or each member connects their own account.
+No extra charge for MCP calls.
+Customers
+See it in production
+Three different reasons to put a gateway in front of your models: scale, sovereignty, and growing across 13 providers on one integration.
+[img:ZoomInfo] |B2B Intelligence
+How ZoomInfo Stopped 1,300+ Engineers from Accessing AI Providers Directly
+We evaluated over 7 different gateways and ended up with Requesty for their enterprise readiness and configurability.
+[img:Arkady Landes] 
+Arkady Landes
+DevOps Director
+1,300+engineers on a single gateway
+2 weeksto full deployment
+Read the story
+[img:anwalt.de] |Legal Tech
+How anwalt.de, Germany's Largest Legal Marketplace, Powers Multi-Model AI on EU Sovereign Infrastructure with Requesty
+77Btokens processed
+2.45Mrequests routed, 100% EU
+Read the story
+[img:Ethira] |Information Security
+How Ethira Scaled an EU-First AI Platform Across 13 Providers with Requesty
+4.4xrequest growth in seven months
+93%of traffic on EU regional routing
+Read the story
+All case studies
+Review and residency
+Built to survive procurement
+The questions security and legal ask, answered before they ask them.
+Type I held
+SOC 2 Type I, Type II under audit
+We hold SOC 2 Type I and are in the audit period for Type II. Controls are in place and documented; status is on the trust page.
+Contractual
+GDPR, DPA on request
+An Article 28 DPA, signed on request at any spend, with sub-processors listed.
+Regional
+EU residency
+Frankfurt, on AWS eu-central-1, via router.eu.requesty.ai.
+Retention
+Zero data retention, enforced
+Require zero data retention models for the whole organization, and anything else is refused. 131 of the EU model endpoints qualify.
+Pricing
+One number, added to each top-up
+No per-seat pricing, no minimum spend. You pay for what your application spends, plus 5%.
+Pay as you go
+5% fee on top of credit top-ups
+Routing, failover, caching, spend limits, alerts and analytics on every plan. Guardrails are billed per token scanned. No seat fees.
+See pricing
+Enterprise
+Volume discounts and committed spend
+SSO with Entra or Okta directory sync, groups, role scoped logs, guardrails included, a DPA on request and a named contact.
+Speak to founders
+FAQ
+Questions & Answers
+What is Requesty?
+An AI gateway between your app and 600+ models. Change your base URL to router.requesty.ai and get routing and failover, spend limits, governance and observability on every request.
+How do I integrate?
+One line of code: client = OpenAI(base_url='https://router.requesty.ai/v1', api_key='your-key'). Works with the OpenAI and Anthropic SDKs and any OpenAI-compatible framework.
+How does routing work?
+Create a policy in the dashboard and call it as model="policy/name". A policy is a failover chain, a weighted load balance or a latency policy, and policies can be nested. Changing the chain needs no deploy.
+How do I control spend?
+Set monthly limits per API key, user, team and organization, with email or webhook alerts at the thresholds you choose. Auto caching cuts up to 90% on repeated context, and moving a route to a cheaper model is a string change.
+Does it work with our identity provider?
+Yes. Sign in with Microsoft Entra ID, Okta or any SAML or OIDC provider. With directory sync, Entra groups stay in sync with Requesty groups, and deprovisioning a user revokes their API keys.
+Can we keep traffic in the EU?
+Yes. Send requests to router.eu.requesty.ai in Frankfurt and an admin can restrict the organization to the EU gateway, so requests through any other endpoint are rejected. You can also require zero data retention models.
+Can I see which user, customer or pull request a request served?
+Yes. Pass a user_id in request metadata, or add headers such as X-Requesty-Customer and X-Requesty-Branch. Every X-Requesty header becomes a dimension you can filter and group by in analytics.
+Does it work with Claude Code, Cline and Roo Code?
+Yes. Point the tool at Requesty with your key and it gets every model, routing policies and spend tracking. Setup guides for each are in the docs.
+How does pricing work?
+A 5% fee on top of credit top-ups: a $100 top-up costs $105 and gives you $100 to spend on models. The same 5% applies to traffic on your own keys. Enterprise plans add SSO, directory sync and volume discounts.
+Start building with Requesty
+One line of code. 600+ models. Full control.
+Get started freeSpeak to founders
+[img:Requesty] 
+The AI gateway for production. 600+ models behind one OpenAI-compatible endpoint, with routing, caching and governance included.
+All systems operational
+Product
+Routing & failoverObservabilitySpend managementIntegrationsGovernancePrompt libraryMCP GatewayPricingFree modelsDocs
+Solutions
+AI gatewayEnterpriseEU AI GatewayAI coding agentsStartupsSecurity
+Compare
+vs OpenRoutervs LiteLLMvs Portkeyvs Helicone
+Agents
+Claude CodeOpenCodeHermes AgentPiKilo CodeGitHub CopilotOpenClaw
+Company
+GuidesBlogRankingsCareersSupportContact
+Community
+DiscordTwitter / XLinkedInYouTube
+© 2026 Requesty Ltd. All rights reserved.
+PrivacyTermsDPA

@@ -1,0 +1,48 @@
+HTTP/2 307 
+date: Fri, 25 Dec 2026 22:21:22 GMT
+content-type: application/json
+cache-control: public, max-age=0, must-revalidate
+content-security-policy: frame-ancestors 'none'
+location: /sign-in?redirect=%2Fpricing
+referrer-policy: strict-origin-when-cross-origin
+server: cloudflare
+strict-transport-security: max-age=63072000
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-vercel-id: fra1::wwmvl-1798237282721-058ef11f5f05
+cf-cache-status: DYNAMIC
+server-timing: cfCacheStatus;desc="DYNAMIC"
+server-timing: cfEdge;dur=12,cfOrigin;dur=43
+report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=fpzayAqBxPL56585pSAxlAXNcWqbctSUxldTN02ooTOQ7ZIvhQAn0FB5jmkXpNVqxbBGnD7NgilB%2BPzh5CZuzDlfuk%2Fy%2FUDImTjLMcuXz2xrMTjEzojifZ4hQNef"}]}
+nel: {"report_to":"cf-nel","success_fraction":0.0,"max_age":604800}
+cf-ray: a6fb3d08ed3ddd58-TXL
+alt-svc: h3=":443"; ma=86400
+
+HTTP/2 200 
+date: Fri, 25 Dec 2026 22:21:22 GMT
+content-type: text/html; charset=utf-8
+access-control-allow-origin: *
+age: 177495
+cache-control: public, max-age=0, must-revalidate
+content-disposition: inline
+nel: {"report_to":"cf-nel","success_fraction":0.0,"max_age":604800}
+content-security-policy: frame-ancestors 'none'
+report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=GZANl5XMgj0EW2X8lJTKTyJcLRnlZfOBIq4m1r3rr%2BGBFP7tTBhrSE8TzUjn6fQoIyqeGhQwMdA%2BtK%2BjwBEwDP9TBQUQLLsTYwxcATItwqeU637UGaBM68nwLXoU"}]}
+referrer-policy: strict-origin-when-cross-origin
+server: cloudflare
+strict-transport-security: max-age=63072000
+vary: RSC, Next-Router-State-Tree, Next-Router-Prefetch, Next-Router-Segment-Prefetch
+vary: accept-encoding
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-matched-path: /sign-in
+x-nextjs-prerender: 1
+x-nextjs-stale-time: 4294967294
+x-vercel-cache: HIT
+x-vercel-id: fra1::pvvqs-1798237282801-d1c1ddb04ccc
+cf-cache-status: DYNAMIC
+server-timing: cfCacheStatus;desc="DYNAMIC"
+server-timing: cfEdge;dur=12,cfOrigin;dur=43
+cf-ray: a6fb3d096dcddd58-TXL
+alt-svc: h3=":443"; ma=86400
+

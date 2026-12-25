@@ -1,0 +1,68 @@
+HTTP/2 301 
+cache-control: public, max-age=0, must-revalidate
+content-type: application/json
+date: Fri, 25 Dec 2026 22:35:55 GMT
+location: https://docs.novita.ai/get-started/quickstart
+server: Vercel
+strict-transport-security: max-age=63072000
+x-frame-options: SAMEORIGIN
+x-vercel-id: fra1::9pd45-1798238155596-dc2a6c754224
+
+HTTP/2 308 
+date: Fri, 25 Dec 2026 22:35:55 GMT
+content-type: text/plain; charset=UTF-8
+location: /guides/quickstart
+cf-ray: a6fb52590dceb383-PRG
+cf-cache-status: EXPIRED
+cache-control: no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0
+expires: 0
+link: </llms.txt>; rel="llms-txt", </llms-full.txt>; rel="llms-full-txt", </.well-known/api-catalog>; rel="api-catalog", </.well-known/mcp/server-card.json>; rel="mcp-server-card", </.well-known/agent-card.json>; rel="agent-card", </.well-known/agent-skills/index.json>; rel="agent-skills", </get-started/quickstart.md>; rel="alternate"; type="text/markdown"
+server: cloudflare
+strict-transport-security: max-age=63072000
+vary: accept, accept-encoding, User-Agent
+pragma: no-cache
+x-mint-proxy-version: 1.0.0-prod
+x-served-version: dpl_FWAdMCowogPJkHdeXk6sf9MZRwSC
+content-security-policy: worker-src 'self' blob:; object-src 'none'; base-uri 'self'; upgrade-insecure-requests; frame-ancestors 'self' https://dashboard.mintlify.com https://app.mintlify.com; form-action 'self'; default-src 'self' https:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https:; font-src 'self' data: https:; media-src 'self' data: blob: https:; frame-src 'self' blob: https:; connect-src 'self' data: https: wss:;
+server-timing: data;dur=52, total;dur=53
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-llms-txt: /llms.txt
+x-mintlify-client-version: 0.0.4616
+x-vercel-cache: MISS
+x-vercel-id: iad1::iad1::9sms7-1798238155798-e0722825931f
+x-vercel-project-id: prj_yXOeaGKuDidfrNqkveqTlVxPRlX9
+x-version: dpl_FWAdMCowogPJkHdeXk6sf9MZRwSC
+alt-svc: h3=":443"; ma=86400
+
+HTTP/2 103 
+link: </_mintlify/assets/index-CF0snjyV.css?dpl=dpl_Dxa2Zg7j2x5MAuAvyrhu6CHbTxWb>; as=style; crossorigin; rel=preload
+
+HTTP/2 200 
+date: Fri, 25 Dec 2026 22:35:56 GMT
+content-type: text/html; charset=utf-8
+cf-ray: a6fb525ace92b383-PRG
+cf-cache-status: HIT
+age: 12360
+cache-control: no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0
+expires: 0
+last-modified: Fri, 25 Dec 2026 22:35:55 GMT
+link: </_mintlify/assets/index-9QYkK08c.css?dpl=dpl_FWAdMCowogPJkHdeXk6sf9MZRwSC>; rel=preload; as=style; crossorigin, </_mintlify/assets/index-CmdyOlDM.js?dpl=dpl_FWAdMCowogPJkHdeXk6sf9MZRwSC>; rel=modulepreload; crossorigin; fetchpriority=low, </llms.txt>; rel="llms-txt", </llms-full.txt>; rel="llms-full-txt", </.well-known/api-catalog>; rel="api-catalog", </.well-known/mcp/server-card.json>; rel="mcp-server-card", </.well-known/agent-card.json>; rel="agent-card", </.well-known/agent-skills/index.json>; rel="agent-skills", </guides/quickstart.md>; rel="alternate"; type="text/markdown"
+server: cloudflare
+strict-transport-security: max-age=63072000
+vary: accept, accept-encoding, User-Agent
+pragma: no-cache
+x-mint-proxy-version: 1.0.0-prod
+x-served-version: dpl_FWAdMCowogPJkHdeXk6sf9MZRwSC
+content-security-policy: worker-src 'self' blob:; object-src 'none'; base-uri 'self'; upgrade-insecure-requests; frame-ancestors 'self' https://dashboard.mintlify.com https://app.mintlify.com; form-action 'self'; default-src 'self' https:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https:; font-src 'self' data: https:; media-src 'self' data: blob: https:; frame-src 'self' blob: https:; connect-src 'self' data: https: wss:;
+server-timing: data;dur=771, mdx;dur=26, render;dur=20, total;dur=830, earlyhints
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-llms-txt: /llms.txt
+x-mintlify-client-version: 0.0.4616
+x-vercel-cache: BYPASS
+x-vercel-id: iad1::iad1::629nh-1798225795017-ff2a4d019e91
+x-vercel-project-id: prj_yXOeaGKuDidfrNqkveqTlVxPRlX9
+x-version: dpl_FWAdMCowogPJkHdeXk6sf9MZRwSC
+alt-svc: h3=":443"; ma=86400
+

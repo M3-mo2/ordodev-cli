@@ -1,0 +1,3637 @@
+Rate limiting - Alibaba Cloud Model Studio - Alibaba Cloud Documentation Center
+Document Center
+All Products
+Search
+Document Center
+Alibaba Cloud Model Studio
+Models
+Get Started
+Rate limiting
+all-products-head 
+This Product
+This Product
+All Products
+Alibaba Cloud Model Studio:Rate limiting
+Document Center
+Alibaba Cloud Model Studio:Rate limiting
+Last Updated:Dec 25, 2026
+Model Studio rate limiting rules and the rate limits of each model. Major text generation models use synchronous dynamic rate limiting (soft rate limiting): the TPM rate limit value is adjusted based on your Model Studio monthly consumption tier. Asynchronous models such as video generation use asynchronous dynamic rate limiting: the concurrency quota is adjusted monthly based on the Model Studio monthly consumption tier, and tasks that exceed the concurrency quota are queued. Other models and regions use static rate limiting: requests are rejected when the limit is exceeded and typically recover automatically within one minute. Rate limits are applied at the account level, aggregating usage across RAM users, workspaces, and API keys.
+Rate limit rules 
+Account-level rate limiting: Rate limits are calculated at the primary account level. The usage of all RAM sub-accounts, Workspaces, and API Keys under the account is counted together.
+Independent model rate limits: Rate limit quotas for different models are independent of each other. See the table below for details.
+Rate limiting modes: Mainstream generation models (such as qwen3.8-max, qwen3.8-flash, deepseek-v4-pro-0813, and kimi-k3) use synchronous dynamic rate limiting, where the TPM rate limit adjusts dynamically based on your Model Studio monthly spending tier. For more information, see Synchronous dynamic rate limiting. Video generation models happywan, happywan-prime, and happywan-prime-us use asynchronous dynamic rate limiting, where the concurrency quota is adjusted monthly based on the Model Studio monthly spending tier, and Prime models also support a daily floating concurrency quota. For more information, see Asynchronous dynamic rate limiting. Other models and regions use static rate limiting. For the rules, see Static rate limit rules.
+Synchronous dynamic rate limiting 
+Synchronous dynamic rate limiting mechanism 
+Model Studio applies a synchronous dynamic rate limiting mechanism to some models. The key points are as follows:
+Rate limit: Determined by the tier of the user's monthly spending in Model Studio, serving as the throughput level expected under normal conditions, and adjusted monthly.
+Soft limit: Synchronous dynamic rate limiting is a soft limit: requests are not immediately rejected after the call volume reaches the rate limit — when platform resources are sufficient, the actually available TPM can exceed the rate limit; the effective limit observed during calls may be higher than the rate limit, which is expected behavior.
+Throttling granularity: Per account + model. The call volume of all RAM users, Workspaces, and API Keys under the primary account is combined into that account's TPM quota for the model, and they share the same limit.
+Workspace: A separate rate limit can be set for a model at the Workspace level; Workspaces without a separate setting share the account-level quota.
+Error behavior: When platform resources are insufficient, Model Studio protectively rejects some requests and returns a 429 error (with the message Too many requests.). This type of error reflects the platform-side resource status rather than an issue with your call volume; the service itself keeps running normally, and rejected requests are not delivered and not billed — simply retry later.
+Error code distinction: When a request that does not exceed the rate limit is rejected, Throttling.ResourceExhausted is returned; requests that exceed the rate limit continue to be attempted at a lower priority and return Throttling.ServiceOverloaded when rejected. For error handling recommendations, see Error codes.
+More information: For Workspace throttling settings, see Permission management.
+Models and rate limit tiers 
+Model Studio sets your TPM rate limit tier based on your historical spending. For actual rate limit values, refer to the model details page.
+NoteIf the TPM rate limit cannot meet your business needs, contact your business manager to request a quota increase.
+Singapore
+These tiers apply to the International deployment scope in Singapore, and to the Global deployment scope of deepseek-v4.1-flash-1017 and kimi-k3.1-pro.
+Model Studio monthly spending:
+Tier 1 (current) ≤$8,000
+Tier 2 $8,000~$140,000
+Tier 3 >$140,000
+Supported models
+TPM rate limit tier
+qwen4-max
+5,000,000
+10,000,000
+20 million
+qwen4-35b-a3b
+5,000,000
+10,000,000
+20 million
+qwen3.8-max
+2,000,000
+5,000,000
+10,000,000
+qwen3.8-max-0902
+1,500,000
+1,500,000
+1,500,000
+qwen3.8-flash
+2,500,000
+5,000,000
+10,000,000
+qwen3.8-omni-flash
+2,000,000
+5,000,000
+10,000,000
+qwen3.8-2.4t-a95b
+5,000,000
+5,000,000
+5,000,000
+deepseek-v4.1-flash-1214
+1,200,000
+1,200,000
+1,200,000
+deepseek-v4.1-flash-1017
+1,200,000
+1,200,000
+1,200,000
+deepseek-v4.1-flash
+1,200,000
+1,200,000
+1,200,000
+deepseek-v4-pro-0813
+1,200,000
+5,000,000
+10,000,000
+kimi-k3.1-pro
+1,200,000
+5,000,000
+10,000,000
+kimi-k3
+1,200,000
+5,000,000
+10,000,000
+glm-5.4
+1,200,000
+1,200,000
+1,200,000
+glm-5.3
+5,000,000
+5,000,000
+5,000,000
+glm-5.3-prime
+2,000,000
+2,000,000
+2,000,000
+qwen3.8-27b
+5,000,000
+5,000,000
+5,000,000
+North China 2 (Beijing)
+Model Studio monthly spending:
+Tier 1 (current) ≤$8,000
+Tier 2 $8,000~$140,000
+Tier 3 >$140,000
+Supported models
+TPM rate limit tier
+qwen4-max
+5,000,000
+10,000,000
+20 million
+qwen4-35b-a3b
+5,000,000
+10,000,000
+20 million
+qwen3.8-max
+5,000,000
+10,000,000
+20 million
+qwen3.8-max-0902
+1,500,000
+1,500,000
+1,500,000
+qwen3.8-flash
+5,000,000
+10,000,000
+20 million
+qwen3.8-omni-flash
+2,000,000
+5,000,000
+10,000,000
+qwen3.8-2.4t-a95b
+5,000,000
+5,000,000
+5,000,000
+deepseek-v4.1-flash-1214
+1,200,000
+1,200,000
+1,200,000
+deepseek-v4.1-flash-1017
+1,200,000
+1,200,000
+1,200,000
+deepseek-v4.1-flash
+1,200,000
+1,200,000
+1,200,000
+deepseek-v4-pro-0813
+1,200,000
+10,000,000
+20 million
+kimi-k3.1-pro
+1,200,000
+5,000,000
+10,000,000
+kimi-k3
+1,200,000
+5,000,000
+10,000,000
+glm-5.4
+1,200,000
+1,200,000
+1,200,000
+glm-5.3
+5,000,000
+5,000,000
+5,000,000
+glm-5.3-prime
+2,000,000
+2,000,000
+2,000,000
+qwen3.8-27b
+5,000,000
+5,000,000
+5,000,000
+Asynchronous dynamic rate limiting 
+Asynchronous models such as video generation are not rate limited by TPM. The rate limiting dimension is the concurrency quota. Concurrency refers to the number of tasks that can be processed in parallel at the same time. The currently applicable models are happywan, happywan-prime, and happywan-prime-us; other asynchronous models still use static rate limiting.
+NoteThis feature is in gray release from December 8, 2026 to December 15, 2026. During the gray release period, the actual request results prevail.
+Supported regions: China (Beijing), Singapore, and Global (Japan, Germany, United States, China (Hong Kong)).
+Asynchronous dynamic rate limiting mechanism 
+Model Studio applies the asynchronous dynamic rate limiting mechanism to some asynchronous models. Concurrency quota = base concurrency + floating concurrency quota. Key points:
+Base concurrency: Determined by the Model Studio platform monthly spending of the account for the previous month and updated monthly. It is the guaranteed part of the concurrency quota.
+Floating concurrency quota: Updated daily. Only Prime models support it. For more information, see Floating concurrency quota.
+Queuing: Tasks that exceed the concurrency quota are still successfully submitted and enter the queuing state (task status: PENDING, and RUNNING after processing starts).
+Error handling: For error handling suggestions, see Error codes.
+Models and rate limit values 
+Base concurrency is determined by the Model Studio platform monthly spending of the account for the previous month, and the tier thresholds are the same as those of synchronous dynamic rate limiting. If the Model Studio consumption amount of the account is 0, the base concurrency is 1, which is controlled by risk control policies. The base concurrency of each model is as follows (in gray release; the values displayed in the console prevail):
+Model
+Risk control
+Model Studio platform monthly spending
+Tier 1 (current) ≤$8,000
+Tier 2 $8,000~$140,000
+Tier 3 >$140,000
+happywan
+1
+5
+5
+5
+happywan-prime
+1
+5
+7
+10
+happywan-prime-us
+1
+5
+15
+20
+NoteIf the concurrency quota cannot meet your business needs, contact your business manager to request a quota increase.
+Floating concurrency quota 
+Only Prime models (currently happywan-prime and happywan-prime-us) support the floating concurrency quota. For other differences between Prime and standard versions (such as processing speed and pricing), see Prime mode.
+Calculation: The system adjusts the floating concurrency quota daily based on the account usage of the past 7 days and platform resource status. Higher usage leads to a higher quota (the quota increases quickly and decreases slowly).
+Stacking: The floating concurrency quota is stacked on top of the base concurrency and does not affect the guaranteed base concurrency.
+Over-quota behavior: When a Prime model exceeds the concurrency quota, tasks can still be processed in parallel if platform resources are sufficient, which is similar to the soft rate limiting mechanism of synchronous dynamic rate limiting.
+Quota display 
+Log on to the Model Studio console, choose Model Limits in the left-side navigation pane to go to the model rate limits page, and switch to the Multimodal Limits tab to view the models that support asynchronous dynamic rate limiting and the base concurrency of each consumption tier.
+Static rate limit details 
+The following lists the rate limit values of each model by model category: For models marked as synchronous dynamic rate limiting, the TPM rate limit adjusts based on the Model Studio monthly spending tier. For more information, see Models and rate limit tiers. Other models use static rate limiting. For the rules, see Static rate limit rules.
+Static rate limit rules 
+Models not covered by synchronous dynamic rate limiting use static rate limiting. The rules are as follows:
+Fixed rate limits: Each model has its own fixed limits. Some speech models also limit the number of requests they can process at the same time.
+Second-level enforcement: In addition to minute-level RPM/TPM, rate limiting may also be enforced at the second level using RPS (RPM/60) and TPS (TPM/60). A short burst of requests may trigger rate limiting even if it does not exceed the minute-level limit.
+Triggering and recovery: When a limit is exceeded, the request is rejected and a 429 error is returned, which usually recovers automatically within one minute. For details on error message classification, see Why is rate limiting triggered? and Error codes.
+Text generation 
+Qwen language models 
+Singapore
+Model
+Service Deployment Scope
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+qwen4-max
+International
+Dynamic Rate Limiting
+qwen4-max
+Global
+Dynamic Rate Limiting
+qwen4-35b-a3b
+International
+Dynamic Rate Limiting
+qwen3.8-max
+International
+Dynamic Rate Limiting
+qwen3.8-max-0902
+International
+Dynamic Rate Limiting
+qwen3.8-flash
+International
+Dynamic Rate Limiting
+qwen3.8-flash
+Global
+Dynamic Rate Limiting
+qwen3.7-max
+International
+600
+1,000,000
+qwen3.7-max-2026-06-08
+International
+60
+1,000,000
+qwen3.7-max-2026-05-20
+International
+60
+1,000,000
+qwen3.7-max-preview
+International
+600
+1,000,000
+qwen3.7-max-2026-05-17
+International
+600
+1,000,000
+qwen-max
+UseBatch APIWhen calling the service, it is not subject to rate limiting.
+International
+600
+1,000,000
+qwen3.7-plus
+International
+15,000
+5,000,000
+qwen3.7-plus
+Global
+30,000
+5,000,000
+qwen3.7-plus-2026-05-26
+International
+60
+1,000,000
+qwen3.6-plus
+International
+15,000
+5,000,000
+qwen3.6-plus-2026-04-02
+International
+60
+1,000,000
+qwen3.7-flash
+International
+15,000
+5,000,000
+qwen3.7-flash-2026-07-15
+International
+15,000
+5,000,000
+qwen3.6-flash
+International
+15,000
+5,000,000
+qwen3.6-flash-2026-04-16
+International
+60
+1,000,000
+qwen3.5-plus
+International
+15,000
+5,000,000
+qwen3.5-plus-2026-04-20
+International
+600
+1,000,000
+qwen3.5-plus-2026-02-15
+International
+60
+1,000,000
+qwen-plus
+UseBatch APIWhen calling the service, it is not subject to rate limiting.
+International
+600
+1,000,000
+qwen-plus-latest
+International
+600
+1,000,000
+qwen-plus-2025-12-01
+International
+120
+1,000,000
+qwen-plus-2025-07-14
+(qwen-plus-0714)
+International
+60
+100,000
+qwen-plus-2025-04-28
+(qwen-plus-0428)
+International
+60
+1,000,000
+qwen-plus-2025-01-25
+(qwen-plus-0125)
+International
+60
+100,000
+qwen3.5-flash
+International
+15,000
+5,000,000
+qwen3.5-flash-2026-02-23
+International
+60
+1,000,000
+qwen-flash
+UseBatch APIWhen calling the service, it is not subject to rate limiting.
+International
+600
+5,000,000
+qwen-flash-2025-07-28
+International
+600
+5,000,000
+US (Virginia)
+Model
+Service Deployment Scope
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+qwen4-max
+Global
+30,000
+5,000,000
+qwen4-35b-a3b
+Global
+30,000
+5,000,000
+qwen4-max
+Virginia
+15,000
+3,000,000
+qwen3.8-max
+Global
+30,000
+5,000,000
+qwen3.8-max
+United States
+30,000
+5,000,000
+qwen3.8-max-0902
+Global
+30,000
+150,000
+qwen3.8-flash
+Global
+15,000
+2,500,000
+qwen3.8-flash
+United States
+15,000
+2,500,000
+qwen3.7-max
+Global
+30,000
+10,000,000
+qwen3.7-max
+United States
+30000
+10,000,000
+qwen3.7-max-2026-06-08
+Global
+600
+1,000,000
+qwen3.7-max-2026-05-20
+Global
+600
+1,000,000
+qwen3.7-plus
+Global
+30,000
+5,000,000
+qwen3.7-plus
+United States
+30,000
+5,000,000
+qwen3.7-plus-2026-05-26
+Global
+600
+1,000,000
+qwen3.6-plus
+Global
+30,000
+5,000,000
+qwen3.6-plus-2026-04-02
+Global
+600
+1,000,000
+qwen3.7-flash
+Global
+15,000
+5,000,000
+qwen3.7-flash
+United States
+15,000
+5,000,000
+qwen3.7-flash-2026-07-15
+Global
+15000
+5,000,000
+qwen3.6-flash
+Global
+15,000
+5,000,000
+qwen3.6-flash-2026-04-16
+Global
+60
+1,000,000
+qwen3.6-flash
+United States
+15,000
+5,000,000
+qwen3.5-plus
+Global
+30,000
+5,000,000
+qwen3.5-plus-2026-02-15
+Global
+600
+1,000,000
+qwen-plus
+Global
+600
+1,000,000
+qwen-plus
+United States
+600
+1,000,000
+qwen-plus-2025-12-01
+Global
+120
+1,000,000
+qwen-plus-2025-12-01
+United States
+60
+1,000,000
+qwen3.5-flash
+Global
+30,000
+10,000,000
+qwen3.5-flash-2026-02-23
+Global
+600
+1,000,000
+qwen-flash
+Global
+600
+5,000,000
+qwen-flash
+United States
+30000
+10,000,000
+qwen-flash-2025-07-28
+Global
+600
+5,000,000
+qwen-flash-2025-07-28
+United States
+600
+5,000,000
+kimi-k3
+Global
+15,000
+1,200,000
+North China 2 (Beijing)
+Model
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+qwen4-max
+Dynamic Rate Limiting
+qwen4-35b-a3b
+Dynamic Rate Limiting
+qwen3.8-max
+UseBatch APIWhen calling the service, it is not subject to rate limiting.
+Dynamic Rate Limiting
+qwen3.8-max-0902
+Dynamic Rate Limiting
+qwen3.8-flash
+UseBatch APIWhen calling the service, it is not subject to rate limiting.
+Dynamic Rate Limiting
+qwen3.7-max
+UseBatch APIWhen calling the service, it is not subject to rate limiting.
+30,000
+5,000,000
+qwen3.7-max-2026-06-08
+600
+1,000,000
+qwen3.7-max-2026-05-20
+600
+1,000,000
+qwen-max
+UseBatch APIWhen calling the service, it is not subject to rate limiting.
+1,200
+1,000,000
+qwen3.7-plus
+30,000
+5,000,000
+qwen3.7-plus-2026-05-26
+600
+1,000,000
+qwen3.6-plus
+UseBatch APIWhen calling the service, it is not subject to rate limiting.
+30,000
+5,000,000
+qwen3.6-plus-2026-04-02
+600
+1,000,000
+qwen3.7-flash
+UseBatch APIWhen calling the service, it is not subject to rate limiting.
+30,000
+5,000,000
+qwen3.7-flash-2026-07-15
+30,000
+5,000,000
+qwen3.6-flash
+UseBatch APIWhen calling the service, it is not subject to rate limiting.
+30,000
+10,000,000
+qwen3.6-flash-2026-04-16
+600
+1,000,000
+qwen3.5-plus
+UseBatch APIWhen calling the service, it is not subject to rate limiting.
+30,000
+5,000,000
+qwen3.5-plus-2026-04-20
+600
+1,000,000
+qwen3.5-plus-2026-02-15
+600
+1,000,000
+qwen-plus
+UseBatch APIWhen calling the service, it is not subject to rate limiting.
+30,000
+5,000,000
+qwen-plus-latest
+UseBatch APIWhen calling the service, it is not subject to rate limiting.
+15,000
+1,200,000
+qwen-plus-2025-12-01
+120
+1,000,000
+qwen-plus-2025-07-14
+(qwen-plus-0714)
+60
+100,000
+qwen-plus-2025-04-28
+(qwen-plus-0428)
+60
+1,000,000
+qwen-plus-2025-01-25
+(qwen-plus-0125)
+60
+150,000
+qwen3.5-flash
+UseBatch APIWhen calling the service, it is not subject to rate limiting.
+30,000
+10,000,000
+qwen3.5-flash-2026-02-23
+600
+1,000,000
+qwen-flash
+UseBatch APIWhen calling the service, it is not subject to rate limiting.
+30,000
+10,000,000
+qwen-flash-2025-07-28
+60
+1,000,000
+Germany (Frankfurt)
+Model
+Service Deployment Scope
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+qwen4-max
+Global
+30,000
+5,000,000
+qwen4-35b-a3b
+Global
+30,000
+5,000,000
+qwen3.8-max
+Global
+30,000
+5,000,000
+qwen3.8-max-0902
+Global
+30,000
+150,000
+qwen3.8-flash
+EU
+15,000
+250,000
+qwen3.8-flash
+Global
+15,000
+250,000
+qwen3.7-max
+Global
+30,000
+5,000,000
+qwen3.7-max-2026-06-08
+Global
+600
+1,000,000
+qwen3.7-max-2026-05-20
+Global
+600
+1,000,000
+qwen3.7-plus
+Global
+30,000
+5,000,000
+qwen3.7-plus-2026-05-26
+Global
+600
+1,000,000
+qwen3.6-plus
+Global
+30,000
+5,000,000
+qwen3.6-plus-2026-04-02
+Global
+600
+1,000,000
+qwen3.7-flash
+Global
+15,000
+5,000,000
+qwen3.7-flash-2026-07-15
+Global
+15,000
+5,000,000
+qwen3.6-flash
+Global
+15,000
+5,000,000
+qwen3.6-flash-2026-04-16
+Global
+60
+1,000,000
+qwen3.5-plus
+Global
+30,000
+5,000,000
+qwen3.5-plus-2026-02-15
+Global
+600
+1,000,000
+qwen-plus
+Global
+600
+1,000,000
+qwen-plus
+EU
+600
+1,000,000
+qwen-plus-2025-12-01
+Global
+120
+1,000,000
+qwen-plus-2025-12-01
+EU
+120
+1,000,000
+qwen3.5-flash
+Global
+35,000
+10,000,000
+qwen3.5-flash
+EU
+35,000
+10,000,000
+qwen3.5-flash-2026-02-23
+Global
+600
+1,000,000
+qwen3.5-flash-2026-02-23
+EU
+600
+1,000,000
+qwen-flash
+Global
+30,000
+10,000,000
+qwen-flash-2025-07-28
+Global
+60
+1,000,000
+Hong Kong (China)
+Model
+Service Deployment Scope
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+qwen4-max
+Global
+30,000
+5,000,000
+qwen4-35b-a3b
+Global
+30,000
+5,000,000
+qwen3.8-max
+Hong Kong (China)
+30,000
+5,000,000
+qwen3.8-max-0902
+Hong Kong (China)
+600
+150,000
+qwen3.8-flash
+Hong Kong (China)
+15,000
+2,500,000
+qwen3.8-flash
+Global
+15,000
+2,500,000
+qwen3.6-plus
+Global
+30,000
+5,000,000
+qwen3.7-flash
+Global
+15,000
+5,000,000
+qwen3.7-flash-2026-07-15
+Global
+15,000
+5,000,000
+qwen3.6-flash
+Global
+30,000
+10,000,000
+qwen-plus
+Hong Kong (China)
+600
+1,000,000
+qwen-plus-2025-12-01
+Hong Kong (China)
+60
+100,000
+qwen3.5-flash
+Hong Kong (China)
+30,000
+10,000,000
+qwen3.5-flash-2026-02-23
+Hong Kong (China)
+600
+1,000,000
+Japan (Tokyo)
+Model
+Service Deployment Scope
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+qwen4-max
+Global
+30,000
+5,000,000
+qwen4-35b-a3b
+Global
+30,000
+5,000,000
+qwen3.8-max
+Global
+30,000
+5,000,000
+qwen3.8-max-0902
+Global
+30,000
+150,000
+qwen3.8-flash
+Global
+15,000
+250,000
+qwen3.7-max
+Global
+600
+1,000,000
+qwen3.7-max-2026-05-20
+Global
+60
+1,000,000
+qwen3.7-plus
+Global
+15,000
+5,000,000
+qwen3.7-plus-2026-05-26
+Global
+60
+1,000,000
+qwen3.7-plus
+Japan
+15,000
+5,000,000
+qwen3.7-plus-2026-05-26
+Japan
+60
+1,000,000
+qwen3.6-plus
+Global
+15,000
+5,000,000
+qwen3.6-plus-2026-04-02
+Global
+60
+1,000,000
+qwen3.7-flash
+Global
+15,000
+5,000,000
+qwen3.7-flash-2026-07-15
+Global
+15,000
+5,000,000
+qwen3.6-flash
+Global
+15,000
+10,000,000
+qwen3.6-flash-2026-04-16
+Global
+60
+1,000,000
+Qwen-VL (Visual Understanding/Image-to-Text) 
+Singapore
+Model
+Service Deployment Scope
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+qwen3-vl-plus
+International
+1,200
+1,000,000
+US (Virginia)
+Model
+Service Deployment Scope
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+qwen3-vl-plus
+Global
+6,000
+10,000,000
+North China 2 (Beijing)
+Model
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+qwen3-vl-plus
+UseBatch APIWhen calling the service, it is not subject to rate limiting.
+3,000
+5,000,000
+Germany (Frankfurt)
+Model
+Service Deployment Scope
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+qwen3-vl-plus
+Global
+2,000
+1,000,000
+qwen3-vl-plus
+EU
+2,000
+1,000,000
+Hong Kong (China)
+Model
+Service Deployment Scope
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+qwen3-vl-plus
+Hong Kong (China)
+6,000
+1,000,000
+Qwen Omni (Omni-modality) 
+Singapore
+Model
+Service Deployment Scope
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+qwen3.8-omni-flash
+International
+30000
+Dynamic Rate Limiting
+qwen3.8-omni-flash
+Global
+Dynamic Rate Limiting
+qwen3.5-omni-flash
+International
+60
+100,000
+qwen3.5-omni-flash-2026-03-15
+International
+60
+100,000
+qwen3.5-omni-plus
+International
+60
+100,000
+qwen3.5-omni-plus-2026-03-15
+International
+60
+100,000
+qwen3-omni-flash
+International
+60
+100,000
+North China 2 (Beijing)
+Model
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+qwen3.8-omni-flash
+30000
+Dynamic Rate Limiting
+qwen3.5-omni-flash
+60
+100,000
+qwen3.5-omni-flash-2026-03-15
+60
+100,000
+qwen3.5-omni-plus
+60
+100,000
+qwen3.5-omni-plus-2026-03-15
+60
+100,000
+qwen3-omni-flash
+60
+100,000
+Hong Kong (China)
+Model
+Service Deployment Scope
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+qwen3.8-omni-flash
+Global
+30000
+2000000
+Japan (Tokyo)
+Model
+Service Deployment Scope
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+qwen3.8-omni-flash
+Global
+30000
+2000000
+Germany (Frankfurt)
+Model
+Service Deployment Scope
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+qwen3.8-omni-flash
+Global
+30000
+2000000
+US (Virginia)
+Model
+Service Deployment Scope
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+qwen3.8-omni-flash
+Global
+30000
+2000000
+Qwen-Omni-Realtime 
+For WebSocket connections, RPM limits the number of connection requests per minute. Responses on an existing connection do not count toward RPM. Reconnecting counts as a new request. There is currently no separate limit on the total number of connections open at the same time. TPM limits still apply. See the tables below for model limits.
+Singapore
+Model
+Service Deployment Scope
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+qwen3.8-omni-flash-realtime
+International
+60
+2,000,000
+qwen3.5-omni-plus-realtime
+International
+60
+100,000
+qwen3.5-omni-plus-realtime-2026-03-15
+International
+60
+100,000
+qwen3.5-omni-flash-realtime
+International
+60
+100,000
+qwen3.5-omni-flash-realtime-2026-03-15
+International
+60
+100,000
+qwen3-omni-flash-realtime-2025-09-15
+International
+60
+100,000
+North China 2 (Beijing)
+Model
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+qwen3.8-omni-flash-realtime
+60
+2,000,000
+qwen3.5-omni-plus-realtime
+60
+100,000
+qwen3.5-omni-plus-realtime-2026-03-15
+60
+100,000
+qwen3.5-omni-flash-realtime
+60
+100,000
+qwen3.5-omni-flash-realtime-2026-03-15
+60
+100,000
+qwen3-omni-flash-realtime-2025-09-15
+60
+100,000
+Qwen-OCR (Text Extraction) 
+Singapore
+Model
+Service Deployment Scope
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+qwen-vl-ocr
+International
+60,000
+30,000,000
+qwen-vl-ocr-2025-11-20
+International
+60,000
+30,000,000
+US (Virginia)
+Model
+Service Deployment Scope
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+qwen-vl-ocr
+Global
+60
+100,000
+qwen-vl-ocr-2025-11-20
+Global
+60
+100,000
+North China 2 (Beijing)
+Model
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+qwen3.5-ocr
+6,000
+30,000,000
+qwen-vl-ocr
+UseBatch APIWhen calling the service, it is not subject to rate limiting.
+60,000
+30,000,000
+qwen-vl-ocr-2025-11-20
+6,000
+30,000,000
+qwen-vl-ocr-2024-10-28
+600
+6,000,000
+Germany (Frankfurt)
+Model
+Service Deployment Scope
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+qwen-vl-ocr
+Global
+600
+6,000,000
+qwen-vl-ocr-2025-11-20
+Global
+1,200
+6,000,000
+Qwen-Coder 
+Singapore
+Model
+Service Deployment Scope
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+qwen3-coder-flash
+International
+600
+5,000,000
+qwen3-coder-flash-2025-07-28
+International
+600
+5,000,000
+US (Virginia)
+Model
+Service Deployment Scope
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+qwen3-coder-flash
+Global
+600
+5,000,000
+qwen3-coder-flash-2025-07-28
+Global
+600
+5,000,000
+North China 2 (Beijing)
+Model
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+qwen3-coder-flash
+5,000
+5,000,000
+qwen3-coder-flash-2025-07-28
+60
+1,000,000
+Germany (Frankfurt)
+Model
+Service Deployment Scope
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+qwen3-coder-flash
+Global
+5,000
+5,000,000
+qwen3-coder-flash-2025-07-28
+Global
+60
+1,000,000
+Qwen Translation Model 
+Singapore
+Model
+Service Deployment Scope
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+qwen-mt-plus
+International
+60
+100,000
+qwen-mt-flash
+International
+60
+100,000
+qwen-mt-lite
+International
+60
+100,000
+US (Virginia)
+Model
+Service Deployment Scope
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+qwen-mt-plus
+Global
+60
+100,000
+qwen-mt-flash
+Global
+60
+100,000
+qwen-mt-lite
+Global
+60
+100,000
+qwen-mt-lite
+United States
+60
+100,000
+North China 2 (Beijing)
+Model
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+qwen-mt-plus
+60
+25,000
+qwen-mt-flash
+60
+35,000
+qwen-mt-lite
+60
+100,000
+Germany (Frankfurt)
+Model
+Service Deployment Scope
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+qwen-mt-plus
+Global
+60
+25,000
+qwen-mt-flash
+Global
+60
+35,000
+qwen-mt-lite
+Global
+60
+100,000
+Qwen data mining models 
+North China 2 (Beijing)
+Model
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+qwen-doc-turbo
+600
+3,000,000
+Qwen deep research models 
+North China 2 (Beijing)
+Model
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+qwen-deep-research
+120
+1,200,000
+Qwen language models (open-source editions) 
+Singapore
+Model
+Service Deployment Scope
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+qwen3.8-2.4t-a95b
+International
+Dynamic Rate Limiting
+qwen3.8-27b
+International
+Dynamic Rate Limiting
+qwen3.6-35b-a3b
+International
+600
+1,000,000
+qwen3.6-27b
+International
+600
+1,000,000
+qwen3.5-397b-a17b
+International
+600
+1,000,000
+qwen3.5-122b-a10b
+International
+600
+1,000,000
+qwen3.5-27b
+International
+600
+1,000,000
+qwen3.5-35b-a3b
+International
+600
+5,000,000
+US (Virginia)
+Model
+Service Deployment Scope
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+qwen3.5-397b-a17b
+Global
+600
+1,000,000
+qwen3.5-122b-a10b
+Global
+600
+1,000,000
+qwen3.5-27b
+Global
+600
+1,000,000
+qwen3.6-35b-a3b
+Global
+600
+1,000,000
+qwen3.5-35b-a3b
+Global
+600
+1,000,000
+North China 2 (Beijing)
+Model
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+qwen3.8-2.4t-a95b
+Dynamic Rate Limiting
+qwen3.8-27b
+Dynamic Rate Limiting
+qwen3.6-35b-a3b
+600
+1,000,000
+qwen3.6-27b
+600
+1,000,000
+qwen3.5-397b-a17b
+600
+1,000,000
+qwen3.5-122b-a10b
+600
+1,000,000
+qwen3.5-27b
+600
+1,000,000
+qwen3.5-35b-a3b
+600
+1,000,000
+Germany (Frankfurt)
+Model
+Service Deployment Scope
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+qwen3.5-397b-a17b
+Global
+600
+1,000,000
+qwen3.5-122b-a10b
+Global
+600
+1,000,000
+qwen3.5-27b
+Global
+600
+1,000,000
+qwen3.6-35b-a3b
+Global
+600
+1,000,000
+qwen3.5-35b-a3b
+Global
+600
+1,000,000
+DeepSeek 
+Singapore
+Model
+Service Deployment Scope
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+deepseek-v4.1-flash-1017
+International
+Dynamic Rate Limiting
+deepseek-v4.1-flash-1214
+International
+Dynamic Rate Limiting
+deepseek-v4.1-flash-1017
+Global
+Dynamic Rate Limiting
+deepseek-v4.1-flash
+International
+Dynamic Rate Limiting
+deepseek-v4-pro-0813
+Global
+Dynamic Rate Limiting
+deepseek-v4-pro
+International
+10,000
+1,200,000
+deepseek-v4-pro-0813
+International
+Dynamic Rate Limiting
+deepseek-v4-flash-0731
+International
+15,000
+1,200,000
+US (Virginia)
+Model
+Service Deployment Scope
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+deepseek-v4.1-flash-1017
+Global
+15,000
+1,200,000
+deepseek-v4.1-flash-1214
+Global
+15,000
+1,200,000
+deepseek-v4.1-flash
+Global
+15,000
+1,200,000
+deepseek-v4-pro
+Global
+15,000
+1,200,000
+deepseek-v4-pro-0813
+Global
+15,000
+1,200,000
+deepseek-v4-pro
+United States
+15,000
+1,200,000
+deepseek-v4-flash-0731
+Global
+15,000
+1,200,000
+deepseek-v4-flash-0731
+United States
+15,000
+1,200,000
+North China 2 (Beijing)
+Model
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+deepseek-v4.1-flash-1017
+Dynamic Rate Limiting
+deepseek-v4.1-flash-1214
+Dynamic Rate Limiting
+deepseek-v4.1-flash
+Dynamic Rate Limiting
+deepseek-v4-pro
+15,000
+1,200,000
+deepseek-v4-pro-0813
+Dynamic Rate Limiting
+deepseek-v4-flash-0731
+15,000
+1,200,000
+deepseek-r1-distill-qwen-1.5b
+60
+100,000
+deepseek-r1-distill-llama-70b
+60
+100,000
+Germany (Frankfurt)
+Model
+Service Deployment Scope
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+deepseek-v4.1-flash-1017
+Global
+15,000
+1,200,000
+deepseek-v4.1-flash-1214
+Global
+15,000
+1,200,000
+deepseek-v4.1-flash
+Global
+15,000
+1,200,000
+deepseek-v4-pro
+Global
+15,000
+1,200,000
+deepseek-v4-pro-0813
+Global
+15,000
+1,200,000
+deepseek-v4-flash-0731
+Global
+15,000
+1,200,000
+Japan (Tokyo)
+Model
+Service Deployment Scope
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+deepseek-v4-pro
+Japan
+10,000
+1,200,000
+deepseek-v4-pro-0813
+Japan
+15,000
+1,200,000
+deepseek-v4-flash-0731
+Japan
+15,000
+1,200,000
+deepseek-v4.1-flash-1017
+Global
+15,000
+1,200,000
+deepseek-v4.1-flash-1214
+Global
+15,000
+1,200,000
+deepseek-v4.1-flash
+Global
+15,000
+1,200,000
+deepseek-v4-pro
+Global
+10,000
+1,200,000
+deepseek-v4-pro-0813
+Global
+15,000
+1,200,000
+deepseek-v4-flash-0731
+Global
+15,000
+1,200,000
+Hong Kong (China)
+Model
+Service Deployment Scope
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+deepseek-v4.1-flash-1017
+Hong Kong (China)
+15,000
+1,200,000
+deepseek-v4.1-flash-1214
+Global
+15,000
+1,200,000
+deepseek-v4.1-flash
+Hong Kong (China)
+15,000
+1,200,000
+deepseek-v4-flash-0731
+Hong Kong (China)
+15,000
+1,200,000
+deepseek-v4-pro-0813
+Hong Kong (China)
+15,000
+1,200,000
+Kimi 
+North China 2 (Beijing)
+Model
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+kimi-k3.1-pro
+15,000
+Dynamic Rate Limiting
+kimi-k3.1-pro-prime
+15,000
+Dynamic Rate Limiting
+kimi-k3
+Dynamic Rate Limiting
+kimi-k2.7-code
+500
+1,000,000
+kimi-k2.6
+500
+1,000,000
+kimi-k2.5
+500
+1,000,000
+US (Virginia)
+Model
+Service Deployment Scope
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+kimi-k3
+kimi-k3.1-pro
+Global
+15,000
+1,200,000
+kimi-k2.7-code
+Global
+500
+1,000,000
+kimi-k2.5
+Global
+500
+1,000,000
+Germany (Frankfurt)
+Model
+Service Deployment Scope
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+kimi-k3
+kimi-k3.1-pro
+Global
+15,000
+1,200,000
+kimi-k2.7-code
+Global
+500
+1,000,000
+kimi-k2.5
+Global
+500
+1,000,000
+Hong Kong (China)
+Model
+Service Deployment Scope
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+kimi-k3
+kimi-k3.1-pro
+Global
+15,000
+1,200,000
+kimi-k2.7-code
+Global
+500
+1,000,000
+Japan (Tokyo)
+Model
+Service Deployment Scope
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+kimi-k3
+kimi-k3.1-pro
+Global
+15,000
+1,200,000
+kimi-k2.7-code
+Global
+500
+1,000,000
+kimi-k2.5
+Global
+500
+1,000,000
+Singapore
+Model
+Service Deployment Scope
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+kimi-k3.1-pro
+International
+Dynamic Rate Limiting
+kimi-k3.1-pro
+Global
+Dynamic Rate Limiting
+kimi-k3.1-pro-prime
+International
+15,000
+Dynamic Rate Limiting
+kimi-k3
+International
+Dynamic Rate Limiting
+kimi-k2.7-code
+International
+500
+1,000,000
+MiniMax 
+North China 2 (Beijing)
+Model
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+MiniMax-M2.5
+500
+1,000,000
+GLM 
+US (Virginia)
+Model
+Service Deployment Scope
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+glm-5.4
+Global
+5,000
+1,200,000
+glm-5.3
+Global
+15,000
+1,200,000
+glm-5.3
+United States
+15,000
+1,200,000
+glm-5.2
+Global
+500
+10,000,000
+glm-5.2
+United States
+500
+10,000,000
+glm-5.1
+Global
+500
+1,000,000
+North China 2 (Beijing)
+Model
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+glm-5.4
+5,000
+Dynamic Rate Limiting
+glm-5.3
+15,000
+Dynamic Rate Limiting
+glm-5.2
+500
+2,000,000
+glm-5.2-fast-preview
+5,000
+1,000,000
+glm-5.1
+500
+1,000,000
+glm-5
+500
+1,000,000
+Germany (Frankfurt)
+Model
+Service Deployment Scope
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+glm-5.4
+Global
+5,000
+1,200,000
+glm-5.3
+Global
+15,000
+1,200,000
+glm-5.2
+Global
+500
+1,000,000
+glm-5.1
+Global
+500
+1,000,000
+Singapore
+Model
+Service Deployment Scope
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+glm-5.4
+International
+5,000
+Dynamic Rate Limiting
+glm-5.3
+International
+15,000
+Dynamic Rate Limiting
+glm-5.2
+International
+500
+1,000,000
+glm-5.2-fast-preview
+International
+5,000
+1,000,000
+glm-5.1
+International
+500
+1,000,000
+Hong Kong (China)
+Model
+Service Deployment Scope
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+glm-5.4
+Global
+5,000
+1,200,000
+glm-5.3
+Global
+15,000
+1,200,000
+glm-5.2
+Global
+500
+1,000,000
+Japan (Tokyo)
+Model
+Service Deployment Scope
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+glm-5.4
+Global
+5,000
+1,200,000
+glm-5.3
+Global
+15,000
+1,200,000
+glm-5.1
+Global
+500
+1,000,000
+GLM-Z.AI direct supply 
+Singapore
+Model
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+ZHIPU/GLM-5.3
+200
+3,000,000
+ZHIPU/GLM-5.2
+200
+3,000,000
+MindLab 
+Singapore
+Model
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+mindlab/macaron-v1-tall
+300
+3,000,000
+mindlab/macaron-v1.1-venti
+600
+5,000,000
+mindlab/macaron-v1.1-coding-venti
+600
+5,000,000
+mindlab/macaron-v1.1-venti-pro
+5000
+50,000,000
+mindlab/macaron-v1.1-venti-max
+5000
+50,000,000
+mindlab/macaron-v1.1-venti-ultra
+5000
+50,000,000
+Image and video generation 
+Qwen (Qwen-Image) 
+Singapore
+Model
+Service Deployment Scope
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+API call limit for task submission
+Number of tasks being processed simultaneously (concurrency)
+qwen-image-3.0-pro
+International
+5 Times/ Minutes
+No limit for synchronous API / asynchronous API 10
+qwen-image-3.0-pro
+Global
+5 Times/ Minutes
+No limit for synchronous API / asynchronous API 10
+qwen-image-3.0
+International
+20 Times/ Minutes
+No limit for synchronous API / asynchronous API 10
+qwen-image-3.0
+Global
+20 Times/ Minutes
+No limit for synchronous API / asynchronous API 10
+qwen-image-2.1-pro
+International
+20 Times/ Minutes
+No limit for synchronous API / asynchronous API 10
+qwen-image-2.1-turbo
+International
+120 Times/ Minutes
+No limit for synchronous API / asynchronous API 10
+qwen-image-2.0-pro
+International
+2 times/minute
+Synchronous interface unlimited
+qwen-image-2.0-pro-2026-06-22
+International
+2 times/minute
+Synchronous interface unlimited
+qwen-image-2.0-pro-2026-04-22
+International
+2 times/minute
+Synchronous interface unlimited
+qwen-image-2.0-pro-2026-03-03
+International
+2 times/minute
+Synchronous interface unlimited
+qwen-image-2.0
+International
+2 times/second
+Synchronous interface unlimited
+qwen-image-2.0-2026-03-03
+International
+2 times/second
+Synchronous interface unlimited
+qwen-mt-image-2.0
+International
+60 times/minute
+Synchronous API: unlimited / Asynchronous API: 2
+US (Virginia)
+Model
+Service Deployment Scope
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+API call limit for task submission
+Number of tasks being processed simultaneously (concurrency)
+qwen-image-3.0-pro
+Global
+5 Times/ Minutes
+No limit for synchronous API / asynchronous API 10
+qwen-image-3.0
+Global
+20 Times/ Minutes
+No limit for synchronous API / asynchronous API 10
+qwen-image-2.1-pro
+Global
+20 Times/ Minutes
+No limit for synchronous API / asynchronous API 10
+qwen-image-2.1-turbo
+Global
+120 Times/ Minutes
+No limit for synchronous API / asynchronous API 10
+North China 2 (Beijing)
+Model
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+API call limit for task submission
+Number of tasks being processed simultaneously (concurrency)
+qwen-image-3.0-pro
+5 Times/ Minutes
+No limit for synchronous API / asynchronous API 10
+qwen-image-3.0
+20 Times/ Minutes
+No limit for synchronous API / asynchronous API 10
+qwen-image-2.1-pro
+20 Times/ Minutes
+No limit for synchronous API / asynchronous API 10
+qwen-image-2.1-turbo
+120 Times/ Minutes
+No limit for synchronous API / asynchronous API 10
+qwen-image-2.0-pro
+2 times/minute
+Synchronous interface unlimited
+qwen-image-2.0-pro-2026-06-22
+2 times/minute
+Synchronous interface unlimited
+qwen-image-2.0-pro-2026-04-22
+2 times/minute
+Synchronous interface unlimited
+qwen-image-2.0-pro-2026-03-03
+2 times/minute
+Synchronous interface unlimited
+qwen-image-2.0
+2 times/second
+Synchronous interface unlimited
+qwen-image-2.0-2026-03-03
+2 times/second
+Synchronous interface unlimited
+qwen-mt-image-2.0
+60 times/minute
+Synchronous API: unlimited / Asynchronous API: 2
+qwen-mt-image
+1 time/second
+Synchronous API: unlimited / Asynchronous API: 2
+Germany (Frankfurt)
+Model
+Service Deployment Scope
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+API call limit for task submission
+Number of tasks being processed simultaneously (concurrency)
+qwen-image-3.0-pro
+Global
+5 Times/ Minutes
+No limit for synchronous API / asynchronous API 10
+qwen-image-3.0
+Global
+20 Times/ Minutes
+No limit for synchronous API / asynchronous API 10
+qwen-image-2.1-pro
+Global
+20 Times/ Minutes
+No limit for synchronous API / asynchronous API 10
+qwen-image-2.1-turbo
+Global
+120 Times/ Minutes
+No limit for synchronous API / asynchronous API 10
+Hong Kong (China)
+Model
+Service Deployment Scope
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+API call limit for task submission
+Number of tasks being processed simultaneously (concurrency)
+qwen-image-3.0-pro
+Global
+5 Times/ Minutes
+No limit for synchronous API / asynchronous API 10
+qwen-image-3.0
+Global
+20 Times/ Minutes
+No limit for synchronous API / asynchronous API 10
+qwen-image-2.1-pro
+Global
+20 Times/ Minutes
+No limit for synchronous API / asynchronous API 10
+qwen-image-2.1-turbo
+Global
+120 Times/ Minutes
+No limit for synchronous API / asynchronous API 10
+Japan (Tokyo)
+Model
+Service Deployment Scope
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+API call limit for task submission
+Number of tasks being processed simultaneously (concurrency)
+qwen-image-3.0-pro
+Global
+5 Times/ Minutes
+No limit for synchronous API / asynchronous API 10
+qwen-image-3.0
+Global
+20 Times/ Minutes
+No limit for synchronous API / asynchronous API 10
+qwen-image-2.1-pro
+Global
+20 Times/ Minutes
+No limit for synchronous API / asynchronous API 10
+qwen-image-2.1-turbo
+Global
+120 Times/ Minutes
+No limit for synchronous API / asynchronous API 10
+Text-to-image Z-Image 
+Singapore
+Model
+Service Deployment Scope
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+Calls per second (RPS)
+Number of tasks being processed simultaneously (concurrency)
+z-image-turbo
+International
+2
+Synchronous interface unlimited
+North China 2 (Beijing)
+Model
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+Calls per second (RPS)
+Number of tasks being processed simultaneously (concurrency)
+z-image-turbo
+2
+Synchronous interface unlimited
+Wanxiang 
+Singapore
+Model
+Service Deployment Scope
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+Calls per second (RPS)
+Number of tasks being processed simultaneously (concurrency)
+wan2.7-image-pro
+International
+5
+5
+wan2.7-image
+International
+5
+5
+wan2.6-image
+International
+5
+5
+wan2.6-t2i
+International
+5
+5
+wan2.5-t2i-preview
+International
+5
+5
+wan2.2-t2i-flash
+International
+2
+2
+wan2.2-t2i-plus
+International
+2
+2
+wan2.1-t2i-turbo
+International
+2
+2
+wan2.1-t2i-plus
+International
+2
+2
+wan2.5-i2i-preview
+International
+5
+5
+US (Virginia)
+Model
+Service Deployment Scope
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+Calls per second (RPS)
+Number of tasks being processed simultaneously (concurrency)
+wan2.6-t2i
+Global
+100
+5
+wan2.6-image
+Global
+100
+5
+North China 2 (Beijing)
+Model
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+Calls per second (RPS)
+Number of tasks being processed simultaneously (concurrency)
+wan2.7-image-pro
+5
+5
+wan2.7-image
+5
+5
+wan2.6-image
+5
+5
+wan2.6-t2i
+1
+5
+wan2.5-t2i-preview
+5
+5
+wanx2.0-t2i-turbo
+2
+2
+wanx2.1-t2i-turbo
+2
+2
+wanx2.1-t2i-plus
+2
+2
+wan2.2-t2i-flash
+2
+2
+wan2.2-t2i-plus
+2
+2
+wan2.5-i2i-preview
+5
+5
+wanx2.1-imageedit
+2
+2
+Germany (Frankfurt)
+Model
+Service Deployment Scope
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+Calls per second (RPS)
+Number of tasks being processed simultaneously (concurrency)
+wan2.6-t2i
+Global
+1
+5
+wan2.6-image
+Global
+5
+5
+Vidu Series 
+Singapore
+Model
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+Calls Per Minute (RPM)
+Number of concurrent tasks being processed
+vidu/vidu-image_reference2image
+300
+5
+Under a single Bailian API Key, the Vidu reference image generation series models share 5 concurrent slots. That is, the total number of tasks in running status across all models combined must not exceed 5.
+HappyWan Series 
+Notehappywan, happywan-prime, and happywan-prime-us use asynchronous dynamic rate limiting. Their base concurrency adjusts with the Model Studio monthly spending tier; for specific values, see Models and rate limit values.
+HappyHorse Series 
+Singapore
+Model
+Service Deployment Scope
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+Calls per second (RPS)
+Number of tasks being processed simultaneously (concurrency)
+happyhorse-1.1-t2v
+International
+5
+5
+happyhorse-1.1-i2v
+International
+5
+5
+happyhorse-1.1-r2v
+International
+5
+5
+happyhorse-1.0-t2v
+International
+5
+5
+happyhorse-1.0-i2v
+International
+5
+5
+happyhorse-1.0-r2v
+International
+5
+5
+happyhorse-1.0-video-edit
+International
+5
+5
+US (Virginia)
+Model
+Service Deployment Scope
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+Calls per second (RPS)
+Number of tasks being processed simultaneously (concurrency)
+happyhorse-1.1-t2v
+Global
+5
+5
+happyhorse-1.1-i2v
+Global
+5
+5
+happyhorse-1.1-r2v
+Global
+5
+5
+happyhorse-1.0-t2v
+Global
+5
+5
+happyhorse-1.0-i2v
+Global
+5
+5
+happyhorse-1.0-r2v
+Global
+5
+5
+happyhorse-1.0-video-edit
+Global
+5
+5
+North China 2 (Beijing)
+Model
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+Calls per second (RPS)
+Number of tasks being processed simultaneously (concurrency)
+happyhorse-1.1-t2v
+5
+5
+happyhorse-1.1-i2v
+5
+5
+happyhorse-1.1-r2v
+5
+5
+happyhorse-1.0-t2v
+5
+5
+happyhorse-1.0-i2v
+5
+5
+happyhorse-1.0-r2v
+5
+5
+happyhorse-1.0-video-edit
+5
+5
+Germany (Frankfurt)
+Model
+Service Deployment Scope
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+Calls per second (RPS)
+Number of tasks being processed simultaneously (concurrency)
+happyhorse-1.1-t2v
+Global
+5
+5
+happyhorse-1.1-i2v
+Global
+5
+5
+happyhorse-1.1-r2v
+Global
+5
+5
+happyhorse-1.0-t2v
+Global
+5
+5
+happyhorse-1.0-i2v
+Global
+5
+5
+happyhorse-1.0-r2v
+Global
+5
+5
+happyhorse-1.0-video-edit
+Global
+5
+5
+Japan (Tokyo)
+Model
+Service Deployment Scope
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+Calls per second (RPS)
+Number of tasks being processed simultaneously (concurrency)
+happyhorse-1.0-video-edit
+Global
+5
+5
+Wan-series models 
+NoteFor the rate limits of wan3.0-video and wan3.0-video-prime, visit the Model Studio console's Model Marketplace, switch to the region you use for API calls, and view the model details.
+Singapore
+Model
+Service Deployment Scope
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+Calls Per Minute (RPM)
+Number of tasks being processed simultaneously (concurrency)
+wan2.7-t2v-2026-06-12
+International
+300
+5
+wan2.7-t2v-2026-04-25
+International
+300
+5
+wan2.7-t2v
+International
+300
+5
+wan2.6-t2v
+International
+300
+5
+wan2.5-t2v-preview
+International
+300
+5
+wan2.2-t2v-plus
+International
+120
+2
+wan2.1-t2v-turbo
+International
+120
+2
+wan2.1-t2v-plus
+International
+120
+2
+wan2.7-i2v-2026-04-25
+International
+300
+5
+wan2.7-i2v
+International
+300
+5
+wan2.6-i2v-flash
+International
+300
+5
+wan2.6-i2v
+International
+300
+5
+wan2.5-i2v-preview
+International
+300
+5
+wan2.2-i2v-flash
+International
+120
+2
+wan2.1-i2v-plus
+International
+120
+2
+wan2.1-i2v-turbo
+International
+120
+2
+wan2.2-i2v-plus
+International
+120
+2
+wan2.2-kf2v-flash
+International
+120
+2
+wan2.1-kf2v-plus
+International
+60
+2
+wan2.1-vace-plus
+International
+120
+2
+wan2.7-videoedit
+International
+300
+5
+wan2.7-r2v
+International
+300
+5
+wan2.6-r2v-flash
+International
+300
+5
+wan2.6-r2v
+International
+300
+5
+wan2.2-animate-move
+International
+300
+1
+wan2.2-animate-mix
+International
+300
+1
+US (Virginia)
+Model
+Service Deployment Scope
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+Calls Per Minute (RPM)
+Number of tasks being processed simultaneously (concurrency)
+wan2.7-r2v-2026-06-12
+Global
+300
+5
+wan2.6-t2v
+Global
+60
+5
+wan2.6-i2v
+Global
+60
+5
+wan2.6-r2v
+Global
+6,000
+5
+wan2.6-t2v
+United States
+60
+5
+wan2.6-i2v
+United States
+60
+5
+North China 2 (Beijing)
+Model
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+Calls Per Minute (RPM)
+Number of tasks being processed simultaneously (concurrency)
+wan2.7-r2v-2026-06-12
+300
+5
+wan2.7-t2v-2026-06-12
+300
+5
+wan2.7-t2v-2026-04-25
+300
+5
+wan2.7-t2v
+300
+5
+wan2.6-t2v
+300
+5
+wan2.5-t2v-preview
+300
+5
+wan2.2-t2v-plus
+120
+2
+wanx2.1-t2v-turbo
+120
+2
+wanx2.1-t2v-plus
+120
+2
+wan2.7-i2v-2026-04-25
+300
+5
+wan2.7-i2v
+300
+5
+wan2.6-i2v-flash
+300
+5
+wan2.6-i2v
+300
+5
+wan2.5-i2v-preview
+300
+5
+wan2.2-i2v-plus
+120
+2
+wanx2.1-i2v-turbo
+120
+2
+wanx2.1-i2v-plus
+120
+2
+wan2.2-kf2v-flash
+120
+2
+wanx2.1-kf2v-plus
+120
+2
+wanx2.1-vace-plus
+120
+2
+wan2.7-videoedit
+300
+5
+wan2.7-r2v
+300
+5
+wan2.6-r2v-flash
+300
+5
+wan2.6-r2v
+300
+5
+wan2.2-s2v-detect
+300
+Synchronous interface unlimited
+wan2.2-s2v
+300
+1
+wan2.2-animate-move
+300
+1
+wan2.2-animate-mix
+300
+1
+Germany (Frankfurt)
+Model
+Service Deployment Scope
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+Calls Per Minute (RPM)
+Number of tasks being processed simultaneously (concurrency)
+wan2.6-t2v
+Global
+300
+5
+wan2.6-i2v
+Global
+300
+5
+wan2.6-r2v
+Global
+300
+5
+Talking portrait VideoRetalk 
+North China 2 (Beijing)
+Model
+Calls per second (RPS)
+Number of concurrent tasks being processed
+videoretalk
+1
+1
+At any given moment, only 1 job is actually running, and the other jobs in the queue are in the pending state.
+Video style repainting 
+North China 2 (Beijing)
+Model
+Calls per second (RPS)
+Number of concurrent tasks being processed
+video-style-transform
+20
+2
+At any given moment, only 1 job is actually running, and the other jobs in the queue are in the pending state.
+Vidu series 
+Singapore
+Model
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+Calls per second (RPS)
+Number of tasks being processed simultaneously (concurrency)
+vidu/viduq3-mix_reference2video
+5
+5
+Under a single Model Studio API Key, models in the Vidu video generation series share 5 concurrent slots. That is, the total number of running tasks across all these models cannot exceed 5.
+vidu/viduq3-ad_reference2video
+5
+vidu/viduq3-drama_reference2video
+5
+vidu/viduq2-pro-fast_img2video
+5
+PixVerse series 
+Singapore
+Model
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+Calls per second (RPS)
+Number of tasks being processed simultaneously (concurrency)
+pixverse/pixverse-v6-t2v
+5
+5
+A single Alibaba Cloud Model Studio API Key shares quota across the 4 models. That is, the total number of running tasks across these 4 models cannot exceed 5.
+pixverse/pixverse-v6-it2v
+5
+pixverse/pixverse-v6-kf2v
+5
+pixverse/pixverse-v6-r2v
+5
+Speech recognition 
+Qwen-Audio-ASR 
+Singapore
+Model
+Service Deployment Scope
+Calls Per Minute (RPM)
+qwen-audio-3.1-asr-flash
+International
+600
+qwen-audio-3.0-asr-flash
+International
+600
+North China 2 (Beijing)
+Model
+Calls Per Minute (RPM)
+qwen-audio-3.1-asr-flash
+600
+qwen-audio-3.0-asr-flash
+600
+Qwen-Audio-ASR-Streaming 
+Singapore
+Model
+Service Deployment Scope
+Calls per minute (RPM)
+Default concurrency limit
+qwen-audio-3.1-asr-flash-streaming
+International
+1200
+200
+qwen-audio-3.0-asr-flash-streaming
+International
+200
+North China 2 (Beijing)
+Model
+Calls per minute (RPM)
+Default concurrency limit
+qwen-audio-3.1-asr-flash-streaming
+1200
+200
+qwen-audio-3.0-asr-flash-streaming
+200
+Germany (Frankfurt)
+Deployment scope: European Union
+Model
+Calls per minute (RPM)
+qwen-audio-3.0-asr-flash-streaming
+1200
+Qwen-Audio-ASR-Filetrans 
+Singapore
+Model
+Service Deployment Scope
+Calls Per Minute (RPM)
+qwen-audio-3.1-asr-flash-filetrans
+International
+600
+qwen-audio-3.0-asr-flash-filetrans
+International
+600
+North China 2 (Beijing)
+Model
+Calls Per Minute (RPM)
+qwen-audio-3.1-asr-flash-filetrans
+600
+qwen-audio-3.0-asr-flash-filetrans
+600
+Qwen-Audio-ASR-Message 
+Singapore
+Model
+Service Deployment Scope
+Calls per minute (RPM)
+Default concurrency limit
+qwen-audio-3.1-asr-flash-message
+International
+1200
+100
+North China 2 (Beijing)
+Model
+Calls per minute (RPM)
+Default concurrency limit
+qwen-audio-3.1-asr-flash-message
+1200
+100
+Japan (Tokyo)
+Model
+Service Deployment Scope
+Calls per minute (RPM)
+qwen-audio-3.1-asr-flash-message
+Japan
+1200
+Qwen3-ASR 
+Singapore
+Qwen3-ASR-Flash-Filetrans
+Model
+Service Deployment Scope
+Calls Per Minute (RPM)
+qwen3-asr-flash-filetrans
+International
+100
+Qwen3-ASR-Flash
+Model
+Service Deployment Scope
+Calls Per Minute (RPM)
+qwen3-asr-flash
+International
+100
+US (Virginia)
+Model
+Service Deployment Scope
+Calls Per Minute (RPM)
+qwen3-asr-flash
+United States
+100
+North China 2 (Beijing)
+Qwen3-ASR-Flash-Filetrans
+Model
+Calls Per Minute (RPM)
+qwen3-asr-flash-filetrans
+100
+Qwen3-ASR-Flash
+Model
+Calls Per Minute (RPM)
+qwen3-asr-flash
+100
+Qwen3-ASR-Realtime 
+Singapore
+Model
+Service Deployment Scope
+Calls per second (RPS)
+qwen3-asr-flash-realtime
+International
+20
+North China 2 (Beijing)
+Model
+Calls per second (RPS)
+qwen3-asr-flash-realtime
+20
+Fun-ASR 
+Singapore
+Model
+Service Deployment Scope
+Calls Per Minute (RPM)
+fun-asr
+International
+600
+fun-asr-flash-2026-06-15
+International
+600
+North China 2 (Beijing)
+Model
+Calls Per Minute (RPM)
+fun-asr
+600
+fun-asr-flash-2026-06-15
+Fun-ASR-Realtime 
+Singapore
+Model
+Service Deployment Scope
+Calls per second (RPS)
+Default concurrency limit
+fun-asr-realtime
+International
+20
+200
+North China 2 (Beijing)
+Model
+Calls per second (RPS)
+Default concurrency limit
+fun-asr-realtime
+20
+200
+fun-asr-realtime-2026-02-28
+200
+fun-asr-flash-8k-realtime
+1500
+fun-asr-flash-8k-realtime-2026-01-28
+1500
+Paraformer 
+North China 2 (Beijing)
+Model
+Calls per second (RPS)
+Default concurrency limit
+paraformer-realtime-v2
+20
+100
+paraformer-realtime-8k-v2
+1500
+Model
+Calls Per Minute (RPM)
+paraformer-v2
+1,200
+Model
+Calls per second (RPS)
+Number of tasks being processed simultaneously (concurrency)
+paraformer-8k-v2
+20
+100
+Speech synthesis 
+Qwen-Audio-TTS 
+Singapore
+Model
+Service Deployment Scope
+Calls Per Minute (RPM)
+Default concurrency limit
+qwen-audio-3.1-tts-plus
+International
+180
+30
+qwen-audio-3.1-tts-flash
+International
+180
+100
+qwen-audio-3.0-tts-plus
+International
+180
+30
+qwen-audio-3.0-tts-flash
+International
+180
+100
+North China 2 (Beijing)
+Model
+Calls Per Minute (RPM)
+Default concurrency limit
+qwen-audio-3.1-tts-plus
+180
+30
+qwen-audio-3.1-tts-flash
+180
+100
+qwen-audio-3.0-tts-plus
+180
+30
+qwen-audio-3.0-tts-flash
+180
+100
+Germany (Frankfurt)
+Model
+Service Deployment Scope
+Calls per minute (RPM)
+qwen-audio-3.1-tts-flash
+EU
+180
+CosyVoice 
+Singapore
+Model
+Service Deployment Scope
+Calls per second (RPS)
+Default concurrency limit
+cosyvoice-v3-plus
+International
+3
+50
+cosyvoice-v3-flash
+International
+100
+North China 2 (Beijing)
+Model
+Calls per second (RPS)
+Default concurrency limit
+cosyvoice-v3.5-plus
+3
+50
+cosyvoice-v3.5-flash
+100
+cosyvoice-v3-plus
+50
+cosyvoice-v3-flash
+100
+cosyvoice-v2
+100
+Qwen3-TTS 
+Singapore
+Qwen3-TTS-Flash
+Model
+Service Deployment Scope
+Calls Per Minute (RPM)
+qwen3-tts-flash
+International
+180
+North China 2 (Beijing)
+Qwen3-TTS-Flash
+Model
+Calls Per Minute (RPM)
+qwen3-tts-flash
+180
+Qwen3-TTS-Realtime 
+Singapore
+Qwen3-TTS-Flash-Realtime
+Model
+Service Deployment Scope
+Calls Per Minute (RPM)
+qwen3-tts-flash-realtime
+International
+180
+North China 2 (Beijing)
+Qwen3-TTS-Flash-Realtime
+Model
+Calls Per Minute (RPM)
+qwen3-tts-flash-realtime
+180
+Audio understanding 
+Qwen-Audio-Understanding 
+Singapore
+Model ID
+Requests per Minute (RPM)
+Tokens per Minute (TPM)
+qwen-audio-3.1-understanding
+1200
+1000000
+North China 2 (Beijing)
+Model ID
+Requests per Minute (RPM)
+Tokens per Minute (TPM)
+qwen-audio-3.1-understanding
+1200
+1000000
+Audio generation 
+Qwen-Audio-TTS-Next 
+Singapore
+Model
+Calls per minute (RPM)
+qwen-audio-3.1-tts-next
+180
+North China 2 (Beijing)
+Model
+Calls per minute (RPM)
+qwen-audio-3.1-tts-next
+180
+Speech dialogue 
+Qwen-Audio-Live 
+Singapore
+Model
+Default concurrency limit (WebSocket connections)
+qwen-audio-3.1-live
+5
+North China 2 (Beijing)
+Model
+Default concurrency limit (WebSocket connections)
+qwen-audio-3.1-live
+5
+Qwen-Audio-Realtime 
+For WebSocket connections, RPM limits the number of connection requests per minute. Responses on an existing connection do not count toward RPM. Reconnecting counts as a new request. There is currently no separate limit on the total number of connections open at the same time. TPM limits still apply. See the tables below for model limits.
+Singapore
+Model
+Service Deployment Scope
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Default concurrency limit
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+qwen-audio-3.1-realtime-plus
+International
+60
+100,000
+100
+qwen-audio-3.1-realtime-flash
+International
+60
+100,000
+100
+qwen-audio-3.0-realtime-plus
+International
+60
+100,000
+100
+qwen-audio-3.0-realtime-flash
+International
+60
+100,000
+100
+North China 2 (Beijing)
+Model
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Default concurrency limit
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+qwen-audio-3.1-realtime-plus
+60
+100,000
+100
+qwen-audio-3.1-realtime-flash
+60
+100,000
+100
+qwen-audio-3.0-realtime-plus
+60
+100,000
+100
+qwen-audio-3.0-realtime-flash
+60
+100,000
+100
+Audio and video translation 
+Qwen3-LiveTranslate-Flash 
+Singapore
+Model
+Service Deployment Scope
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+qwen3-livetranslate-flash
+International
+100
+100,000
+qwen3-livetranslate-flash-2025-12-01
+International
+100
+100,000
+North China 2 (Beijing)
+Model
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+qwen3-livetranslate-flash
+100
+100,000
+qwen3-livetranslate-flash-2025-12-01
+Qwen-LiveTranslate-Flash-Realtime 
+For WebSocket connections, RPM limits the number of connection requests per minute. Responses on an existing connection do not count toward RPM. Reconnecting counts as a new request. There is currently no separate limit on the total number of connections open at the same time. TPM limits still apply. See the tables below for model limits.
+Singapore
+Model
+Service Deployment Scope
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+qwen3.8-livetranslate-flash-realtime
+International
+10
+100,000
+qwen3.5-livetranslate-flash-realtime
+International
+qwen3.5-livetranslate-flash-realtime-2026-05-19
+International
+North China 2 (Beijing)
+Model
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+qwen3.8-livetranslate-flash-realtime
+10
+100,000
+qwen3.5-livetranslate-flash-realtime
+qwen3.5-livetranslate-flash-realtime-2026-05-19
+Voice cloning and design 
+Qwen-Audio-TTS/CosyVoice Voice Cloning/Design 
+Qwen-Audio-TTS/CosyVoice Voice Cloning/Design share one model and share the rate limit quota.
+Singapore
+Model
+Service Deployment Scope
+Calls per second (RPS)
+voice-enrollment
+International
+10
+North China 2 (Beijing)
+Model
+Calls per second (RPS)
+voice-enrollment
+10
+Qwen3-TTS Voice Cloning 
+Singapore
+Model
+Service Deployment Scope
+Calls Per Minute (RPM)
+qwen-voice-enrollment
+International
+180
+North China 2 (Beijing)
+Model
+Calls Per Minute (RPM)
+qwen-voice-enrollment
+180
+Music generation 
+Fun-Music 
+NoteThis model will be retired soon. For details, see the retirement notice.
+North China 2 (Beijing)
+Model
+Calls Per Minute (RPM)
+fun-music-preview
+180
+fun-music-v1
+180
+HappyOyster-World Exploration (Adventure) 
+Singapore
+Scope: International
+Model
+RPM (Requests Per Minute)
+happyoyster-1.5-adventure
+6000
+China (Beijing)
+Model
+RPM (Requests Per Minute)
+happyoyster-1.5-adventure
+18000
+US (Virginia)
+Scope: Global
+Model
+RPM (Requests Per Minute)
+happyoyster-1.5-adventure
+6000
+Embedding and sorting models 
+Singapore
+Model
+Service Deployment Scope
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+qwen3.7-text-embedding
+International
+2,000
+1,000,000
+qwen3.7-text-embedding
+Global
+2,000
+1,000,000
+text-embedding-v4
+International
+1,800
+1,000,000
+text-embedding-v3
+International
+6,000
+24,000,000
+North China 2 (Beijing)
+Model
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+Calls per second (RPS)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+text-embedding-v4
+UseBatch APIWhen calling the service, it is not subject to rate limiting.
+30
+1,200,000
+Hong Kong (China)
+Model
+Service Deployment Scope
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+text-embedding-v4
+Hong Kong (China)
+1,800
+1,200,000
+Singapore
+Model
+Service Deployment Scope
+Rate limit conditions
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Input only Token
+tongyi-embedding-vision-plus
+International
+600
+200,000
+tongyi-embedding-vision-flash
+International
+600
+200,000
+North China 2 (Beijing)
+Model
+Rate limit conditions
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Input only Token
+qwen3-vl-embedding
+2,400
+1,200,000
+multimodal-embedding-v1
+120
+1,000,000
+Singapore
+Model
+Service Deployment Scope
+Rate limit conditions
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Input only Token
+qwen3-rerank
+International
+5,400
+5,000,000,000
+North China 2 (Beijing)
+Model
+Rate limit conditions
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Input only Token
+qwen3-rerank
+5,400
+5,000,000,000
+qwen3-vl-rerank
+600
+9,000,000
+gte-rerank-v2
+5,040
+4,980,000,000
+Industry 
+Intent Understanding 
+North China 2 (Beijing)
+Model
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+tongyi-intent-detect-v3
+1,200
+1,000,000
+Role-Playing 
+Singapore
+Model
+Service Deployment Scope
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+qwen-plus-character
+International
+120
+500,000
+qwen-flash-character
+International
+120
+500,000
+qwen-plus-character-ja
+International
+120
+500,000
+US (Virginia)
+Model
+Service Deployment Scope
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+qwen-plus-character
+Global
+120
+500,000
+qwen-flash-character
+Global
+120
+500,000
+North China 2 (Beijing)
+Model
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+qwen-plus-character
+120
+500,000
+qwen-flash-character
+120
+500,000
+Decision model 
+Singapore
+Model
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+decision-model
+5,000
+5,000,000
+North China 2 (Beijing)
+Model
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+decision-model
+5,000
+5,000,000
+US (Virginia)
+Model
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+decision-model
+5,000
+5,000,000
+Germany (Frankfurt)
+Model
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+decision-model
+5,000
+5,000,000
+Japan (Tokyo)
+Model
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+decision-model
+5,000
+5,000,000
+Hong Kong (China)
+Model
+Throttling Conditions (Triggered When Any Value Is Exceeded)
+The following are per-minute throttling conditions. The service may throttle by RPS (RPM/60) and TPS (TPM/60).
+Calls Per Minute (RPM)
+Tokens Consumed Per Minute (TPM)
+Includes input and output Tokens
+decision-model
+5,000
+5,000,000
+Offline Models 
+For more information, see Model Offline Mechanism.
+FAQ 
+Why is rate limiting triggered? 
+Based on the error message, determine which type of rate limit was triggered:
+Requests rate limit exceeded or You exceeded your current requests list: You have hit the requests per minute (RPM) limit.
+Allocated quota exceeded or You exceeded your current quota: You have hit the tokens per minute (TPM) limit.
+Request rate increased too quickly: The request frequency surged within a short period of time and triggered system stability protection — this can occur even if the total call volume has not reached the RPM or TPM limit.
+Too many requests. (with error code Throttling.ResourceExhausted or Throttling.ServiceOverloaded): A protective rejection by dynamic throttling, caused by insufficient platform resources rather than by exceeding the rate limit; rejected requests are not billed — simply retry later. See Dynamic throttling mechanism; for supported models, see Models and throttling tiers.
+For other errors, see Error codes to identify the cause.
+A burst of requests in a short period can trigger rate limiting even if the per-minute limits are not exceeded. For the per-second enforcement details, see Static rate limiting rules.
+How to view model call volume? 
+After a model call occursminute-levelyou can view it in the monitoring chart. Log in to the Monitoring page (SingaporeOrBeijing), in the left navigation pane, selectO&M Management > MonitoringGo to the Monitoring overview page, set query conditions (for example, select a time range, workspace, etc.), then in theModelsarea, find the target Model and clickView Detailsto view the invocation statistics of the Model. For details, seeMonitoringDocs.
+Monitoring data is updated at the Minute(s)-level and is for reference only; it is not used as a billing basis.
+How long does it take to recover after Rate Limiting is triggered? 
+Requests per minute (RPM) or tokens per minute (TPM) throttling typically recovers within one minute; protective rejections by dynamic throttling (Too many requests.) depend on platform resource conditions and have no fixed recovery time — simply retry later. For other errors, see Error codes for handling.
+My asynchronous task was submitted successfully but its status is PENDING (queued). Is it rate limited? 
+No. When an asynchronous dynamic rate limiting model exceeds the concurrency quota, task submission still succeeds (no error is returned), and the tasks that exceed the quota enter the PENDING (queued) state. After processing starts, the status changes to RUNNING, and to SUCCEEDED upon completion. This is normal queuing rather than rate limiting. For the rate limiting dimensions, see Asynchronous dynamic rate limiting mechanism. For the task status enumeration, see Wan3.0 video generation API reference.
+What are the differences between the rate limits of happywan and happywan-prime? 
+Both models receive base concurrency based on their Model Studio monthly spending tier; for tier values, see Models and rate limit values; the Prime edition supports a floating concurrency quota that is adjusted daily, see Floating concurrency quota; for other differences between the Prime and standard editions, see Prime mode.
+Does model response speed relate to payment? 
+Model response speed is unrelated to whether you pay. Free quota and paid calls use the same Model service infrastructure, and the generation speed of the same Model is identical. Free quota only controls whether a request is accepted—when the quota is exhausted, a 403 Error is returned (ActivateFree Quota Onlyafter), and it does not reduce the generation speed of already accepted requests.
+What factors affect model response speed? 
+Model Type: Lightweight models (such as qwen-flash) generate faster than large models (such as qwen-max).
+Output length: The more Output Tokens, the longer the total time.
+Server load: Slight fluctuations may occur during peak periods.
+Does rate limiting reduce the generation speed of accepted requests? 
+No. Rate limiting (RPM/TPM) only causes requests exceeding the limit to be rejected (Return 429 Error). When the free quota is exhausted (Activate Free Quota Only) Return 403 Error, which also does not affect the speed of accepted requests. 429 is rate limiting, 403 is quota exhaustion, both are rejection mechanisms.
+How to avoid rate limiting? 
+Choose models with higher rate limits: The stable version Or latest version has more lenient rate limiting than dated snapshot versions.
+Optimize invocation strategy
+Reduce invocation frequency: Received Requests rate limit exceeded Or You exceeded your current requests list, reduce the API invocation frequency.
+Reduce Token consumption: Received Allocated quota exceeded Or You exceeded your current quota, shorten the input or limit the Output length.
+Smooth request rate: Receive Request rate increased too quickly, use uniform-rate scheduling, exponential backoff, or request queues to evenly distribute requests and avoid instantaneous peaks.
+Add backup model
+After triggering rate limit, switch to a backup model to continue generation, which can reduce the failure probability and improve throughput. The following code calls qwen-plus after triggering rate limit, automatically switches to qwen-flash to retry. You can also choose models from different series (such as qwen-flash) as backup models to further reduce the risk of both primary and backup models being rate-limited at the same time.
+Example code
+import os
+import asyncio
+from openai import AsyncOpenAI, APIStatusError
+# Configuration
+API_KEY = os.getenv("DASHSCOPE_API_KEY")
+# Primary model
+MODEL = "qwen-plus"
+# Fallback model
+BACKUP_MODEL = "qwen-flash"
+# Test question
+QUESTION = "Who are you?"
+# Concurrency settings
+NUM_REQUESTS = 10
+client = AsyncOpenAI(
+ api_key=API_KEY,
+ # Replace WorkspaceId with the actual workspace ID when calling
+ base_url="https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1"
+)
+async def send_request(model):
+ """Send a single request"""
+ try:
+ await client.chat.completions.create(
+ model=model,
+ messages=[{"role": "user", "content": QUESTION}]
+ )
+ return True
+ except APIStatusError as e:
+ if e.status_code == 429:
+ print(f"[Throttling triggered] model {model}")
+ return False
+ raise
+ except Exception as e:
+ print(f"[Request failed] model {model}, error: {e}")
+ return False
+async def task(i):
+ # Try the primary model
+ if await send_request(MODEL):
+ return True
+ # Try the fallback model when throttled
+ return await send_request(BACKUP_MODEL)
+async def main():
+ results = await asyncio.gather(*(task(i) for i in range(NUM_REQUESTS)))
+ print(f"Successful requests: {sum(results)}, failed requests: {len(results) - sum(results)}")
+if __name__ == "__main__":
+ asyncio.run(main())
+Split tasks: Long conversations or large documents quickly consume a large number of Tokens. Split large batch tasks into smaller batches and submit them in time slots.
+Batches: When real-time response is not needed, useBatches (Batch API). Batch requests are not subject to real-time rate limiting constraints, but you need to consider queuing and processing time.
+How to control Token Usage Or cost expenditure? 
+Rate limiting only constrains the call rate per unit time and does not limit cumulative Usage. If you need to control Token Usage Or cost expenditure, you can manage it through the following methods:
+Set consumption limits and fee alerts: InBills and feescard, setfee alerts, enable monthly consumption limits and Configure threshold notifications. You will be alerted when the threshold is reached to avoid overspending. For more information, see Billing Query and Cost Management.
+Enable Free Quota Only: For models that support the free quota, you can enableFree Quota Only, after the free quota is exhausted, calling automatically stops to avoid additional costs. For more information, see New User Free Quota.
+Monitor Model Usage: Regularly check the Token usage of each model, and detect abnormal growth in a timely manner. See above How to view model usage?.
+Will you still be rate-limited after topping up? 
+Top Up does not change the RPM and TPM rate limit thresholds of models that use static rate limiting. Rate limits are configured at the Alibaba Cloud primary account level and are independent of billing; Top Up (Pay-as-you-go) only ensures the account is not suspended due to overdue payment and does not increase static rate limits. For models that use synchronous dynamic rate limiting, the TPM rate limit tier is automatically adjusted based on your monthly consumption amount.
+If you need higher rate limit quotas, contact your business manager to apply.
+Thank you! We've received your feedback.

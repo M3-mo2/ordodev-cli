@@ -1,0 +1,168 @@
+Limits · Cloudflare Workers AI docsSkip to contentDocumentation Index
+Fetch the complete documentation index at: https://developers.cloudflare.com/workers-ai/llms.txt
+Use this file to discover all available pages before exploring further.
+DocsDirectoryAPISDKsChangelog
+SearchCtrlK
+Log inDashboard
+Home
+/Workers AI
+/Platform
+/Limits
+Limits
+Last updated Dec 11, 2026|Copy as Markdown|View as Markdown|Agent setup
+OverviewRate limits by task type Automatic Speech Recognition Image Classification Image-to-Text Object Detection Summarization System One Text Classification Text Embeddings Text Generation Text-to-Image Translation
+Workers AI is now Generally Available. We've updated our rate limits to reflect this.
+Model inferences during local development (cf dev or wrangler dev) also count toward these limits. Beta models may have lower rate limits while we work on performance and scale.
+Custom requirements
+If you have custom requirements like private custom models or higher limits, complete the Custom Requirements Form ↗︎. Cloudflare will contact you with next steps.
+Rate limits are default per task type, with some per-model limits defined as follows:
+Rate limits by task type
+Automatic Speech Recognition
+720 requests per minute
+Image Classification
+3000 requests per minute
+Image-to-Text
+720 requests per minute
+Object Detection
+3000 requests per minute
+Summarization
+1500 requests per minute
+System One
+500 requests per minute for the System One models: @cf/cloudflare/clef, @cf/cloudflare/clef-2, @cf/cloudflare/clef-flash, @cf/cloudflare/clef-omni, @cf/cloudflare/clairic, and @cf/cloudflare/clairic-flash
+Text Classification
+2000 requests per minute
+Text Embeddings
+3000 requests per minute
+@cf/baai/bge-large-en-v1.5 is 1500 requests per minute
+Text Generation
+300 requests per minute, unless the model requires the Workers Paid plan
+Paid models
+The following limits apply per account, per model to any model that requires the Workers Paid plan — each model page states whether it does. These models are the only models that do not receive the default limit:
+Billing
+Rate limit
+Standard Workers AI billing
+20 requests per minute
+Prepaid AI Gateway credits
+50 requests per minute
+To receive the elevated limit, load prepaid AI Gateway credits and set the gateway's Workers AI billing setting to Unified billing. These limits are designed for typical agentic and coding workloads, where requests to frontier models can take longer to complete.
+Text-to-Image
+720 requests per minute
+@cf/runwayml/stable-diffusion-v1-5-img2img is 1500 requests per minute
+Translation
+720 requests per minute
+PreviousData usageNextGlossary
+Was this helpful?
+YesNo
+Edit pageReport issue
+On this page
+Overview
+Rate limits by task type
+Automatic Speech Recognition
+Image Classification
+Image-to-Text
+Object Detection
+Summarization
+System One
+Text Classification
+Text Embeddings
+Text Generation
+Text-to-Image
+Translation
+Edit pageReport issue
+Workers AI
+/
+Overview
+Getting started
+Overview
+Workers Bindings
+REST API
+Dashboard
+Concepts
+Extraction models
+Decision models
+Models
+Configuration
+Workers Bindings
+OpenAI compatible API endpoints
+Pi AI
+Vercel AI SDK
+Hugging Face Chat UI
+Features
+Asynchronous Batch APIBeta
+Overview
+Workers Binding
+REST API
+Function callingBeta
+Overview
+EmbeddedBeta
+Overview
+Get Started
+Examples
+Use fetch() handler
+Tools based on OpenAPI Spec
+Use KV API
+API Reference
+Troubleshooting
+TraditionalBeta
+JSON Mode
+Fine-tunes
+Overview
+Using LoRA adaptersBeta
+Public LoRA adapters
+Prompt caching
+Prompting
+Reject busy requests
+Markdown ConversionBeta
+Overview
+Usage
+Workers Binding
+REST API
+Supported Formats
+How it works
+Conversion Options
+Guides
+Demos and architectures
+Tutorials
+Agents ↗︎
+Platform
+Pricing
+Data usage
+Limits
+Glossary
+AI Gateway ↗︎
+Errors
+Choose a data or storage product ↗︎
+Event subscriptions
+Agents ↗︎
+Playground
+Changelog
+REST API reference ↗︎API
+Agent resources
+Agent setup ↗︎
+Cloudflare Skills ↗︎
+Code Mode MCP Server ↗︎
+Domain-specific MCP Servers ↗︎MCP
+Workers AI llms.txt ↗︎
+Workers AI llms-full.txt ↗︎
+Cloudflare Docs llms.txt ↗︎
+Cloudflare Docs llms-full.txt ↗︎
+Getting started
+PlansContact salesPartnersFind a partnerStartupsUnder attack?Domain name search
+Company
+AboutCareersInvestorsPressPress kitGlobal network
+Public interest
+Project GalileoAthenian ProjectCloudflare for CampaignsProject FairshotImpact/ESG
+Compliance
+Compliance resourcesTrust HubData ProtectionResponsible AITransparency reportReport abuse
+Resources
+App innovation reportCloudflare RadarCase studiesStatusSupportEventsBlog
+Developers
+DocumentationLearning centerCommunity
+Solutions
+SSE and SASE platformCloudflare AI CloudAI SecurityFrontend Development PlatformMulti-Tenant Platform DevelopmentWeb Security Platform
+Start BuildingLog In
+© 2026 Cloudflare, Inc.
+Privacy policy| Report security issues| Terms of use| Trademark
+|
+[img:privacy options] Your privacy choices
+Docs

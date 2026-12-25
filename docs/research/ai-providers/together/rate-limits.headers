@@ -1,0 +1,55 @@
+HTTP/2 308 
+date: Fri, 25 Dec 2026 22:20:52 GMT
+content-type: text/plain; charset=UTF-8
+cache-control: no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0
+cf-cache-status: DYNAMIC
+x-version: dpl_FWAdMCowogPJkHdeXk6sf9MZRwSC
+content-security-policy: worker-src 'self' blob:; object-src 'none'; base-uri 'self'; upgrade-insecure-requests; frame-ancestors 'self' https://dashboard.mintlify.com https://app.mintlify.com; form-action 'self'; default-src 'self' https:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https:; font-src 'self' data: https:; media-src 'self' data: blob: https:; frame-src 'self' blob: https:; connect-src 'self' data: https: wss:;
+expires: 0
+link: </llms.txt>; rel="llms-txt", </llms-full.txt>; rel="llms-full-txt", </.well-known/api-catalog>; rel="api-catalog", </.well-known/mcp/server-card.json>; rel="mcp-server-card", </.well-known/agent-card.json>; rel="agent-card", </.well-known/agent-skills/index.json>; rel="agent-skills", </docs/rate-limits.md>; rel="alternate"; type="text/markdown"
+location: /docs/serverless/rate-limits
+pragma: no-cache
+server: cloudflare
+server-timing: data;dur=46, total;dur=46
+strict-transport-security: max-age=2592000; includeSubDomains
+vary: accept, accept-encoding, User-Agent
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-llms-txt: /llms.txt
+x-mint-proxy-version: 1.0.0-prod
+x-mintlify-client-version: 0.0.4616
+x-served-version: dpl_FWAdMCowogPJkHdeXk6sf9MZRwSC
+x-vercel-cache: MISS
+x-vercel-id: fra1:fra1:iad1::iad1::s5cdl-1798237251781-ceaf179b24c1
+x-vercel-project-id: prj_yXOeaGKuDidfrNqkveqTlVxPRlX9
+cf-ray: a6fb3c476d6390a2-PRG
+alt-svc: h3=":443"; ma=86400
+
+HTTP/2 200 
+date: Fri, 25 Dec 2026 22:20:52 GMT
+content-type: text/html; charset=utf-8
+age: 11247
+cache-control: no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0
+cf-cache-status: DYNAMIC
+x-version: dpl_FWAdMCowogPJkHdeXk6sf9MZRwSC
+content-security-policy: worker-src 'self' blob:; object-src 'none'; base-uri 'self'; upgrade-insecure-requests; frame-ancestors 'self' https://dashboard.mintlify.com https://app.mintlify.com; form-action 'self'; default-src 'self' https:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https:; font-src 'self' data: https:; media-src 'self' data: blob: https:; frame-src 'self' blob: https:; connect-src 'self' data: https: wss:;
+expires: 0
+last-modified: Fri, 25 Dec 2026 19:46:43 GMT
+link: </_mintlify/assets/index-9QYkK08c.css?dpl=dpl_FWAdMCowogPJkHdeXk6sf9MZRwSC>; rel=preload; as=style; crossorigin, </_mintlify/assets/index-CmdyOlDM.js?dpl=dpl_FWAdMCowogPJkHdeXk6sf9MZRwSC>; rel=modulepreload; crossorigin; fetchpriority=low, </llms.txt>; rel="llms-txt", </llms-full.txt>; rel="llms-full-txt", </.well-known/api-catalog>; rel="api-catalog", </.well-known/mcp/server-card.json>; rel="mcp-server-card", </.well-known/agent-card.json>; rel="agent-card", </.well-known/agent-skills/index.json>; rel="agent-skills", </docs/serverless/rate-limits.md>; rel="alternate"; type="text/markdown"
+pragma: no-cache
+server: cloudflare
+server-timing: data;dur=82, mdx;dur=8, render;dur=17, total;dur=123
+strict-transport-security: max-age=2592000; includeSubDomains
+vary: accept, accept-encoding, User-Agent
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-llms-txt: /llms.txt
+x-mint-proxy-version: 1.0.0-prod
+x-mintlify-client-version: 0.0.4616
+x-served-version: dpl_FWAdMCowogPJkHdeXk6sf9MZRwSC
+x-vercel-cache: BYPASS
+x-vercel-id: fra1:iad1::iad1::tq7mt-1798237252075-ad7db612c200
+x-vercel-project-id: prj_yXOeaGKuDidfrNqkveqTlVxPRlX9
+cf-ray: a6fb3c496f1790a2-PRG
+alt-svc: h3=":443"; ma=86400
+

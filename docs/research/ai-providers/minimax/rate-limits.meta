@@ -1,0 +1,6 @@
+requested_url: https://platform.minimax.io/docs/guides/rate-limits
+final_url: https://platform.minimax.io/docs/guides/rate-limits
+http_status: 200
+content_type: text/html; charset=utf-8
+size_bytes: 179713
+fetched_at_utc: 2026-12-25T22:20:43Z

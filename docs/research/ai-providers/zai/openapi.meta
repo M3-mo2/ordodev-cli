@@ -1,0 +1,6 @@
+requested_url: https://docs.z.ai/openapi.json
+final_url: https://docs.z.ai/openapi.json
+http_status: 200
+content_type: application/json
+size_bytes: 137184
+fetched_at_utc: 2026-12-25T22:41:17Z

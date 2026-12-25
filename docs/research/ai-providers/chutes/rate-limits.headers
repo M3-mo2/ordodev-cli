@@ -1,0 +1,20 @@
+HTTP/2 301 
+date: Fri, 25 Dec 2026 22:20:24 GMT
+content-length: 0
+location: https://chutes.ai/rate-limits
+vary: accept-encoding
+server: cloudflare
+cf-ray: a6fb3b9a0cf6cf44-PRG
+
+HTTP/2 404 
+date: Fri, 25 Dec 2026 22:20:24 GMT
+content-type: text/html
+cf-cache-status: HIT
+cache-control: public, max-age=0, must-revalidate
+vary: accept-encoding
+content-security-policy: frame-ancestors 'none'; base-uri 'self'; object-src 'none'
+referrer-policy: strict-origin-when-cross-origin
+x-content-type-options: nosniff
+server: cloudflare
+cf-ray: a6fb3b9bde4dd43c-PRG
+

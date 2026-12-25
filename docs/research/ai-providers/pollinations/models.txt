@@ -1,0 +1,24 @@
+[
+  {
+    "name": "openai-fast",
+    "description": "Nemotron 3.5 Lightning, no reasoning (Azure)",
+    "reasoning": true,
+    "tier": "anonymous",
+    "community": false,
+    "input_modalities": [
+      "text"
+    ],
+    "output_modalities": [
+      "text"
+    ],
+    "tools": true,
+    "aliases": [
+      "openai",
+      "gpt-oss",
+      "gpt-oss-20b",
+      "ovh-reasoning"
+    ],
+    "vision": false,
+    "audio": false
+  }
+]

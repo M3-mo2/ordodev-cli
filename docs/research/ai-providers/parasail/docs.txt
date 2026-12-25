@@ -1,0 +1,121 @@
+Welcome | Parasail
+For the complete documentation index, see llms.txt. Markdown versions of documentation pages are available by appending .md to page URLs.
+Skip to content
+Parasail
+⌘Ctrlk
+Parasail
+Welcome
+Quickstart
+Serverless
+Elastic Endpoints
+Dedicated Instances
+Products
+Serverless
+Dedicated Instances
+Elastic Endpoints
+API Reference
+Authentication
+Chat Completions
+Responses API
+Embeddings
+System One
+Billing API
+Models Endpoint
+Parameters
+Guides
+Chat Completions
+Decision Models
+RAG
+Multi-Modal
+Structured Output
+Tool/Function Calling
+Model Selection
+Billing
+Pricing
+Operate in Production
+Overview
+Retries and Idempotency
+Limits and Quotas
+Troubleshooting
+Security and Account Management
+Security Overview
+Roles and Permissions
+Account and API Keys
+Use Cases
+Chat and Text Generation
+RAG and Embeddings
+Agents and Tool Calling
+Support
+Contact Support
+Powered by GitBook
+ On this page
+Copy
+On this page
+Welcome
+Parasail provides affordable, high-performance AI inference with shared Serverless, Elastic Endpoints, and Dedicated Instances.
+Parasail is a cloud GPU platform for AI inference. We aggregate top AI hardware providers to give you scalable, on-demand access to powerful computing resources—without costly hardware investments or lengthy contracts.
+We offer three ways to run inference, each designed for a different workload pattern:
+Serverless
+Shared, on-demand, pay-per-token inference for popular open-source models. No setup required—just call the API.
+Elastic Endpoints
+Per-token inference with priority on shared capacity for Standard endpoints, or terms agreed with Parasail for Custom endpoints.
+Dedicated Instances
+Private GPU endpoints with full control over model, hardware, and scaling, billed per GPU-hour.
+Not sure where to start?
+Pick a product based on your workload:
+If you...
+Use
+Why
+Want to call a popular open-source model with no setup
+Serverless
+Pay-per-token, instant, OpenAI-compatible
+Want priority for a hosted model and prefer to pay per token
+Elastic Endpoints
+Standard gives requests priority on shared capacity. For a negotiated capacity target, ask about Custom.
+Need a specific or private model, predictable latency, or production SLAs
+Dedicated Instances
+Private GPU endpoint with full control over model, hardware, and scaling
+Elastic Endpoints come in two kinds. Standard endpoints are self-serve: an eligible organization creates one in the dashboard, where the create flow lists the models eligible for self-serve Standard and its Pricing step shows the numeric per-token rates (input, output, and cached input) plus an estimated monthly cost for your workload. Custom endpoints are sales-provisioned for your organization at agreed rates; contact sales to set one up. After setup, your endpoint's page shows the Model ID to send plus request, latency, and token-throughput metrics. See Elastic Endpoints for details.
+Find your path
+Choose the option that best matches what you're trying to do:
+Chat and text generation
+Build chatbots, assistants, and text generation pipelines
+RAG and embeddings
+Build retrieval-augmented generation and vector search systems
+Agents and tool calling
+Build agentic workflows with function calling and multi-step reasoning
+Quickstart
+Make your first API call in under two minutes:
+Serverless quickstart
+Call a serverless model with the OpenAI SDK
+Elastic Endpoints quickstart
+Create an Elastic Endpoint and send your first request
+Dedicated quickstart
+Deploy your own model on a dedicated GPU
+API reference
+Parasail's API is fully OpenAI-compatible. Point your existing OpenAI SDK at our base URL and start making requests.
+Base URL: https://api.parasail.io/v1
+Auth: Authorization: Bearer <PARASAIL_API_KEY>
+Get an API key: https://www.saas.parasail.io/keys
+See the API Reference for full details on authentication, endpoints, and parameters.
+For AI coding agents
+Building on Parasail on behalf of a user? Read llms.txt for a flat index of every page, then see For AI Coding Agents for per-product setup notes. In short: use the OpenAI SDK against https://api.parasail.io/v1 with the PARASAIL_API_KEY environment variable—every endpoint is OpenAI-compatible.
+Explore
+Guides
+Step-by-step tutorials for common tasks
+Billing
+Pricing and billing details
+Operations
+Production readiness, retries, limits, and quotas
+Security
+Security, privacy, Trust Center, and account controls
+Support
+Get help with a technical or billing issue
+NextServerless
+Last updated 2 days ago
+Not sure where to start?
+Find your path
+Quickstart
+API reference
+For AI coding agents
+Explore

@@ -1,0 +1,70 @@
+{
+  "date_checked_utc": "2026-12-25",
+  "scope": "Free/no-card AI inference providers for OrdoDev (OpenAI-compatible streaming chat + tool calls + >=32k context)",
+  "evidence_index": "docs/research/ai-providers/INDEX.md",
+  "providers_with_primary_evidence_dirs": 44,
+  "provider_primary_sources_reachable": 42,
+  "provider_primary_sources_not_verifiable_from_host": [
+    "scaleway (HTTP 403 Cloudflare challenge)",
+    "kluster (connection failure / HTTP 000)"
+  ],
+  "top_3": [
+    {
+      "provider": "Cloudflare Workers AI",
+      "free_offer": "10,000 Neurons/day on Workers Free plan; GLM-4.7-Flash is not in the paid-only model list",
+      "card_required": "No card stated for Workers Free plan; signup flow not completed [unverified]",
+      "rate_limits": "300 RPM default text generation; 10,000 Neurons/day free",
+      "model": "@cf/zai-org/glm-4.7-flash",
+      "context": "131,072 tokens on Cloudflare model card (Z.ai model card: 200K)",
+      "streaming": true,
+      "tool_calling": "yes (Function calling beta; model page documents tools)",
+      "privacy": "Zero data retention for standard requests; Cloudflare does not train on Customer Content",
+      "speed_third_party": "178 tok/s output, TTFT 8.13s reasoning / 2.08s non-reasoning (Artificial Analysis median across providers)",
+      "openai_base_url": "https://api.cloudflare.com/client/v4/accounts/{ACCOUNT_ID}/ai/v1"
+    },
+    {
+      "provider": "Requesty",
+      "free_offer": "4 free models; 200 requests/day and 20 RPM per new organization; no credit card required",
+      "card_required": false,
+      "rate_limits": "200 RPD / 20 RPM across free models (new org); 1,000 RPD / 60 RPM after topping up",
+      "models": [
+        "nvidia/nemotron-3.5-lightning-30b-a3b (1,048,576 context, 65,536 max output, tools)",
+        "nvidia/nemotron-3-ultra-550b-a55b (1,048,576 context per Requesty catalog, 65,536 max output, tools)",
+        "google/gemma-4-31b-it (262,144 context, 8,192 max output, tools, vision)",
+        "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning (131,072 context, 20,480 max output, tools)"
+      ],
+      "streaming": true,
+      "tool_calling": true,
+      "privacy": "Requesty supports ZDR/logging-off; free NVIDIA routes report data_retention=true (30 days) and data_used_for_training=true; Gemma reports 30-day retention, no training",
+      "speed_third_party": "Nemotron 3 Ultra 143 tok/s, TTFT 3.54s; Gemma 4 31B reasoning 35 tok/s / TTFT 38.79s (non-reasoning TTFT 3.44s) — Artificial Analysis",
+      "openai_base_url": "https://router.requesty.ai/v1"
+    },
+    {
+      "provider": "Z.ai / Zhipu",
+      "free_offer": "GLM-4.7-Flash marked 'Completely Free'; GLM-4.5-Flash and GLM-4.6V-Flash also Free",
+      "card_required": "No card required to call free models per quick-start/billing docs; signup flow not completed [unverified]",
+      "rate_limits": "Exact RPM/TPM only in login-gated console at https://z.ai/manage-apikey/rate-limits [unverified]",
+      "model": "glm-4.7-flash",
+      "context": "200K tokens; max output 128K",
+      "streaming": true,
+      "tool_calling": true,
+      "privacy": "API Additional Terms: input/output not used to train models except abuse/safety/feedback; retained only as necessary",
+      "speed_third_party": "178 tok/s output, TTFT 8.13s reasoning / 2.08s non-reasoning (Artificial Analysis median across providers)",
+      "openai_base_url": "https://api.z.ai/api/paas/v4/"
+    }
+  ],
+  "runner_up": {
+    "provider": "Alibaba Cloud Model Studio (Singapore)",
+    "free_offer": "1M tokens per model for 90 days for eligible new-user models (e.g. qwen4-max, qwen3.8-max, qwen3.8-flash, deepseek-v4-pro-0813); some models have no free quota",
+    "card_required": "Not mentioned on free-quota page; requires Alibaba Cloud account and completed account info (email/phone/etc.); signup flow not completed [unverified]",
+    "privacy": "Training/data-use terms not explicitly resolved from fetched pages; treat as caution"
+  },
+  "owner_notes_verified": {
+    "openrouter": "Free models: 20 RPM, 50 RPD for accounts with <10 credits purchased; 1,000 RPD at >=10 credits",
+    "google_ai_studio": "Free tier exists for some models; content used to improve Google products; limits are per-project dynamic/spend-based and dashboard-gated",
+    "coreweave": "$2 credit not documented on public pricing/docs fetched; Serverless Inference is pay-per-token/OpenAI-compatible",
+    "tokenrouter": "deepseek/deepseek-v4.1-flash-1214-free listed at $0.0000/1M; rate limits/free allowance not publicly documented",
+    "tokenharbor": "Free accounts: 60 RPM, 1,800 RPH; free models deepseek-v4.1-flash:free and mimo-v2.6-flash:free; free allowance amount is percentage-only; free-route data may be retained/read/trained by providers",
+    "nvidia_nim": "build.nvidia.com still advertises free inference/free serverless APIs for development; numeric rate limits login-gated/not publicly found"
+  }
+}

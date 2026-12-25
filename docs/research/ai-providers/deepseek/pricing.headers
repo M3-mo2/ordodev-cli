@@ -1,0 +1,29 @@
+HTTP/2 302 
+content-type: text/html
+location: /quick_start/pricing/
+server: tencent-cos
+x-amz-error-code: Found
+x-amz-error-message: Resource Found
+x-amz-request-id: NmIyZWVjMjhfOGJhYTI0MDlfMTA1OTVfMWYyYmQ4ZQ==
+x-amz-trace-id: OGVmYzZiMmQzYjA2OWNhODk0NTRkMTBiOWVmMDAxODc0OWRkZjk0ZDM1NmI1M2E2MTRlY2MzZDhmNmI5MWI1OTQ5YWUxMjNkYTk3NzdjZmZlMDQzOTgxOThkOTNlOWFkNjU0MDk4ZDk2ZDdiMWQyNDJlMTk4NGQ3ZjE4MjFkOGE=
+content-length: 432
+date: Fri, 25 Dec 2026 22:20:23 GMT
+eo-log-uuid: 2370685658301934475
+eo-cache-status: MISS
+
+HTTP/2 200 
+content-type: text/html
+accept-ranges: bytes
+etag: "bfe0109052b725201f622cdb9a293f57"
+server: tencent-cos
+x-amz-hash-crc64ecma: 11284563898388305125
+x-amz-request-id: NmIyZWVjMmFfNDliNzI0MDlfZDhhMV8zOGE2ZDFh
+x-amz-storage-class: MAZ_STANDARD
+x-amzindex-replication-status: Complete
+last-modified: Fri, 25 Dec 2026 13:15:33 GMT
+content-length: 29632
+date: Fri, 25 Dec 2026 22:20:24 GMT
+eo-log-uuid: 6949868802916960820
+eo-cache-status: MISS
+cache-control: max-age=0
+

@@ -1,0 +1,252 @@
+# Search results for "rate limit"
+
+## Rate Limits
+
+Source: https://docs.z.ai/api-reference/rate-limit
+Path: /api-reference/rate-limit
+Score: 1
+
+Rate Limits
+
+## Rate Limits
+
+Source: https://docs.z.ai/devpack/usage-policy#rate-limits
+Path: /devpack/usage-policy
+Score: 0.9761
+
+#### Rate Limits
+
+Rate (concurrency) limits are tied to your plan tier. The platform dynamically adjusts these limits based on resource availability, with the general principle being **Max > Pro > Lite**.
+
+For each project, you can use methods like Subagent to make concurrent model calls. Our recommended number of concurrent projects is as follows:
+
+* **Lite**: Recommended for developing a single project at a time
+* **Pro**: Recommended for developing 1–2 projects simultaneously
+* **Max**: Recommended for developing 2 or more projects simultaneously
+
+<Tip>
+  Plan users will enjoy higher concurrency limits during off-peak hours (dynamically increased), enabling support for a greater number of concurrent projects.
+</Tip>
+
+## How can I check the rate limits?
+
+Source: https://docs.z.ai/help/faq#how-can-i-check-the-rate-limits
+Path: /help/faq
+Score: 0.9761
+
+###### How can I check the rate limits?
+
+You can check the rate limits from here: [https://z.ai/manage-apikey/rate-limits](https://z.ai/manage-apikey/rate-limits)
+
+## Usage Credit Allowance
+
+Source: https://docs.z.ai/devpack/overview#usage-credit-allowance
+Path: /devpack/overview
+Score: 0.8318
+
+###### Usage Credit Allowance
+
+Each plan is subject to both a 5-hour usage limit and a weekly usage limit.
+
+| Plan Type | 5-Hour Credits | Weekly Credits |
+| :-------: | :------------: | :------------: |
+|    Lite   |      2,000     |     10,000     |
+|    Pro    |     12,000     |     60,000     |
+|    Max    |     28,000     |     140,000    |
+
+**Credit Reset Rules**
+
+* **5-hour credits**: Dynamically refreshed; credit quota resets 5 hours after consumption.
+* **Weekly credits**: Activated upon subscription; resets every 7 days.
+
+## Usage Credit Allowance
+
+Source: https://docs.z.ai/devpack/teamplan#usage-credit-allowance
+Path: /devpack/teamplan
+Score: 0.7786
+
+##### Usage Credit Allowance
+
+Each plan is subject to both a 5-hour usage limit and a weekly usage limit. You can check your quota consumption progress in [Usage Statistics](https://z.ai/manage-apikey/coding-plan/team/usage-stats).
+
+|   Plan Type   | 5-Hour Credits | Weekly Credits |
+| :-----------: | :------------: | :------------: |
+| Standard Seat |     15,000     |     66,000     |
+|  Premium Seat |     35,000     |     155,000    |
+
+**Credit Reset Rules**
+
+* **5-hour credits**: Dynamically refreshed; credit quota resets 5 hours after consumption.
+* **Weekly credits**: Activated upon subscription; resets every 7 days.
+
+## Errors
+
+Source: https://docs.z.ai/api-reference/api-code
+Path: /api-reference/api-code
+Score: 0.7762
+
+When calling the API, the response code consists of two parts: the outer layer is the HTTP status code, and the inner layer is the business error code defined by Z.AI in the response body, which provides a more detailed error description.
+
+| Error Codes | ​HTTP Status Code | Error messege                                                                                                                                                                                                                              |
+| :---------- | :---------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| -           | 500               | Internal Error                                                                                                                                                                                                                             |
+| 1000        | 401               | Authentication Failed                                                                                                                                                                                                                      |
+| 1001        | 401               | Authentication parameter not received in Header, unable to authenticate                                                                                                                                                                    |
+| 1003        | 401               | Authentication Token expired, please regenerate/obtain                                                                                                                                                                                     |
+| 1005        | 401               | Need Two-Factor Authentication                                                                                                                                                                                                             |
+| 1113        | 429               | Insufficient balance or no resource package. Please recharge.                                                                                                                                                                              |
+| 1200        | 500               | API Call Error                                                                                                                                                                                                                             |
+| 1210        | 400               | Invalid API parameter, please check the documentation.                                                                                                                                                                                     |
+| 1211        | 400               | Unknown Model, please check the model code.                                                                                                                                                                                                |
+| 1212        | 400               | Current model does not support `${method}` call method                                                                                                                                                                                     |
+| 1213        | 400               | Parameter `${field}` was not received.                                                                                                                                                                                                     |
+| 1214        | 400               | Parameter `${field}` is invalid. Please check the documentation.                                                                                                                                                                           |
+| 1215        | 400               | `${field1}` and `${field2}` cannot be set simultaneously, please check the documentation                                                                                                                                                   |
+| 1220        | 403               | You do not have permission to access \${API_name}                                                                                                                                                                                          |
+| 1221        | 400               | API `${API_name}` has been taken offline                                                                                                                                                                                                   |
+| 1222        | 400               | API `${API_name}` does not exist                                                                                                                                                                                                           |
+| 1230        | 500               | API call process error                                                                                                                                                                                                                     |
+| 1234        | 500               | Network error, error id: `${error_id}`, please try again later                                                                                                                                                                             |
+| 1261        | 400               | Prompt too long                                                                                                                                                                                                                            |
+| 1301        | 400               | System detected potentially unsafe or sensitive content in input or generation. Please avoid using prompts that may generate sensitive content. Thank you for your cooperation.                                                            |
+| 1302        | 429               | Rate limit reached for requests                                                                                                                                                                                                            |
+| 1305        | 429               | The service may be temporarily overloaded, please try again later                                                                                                                                                                          |
+| 1308        | 429               | Usage limit reached for `{number}` `{unit}`. Your limit will reset at `{next_flush_time}`                                                                                                                                                  |
+| 1309        | 429               | Your GLM Coding Plan package has expired and is temporarily unavailable. You can resume using it after renewing the subscription on the official website. [https://z.ai/subscribe。](https://z.ai/subscribe。)                               |
+| 1310        | 429               | Weekly/Monthly Limit Exhausted. Your limit will reset at `{next_flush_time}`                                                                                                                                                               |
+| 1311        | 429               | Your current subscription plan does not yet include access to `${model_name}`                                                                                                                                                              |
+| 1313        | 429               | Your account's current usage pattern does not comply with the Fair Usage Policy, and your request frequency has been limited. For details, please refer to the Subscription Service Agreement. To restore access, please submit a request. |
+| 1314        | 429               | Your enterprise package has expired. Please contact your enterprise administrator.                                                                                                                                                         |
+| 1315        | 429               | This API Key is limited to enterprise coding package scenarios. Please go to the official website to replace the API Key of the corresponding product type.                                                                                |
+| 1316        | 429               | Usage limit reached for the past 5 hours. Insufficient balance for extra usage. Resets at `{next_flush_time}`.                                                                                                                             |
+| 1317        | 429               | Usage limit reached for the past 7 days. Insufficient balance for extra usage. Resets at `{next_flush_time}`.                                                                                                                              |
+| 1318        | 429               | Usage limit reached for the past 5 hours. Extra usage is not available due to monthly spend limit. Resets at `{next_flush_time}`.                                                                                                          |
+| 1319        | 429               | Usage limit reached for the past 7 days. Extra usage is not available due to monthly spend limit. Resets at `{next_flush_time}`.                                                                                                           |
+| 1320        | 429               | Usage limit reached for the past 5 hours. Extra usage is not available due to monthly spend limit. Resets at `{next_flush_time}`.                                                                                                          |
+| 1321        | 429               | Usage limit reached for the past 7 days. Extra usage is not available due to monthly spend limit. Resets at `{next_flush_time}`.                                                                                                           |
+
+## 2. General-purpose Agent Tool
+
+Source: https://docs.z.ai/devpack/tool/others#2-general-purpose-agent-tool
+Path: /devpack/tool/others
+Score: 0.442
+
+##### 2. General-purpose Agent Tool
+
+<Tip>
+  The general-purpose agent tools listed below are also supported and will continue to be served on a best-effort basis. Under high inference load, some requests may face temporary rate limits.
+</Tip>
+
+<CardGroup cols={2}>
+  <Card title="AutoClaw" href="/devpack/tool/autoclaw" icon="book">
+    Deeply optimized for GLM models, integrating specialized domain knowledge bases and workflows.
+  </Card>
+
+  <Card title="OpenClaw" href="/devpack/tool/openclaw" icon="lobster">
+    An open-source AI assistant that runs on local devices, supports multi-platform use.
+  </Card>
+
+  <Card title="Hermes Agent" href="#" icon="shield">
+    An open-source evolving AI agent with persistent memory,getting smarter with use.
+  </Card>
+
+  <Card title="SillyTavern" href="#" icon="glasses">
+    A highly customizable AI chat frontend for immersive roleplay with multi-model & media support.
+  </Card>
+</CardGroup>
+
+## Legacy Plan V2
+
+Source: https://docs.z.ai/devpack/notice/usage-revision#legacy-plan-v2
+Path: /devpack/notice/usage-revision
+Score: 0.9251
+
+##### Legacy Plan V2
+
+To manage resources and ensure fair access for all users, we apply usage limits on a 5-hour and weekly basis. You can check your quota consumption progress in [Usage Statistics](https://z.ai/manage-apikey/subscription).
+
+One prompt refers to one query. Each prompt is estimated to invoke the model 15–30 times.
+
+**The monthly available quota is converted based on API pricing, equivalent to approximately 15–30× the monthly subscription fee (weekly caps already factored in).**
+
+| Plan Type | 5-Hour Limit (Dynamically refreshed; quota resets 5 hours after consumption) | Weekly Limit (Activated upon subscription; resets every 7 days) |
+| --------- | ---------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| Lite Plan | Up to approx. 80 prompts                                                     | Up to approx. 400 prompts                                       |
+| Pro Plan  | Up to approx. 400 prompts                                                    | Up to approx. 2,000 prompts                                     |
+| Max Plan  | Up to approx. 1,600 prompts                                                  | Up to approx. 8,000 prompts                                     |
+
+<Check>
+  The above figures are estimates. Actual available usage may vary depending on project complexity, repository size, and whether auto-accept is enabled.
+
+  <li>
+    **GLM-5.4**: As the flagship model, API calls consume quota at a rate of "0.67× during off-peak hours and 2× during peak hours".
+  </li>
+
+  <li>
+    **GLM-5.3**: API calls consume quota at a rate of "1× during off-peak hours and 3× during peak hours".
+  </li>
+
+  <li>
+    **GLM-5.3-Flash**: API calls consume quota at a rate of <del>0.4×</del> 0.2× during off-peak hours and <del>1.2×</del> 0.6× during peak hours.
+  </li>
+</Check>
+
+<Info>
+  Peak hours: Monday to Friday, 14:00–18:00 Singapore Standard Time (UTC+8).
+</Info>
+
+## Concurrency Limits
+
+Source: https://docs.z.ai/guides/overview/concept-param#concurrency-limits
+Path: /guides/overview/concept-param
+Score: 0.8688
+
+#### Related Concepts
+
+<AccordionGroup>
+  <Accordion title="Token Usage Calculation">
+    Tokens are the basic units for model text processing. Usage calculation includes both input and output parts.
+
+    * **Input Token Count:** The number of tokens contained in the text you send to the model.
+    * **Output Token Count:** The number of tokens contained in the text generated by the model.
+    * **Total Token Count:** The sum of input and output, usually used as the billing basis.
+
+    You can call the `tokenizer` API to estimate the token count of text.
+  </Accordion>
+
+  <Accordion title="Maximum Output Tokens">
+    Maximum Output Tokens refers to the maximum number of tokens a model can generate in a single request. It's different from the `max_tokens` parameter - `max_tokens` is the upper limit you set in your request, while Maximum Output Tokens is the architectural limitation of the model itself.
+
+    For example, a model's context window might be 8k tokens, but its maximum output capability might be limited to 4k tokens.
+  </Accordion>
+
+  <Accordion title="Context Window">
+    The Context Window refers to the total number of tokens a model can process in a single interaction, including all tokens from both **input text** and **generated text**.
+
+    * **Importance:** The context window determines how much historical information the model can "remember". If the total length of input and expected output exceeds the model's context window, the model will be unable to process it.
+    * **Note:** Different models have different context window sizes. When conducting long conversations or processing long documents, special attention should be paid to context window limitations.
+  </Accordion>
+
+  <Accordion title="Concurrency Limits">
+    Concurrency refers to the number of API requests you can initiate simultaneously. This is set by the platform to ensure service stability and fair resource allocation.
+
+    * **Limits:** Different users or subscription plans may have different concurrency quotas.
+    * **Overages:** If you exceed the concurrency limit, new requests may fail or need to wait in queue.
+
+    If your application requires high concurrency processing, please check your account limits or contact platform support.
+  </Accordion>
+</AccordionGroup>
+
+## Purchase and Activation
+
+Source: https://docs.z.ai/legal-agreement/credits-pack#purchase-and-activation
+Path: /legal-agreement/credits-pack
+Score: 0.8032
+
+#### Purchase and Activation
+
+* Credits Packs are a one-time purchase product used to top up available credits. When your plan's 5-hour or weekly credits run out but you don't need to upgrade your plan just yet, you can purchase a Credits Pack to obtain extra credits and meet your current usage needs. Credits Packs do not support auto-renewal. Credits Packs are not currently offered for Team plans.
+* The size, credits, consumption rates, and price of a Credits Pack are subject to what is displayed on the page at the time of purchase.
+* After successful payment, Credits Pack credits are credited immediately and take effect, and the validity period starts on the purchase date.
+* Each account may purchase up to 3 Credits Packs per calendar month (regardless of size). The purchase limit resets at 00:00 on the 1st of each month. If a refund is completed within the same month and the Credits Pack is fully reclaimed, the purchase count is restored; refunds processed in a later month do not restore it.
+* Credits Packs support combined payment. Deduction order: Bonus > Cash > Third-party payment.

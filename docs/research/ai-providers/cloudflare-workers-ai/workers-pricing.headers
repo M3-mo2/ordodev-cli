@@ -1,0 +1,22 @@
+HTTP/2 200 
+date: Fri, 25 Dec 2026 22:39:07 GMT
+content-type: text/html
+cf-cache-status: HIT
+access-control-allow-origin: *
+cache-control: public, max-age=0, must-revalidate
+strict-transport-security: max-age=15552000; preload
+x-content-type-options: nosniff
+speculation-rules: "/cdn-cgi/speculation"
+vary: accept-encoding
+set-cookie: __cf_bm=823C6AMm5I.n48EZmj3u.b6h_EOXbzBSJ3FDSLF.P4w-1798238347.380035-1.0.1.1-BiBokSgMqDI1OAgOetMYEkYKQz47ZBvnKDhEyglM3PNgokClRHcvZRls.bNE5x03ddGPXql_RMlQsAYN9JdfWfDMOeaGJsRenqoozborf9x1EJdGsYCz1OW43ON5wNNZ; HttpOnly; SameSite=None; Partitioned; Secure; Path=/; Domain=developers.cloudflare.com; Expires=Fri, 25 Dec 2026 23:09:07 GMT
+server-timing: cfCacheStatus;desc="HIT"
+server-timing: cfEdge;dur=11,cfOrigin;dur=0,cfWorker;dur=22
+report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=k2yAY7MRgAmeXrtgmRYZASV6feLYhW689Fu4GRdi%2Fo%2BCGG3Rn3iXMxJ6VdiiXgnAhAQDnDQiIfxpvWW0cBa5ZWv54BGryuhhFBTH0izkrR%2FMxwvXcidiXO%2B49sCPwE6zLCxX7FcAJs4BdTE%3D"}]}
+report-to: {"group":"cf-qsufcnbioqzbqznq","max_age":86400,"endpoints":[{"url":"https://csp-reporting.cloudflare.com/cdn-cgi/script_monitor/report?m=A_M.uGAYzS4hxRTMXKEr88yKNFqXAwiZBL5FvqvTB2Q-1798238347.380035-1.0.1.1-Q0MIOf0xlePIZSZ3_e4ES7_4nS77kNjLiuJ3hkSRj8Nlcpi7rAvyd0Qjuch_ix2q1k.ztXqo7pDmyJayEP1TWX7nbiYPM651THkJIRYjHS.6M8GzAKrfUbtpb4jmBJWrUaUTCPrvhixZT..K2ySKssBIX6fNWl8ozJbYdY2POd9NWb43TTbdHEzrTIsTasEgSnO0HWDsBAt6h2YZkYcG3Q"}]}
+nel: {"report_to":"cf-nel","success_fraction":0.01,"max_age":604800}
+content-security-policy: form-action 'self'; frame-src 'self' company-target.com *.company-target.com cloudflarestream.com *.cloudflarestream.com youtube-nocookie.com *.youtube-nocookie.com videodelivery.net *.videodelivery.net cloudflare.com *.cloudflare.com; frame-ancestors 'self' cloudflare.com *.cloudflare.com; script-src 'self' cloudflarestream.com *.cloudflarestream.com cloudflareinsights.com *.cloudflareinsights.com cloudflare.com *.cloudflare.com google.com *.google.com demandbase.com *.demandbase.com bizible.com *.bizible.com jsdelivr.net *.jsdelivr.net 'wasm-unsafe-eval' 'unsafe-inline'; report-uri https://csp-reporting.cloudflare.com/cdn-cgi/script_monitor/report?m=A_M.uGAYzS4hxRTMXKEr88yKNFqXAwiZBL5FvqvTB2Q-1798238347.380035-1.0.1.1-Q0MIOf0xlePIZSZ3_e4ES7_4nS77kNjLiuJ3hkSRj8Nlcpi7rAvyd0Qjuch_ix2q1k.ztXqo7pDmyJayEP1TWX7nbiYPM651THkJIRYjHS.6M8GzAKrfUbtpb4jmBJWrUaUTCPrvhixZT..K2ySKssBIX6fNWl8ozJbYdY2POd9NWb43TTbdHEzrTIsTasEgSnO0HWDsBAt6h2YZkYcG3Q; report-to cf-qsufcnbioqzbqznq
+reporting-endpoints: cf-qsufcnbioqzbqznq="https://csp-reporting.cloudflare.com/cdn-cgi/script_monitor/report?m=A_M.uGAYzS4hxRTMXKEr88yKNFqXAwiZBL5FvqvTB2Q-1798238347.380035-1.0.1.1-Q0MIOf0xlePIZSZ3_e4ES7_4nS77kNjLiuJ3hkSRj8Nlcpi7rAvyd0Qjuch_ix2q1k.ztXqo7pDmyJayEP1TWX7nbiYPM651THkJIRYjHS.6M8GzAKrfUbtpb4jmBJWrUaUTCPrvhixZT..K2ySKssBIX6fNWl8ozJbYdY2POd9NWb43TTbdHEzrTIsTasEgSnO0HWDsBAt6h2YZkYcG3Q"
+server: cloudflare
+cf-ray: a6fb57071c43cd7b-PRG
+alt-svc: h3=":443"; ma=86400
+

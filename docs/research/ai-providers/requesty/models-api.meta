@@ -1,0 +1,6 @@
+requested_url: https://router.requesty.ai/v1/models?free=1
+final_url: https://router.requesty.ai/v1/models?free=1
+http_status: 200
+content_type: application/json
+size_bytes: 1321669
+fetched_at_utc: 2026-12-25T22:26:17Z

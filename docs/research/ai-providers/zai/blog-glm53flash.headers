@@ -1,0 +1,10 @@
+HTTP/1.1 200 OK
+Date: Fri, 25 Dec 2026 22:39:38 GMT
+Content-Type: text/html
+Content-Length: 604
+Connection: keep-alive
+Set-Cookie: acw_tc=0a0f6ccd17982383786803858e4d1a3d9f1a9b19a87cd5fa7d7a8589edcc59;path=/;HttpOnly;Max-Age=1800
+Last-Modified: Mon, 23 Nov 2026 09:55:24 GMT
+ETag: "6b040d8c-25c"
+Accept-Ranges: bytes
+

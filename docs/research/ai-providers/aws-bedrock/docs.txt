@@ -1,0 +1,104 @@
+Overview - Amazon Bedrock 
+View a markdown version of this page
+Overview - Amazon Bedrock
+DocumentationAmazon BedrockUser Guide
+QuickstartSupported modelsWhat's new?Start building
+Overview
+Amazon Bedrock is a fully managed service that provides secure, enterprise-grade access to high-performing foundation models from leading AI companies, enabling you to build and scale generative AI applications.
+Quickstart
+Read the Quickstart to write your first API call using Amazon Bedrock in under five minutes. For new applications, we recommend the bedrock-runtime endpoint.
+ Messages API
+from anthropic import Anthropic
+from aws_bedrock_token_generator import provide_token
+token = provide_token(region="us-east-1")
+client = Anthropic(
+ base_url="https://bedrock-runtime.us-east-1.amazonaws.com/anthropic",
+ api_key=token,
+)
+response = client.messages.create(
+ model="global.anthropic.claude-opus-4-7",
+ max_tokens=1024,
+ messages=[{"role": "user", "content": "Can you explain the features of Amazon Bedrock?"}]
+)
+print(response)
+ Responses API
+from openai import OpenAI
+client = OpenAI()
+response = client.responses.create(
+ model="global.openai.gpt-5.6-sol",
+ input="Can you explain the features of Amazon Bedrock?"
+ )
+print(response)
+ Chat Completions API
+from openai import OpenAI
+client = OpenAI()
+response = client.chat.completions.create(
+ model="global.openai.gpt-5.6-sol",
+ messages=[{"role": "user", "content": "Can you explain the features of Amazon Bedrock?"}]
+ )
+print(response)
+ Converse API
+import boto3
+client = boto3.client('bedrock-runtime', region_name='us-east-1')
+response = client.converse(
+ modelId='anthropic.claude-opus-4-7',
+ messages=[
+ {
+ 'role': 'user',
+ 'content': [{'text': 'Can you explain the features of Amazon Bedrock?'}]
+ }
+ ]
+)
+print(response)
+ Invoke API
+import json
+import boto3
+client = boto3.client('bedrock-runtime', region_name='us-east-1')
+response = client.invoke_model(
+ modelId='anthropic.claude-opus-4-7',
+ body=json.dumps({
+ 'anthropic_version': 'bedrock-2023-05-31',
+ 'messages': [{ 'role': 'user', 'content': 'Can you explain the features of Amazon Bedrock?'}],
+ 'max_tokens': 1024
+ })
+ )
+ print(json.loads(response['body'].read()))
+Supported models
+Amazon Bedrock supports 100+ foundation models from industry-leading providers, including Amazon, Anthropic, DeepSeek, Moonshot AI, MiniMax, OpenAI, and xAI.
+ [img:Amazon logo.] 
+Ergo
+ [img:Anthropic logo.] 
+Claude
+ [img:DeepSeek logo.] 
+DeepSeek
+ [img:Moonshot AI logo.] 
+Kimi
+ [img:MiniMax logo.] 
+MiniMax
+ [img:OpenAI logo.] 
+OpenAI
+ [img:xAI logo.] 
+xAI
+What's new?
+Anthropic Claude Opus 5.6 and Claude Sonnet 5.6 are available (December 21, 2026). See the Claude Opus 5.6 model card and the Claude Sonnet 5.6 model card for supported APIs, features, and Regions.
+Amazon Bedrock Gateway and smart routing enter gated preview (December 1, 2026). Use Gateway to control model access, enforce spending limits, and monitor inference across Amazon Bedrock and supported external model providers. With smart routing, you can send simpler requests to lower-cost models and evaluate routing decisions in shadow mode before switching live traffic. Both previews are available to select customers.
+Claude 5.5 models expand inference options in India, Japan, and the UK (December 7–15, 2026). Use Claude Haiku 5.5 from Mumbai or Hyderabad with the India geographic inference profile, or Claude Sonnet 5.5 from Tokyo or Osaka with the Japan geographic inference profile. Each profile keeps inference within its respective country. In Europe (London), both models support in-Region inference, which keeps processing in eu-west-2.
+OpenAI GPT-6.3 Astra is generally available (December 11, 2026). Use GPT-6.3 Astra on Amazon Bedrock for complex coding, visual design, and document analysis. See the GPT-6.3 Astra model card for supported APIs, endpoints, and Regions.
+GLM 5.4 from Z.ai is generally available (December 4, 2026). Eligible enterprise customers can use GLM 5.4 through US and Global cross-Region inference profiles. The model supports a one-million-token context window and three reasoning settings for balancing latency and token use.
+Claude Managed Agents for Amazon Bedrock enters preview (December 1, 2026). Build long-running Claude agents that call tools and execute code in your AWS account. Control access to agents and sessions with IAM, and monitor their activity with CloudTrail and CloudWatch.
+Start building
+ [img:Cloud icon with bidirectional arrows indicating sync or data transfer.] 
+Explore the APIs and Endpoints supported by Amazon Bedrock.
+ [img:Wrench and screwdriver icon on purple background.] 
+Build using the Making inference requests operations provided by Amazon Bedrock.
+ [img:Amazon Bedrock model customization options including fine-tuning, continued pre-training, and distillation.] 
+Customize your model to improve its performance for your use case
+[img:Warning] 
+Document Conventions
+Quickstart
+Did this page help you? - Yes
+Thanks for letting us know we're doing a good job!
+If you've got a moment, please tell us what we did right so we can do more of it.
+Did this page help you? - No
+Thanks for letting us know this page needs work. We're sorry we let you down.
+If you've got a moment, please tell us how we can make the documentation better.

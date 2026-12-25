@@ -1,0 +1,27 @@
+HTTP/2 302 
+date: Fri, 25 Dec 2026 22:23:39 GMT
+content-length: 0
+location: /v1/docs/console/privacy
+strict-transport-security: max-age=31536000
+content-security-policy: frame-ancestors 'self'
+permissions-policy: camera=(), geolocation=(), payment=(), usb=()
+referrer-policy: strict-origin-when-cross-origin
+x-content-type-options: nosniff
+x-frame-options: SAMEORIGIN
+server: cloudflare
+cf-ray: a6fb40621ad2b904-PRG
+
+HTTP/2 404 
+date: Fri, 25 Dec 2026 22:23:39 GMT
+content-type: text/plain;charset=UTF-8
+content-length: 9
+cache-control: no-store
+strict-transport-security: max-age=31536000
+content-security-policy: frame-ancestors 'self'
+permissions-policy: camera=(), geolocation=(), payment=(), usb=()
+referrer-policy: strict-origin-when-cross-origin
+x-content-type-options: nosniff
+x-frame-options: SAMEORIGIN
+server: cloudflare
+cf-ray: a6fb40622afab904-PRG
+

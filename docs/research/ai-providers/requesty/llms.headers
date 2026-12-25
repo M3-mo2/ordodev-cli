@@ -1,0 +1,24 @@
+HTTP/2 200 
+date: Fri, 25 Dec 2026 22:25:17 GMT
+content-type: text/plain; charset=utf-8
+age: 2243
+cache-control: public
+cf-cache-status: DYNAMIC
+x-version: dpl_FWAdMCowogPJkHdeXk6sf9MZRwSC
+etag: W/"cXDD3LSbCiQ7KIgYsxFKMjOWeaEmNYc6ExJK4OSwyas"
+content-security-policy: worker-src 'self' blob:; object-src 'none'; base-uri 'self'; upgrade-insecure-requests; frame-ancestors 'self' https://dashboard.mintlify.com https://app.mintlify.com; form-action 'self'; default-src 'self' https:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https:; font-src 'self' data: https:; media-src 'self' data: blob: https:; frame-src 'self' blob: https:; connect-src 'self' data: https: wss:;
+nel: {"report_to":"cf-nel","success_fraction":0.0,"max_age":604800}
+server: cloudflare
+strict-transport-security: max-age=63072000
+vary: accept-encoding
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-mintlify-client-version: 0.0.4616
+x-vercel-cache: MISS
+x-vercel-id: fra1:pdx1:iad1::iad1::8bkf2-1798237517820-bba238cb65f1
+x-vercel-project-id: prj_yXOeaGKuDidfrNqkveqTlVxPRlX9
+server-timing: cfCacheStatus;desc="DYNAMIC"
+server-timing: cfEdge;dur=16,cfOrigin;dur=62
+report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=cK7EoGMghqr0gspuB2pm%2BtPXnbulHDef8NfmryqQKLLsXSJgKWPqK0KBKLWUXMETo2h1XKlDsp8is4FIqbzcOFy%2BNtPspRHcn6kU0C47jt%2FFyJYYyhdQ0V6Vnz4x5yVQulE%3D"}]}
+cf-ray: a6fb42c63a1243f6-PRG
+

@@ -1,0 +1,32 @@
+HTTP/2 200 
+content-type: text/html; charset=utf-8
+content-length: 158908
+date: Fri, 25 Dec 2026 22:33:22 GMT
+x-download-options: noopen
+x-permitted-cross-domain-policies: none
+referrer-policy: strict-origin-when-cross-origin
+x-statuspage-version: 586049931c8dbdf33ad8e93a8573c79e0bc1a2a3
+strict-transport-security: max-age=259200
+x-statuspage-skip-logging: true
+access-control-allow-origin: *
+cache-control: max-age=10, public, s-maxage=10, stale-while-revalidate=20, stale-if-error=3600
+link: <https://dka575ofm4ao0.cloudfront.net/assets/register_subscription_form-589b657fec607087fc5c740c568270907310bc4f6aaa20256e70f01b103025ca.js>; rel=preload; as=script; nopush,<https://dka575ofm4ao0.cloudfront.net/assets/status_common-36e1f93264b3b3c01ece0f57482daed320c8c89a71ce969a9b85f0a483eb2cfc.js>; rel=preload; as=script; nopush,<https://dka575ofm4ao0.cloudfront.net/packs/0.36e392ce6e4c45166733.css>; rel=preload; as=style; nopush,<https://dka575ofm4ao0.cloudfront.net/assets/status/status_manifest-001fe3dcc4a6c160e97a98a7c0f832c0170457003a3f0fb5c608ef721c03f8a5.css>; rel=preload; as=style; nopush,<https://dka575ofm4ao0.cloudfront.net/assets/jquery-3.5.1.min-729e416557a365062a8a20f0562f18aa171da57298005d392312670c706c68de.js>; rel=preload; as=script; nopush,<https://dka575ofm4ao0.cloudfront.net/assets/status_manifest-0ddabc761054e716d215b9415c9d42b1ead053242843c000e34c3670e41ef795.js>; rel=preload; as=script; nopush
+x-pollinator-metadata-service: status-page-web-pages
+etag: W/"97818ddb154b046fb1934923e09f5f38"
+x-runtime: 0.091827
+server: AtlassianEdge
+accept-ranges: bytes
+x-content-type-options: nosniff
+x-xss-protection: 1; mode=block
+atl-traceid: df66455699f84aec82f0bdeb3e9f4358
+atl-request-id: df664556-99f8-4aec-82f0-bdeb3e9f4358
+report-to: {"endpoints": [{"url": "https://dz8aopenkvv6s.cloudfront.net"}], "group": "endpoint-1", "include_subdomains": true, "max_age": 600}
+nel: {"failure_fraction": 0.01, "include_subdomains": true, "max_age": 600, "report_to": "endpoint-1"}
+server-timing: atl-edge;dur=59,atl-edge-internal;dur=2,atl-edge-upstream;dur=57,atl-edge-pop;desc="aws-us-east-1"
+vary: Accept,Accept-Encoding
+x-cache: Miss from cloudfront
+via: 1.1 833cf3734f11e96b0710bcbbca86e60a.cloudfront.net (CloudFront)
+x-amz-cf-pop: VIE50-P2
+alt-svc: h3=":443"; ma=86400
+x-amz-cf-id: 1IG1B2WS0dNtRTM2hXfAs0FXaqcKPbFfS19YB8TUq92Y2l2SQ2Z9ng==
+

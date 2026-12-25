@@ -1,0 +1,61 @@
+HTTP/2 307 
+content-type: text/plain; charset=UTF-8
+location: /docs/pricing/overview#packages/speech
+cf-ray: a6fb3c115a143e80-IAD
+cf-cache-status: HIT
+link: </docs/llms.txt>; rel="llms-txt", </docs/llms-full.txt>; rel="llms-full-txt", </docs/.well-known/api-catalog>; rel="api-catalog", </docs/.well-known/mcp/server-card.json>; rel="mcp-server-card", </docs/.well-known/agent-card.json>; rel="agent-card", </docs/.well-known/agent-skills/index.json>; rel="agent-skills", </docs/guides/pricing.md>; rel="alternate"; type="text/markdown"
+strict-transport-security: max-age=63072000
+vary: accept, accept-encoding, User-Agent
+x-mint-proxy-version: 1.0.0-prod
+x-served-version: dpl_E38ZuHQCkRbooLxjqgZPcPLHxeLw
+content-security-policy: worker-src 'self' blob:; object-src 'none'; base-uri 'self'; upgrade-insecure-requests; frame-ancestors 'self' https://dashboard.mintlify.com https://app.mintlify.com; form-action 'self'; default-src 'self' https:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https:; font-src 'self' data: https:; media-src 'self' data: blob: https:; frame-src 'self' blob: https:; connect-src 'self' data: https: wss:;
+server-timing: data;dur=66, total;dur=67
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-llms-txt: /docs/llms.txt
+x-mintlify-client-version: 0.0.4616
+x-vercel-cache: MISS
+x-vercel-id: iad1::iad1::w7s46-1798226986476-0d3a96009b71
+x-vercel-project-id: prj_qLbcBKz7xH7FMLPokJgiafgACigN
+x-version: dpl_E38ZuHQCkRbooLxjqgZPcPLHxeLw
+x-cache-status: BYPASS
+alb_receive_time: 1798237243.082
+alb_request_id: 4a1662e869191f0ba7cc3ba8ff60b2ca0f15b7ba
+expires: Fri, 25 Dec 2026 22:20:43 GMT
+cache-control: max-age=0, no-cache, no-store
+pragma: no-cache
+date: Fri, 25 Dec 2026 22:20:43 GMT
+set-cookie: acw_tc=0a03886117982372430808668e36338139715d9a55d199fc668e2dcd707912;path=/;HttpOnly;Max-Age=1800
+x-from: ak
+
+HTTP/2 200 
+content-type: text/html; charset=utf-8
+cf-ray: a6fb3c125a099c34-IAD
+cf-cache-status: HIT
+x-version: dpl_E38ZuHQCkRbooLxjqgZPcPLHxeLw
+last-modified: Fri, 25 Dec 2026 19:29:22 GMT
+link: </docs/_mintlify/assets/index-v9bKLczP.css?dpl=dpl_E38ZuHQCkRbooLxjqgZPcPLHxeLw>; rel=preload; as=style; crossorigin, </docs/_mintlify/assets/index-DKWuLzTV.js?dpl=dpl_E38ZuHQCkRbooLxjqgZPcPLHxeLw>; rel=modulepreload; crossorigin; fetchpriority=low, </docs/llms.txt>; rel="llms-txt", </docs/llms-full.txt>; rel="llms-full-txt", </docs/.well-known/api-catalog>; rel="api-catalog", </docs/.well-known/mcp/server-card.json>; rel="mcp-server-card", </docs/.well-known/agent-card.json>; rel="agent-card", </docs/.well-known/agent-skills/index.json>; rel="agent-skills", </docs/pricing/overview.md>; rel="alternate"; type="text/markdown"
+strict-transport-security: max-age=63072000
+x-mint-proxy-version: 1.0.0-prod
+x-served-version: dpl_E38ZuHQCkRbooLxjqgZPcPLHxeLw
+content-security-policy: worker-src 'self' blob:; object-src 'none'; base-uri 'self'; upgrade-insecure-requests; frame-ancestors 'self' https://dashboard.mintlify.com https://app.mintlify.com; form-action 'self'; default-src 'self' https:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https:; font-src 'self' data: https:; media-src 'self' data: blob: https:; frame-src 'self' blob: https:; connect-src 'self' data: https: wss:;
+server-timing: data;dur=62, mdx;dur=155, render;dur=18, total;dur=248
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-llms-txt: /docs/llms.txt
+x-mintlify-client-version: 0.0.4616
+x-vercel-cache: BYPASS
+x-vercel-id: iad1::iad1::s2nc5-1798226962532-a0aaa96612ba
+x-vercel-project-id: prj_qLbcBKz7xH7FMLPokJgiafgACigN
+x-cache-status: BYPASS
+alb_receive_time: 1798237243.242
+alb_request_id: a668e83f3934cb51f4259ed76789ba3095fa422a
+vary: accept
+vary: user-agent
+expires: Fri, 25 Dec 2026 22:20:43 GMT
+cache-control: max-age=0, no-cache, no-store
+pragma: no-cache
+date: Fri, 25 Dec 2026 22:20:43 GMT
+set-cookie: acw_tc=0a03886117982372432408669e36336bae8c8967b969f6002cf822c046a01e;path=/;HttpOnly;Max-Age=1800
+x-from: ak
+

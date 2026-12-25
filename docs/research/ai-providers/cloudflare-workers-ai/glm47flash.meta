@@ -1,0 +1,6 @@
+requested_url: https://developers.cloudflare.com/workers-ai/models/glm-4.7-flash/
+final_url: https://developers.cloudflare.com/workers-ai/models/glm-4.7-flash/
+http_status: 200
+content_type: text/html
+size_bytes: 260248
+fetched_at_utc: 2026-12-25T22:32:28Z

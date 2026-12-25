@@ -1,0 +1,27 @@
+HTTP/1.1 301 Moved Permanently
+Server: nginx
+Date: Fri, 25 Dec 2026 22:20:58 GMT
+Content-Type: text/html
+Content-Length: 162
+Connection: keep-alive
+Location: https://docs.ovhcloud.com/en/
+
+HTTP/2 200 
+date: Fri, 25 Dec 2026 22:20:58 GMT
+content-type: text/html; charset=utf-8
+vary: Accept-Encoding
+etag: W/"6b2d55f9-15f089"
+x-frame-options: SAMEORIGIN
+x-xss-protection: 1; mode=block
+x-content-type-options: nosniff
+access-control-allow-origin: *
+x-toujours-debout-location: GRA
+x-toujours-debout-branch: B
+cache-control: public,stale-while-revalidate=90,max-age=90
+x-iplb-request-id: 894A7885:8CE8_C063418B:01BB_6B2EEC49_9E6747:2B6CDC
+accept-ranges: bytes
+x-cdn-pop: rbx
+x-cdn-pop-ip: 51.68.15.224/27
+x-cdn-request-id: 487369491
+x-cacheable: Cacheable: miss
+

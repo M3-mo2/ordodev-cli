@@ -1,0 +1,36 @@
+HTTP/2 200 
+content-type: text/html; charset=UTF-8
+strict-transport-security: max-age=31536000; includeSubDomains
+last-modified: Mon, 30 Nov 2026 01:47:08 GMT
+custom_akamai_autopurge: YES
+x-oracle-dms-rid: 0:1
+device_type: Any
+x-content-type-options: nosniff
+host_service: FutureTenseContentServer:12c
+x-oracle-dms-ecid: 006ONINgYCaFw0KimTWvkJ000Sda000J_J
+content-language: en-US
+custom_cache_rule_location: AssetTypeLevel
+x-akamai-transformed: 9 - 0 pmb=mRUM,2
+cache-control: max-age=1800
+expires: Fri, 25 Dec 2026 22:50:58 GMT
+date: Fri, 25 Dec 2026 22:20:58 GMT
+set-cookie: AKA_A2=A; expires=Fri, 25-Dec-2026 23:20:58 GMT; path=/; domain=oracle.com; secure; HttpOnly
+server-timing: cdn-cache; desc=HIT
+server-timing: edge; dur=7
+akamai-request-bc: [a=2.17.147.143,b=469881942,c=g,n=CZ__PRAGUE,o=20940]
+link: <https://www.oracle.com/asset/web/fonts/redwoodicons.woff2>;rel="preload";as="font";type="font/woff2";crossorigin
+link: <https://www.oracle.com/asset/web/fonts/oraclesansvf.woff2>;rel="preload";as="font";type="font/woff2";crossorigin,<https://www.oracle.com/asset/web/fonts/redwoodicons.woff2?font=7240e8483c4564fdae3434fbb9e2a274533d04fa320344b886c904145b1e19ab>;rel="preload";as="font";type="font/woff2";crossorigin
+link: <https://tms.oracle.com>;rel="preconnect",<https://d.oracleinfinity.io>;rel="preconnect",<https://dc.oracleinfinity.io>;rel="preconnect",<https://www.youtube.com>;rel="preconnect"
+akamai-grn: 0.8f931102.1798237258.1c01d456
+x-frame-options: sameorigin
+x-content-type-options: nosniff
+x-xss-protection: 1
+origin-cache-control: NO_HEADER_PRESENTED
+origin-edge-control: !no-store,max-age=2592000,downstream-ttl=1800
+actual-object-ttl: 2592000
+set-cookie: akaas_aud-seg-ocom-prod=2147483647~rv=50~id=43593024aa1f22254484ad365a43eebc; path=/; Secure; SameSite=None
+content-security-policy: frame-ancestors 'self' https://www.oracle.eu https://oracle.eu https://my.oracle.com https://eeho.fa.us2.oraclecloud.com https://blogs.oracle.com *.khapps.com *.khapps.jp *.lsapps.oracle.com *.lsapps.oracle.jp *.dev-lsapps.oracle.com https://oraclesso.sharepoint.com https://oracle.sharepoint.com https://partners.oracle.com https://partners-stage.oracle.com https://partners-test.oracle.com https://partners-sit.oracle.com https://partners-dev.oracle.com
+set-cookie: bm_s=YAAQj5MRAon6BHaiAQAARgJLrwZuXXqp4LkMaOIa1aOU3ENCGCK9KneV5mqrkMcc14K+BcjvaB8xIFxYME9g4Vev6FxoMgdn95yKRYavH+wHAwwJP1rg0Xjmk+lqwL4OtC046qPllBwaD/Hf2yxJTmIBKAY1PRKs1uJbtpk8FnslqgcfZzozkw0OECGryn+McDyd3UH7HvheaB4tqHIzPT7kj9SkvYUkM6rOvJmrtreNsCklYDDYqz9LImrKEdyrZr5AwW5al6c7QqICHlMdHYYc8n45sGUaAt2nxQPPW7zphVF/mTntkxmzfYqR3N7qq+c9MdmWgQrO4lWzeFqeDyU+BK3vX9tZLDbdPWs0xeSUZyUR5Dhwu/RaPY+/Yh5RxoxrHtZ58HbAGNca04ceI3fD6eb5O/wB60DBkZViUey0wGGAwnsu1Fn8H3VJDP4xyUcfjqOd7Heplu2v+4ndvNmtVRjdZjjUr1fiZh7B7bDqFmL1SisK2er/FgDuWKX76Ng0E1vUavnaToaAc1urmXTbZi5YkQWXi9AOmcO8RdjLQ2b3EF3mRxQTspPwvy4KWZXi1Cd9nBdbZ0O9mCqSPWoS1YD70j+cxWTanFIMCOxzRCdosN4V7645xbYya6Rc4cOks5C2SasyPPx9KDJVzVfMub1a28XpIhGkUZUe4x0JP9HqHwN5hjiivLmM687S2CVZaWA2nPIb2BlyG7tkXpvB4nXxFc4KSD/mWGfr/drJesawTd9OLoB30j1V8cnhmcOIUVd9lDuWvUO9iyxkpO5SpVAU9qt5VCZfg2dZc7/nb/29ec2OVw/JNC6E5uENg9GsDRvbO6GqaRWiUqPKzwkceAjDuGlsElWU64WEzdO43eNT7zELzAInJLJtN+2boK1TtPyIK+7XDBMjjgse5yx3Ubs91h0BNqt24QGXtAhS7Gn904hFFm3T2IxAALC7; Domain=.oracle.com; Path=/; Expires=Mon, 25 Jan 2027 22:20:58 GMT; Max-Age=2678400; Secure; HttpOnly
+set-cookie: bm_so=E284681B575FDEF49036B61BC0A8AB41E517D494E66D22B8294A8C626FF16800~YAAQj5MRAor6BHaiAQAARgJLrwokysK9SaE/TwSxieSSQB/uhcdNdE+sZVAayS8b2wKEWgPmfo9Huy/pveHu1foi8h441Wh95nql//qedj3EOzdfOdLygDNV+g4c2sBgz+/5+a3UIht0mH9C5MTopkw6hw/vo1oQkV6G3+EsJgplkVXIOMG665Bxv7aaI3xlTeJj96GRAdaZlFpJM83S6ZEJ98Brqefw03QCVreGgjJyIgKjijjTSg5dAv75/Ph6RCQ1kv91YYs7cvC2Tl5eNpkBAePr0FPmnWQ72AEMCp/ZwsxCnYjcD5PZp/yZhfTPqcedgsBeqXMwpDIW8wLyCoOxeF73z1ZfQySqKv/bdjjuEXheIdU84+MPNfydGSDUxx0U4BDufWorw061XcIjv5ry0FKqHer+8I+wjn3h3EgH0dsWdniOZSjefuKi6PTcfMRzC5ofnNKF/4O2QI+UUaxTDuFYh+zBWXVAig==~5; Domain=.oracle.com; Path=/; Expires=Sat, 26 Dec 2026 22:20:58 GMT; Max-Age=86400; Secure
+server-timing: ak_p; desc="1798237258236_34706319_469881942_747_21734_1_36_15";dur=1
+

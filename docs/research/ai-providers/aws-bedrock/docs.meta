@@ -1,0 +1,6 @@
+requested_url: https://docs.aws.amazon.com/bedrock/latest/userguide/what-is-bedrock.html
+final_url: https://docs.aws.amazon.com/bedrock/latest/userguide/what-is-bedrock.html
+http_status: 200
+content_type: text/html
+size_bytes: 23906
+fetched_at_utc: 2026-12-25T22:20:58Z

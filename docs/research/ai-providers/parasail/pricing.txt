@@ -1,0 +1,377 @@
+Pricing — Parasail
+ Skip to content 
+ [img:Parasail] 
+ ProductPricingStartupsModelsBlogCustomersDocsCareersAbout Us 
+Sign in
+Contact sales
+ Product 
+ Pricing 
+ Startups 
+ Models 
+ Blog 
+ Customers 
+ Docs 
+ Careers 
+ About Us 
+Sign in
+Contact sales
+ New · Elastic Endpoints Elastic Endpoints: a production endpoint for your peak traffic, billed by the token · Read the launch post 
+Pricing built for growth
+ Start on Serverless. Add priority when real users depend on you. 
+ Shared 
+Serverless
+ Per-token access to open models on shared capacity. Call an endpoint and go — zero setup. 
+ Per token, no idle GPU charges 
+ 2M+ open models · OpenAI-compatible API 
+ Best-effort serving 
+ No minimums or commitment 
+ No uptime guarantee 
+ Get started 
+ New · Self-serve 
+ Priority Requests 
+Elastic endpoints
+ A model ID of your own that goes first when the pool is full. Self-serve, billed by the token. 
+ Per token (Serverless + 25%), no idle charges 
+ Priority over Serverless at peak 
+ 6,000 req/min · 50+ output tok/s target 
+ 99.9% uptime objective (not an SLA) 
+ SOC 2 Type II · OpenAI-compatible API 
+ Try Elastic Endpoints 
+ Custom models 
+Enterprise Elastic
+ Your fine-tuned or custom weights in our highest priority lane, with an SLA and performance targets. 
+ Per token, against an agreed minimum 
+ Custom & fine-tuned weights, tested on your traffic 
+ 30,000 req/min · 120+ output tok/s target 
+ 99.9% uptime SLA in your contract 
+ Highest priority lane · SOC 2 Type II 
+ Talk to an engineer 
+ Exclusive · Custom terms 
+Dedicated
+ Reserved GPUs for high, steady traffic, run by our engineers. At high utilization, costs less than per-token. 
+ Per GPU-hour, idle hours included 
+ Exclusive GPUs sized to your workload 
+ Performance targets set per workload 
+ Commercial terms and SLA by agreement 
+ Managed serving stack · SOC 2 Type II 
+ Get a quote 
+ Serverless Elastic Endpoints Enterprise Elastic Dedicated 
+ Serverless endpoints 
+Per-token model pricing
+Pay only for what you use. No minimums.
+ Price per 1M tokens 
+ Model 
+ Input 
+ Output 
+ Cache read 
+ deepseek-ai/DeepSeek-V4.1-Flash 
+$0.30
+$1.20
+$0.006
+ BGE-M3 
+$0.01
+—
+—
+ zentropi-ai/cope-b-s1 
+$0.00
+—
+—
+ Cydonia 24B v4.1 
+$0.30
+$0.50
+$0.15
+ DeepSeek V4 Flash 
+$0.14
+$0.28
+$0.07
+ deepseek-ai/DeepSeek-V4-Flash-0731 
+$0.14
+$0.28
+$0.05
+ deepseek-ai/DeepSeek-V4-Pro-0813 
+$1.32
+$3.96
+$0.044
+ deepseek-ai/DeepSeek-V4-Pro-0813 
+$1.98
+$5.94
+$0.066
+ deepseek-ai/DeepSeek-V4.1-Flash-1017 
+$0.30
+$1.20
+$0.006
+ DeepSeek V4.1 Flash 1214 
+$0.15
+$0.60
+$0.003
+ deepseek-ai/DeepSeek-V4.1-Flash 
+$0.45
+$1.80
+$0.009
+ Gemma 4 26B-A4B 
+$0.13
+$0.40
+$0.05
+ Gemma 4 31B 
+$0.15
+$0.40
+$0.06
+ Gemma 3 27B 
+$0.08
+$0.45
+$0.04
+ GLM-5.2 
+$1.40
+$4.40
+$0.26
+ GLM-5.3 
+$1.40
+$4.40
+$0.26
+ nvidia/GLM-5.3-NVFP4 
+$2.10
+$6.60
+$0.26
+ GLM-5.3 Flash 
+$0.15
+$0.50
+$0.03
+ RedHatAI/GLM-5.3-Flash-NVFP4 
+$0.1875
+$0.625
+$0.0375
+ GLM-5.4 
+$1.40
+$4.40
+$0.26
+ google/gemma-3-4b-it 
+$0.04
+$0.05
+$0.02
+ gpt-oss-120b 
+$0.10
+$0.75
+$0.055
+ gpt-oss-120b (Fast) 
+$0.15
+$0.75
+—
+ gpt-oss-20b 
+$0.03
+$0.15
+$0.02
+ Kimi K2.6 
+$0.75
+$3.50
+$0.16
+ Kimi K3 
+$3.00
+$15.00
+$0.30
+ moonshotai/Kimi-K3 
+$4.50
+$22.50
+$0.45
+ Kimi K3.1 Pro 
+$2.00
+$10.00
+$0.20
+ meta-llama/Llama-3.2-3B-Instruct 
+$0.05
+$0.33
+—
+ Llama 3.3 70B 
+$0.22
+$0.50
+$0.11
+ Llama 4 Maverick 
+$0.35
+$1.00
+$0.17
+ MiniMax M3 
+$0.30
+$1.20
+$0.06
+ MiniMaxAI/MiniMax-M3-MXFP8 
+$0.45
+$1.80
+$0.09
+ MiniMax M3.1 Flash 
+$0.15
+$0.60
+$0.015
+ Mistral Small 3.2 24B 
+$0.09
+$0.30
+$0.05
+ parasail-ai/Mistral-Nemo-Instruct-2407-FP8 
+$0.03
+$0.03
+—
+ Gryphe/MythoMax-L2-13b 
+$0.08
+$0.11
+—
+ Qwen3-Next 80B 
+$0.10
+$1.10
+$0.07
+ Qwen2.5-VL 72B 
+$0.80
+$1.00
+$0.40
+ Qwen3 235B-A22B 
+$0.14
+$0.80
+$0.05
+ Qwen3-Coder-Next 
+$0.12
+$0.80
+$0.07
+ Qwen3-VL 235B-A22B 
+$0.21
+$1.90
+$0.10
+ Qwen3.5 397B-A17B 
+$0.50
+$3.60
+$0.30
+ Qwen/Qwen3.5-9B 
+$0.10
+$0.25
+—
+ Qwen/Qwen3.8-27B-FP8 
+$0.24
+$2.20
+$0.05
+ Qwen3.5 35B-A3B 
+$0.15
+$1.00
+$0.05
+ Qwen3.6 35B-A3B 
+$0.10
+$0.90
+$0.025
+ Qwen3-VL 8B 
+$0.25
+$0.75
+$0.12
+ Sao10K/L3-8B-Lunaris-v1 
+$0.04
+$0.05
+—
+ Skyfall 36B v2 
+$0.55
+$0.80
+$0.25
+ UI-TARS 1.5 7B 
+$0.10
+$0.20
+$0.10
+ TheDrummer/UnslopNemo-12B-v4.1 
+$0.40
+$0.40
+—
+Rates as of 2026-12-23 (UTC).
+ Elastic Endpoints · New 
+Serverless rates + 25%. Priority at peak.
+Your production traffic goes first when shared capacity is busy, and we add capacity as you grow. Still billed by the token, with no idle GPU charges or commitment.
+ Price per 1M tokens 
+Try Elastic Endpoints
+Running your own model, or need an SLA in your contract? 
+Talk to an engineer about Enterprise Elastic
+ Model 
+ Input 
+ Output 
+ Cache read 
+ DeepSeek V4 Flash 
+$0.175
+$0.35
+$0.0875
+ gpt-oss-120b 
+$0.125
+$0.9375
+$0.06875
+ Kimi K2.6 
+$0.9375
+$4.375
+$0.20
+ Qwen3.5 397B-A17B 
+$0.625
+$4.50
+$0.375
+Rates as of 2026-12-23 (UTC).
+Launch models · more added model by model · priority handling, not a contractual SLA
+ Enterprise Elastic 
+Your models, billed by the token.
+Run fine-tuned, custom, or catalog models in our highest priority lane. We load-test on your traffic, write your SLA into your contract, and bill per token against an agreed minimum.
+Talk to an engineer
+Included
+Details
+ Models 
+Custom, fine-tuned, or catalog models (your weights)
+ Billing 
+Per million tokens against an agreed minimum — no idle GPU charges
+ Priority lane 
+Highest priority lane on shared production capacity, autoscaled with traffic
+ Performance 
+30,000 req/min · 120+ output tok/s target, validated on your traffic
+ Availability & SLA 
+99.9% uptime SLA written into your contract
+ Onboarding 
+Your weights → tested on your traffic → terms in contract → live
+ Security & API 
+OpenAI-compatible API · SOC 2 Type II · Zero data retention
+Custom per-token rates and minimums are scoped per workload · SLAs apply by contract
+ Dedicated deployments 
+Reserved GPU pricing
+Hourly price per GPU, billed by the minute. Volume discounts available.
+Talk to sales
+Hardware
+Memory
+Enquire
+ NVIDIA B300 
+288 GiB
+Get a quote
+ NVIDIA B200 
+192 GiB
+Get a quote
+ NVIDIA H200 
+141 GiB
+Get a quote
+ NVIDIA H100 SXM 
+80 GiB
+Get a quote
+ NVIDIA RTX PRO 6000 
+96 GiB
+Get a quote
+ NVIDIA RTX 5090 
+32 GiB
+Get a quote
+Hourly rates available on request · volume discounts available
+ FAQ 
+What teams ask before they move production traffic.
+ How is an Elastic Endpoint different from Serverless? 
+Serverless is best effort and a good place to start. An Elastic Endpoint is a model ID of your own that gets priority when the pool is busy. Both bill by the token, with no idle GPU charges.
+ What happens when the pool is full? 
+Elastic endpoints requests go ahead of Serverless traffic when shared capacity is constrained, and Parasail autoscales capacity as demand grows. Enterprise Elastic runs in our highest priority lane.
+ Which models can I run? 
+Serverless gives access to open catalog models. Elastic endpoints launches with a focused set of popular open models and expands model by model. Need your own fine-tuned or custom weights? Enterprise Elastic and Dedicated support custom models.
+ Is it OpenAI-compatible? 
+Yes. Every tier — Serverless, Elastic endpoints, Enterprise Elastic, and Dedicated — uses the same OpenAI-compatible API. Moving between tiers is a model ID change, not a rewrite.
+ Is the 99.9% uptime an SLA? 
+For Elastic endpoints, 99.9% uptime is an objective, not a contractual SLA. If you need a contractual 99.9% uptime SLA or negotiated latency terms, choose Enterprise Elastic or Dedicated.
+Start building today
+Instantly run any open model — popular or specialized.
+ Talk to an engineer Sign in 
+ [img:Parasail] 
+The inference cloud for AI-native startups
+© 2026 Parasail.io · All rights reserved.
+Parasail
+ AboutBlogCareersContactStartupsGlossary 
+Product
+ ModelsPricingDocs 
+Legal
+ PrivacyTermsTrust 
+Follow us
+ LinkedInXDiscord

@@ -1,0 +1,576 @@
+AI Gateway Models and Providers | Vercel Documentation
+Copy WordmarkCopy Logo
+Download Brand AssetsBrand Guidelines
+Build
+Build with AI
+AI Gateway
+AI SDK
+Sandbox
+Workflow
+Vercel Agent
+v0↗
+Vercel MCP
+Deploy & scale
+Deployments
+Vercel CI
+CLI
+Functions
+Delivery Network
+Storage
+Integrations
+Domains
+Operate & protect
+Firewall
+Observability
+Feature Flags
+Toolbar
+Bot Management
+Deployment Protection
+Compliance
+Learn
+Resources
+Changelog↗
+Blog↗
+Community↗
+Knowledge Base
+APIs & SDKs
+Templates
+Getting Started
+Search…⌘KAsk AI
+Log InSign Up
+Build
+Build with AI
+AI Gateway
+AI SDK
+Sandbox
+Workflow
+Vercel Agent
+v0↗
+Vercel MCP
+Deploy & scale
+Deployments
+Vercel CI
+CLI
+Functions
+Delivery Network
+Storage
+Integrations
+Domains
+Operate & protect
+Firewall
+Observability
+Feature Flags
+Toolbar
+Bot Management
+Deployment Protection
+Compliance
+Learn
+Resources
+Changelog↗
+Blog↗
+Community↗
+Knowledge Base
+APIs & SDKs
+Templates
+Getting Started
+Ask AI
+Sign UpLog In
+Start
+Getting started
+Fundamentals
+Frameworks
+Migrate to Vercel
+Production Checklist
+Agent Checklist
+Build AI apps
+AI Gateway
+Token Pass
+AI SDK
+Chat SDK
+MCP
+Vercel Connect
+Board
+Agent Harnesses
+Agent Resources
+Run agents and backends
+Functions
+Fluid Compute
+Routing Middleware
+Background Workers
+Schedules
+Queues
+Daemons
+Workflows
+Sandbox
+Drives
+Container Registry
+Ship and scale
+Projects
+Git
+Drop
+CLI
+Monorepos
+Vercel CI
+Builds
+Deployments
+Domains
+Vercel for Platforms
+Routing
+CDN
+Microfrontends
+Storage
+Integrations
+Public BetaVercel Agent
+Services
+Observe and improve
+Observability
+Agent Runs
+MCP Observability
+Vercel Toolbar
+Feature Flags
+Rolling Releases
+Instant Rollback
+Secure and govern
+Firewall
+Bot Management
+BotID
+Deployment Protection
+Key Management
+Passport
+Identity & Access
+Networking
+Security & Compliance
+Manage
+Pricing
+Plans
+Spend Management
+Limits
+Notifications
+Support Center
+Reference
+Project Configuration
+REST API
+Build Output API
+Webhooks
+Marketplace APIs
+Checks
+Errors
+Glossary
+AI Gateway
+Overview
+Getting Started
+Text
+Image
+Video
+Realtime
+Speech
+Decision
+Extraction
+SDKs & APIs
+AI SDK
+AI SDK for Python
+OpenAI Responses API
+OpenAI Chat Completions API
+OpenAI-Compatible Decisions API
+Anthropic Messages API
+OpenResponses API
+Go SDKs
+Python
+REST API
+Cohere Rerank API
+TypeSafe API
+Observability and Spend
+Observability
+Logs
+Custom Reporting
+Generation Lookup
+Response Metadata
+Budgets
+Trace Drains
+Security and Compliance
+Audited ZDR
+Zero Data Retention
+Disallow Prompt Training
+Provider Allowlist
+Provider Headquarters
+Model Allowlist
+Private Inference
+Regional Hosting
+Regional Inference
+Safety Identifiers
+Modalities
+Text Generation
+Image Generation
+Video Generation
+Realtime
+Speech to Text
+Text to Speech
+Embeddings
+Reranking
+Decision
+Extraction
+Inputs & Tools
+Vision
+File Input
+Tool Use
+Audio Input
+Video Input
+Models & Providers
+Provider Options
+Decision Fallbacks
+Model Fallbacks
+Provider Timeouts
+Caching
+Filtering, Ordering & Sorting
+Session Affinity
+Auto Routing
+Model Filtering
+Batch Processing
+Fast Mode
+Service Tiers
+Virtual Models
+Custom Routing
+Reasoning
+Web Search
+Routing Rules
+Uptime and Status
+Metrics
+Pricing
+Discounts
+Rate Limits
+Authentication & BYOK
+API Keys
+OIDC
+Workload Identity Federation
+BYOK
+Coding Agents
+Aider
+Amp
+Chatbox
+Claude Code
+Claude Desktop
+Command Code
+Conductor
+Codex
+Continue CLI
+Deep Agents CLI
+DeepSeek Harness
+Factory Droid
+ForgeCode
+fx
+GitHub Copilot CLI
+Goose
+gptme
+Harbor
+Junie CLI
+Kimi CLI
+Linear
+Mistral Vibe
+OpenHands
+Open WebUI
+Qwen Code
+Roo Code
+Cline
+Blackbox AI
+Crush
+Grok Build
+Hermes
+Pi
+Cursor
+Kilo Code
+OpenClaw
+OpenCode
+omp
+Superset
+ZCode
+Zed
+Leaderboards
+Ecosystem
+Framework Integrations
+App Attribution
+Stripe Billing
+Migrate
+Examples
+Ad Copy Checks
+Next.js Semantic Search
+Interview Quotes
+Slack Bug Reports
+Invoice Data to CSV
+Linear Release Notes
+FAQ
+AI Gateway
+Menu
+Ask AI about this page
+AI Gateway Models and Providers
+Copy for LLMView MarkdownAsk AI about this page
+Choose a model by its creator/model-name ID. When several providers serve that model, AI Gateway selects one for each request. Use provider options to change how AI Gateway routes requests or handles failures.
+Choose routing options and model capabilities
+Routing and selection: Provider options, provider filtering and ordering, model filtering, model fallbacks, decision fallbacks, provider timeouts, routing rules, and virtual models
+Reusable cross-model routing: Custom Routing (beta) selects from an ordered set of models, virtual models, and nested routers
+Performance and cost: Prompt and response caching, session affinity, fast mode, service tiers, batch processing, uptime and status, and metrics
+Model capabilities: Reasoning and web search
+What are models and providers?
+Models are AI algorithms that process your input data to generate responses, such as Grok 4.3, GPT-5.5, or Claude Opus 4.7. Providers are the companies or services that host these models, such as SpaceXAI, OpenAI, or Anthropic.
+For example, Anthropic, Amazon Bedrock, and Google Vertex AI can serve anthropic/claude-opus-5. The anthropic prefix identifies the model creator. To require a specific serving provider, use the only filter.
+Different providers may have different specifications for the same model such as different pricing and performance. You can choose the one that best fits your needs, and compare options on the AI Gateway leaderboards to see which models and providers developers use most.
+You can view the list of supported models and providers in four ways:
+Through the AI Gateway dashboard:
+Go to the AI Gateway in your Vercel dashboard
+Click Model List within the AI Gateway tab
+Through the AI Gateway site:
+Visit the AI Gateway models page to browse all available models, filter by provider, and view pricing details.
+Through the REST API:
+Query the models endpoint directly to get a JSON list of all available models with pricing and capabilities:
+https://ai-gateway.vercel.sh/v1/models
+This endpoint requires no authentication and returns model IDs, context windows, pricing, and reasoning controls. Use reasoning_options to discover effort levels, thinking budgets, or toggles. See reasoning model discovery for TypeScript, Python, and cURL examples, or Dynamic model discovery for SDK usage.
+Authenticated requests can pass include_availability to annotate each model with its eligibility under your team's configuration. See team availability annotations in the REST API reference.
+Through the Vercel CLI:
+List models, or compare the providers that serve one model with their pricing, latency, and uptime:
+terminal
+vercel ai-gateway models list --query claude
+vercel ai-gateway models endpoints anthropic/claude-opus-5
+See vercel ai-gateway models for every option.
+Specifying the model
+The Next.js examples use AI SDK 7. Set AI_GATEWAY_API_KEY in .env.local or configure OIDC. You can specify a provider in two places:
+As part of an AI SDK function call
+Globally for all requests in your application
+As part of an AI SDK function call
+In app/api/chat/route.ts, pass a model ID to generateText. By default, the AI SDK sends string model IDs to AI Gateway:
+app/api/chat/route.ts
+import { generateText } from 'ai';
+export async function GET() {
+ const result = await generateText({
+ model: 'spacexai/grok-4.5',
+ prompt: 'Tell me the history of the San Francisco Mission-style burrito.',
+ });
+ return Response.json(result);
+}
+You can test different models by changing the model parameter and opening your browser to http://localhost:3000/api/chat.
+You can also use a provider instance. This can be useful if you'd like to create models to use with a custom provider or if you'd like to use a Gateway provider with the AI SDK Provider Registry.
+Install the @ai-sdk/gateway package directly as a dependency in your project.
+terminal
+pnpm install @ai-sdk/gateway@latest
+You can change the model by changing the string passed to gateway().
+app/api/chat/route.ts
+import { generateText } from 'ai';
+import { gateway } from '@ai-sdk/gateway';
+export async function GET() {
+ const result = await generateText({
+ model: gateway('anthropic/claude-opus-5'),
+ prompt: 'Tell me the history of the San Francisco Mission-style burrito.',
+ });
+ return Response.json(result);
+}
+The example above uses the default gateway provider instance. You can also create a custom provider instance to use in your application. Creating a custom instance is useful when you need to specify a different environment variable for your API key, or when you need to set a custom base URL (for example, if you're working behind a corporate proxy server).
+app/api/chat/route.ts
+import { generateText } from 'ai';
+import { createGateway } from '@ai-sdk/gateway';
+const gateway = createGateway({
+ apiKey: process.env.AI_GATEWAY_API_KEY, // the default environment variable for the API key
+ baseURL: 'https://ai-gateway.vercel.sh/v4/ai', // the default base URL for AI SDK 7 (AI SDK 6 uses /v3/ai)
+});
+export async function GET() {
+ const result = await generateText({
+ model: gateway('anthropic/claude-opus-5'),
+ prompt: 'Why is the sky blue?',
+ });
+ return Response.json(result);
+}
+Globally for all requests in your application
+To use a custom AI Gateway instance for all string model IDs, assign it to globalThis.AI_SDK_DEFAULT_PROVIDER. If you assign a direct model provider instead, those calls bypass AI Gateway.
+Set the default before making any AI SDK calls. In Next.js, use instrumentation.ts to create a gateway instance with app attribution headers:
+instrumentation.ts
+import { createGateway } from '@ai-sdk/gateway';
+export async function register() {
+ globalThis.AI_SDK_DEFAULT_PROVIDER = createGateway({
+ headers: {
+ 'http-referer': 'https://myapp.vercel.app',
+ 'x-title': 'MyApp',
+ },
+ });
+}
+Replace the example URL and title with your own. In app/api/chat/route.ts, generateText now sends these headers without a provider argument.
+app/api/chat/route.ts
+import { generateText } from 'ai';
+import { NextRequest } from 'next/server';
+export async function GET(request: NextRequest) {
+ const { searchParams } = new URL(request.url);
+ const prompt = searchParams.get('prompt');
+ if (!prompt) {
+ return Response.json({ error: 'Prompt is required' }, { status: 400 });
+ }
+ const result = await generateText({
+ model: 'openai/gpt-6-astra',
+ prompt,
+ });
+ return Response.json(result);
+}
+Dynamic model discovery
+You can programmatically discover all available models and their pricing through the AI SDK or REST API.
+Using AI SDK
+The getAvailableModels function retrieves detailed information about
+all models configured for the gateway provider, including each model's id, name, description, and pricing details.
+To print the catalog, run list-models.ts as a standalone script:
+list-models.ts
+import { gateway } from '@ai-sdk/gateway';
+const availableModels = await gateway.getAvailableModels();
+availableModels.models.forEach((model) => {
+ console.log(`${model.id}: ${model.name}`);
+ if (model.description) {
+ console.log(` Description: ${model.description}`);
+ }
+ if (model.pricing) {
+ console.log(` Input: $${model.pricing.input}/token`);
+ console.log(` Output: $${model.pricing.output}/token`);
+ // Some models have tiered pricing based on context size
+ if ('inputTiers' in model.pricing && Array.isArray(model.pricing.inputTiers)) {
+ console.log(' Input tiers:');
+ model.pricing.inputTiers.forEach((tier) => {
+ const range =
+ tier.max !== undefined ? `${tier.min}-${tier.max}` : `${tier.min}+`;
+ console.log(` ${range} tokens: $${tier.cost}/token`);
+ });
+ }
+ if (model.pricing.cachedInputTokens) {
+ console.log(
+ ` Cached input (read): $${model.pricing.cachedInputTokens}/token`,
+ );
+ }
+ if (model.pricing.cacheCreationInputTokens) {
+ console.log(
+ ` Cache creation (write): $${model.pricing.cacheCreationInputTokens}/token`,
+ );
+ }
+ }
+});
+Using REST API
+You can also query the models endpoint directly via REST. The endpoint follows the OpenAI models API format and requires no authentication. See GET /v1/models in the REST API reference for the full request and response shape.
+For models served by multiple providers, GET /v1/models/{creator}/{model}/endpoints returns per-provider pricing, supported parameters, uptime, throughput, and latency.
+Filtering models by type
+Filter by modelType in the AI SDK or type in the REST response. Use a language model for generateText and exclude batch-only IDs for synchronous calls. The following scripts print matching models by type:
+filter-models-sdk.ts
+// Using AI SDK
+import { gateway } from '@ai-sdk/gateway';
+const { models } = await gateway.getAvailableModels();
+const textModels = models.filter((m) => m.modelType === 'language' && !m.id.endsWith('-batch'));
+const embeddingModels = models.filter((m) => m.modelType === 'embedding');
+const rerankingModels = models.filter((m) => m.modelType === 'reranking');
+const imageModels = models.filter((m) => m.modelType === 'image');
+const videoModels = models.filter((m) => m.modelType === 'video');
+console.log({ textModels, embeddingModels, rerankingModels, imageModels, videoModels });
+filter-models-rest.ts
+// Using REST API
+const response = await fetch('https://ai-gateway.vercel.sh/v1/models');
+const {
+ data: models,
+}: { data: Array<{ id: string; name: string; type: string }> } =
+ await response.json();
+const textModels = models.filter((m) => m.type === 'language' && !m.id.endsWith('-batch'));
+const embeddingModels = models.filter((m) => m.type === 'embedding');
+const rerankingModels = models.filter((m) => m.type === 'reranking');
+const imageModels = models.filter((m) => m.type === 'image');
+const videoModels = models.filter((m) => m.type === 'video');
+console.log({ textModels, embeddingModels, rerankingModels, imageModels, videoModels });
+Last updated December 4, 2026
+PreviousVideo InputNextProvider Options
+On this page
+Choose routing options and model capabilitiesWhat are models and providers?Specifying the modelAs part of an AI SDK function callGlobally for all requests in your applicationDynamic model discoveryUsing AI SDKUsing REST APIFiltering models by type
+Ask AI about this pageInstall Vercel PluginGive feedback
+Agent Stack
+AI SDK
+AI Gateway
+Sandbox
+Workflows
+Connect
+Passport
+eveNew
+Core Platform
+Build and deploy
+Vercel CINew
+Fluid Compute
+Content Delivery
+Vercel Blob
+Global Config
+Observability
+Security
+Platform Security
+WAF
+Bot Management
+BotID
+Tools
+Vercel Drop
+Vercel Agent
+Vercel Plugin
+Agent Skills
+Domains
+v0
+Frameworks
+eveNew
+Next.js
+Nuxt
+SvelteKit
+Nitro
+Turborepo
+Tanstack Start
+FastAPI
+All frameworks
+SDKs
+Vercel SDK
+Workflow SDK
+Flags SDK
+Chat SDK
+Queues SDK
+Streamdown
+Build
+AI Apps
+Web Apps
+Marketing Sites
+Platforms
+Commerce
+Platform Engineers
+Design Engineers
+Learn
+Docs
+Blog
+Changelog
+Knowledge Base
+Academy
+Articles
+Community
+Is Agentic
+Explore
+Customers
+Marketplace
+Templates
+Partner Finder
+Vercel + AWS
+Company
+About
+Careers
+Press
+Events
+Startups
+Shipped on Vercel
+Open Source Program
+Enterprise
+Pricing
+Help
+Legal & Trust
+Privacy Policy
+Terms of Service
+Cookie Policy
+DPA
+Acceptable Use Policy
+Legal (all documents)
+Trust Center
+Status
+Cookie Preferences
+Social
+GitHub
+X
+LinkedIn
+YouTube
+Instagram
+[img:Vercel] [img:Vercel] 
+Loading status…
+Select a display theme:systemlightdark

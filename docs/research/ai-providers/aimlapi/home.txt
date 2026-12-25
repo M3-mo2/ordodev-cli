@@ -1,0 +1,379 @@
+AI/ML API — AI Models & Agent Tools in One API
+Skip to content
+[img:AI/ML API] 
+Features
+MCPConnect models and tools to your agent
+Jev RouterRoute requests across AI models
+ModelsToolsPlaygroundPricing
+Resources
+ DocsAPI reference & guides
+ Help CenterTroubleshooting & FAQ
+ BlogAI News, Tips & Insights
+ StatusService Uptime & Incidents
+Contact salesGet started
+Features
+MCPConnect models and tools to your agentJev RouterRoute requests across AI models
+ModelsToolsPlaygroundPricing
+Resources
+DocsAPI reference & guidesHelp CenterTroubleshooting & FAQBlogAI News, Tips & InsightsStatusService Uptime & Incidents
+Contact sales
+Talk to our sales team
+Custom pricing for production workloads
+Full name
+Work email
+Phone
+How can we help?
+Thanks for reaching out
+We'll be in touch soon.
+Close
+Something went wrong. Please try again.
+One API for 10,000+
+AI models and agentic tools
+Universal endpoint for text, image, video, audio AI models and agentic tools under one bill. Zero markup on any request
+Get API keyDiscover models 
+Connect your agent to MCP
+Trusted by top teams
+Adobe
+Washington State University
+NVIDIA
+ByteDance
+Alibaba
+MiniMax
+Poolside
+Open Claude
+RAGFlow
+0% markup on AI models and tools 0%
+No markup on AI models or tools
+Pay the same price as going direct to the provider.
+See pricing
+AI models500+
+AI providers75+
+Agentic tools9,500+
+API uptime99.99%
+Cut costs up to 50%
+automatically with Jev Router
+Pay less for simple tasks and use stronger models only when needed
+Explore Jev Router
+Illustrative routing by difficulty. Simple tasks route to DeepSeek V4.1 Flash or Gemini 3.1 Flash-Lite. Medium uses Standard-tier GPT-6.1 Sol; hard uses Heavy-tier Claude Opus 5.5. Task difficulty is illustrative. Entering the viewport or hovering starts the first request immediately. Keyboard focus pauses; reduced motion shows a static overview.
+Rename a variableEASY
+Changelog → JSONEASY
+Write parser testsMEDIUM
+Refactor auth to OAuthHARD
+Fix a race conditionHARD
+Jev Router by AI/ML API 
+DeepSeek V4.1 Flash
+Gemini 3.1 Flash-Lite
+GPT-6.1 Sol
+Claude Opus 5.5
+AI models from 75+ providers
+Use Claude, GPT, DeepSeek, Grok and other models with one API key, and pay for usage from the one balance.
+Search models
+AllNewChatCodeImageVoiceVideoMusicEmbeddingLanguage3D GenerationOCRSafety & Moderation
+ Claude Opus 5.5AnthropicHandle demanding coding and multi-step changes in large codebases Code
+ GLM-5.3Z.aiReason over long documents and call tools for multi-step work Chat
+ GPT-6 SolOpenAITackle complex coding and agent workflows with text and image input Code
+ Gemini 4 ArgonGoogleSolve complex coding, maths and science tasks with reasoning Chat
+ DeepSeek V4.1 Flash 1017DeepSeekChat, reason and understand images with a long context window Chat
+ Grok 4.7xAIGenerate text, write code and work through reasoning tasks Chat
+ Nano Banana 2.1GoogleGenerate images and refine them through conversational editing Image
+ Gemini Omni 1.1 FlashGoogleGenerate, edit and extend videos through conversation Video
+ Eleven v4ElevenLabsTurn text into expressive speech with emotion and delivery tags Voice
+ MiniMax Music 2.6MiniMaxCreate music tracks from text with consistent musical structure Music
+ Grok Imagine Image 2.0xAIGenerate and edit images with sharp text and reference images Image
+ Seedance 2.5ByteDanceGenerate videos with multiple references and synchronized audio Video
+ MiniMax M3.1 FlashMiniMaxWrite code and run multi-step agents with visual understanding Code
+ Claude Sonnet 5.5AnthropicBuild features and fix bugs with adaptive reasoning Code
+ Muse WonderMetaReason across text, images and video for multi-step agent tasks Chat
+ Claude Haiku 5.5AnthropicClassify, extract and route information for high-volume workflows Chat
+ Mistral Large 4Mistral AIGenerate text with Mistral’s chat completions model Chat
+ Nemotron 3.5 Super VLNVIDIAAnswer questions about documents, screenshots, images and video Chat
+ Eleven v4 TurboElevenLabsGenerate expressive speech with low latency for real-time use Voice
+ GPT Image 2.5 SunburstOpenAIGenerate and edit images, including inpainting from text and images Image
+ Wan 3.0 VideoAlibaba CloudCreate videos from text, images and multimedia references Video
+ FLUX 3 VideoBlack Forest LabsTurn text prompts into video clips with synchronized audio Video
+ Seed 2.0 CodeByteDanceBuild frontends and run coding agents across programming languages Code
+ Qwen Image 3Alibaba CloudGenerate images with Chinese and English text from prompts Image
+ Nano Banana 2 LiteGoogleGenerate images from text for high-volume workflows Image
+ MiniMax H3MiniMaxCreate videos with consistent characters, voices and synced audio Video
+ Nova-3 GeneralDeepgramTranscribe speech across languages with speaker identification Voice
+ Lyria 2GoogleTurn text descriptions into diverse musical compositions Music
+ Voyage Large 2AnthropicCreate embeddings for general-purpose information retrieval Embedding
+ Textembedding-gecko@003GoogleCreate text embeddings for natural language processing tasks Embedding
+ Qwen Text Embedding v4Alibaba CloudTurn text into vectors for semantic search and classification Embedding
+ LLama 3 (70B)MetaAccess Meta’s Llama 3 language model through one API Language
+ Mixtral 8x22BMistral AIProcess language with Mistral’s Mixtral model Language
+ Qwen (7B)Alibaba CloudProcess language with Alibaba’s Qwen model Language
+ Meshy 6 Image to 3DMeshyTurn an image into a textured 3D model for game-ready assets 3D
+ Mistral OCR LatestMistral AIExtract text and structured content from PDFs and images OCR
+ GLM-OCRZhipu AIExtract text and structured content from images and documents OCR
+ GPT-JT-Moderation (6B)TogetherModerate content for safer digital conversations Language
+ Llama Guard (7B)MetaIdentify and classify safety risks in prompts and responses Safety
+No models found. Try another name, provider or category.
+Discover models 
+Why developers build on AI/ML API
+Any model with one key
+Choose from 500+ models for chat, image, video and audio, and add agent tools without managing separate credentials
+Explore models
+Usage receipt
+Tokens$0.08
+Images$0.04
+Video$0.06
+Audio$0.02
+Total$0.20
+Pay as you go
+Use AI models and tools under one bill. Top up from $20 whenever you need to and pay only for what you use.
+See pricing
+Privacy and compliance
+Your inputs are not used to train or fine-tune models. Our privacy policy explains what data we collect and how we use it.
+Read the privacy policy
+Works with your
+existing AI stack
+- OPENAI_API_KEY- ANTHROPIC_API_KEY- GEMINI_API_KEY+ AIML_API_KEY
+Use GPT, Claude and other AI models with the SDK. Switch models without building a separate integration.
+Universal AI SDKThe official AI/ML API Python library. Install aimlapi-sdk-python, add your key and start calling models.
+Chat CompletionsResponsesAnthropic MessagesREST API
+AI/ML API for
+enterprise teams
+Custom pricing for production workloads
+Talk to an expert
+ Dedicated servers
+ Custom / private models
+ Unlimited RPM & TPM
+ Personal manager
+9,500+ tools in one MCP
+Give your agent tools for Google, YouTube, X (Twitter), LinkedIn and Reddit. Find leads, research competitors and combine data from across the web
+Search tools
+AllWeb & searchSocial mediaMarketing & SEOCompany dataFinanceJobs & hiringVideo & audioMaps & weather
+ Google Search ResultsGoogleFind which pages rank for your Google query. Marketing & SEO
+ YouTube TranscriptsYouTubeRead and quote timestamped video transcripts. Video & audio
+ Twitter (X) ScraperXCollect posts by keyword or profile URL. Social media
+ LinkedIn JobsLinkedInFind jobs by title, company or location. Jobs & hiring
+ Reddit ScraperRedditFind recurring questions in posts and comments. Social media
+ Backlink CheckerMarketing & SEOFind pages linking to a domain or URL and inspect their anchor text Marketing & SEO
+ Web SearchWeb & searchFind pages about a topic and get source URLs for your research Web & search
+ Google AdsGoogleEnter a query and location to see paid search, local and shopping ads Marketing & SEO
+ Page ReaderWeb & searchTurn URLs into readable text for summaries, citations and document analysis Web & search
+ Website MapperWeb & searchFind a site's page URLs before choosing which pages to read or crawl Web & search
+ News SearchWeb & searchFind recent reporting on your topic and follow the source links Web & search
+ Bing SearchBingRun a Bing web search and get organic results, knowledge cards and paging Web & search
+ DuckDuckGo SearchDuckDuckGoRun a DuckDuckGo web search with region, safe-search, date and paging controls Web & search
+ Instagram ScraperInstagramEnter a profile URL or hashtag to retrieve posts and profile details Social media
+ LinkedIn Post SearchLinkedInSearch posts by text query and filter by author or company to track a topic Social media
+ Facebook Ad LibraryFacebookScrape ads from the Meta/Facebook Ad Library by search query or page Social media
+ SEO Keyword FinderMarketing & SEOExpand a seed phrase into longer queries and compare their search metrics Marketing & SEO
+ Google Maps SearchGoogle MapsFind local businesses and their addresses. Maps & weather
+ Domain RatingMarketing & SEOEnter a domain to get its Domain Rating from 0 to 100 and global rank Marketing & SEO
+ Keyword Volume HistoryMarketing & SEOChoose a keyword and country to see how monthly search volume changes over time Marketing & SEO
+ Company EnrichmentCompany dataAdd firmographics and company details to your research or lead list Company data
+ Company SearchCrunchbaseEnter a company name or keyword to get matching organizations and employee counts Company data
+ Funding RoundsCrunchbaseRetrieve funding rounds for a company with investment types and amounts raised Company data
+ Company OverviewTrustpilotGet a company's TrustScore, rating distribution, AI summary and first reviews Company data
+ Category ProductsG2List software products in a G2 category with their rating and review count Company data
+ Company DirectoryCompany dataSearch and filter companies with recent funding details Company data
+ Stock QuotesFinanceEnter a ticker symbol to get its price, daily change and trading volume Finance
+ IPO CalendarFinanceSee upcoming IPOs grouped by week, with expected listing dates and price ranges Finance
+ Analyst RatingsFinanceGet monthly analyst rating counts with buy, hold and sell breakdowns Finance
+ 13D FilingsFinanceSee recent Schedule 13D filings with significant stakes in public companies Finance
+ Binance CandlesBinanceGet OHLCV candlestick data for a Binance trading pair Finance
+ BridgesFinanceList all bridges along with summaries of recent bridge volumes Finance
+ Startup JobsWellfoundCompare startup job listings by role and location, with pay and remote status Jobs & hiring
+ Company JobsJobs & hiringList a company's job posts from LinkedIn, Indeed and others Jobs & hiring
+ Google JobsGoogleSearch Google Jobs and get job postings with employer and location Jobs & hiring
+ Company ProfileIndeedGet a company profile with employee reviews, salary data by role and interview info Jobs & hiring
+ Employee BenefitsJobs & hiringRetrieve benefits and perks data for a specific company Jobs & hiring
+ YouTube ScraperYouTubeSearch videos or supply a channel or playlist to get metadata and engagement figures Video & audio
+ YouTube CommentsYouTubeRead viewer responses to a video and collect questions for your next piece of content Video & audio
+ Remove BackgroundVideo & audioCut the subject out of a photo and return it on a transparent background Video & audio
+ UpscaleVideo & audioUpscale a photo or graphic to any size while keeping its original detail Video & audio
+ RestoreVideo & audioRestore a scanned or old photo: remove dust and scratches, or recover faces Video & audio
+ Weather ForecastAccuWeatherEnter a city name to get current conditions and hourly or daily forecasts Maps & weather
+ City Air QualityMaps & weatherGet a city's air quality with pollutant breakdown and forecasts Maps & weather
+ Apple Maps PlacesApple MapsResolve up to 50 Apple Maps places by id with hours, phone, website and ratings Maps & weather
+ Current WeatherMaps & weatherGet current weather conditions for a weather station Maps & weather
+ Bing Map SearchBing MapsSearch Bing Maps listings around a map center, or look up one place by id Maps & weather
+ X TrendsXGet current trending topics on X, then search posts on the one you pick Social media
+No tools found. Try another name, provider or category.
+Discover tools 
+Close
+Thank you! Your submission has been received!
+Oops! Something went wrong while submitting the form.
+Back to tools
+Tool details
+Tool catalog preview. Running tools is not available in this prototype.
+MCP for your agentic workflows
+Generate text, images or video and run tools directly from your agent through MCP
+Open full guide
+Claude
+Cursor
+ChatGPT
+OpenClaw
+Hermes
+Other agent
+1
+Add a connector
+Choose Settings → Connectors → Add custom connector and add AIMLAPI with this URL.
+2
+Connect your account
+Click Connect, then sign in to AI/ML API in your browser and approve access.
+3
+Check your balance
+Open a chat and ask Claude to check your AI/ML API balance.
+1
+Add the server
+Merge this into ~/.cursor/mcp.json without removing your other servers.
+2
+Enable and sign in
+In Settings → Tools & Integrations (or Tools & MCPs), enable aimlapi, click Login and approve access.
+3
+Check your balance
+Open an Agent chat and ask for your AI/ML API balance.
+1
+Add the MCP server
+In Plugins → click on "+" → Add custom MCP server, enter AIMLAPI and this Server URL.
+2
+Set up OAuth
+Follow the full guide to configure OAuth and select Create as a plugin.
+3
+Install and select
+Install the plugin, then select it with @ in a new Work chat.
+1
+Install OpenClaw
+With Node.js and npm installed, run this to install the AI/ML API fork.
+2
+Start setup
+Run the wizard, choose Quickstart → AI/ML API → API Key and enter your key.
+3
+Choose a model
+Pick an aimlapi/ model, choose a channel and finish onboarding and pairing with the guide.
+1
+Add the MCP server
+Run this in your terminal to connect Hermes to AI/ML API through MCP.
+2
+Sign in and test
+Approve access in your browser and enable the tools. Then test the connection.
+3
+Use the tools
+Start a new chat and ask Hermes to check your AI/ML API balance.
+1
+Add a remote server
+Your agent needs remote MCP over Streamable HTTP and OAuth browser sign-in. Add this URL in its MCP settings.
+2
+Sign in to your account
+Connect the server, then sign in to AI/ML API in your browser and approve access.
+3
+Check the connection
+Open a chat and ask your agent to check your AI/ML API balance.
+Open full guide
+Get product updates
+New models, agentic tools and product news,
+straight to your inbox
+Email address
+Thank you! Your submission has been received!
+Oops! Something went wrong while submitting the form.
+AI plans that grow with you
+Start small and scale on the same API as your traffic grows
+Pay as you go
+From $20
+Top up
+Best for
+Production projects
+Fast iteration & scaling
+Startups & indie devs
+What's included
+Access to all models
+No usage limits
+Access to Playground
+Pay with crypto
+Pay only for what you use
+Priority human support
+Enterprise
+Custom
+Contact us
+Best for
+High-volume workloads
+Custom infrastructure
+Enterprise & regulated use
+What's included
+Dedicated servers
+Custom / private models
+Unlimited RPM & TPM
+Extended data storage
+Shared Slack channel
+Team training & integration
+Personal account manager
+Any feature on request
+Latest from the blog
+All posts
+Jev Router Explained: When an LLM Router Saves You Money
+CompareOctober 8, 2026
+Local LLM vs Cloud API: Speed, Cost, and Quality Compared
+CompareOctober 5, 2026
+What Is Jev? TypeSafe's Decision Model, Tested Against LLMs
+Basic KnowledgeSeptember 25, 2026
+Frequently
+asked questions and answers
+01What do I pay for?
+Top up your balance, then pay for what you use at provider rates. There’s zero markup on models and tools, and charges follow each model’s units, such as tokens, images or video duration. See pricing.
+02Why use AI/ML API instead of going direct?
+You get 500+ models through one API and one key. Switch models without setting up a separate integration and billing account for each provider.
+03Can I keep my existing integration?
+If you use the OpenAI SDK in Python or JavaScript, set your AI/ML API key and base URL. Anthropic models also have a separate Messages API, and you can call REST directly. For video and speech, including speech-to-text and text-to-speech, use documented REST endpoints; the OpenAI SDK does not support them here. See supported SDKs.
+04What kinds of AI can I use?
+Text, images, video, music, speech, 3D, vision and embeddings. What you can send, receive or do depends on the model you choose. Browse the model docs.
+05What happens to my data?
+Your query data is not used to train or fine-tune models. API request data may be reviewed for service improvements and security compliance. Enterprise plans encrypt data in transit and at rest. Read the data policy.
+06What if a model or provider is down?
+If you use Jev Router, it chooses a model for each chat request. When the first choice fails, it tries a higher-priced option in the same tier. You pay for the model that answers and for Jev’s separate routing decision. See how Jev Router works.
+07Can I connect it to Claude or Cursor?
+Yes. Add the remote MCP server to Claude Desktop, Claude on the web, Cursor or Claude Code and sign in with your AI/ML API account. You can find and run models and check your balance. Usage is billed to the same account. Connect with MCP.
+08How do I top up and get invoices?
+Add funds by credit or debit card or cryptocurrency. You can enable automatic top-ups, and your top-up credits don’t expire. Find your invoices and payments in your account.
+09What does an enterprise plan include?
+You can arrange dedicated servers, a personal manager and pricing matched to your needs. Enterprise agreements can include volume discounts and long-term contracts. Talk to an expert about your requirements.
+Start building with AI/ML API
+Get API key
+Footer
+[img:AI/ML API] help@aimlapi.com
+Resources
+Blog
+Help Center
+Pricing
+Enterprise Plans
+Terms & Conditions
+Privacy Policy
+Contact us
+Changelog
+Model comparisons
+Partner program
+Pay with crypto
+OpenAI alternative
+No-code & low-code
+Developer
+AI Playground
+Billing
+Key Management
+API Documentation(opens external site)
+GitHub(opens external site)
+All Models
+All Integrations
+Claude Code
+Hermes
+Product
+Models
+Playground
+MCP
+Jev Router
+Liquid Router
+Pricing
+Enterprise
+Token Counter
+Find us on
+SoftwareSuggest(opens external site)
+SourceForge(opens external site)
+Product Hunt(opens external site)
+Build with
+Grok API
+DeepSeek API
+Uncensored AI API
+© Copyright AI/ML 2026AIMLAPI OÜBoiler Labs FZ-LLC
+Disclaimer: Access and use of services at aimlapi.com are subject to our Terms of Service and Privacy Policy. By using our services, you agree to these terms, which may change at our discretion. Continued use indicates acceptance of any modifications. We provide services "as is" with no warranties. For inquiries, contact help@aimlapi.com.

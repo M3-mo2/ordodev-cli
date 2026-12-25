@@ -1,0 +1,6 @@
+requested_url: https://api.z.ai/api/paas/v4/models
+final_url: https://api.z.ai/api/paas/v4/models
+http_status: 401
+content_type: application/json
+size_bytes: 109
+fetched_at_utc: 2026-12-25T22:35:52Z

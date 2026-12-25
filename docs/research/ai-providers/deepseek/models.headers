@@ -1,0 +1,16 @@
+HTTP/2 401 
+content-type: application/json
+content-length: 179
+date: Fri, 25 Dec 2026 22:23:42 GMT
+server: elb
+x-ds-request-id: 72c099c9-18d6-4073-84c6-cd7f752ec2d6
+vary: accept-encoding,origin, access-control-request-method, access-control-request-headers
+access-control-allow-credentials: true
+x-ds-trace-id: d3eab46511bdd6062ea2dd3ba7d507d8
+strict-transport-security: max-age=31536000; includeSubDomains; preload
+x-content-type-options: nosniff
+x-cache: Error from cloudfront
+via: 1.1 36b68d9761357c51037d738dfc7d9602.cloudfront.net (CloudFront)
+x-amz-cf-pop: PRG50-P2
+x-amz-cf-id: B8iQSCp9YY1tE5k6ZZk0oX6FvzwTIwb23rspeKDoLBosM3iGdNpk-A==
+

@@ -1,0 +1,23 @@
+HTTP/2 200 
+age: 21
+cache-control: public, max-age=0, must-revalidate
+content-security-policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://consent.trustarc.com https://www.googletagmanager.com https://www.google-analytics.com https://googleads.g.doubleclick.net https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/ https://www.recaptcha.net/recaptcha/ https://connect.facebook.net https://snap.licdn.com https://static.ads-twitter.com https://www.redditstatic.com https://code.trygravity.ai https://code.trygravity.com https://app.koah.ai https://bzrcdn.openai.com https://js.hs-scripts.com https://js-na1.hs-scripts.com https://js.hs-analytics.net https://js.hs-banner.com https://js.hsadspixel.net https://js.hsforms.net https://cdn.cr-relay.com https://d-code.liadm.com https://data.processwebsitedata.com https://fe.sitedataprocessing.com https://dx.mountain.com https://gs.mountain.com https://px.mountain.com https://a.usbrowserspeed.com https://sc.lfeeder.com https://knock2-backend-2ba4792164c3.herokuapp.com https://tag.prospectdesk.ai https://tag.trovo-tag.com https://tag.unifyintent.com https://www.youtube.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://www.gstatic.com; font-src 'self' data: https://fonts.gstatic.com https://consent.trustarc.com; img-src 'self' data: blob: https:; connect-src 'self' https: wss://ws-us3.pusher.com; media-src 'self' blob: https:; worker-src 'self' blob:; frame-src 'self' https://consent.trustarc.com https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://www.google.com https://www.recaptcha.net/recaptcha/ https://tag.trovo-tag.com https://i.liadm.com https://forms.hsforms.com https://www.facebook.com https://www.datocms-assets.com; object-src 'none'; frame-ancestors 'self'; base-uri 'self'; form-action 'self' https://forms.hsforms.com https://www.facebook.com; report-uri https://o350043.ingest.us.sentry.io/api/4512330032283648/security/?sentry_key=819b865b28753cb0764fd6a66b238224&sentry_environment=production; report-to csp
+content-type: text/html; charset=utf-8
+date: Fri, 25 Dec 2026 22:18:26 GMT
+etag: "fsiru5pvo051wt"
+permissions-policy: accelerometer=(), autoplay=(self "https://www.youtube-nocookie.com" "https://player.vimeo.com"), camera=(), display-capture=(), encrypted-media=(self "https://www.youtube-nocookie.com" "https://player.vimeo.com"), fullscreen=(self "https://www.youtube-nocookie.com" "https://player.vimeo.com"), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), midi=(), payment=(), picture-in-picture=(self "https://www.youtube-nocookie.com" "https://player.vimeo.com"), publickey-credentials-get=(), screen-wake-lock=(), sync-xhr=(), usb=(), xr-spatial-tracking=()
+referrer-policy: strict-origin-when-cross-origin
+reporting-endpoints: csp="https://o350043.ingest.us.sentry.io/api/4512330032283648/security/?sentry_key=819b865b28753cb0764fd6a66b238224&sentry_environment=production"
+server: Vercel
+strict-transport-security: max-age=63072000
+vary: rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch
+x-content-type-options: nosniff
+x-frame-options: SAMEORIGIN
+x-matched-path: /pricing
+x-nextjs-prerender: 1
+x-nextjs-stale-time: 300
+x-pathname: /pricing/
+x-vercel-cache: HIT
+x-vercel-id: fra1::iad1::mmmkt-1798237257970-fbd78486c24e
+content-length: 235803
+

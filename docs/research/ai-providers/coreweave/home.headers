@@ -1,0 +1,20 @@
+HTTP/2 200 
+date: Fri, 25 Dec 2026 22:21:34 GMT
+content-type: text/html; charset=utf-8
+cf-ray: a6fb3d50ca10f96e-PRG
+cf-cache-status: DYNAMIC
+age: 352884
+set-cookie: _cfuvid=B7sqvCTM32KLo_4iiGmPIKrIEFCweXSaO_E4JoPGi_o-1798237294.4606905-1.0.1.1-jNE01VPBXGaKQokdRCx.OMYAF41kdxPNPFEj2H0Rw7I; HttpOnly; SameSite=None; Secure; Path=/; Domain=wf.coreweave.com
+set-cookie: __cf_bm=1P8tdziqwLcyQ06LVpjVLVFafz5kV7V.P_zj7zBhniM-1798237294.2043664-1.0.1.1-y4U00t5_szYAGxHvnNCRbcLkp7k9fVrzCnv_HCaOTtJccQRpP9_FheezIw45qANeXJAUc1wiC7t9EXU8vnWrQWYZfVsBf5kG5hC7f954t6Fen6mj_ng5.mk61ycd5TlE; HttpOnly; SameSite=None; Partitioned; Secure; Path=/; Domain=coreweave.com; Expires=Fri, 25 Dec 2026 22:51:34 GMT
+link: <https://cdn.prod.website-files.com>; rel=preconnect; crossorigin, <https://cdn.prod.website-files.com/62ba1fb86485b6d5029975c4/css/coreweave-6366d7.shared.cb124ca33.min.css>; rel=preload; as=style; crossorigin; integrity="sha384-yxJMozSHMQk2wEdVH/AX3ZJbPaLB9hJzs6fQnDWDNGQ88v6dBnMnfYyEI2vdNxF2", <https://fonts.googleapis.com>; rel=preconnect, <https://fonts.gstatic.com>; rel=preconnect; crossorigin, <https://cdn.intellimize.co>; rel=preconnect, <https://api.intellimize.co>; rel=preconnect; crossorigin, <https://log.intellimize.co>; rel=preconnect; crossorigin
+server: cloudflare
+x-wf-region: us-east-1
+vary: accept-encoding
+x-content-type-options: nosniff
+x-honeypot-id: 20160
+content-security-policy: frame-ancestors 'self'
+surrogate-control: max-age=432000
+surrogate-key: wf.coreweave.com 62ba1fb86485b6d5029975c4 pageId:6aa837bbdd7b360f6beae6b7 684081e9290f61353c767269 62bc66d268377947bef27fd0 sp:db2621aacfa7922ca5132e92df371a7f
+x-frame-options: SAMEORIGIN
+x-lambda-id: bd49f908-ff7e-4327-9aae-bfe8126c9f83
+

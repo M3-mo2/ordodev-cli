@@ -1,0 +1,122 @@
+Get started with RedPill - RedPill AI
+Documentation Index
+Fetch the complete documentation index at: /llms.txt
+Use this file to discover all available pages before exploring further.
+Skip to main content
+RedPill AI home page[img:light logo] [img:dark logo] 
+Search...
+⌘K
+Dashboard
+Start building
+Start building
+Search...
+Navigation
+Get started
+Get started with RedPill
+Documentation
+API Reference
+Changelog
+Community
+GitHub
+Get started
+Introduction
+Quickstart
+Models
+Billing
+Subscriptions
+Rate limits
+MCP
+CLI
+Use in agents
+Overview
+Private AI Proxy
+Claude Code
+Codex CLI
+Pi
+OpenCode
+Cline
+OpenClaw
+Hermes
+Other tools
+Build with the API
+OpenAI compatibility
+OpenAI SDK
+Anthropic SDK
+Vercel AI SDK
+LangChain
+Agent frameworks
+Langfuse
+Cherry Studio
+Migrate from OpenAI or OpenRouter
+Features
+Streaming
+Function calling
+Structured outputs
+Vision
+Reasoning
+Prompt caching
+Latest aliases
+Error handling
+How it works
+How confidential AI works
+Attestation report
+Receipts
+Verified upstreams
+End-to-end encryption
+Trust boundary
+Verify and control
+Verify a response
+Release measurements
+Encrypt a request
+Provider routing
+Zero data retention
+Attested routing
+Providers and trust
+Confidential providers
+Open source
+Compliance
+FAQ
+Private Chat
+Overview
+Private knowledge
+On this page
+Back to top
+How do you want to use RedPill?
+Onboard your agent
+Verify, don’t trust
+Get started
+Get started with RedPill
+Copy pageCopy page
+A confidential AI inference API you can verify. Every response is served from a TEE and backed by an attestation report and a signed receipt.
+Copy pageCopy page
+[img:Confidential AI] 
+RedPill is an OpenAI-compatible inference API served by a gateway that runs inside a Trusted
+Execution Environment (TEE). Every response comes with evidence you can verify: an attestation report
+identifying the measured workload, and a signed receipt binding your request and response to it.
+Private models can run on a verified upstream enclave, with the channel bound before your prompt
+is forwarded when attested serving is required.
+How do you want to use RedPill?
+Build with the API
+Point your OpenAI or Anthropic SDK at one endpoint. The live catalog contains private
+models, with a signed receipt on every response.
+Use RedPill in an agent
+Run Claude Code, Codex, Pi, OpenCode, and more through Private AI Proxy, a desktop app that
+verifies the gateway and connects your agents.
+Use the chat app
+End-to-end encrypted chat with private models and private document knowledge bases.
+Onboard your agent
+Give an agent RedPill guidance and one account-management interface without changing the current
+project or its model provider. The button copies the same canonical prompt used on redpill.ai.
+The agent installs the RedPill skill and uses Account MCP when the host supports
+remote MCP servers. Hosts with only a shell use the RedPill CLI instead. Use one
+account interface on a given host, not both.
+Verify, don’t trust
+After one request you can check, locally, that the gateway is a measured workload running in a
+genuine TEE, and that the response came from that workload unaltered. When attested serving is
+required, the receipt also proves the upstream enclave was verified. How confidential AI works
+explains the model; Verify a response runs the checks.
+Was this page helpful?
+YesNo
+Quickstart
+twittergithubdiscord
+Powered byThis documentation is built and hosted on Mintlify, a developer documentation platform

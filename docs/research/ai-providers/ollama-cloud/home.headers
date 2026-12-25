@@ -1,0 +1,30 @@
+HTTP/2 303 
+content-type: text/html; charset=utf-8
+location: /pricing
+set-cookie: aid=1c9c0bda-de05-4b67-8f85-a8a0fe1cd512; Path=/; Max-Age=31536000; HttpOnly; Secure; SameSite=Lax
+x-build-commit: 627e9be16ce84f8dad36d922b885fcf8897f19d6
+x-build-time: 2026-12-25T21:24:16+00:00
+x-frame-options: DENY
+x-request-id: f6965e43-c607-4e07-a546-112a2110aca2
+content-length: 0
+date: Fri, 25 Dec 2026 22:21:22 GMT
+server: Google Frontend
+traceparent: 00-eee457c82b76f47a3f11deda9980aa98-2523de28c940e94f-00
+x-cloud-trace-context: eee457c82b76f47a3f11deda9980aa98/2676226870344739151
+via: 1.1 google
+alt-svc: h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+
+HTTP/2 200 
+content-type: text/html; charset=utf-8
+set-cookie: aid=249d6ad3-4d09-43c0-a4c1-8eb06ec2b50b; Path=/; Max-Age=31536000; HttpOnly; Secure; SameSite=Lax
+x-build-commit: 627e9be16ce84f8dad36d922b885fcf8897f19d6
+x-build-time: 2026-12-25T21:24:16+00:00
+x-frame-options: DENY
+x-request-id: e55b4297-bbaf-4621-83c0-8a2563a38009
+date: Fri, 25 Dec 2026 22:21:22 GMT
+server: Google Frontend
+x-cloud-trace-context: 4e0796688138f9363f11deda9980a49a/8477052147236135451
+traceparent: 00-4e0796688138f9363f11deda9980a49a-75a48a03ba78e21b-00
+via: 1.1 google
+alt-svc: h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+

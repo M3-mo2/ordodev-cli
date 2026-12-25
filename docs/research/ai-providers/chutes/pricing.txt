@@ -1,0 +1,73 @@
+Inference pricing — ChutesSkip to content
+StatsUtilizationMiner leaderboardGPU inventoryHow the network works
+ChutesModelsInference 
+API overview Call open models from your app
+Encrypted inference End to end, with TEE models
+Apps and agents Set up your editor, agent or chat app
+Get API key
+Compute 
+Containers and VMs Confidential compute your client verifies
+Sandboxes vms.chutes.ai Run and evaluate agents
+Custom Chutes Your own model as a private API
+How to verify Check the hardware evidence
+Deploy a container or VM vms.chutes.ai
+PricingDocs
+Chat
+Your account Sign inSign up →
+Menu
+Models
+Pricing
+Docs
+Inference
+API overview Call open models from your app
+Encrypted inference End to end, with TEE models
+Apps and agents Set up your editor, agent or chat app
+Get API key
+Compute
+Containers and VMs Confidential compute your client verifies
+Sandboxes vms.chutes.ai Run and evaluate agents
+Custom Chutes Your own model as a private API
+How to verify Check the hardware evidence
+Deploy a container or VM vms.chutes.ai
+Stats and network
+Stats
+Utilization
+Miner leaderboard
+GPU inventory
+How the network works
+Dark modeYour accountSign in
+Inference pricing
+One balance for model inference. Add prepaid credits and pay the selected model’s rate as you make requests.
+Add credits →Get API key →
+Estimate token costs ↓Compare model rates ↓Track usage →
+Estimate your inference spend
+Choose a language model and your expected daily volume.
+ModelLoading models…
+Input tokens / requestOutput tokens / request
+Requests / day
+ESTIMATED TOKEN COST / DAYLoading rates…
+Input tokens—
+Output tokens—
+Uses listed input and output token rates, before caching or account discounts.
+Model rates
+Browse models →
+Find a modelTypeAll typesLanguage modelsImage, audio & otherImageAudioVideoEmbeddingsModerationText processingCustom chutesSort byName: A–ZName: Z–AInput price: low to highInput price: high to lowOutput price: low to highOutput price: high to low
+Loading model rates…
+Confidential compute
+Compare machine sizes and rates for containers and VMs on ChutesVMs.
+Compare machines ↗
+Pricing questions
+How do I pay for inference?Add prepaid credits in Billing. Requests draw from your balance at the selected model’s rates.
+How are model rates measured?Language models list separate input and output prices per million tokens. Image, audio and video models show the billing unit on their model page.
+Where can I track my spend?Your usage page shows requests, token totals and metered spend.
+Get started
+Get API keyConfidential computesupport@chutes.ai
+Chutes
+TeamNewsDocumentationCustom ChutesHow to verifyAgentsYour account
+Network
+How it worksNetwork statsUtilizationMiner leaderboardMy minerGPU inventory
+Connect
+Get supportContact usContact salesCommunityStatus ↗X / Twitter ↗GitHub ↗Discord ↗
+Legal
+PrivacyTermsDPADo Not Sell or Share My Personal InformationLegal contact
+© 2026 ChutesBack to top ↑

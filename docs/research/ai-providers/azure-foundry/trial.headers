@@ -1,0 +1,39 @@
+HTTP/1.1 301 Moved Permanently
+Location: https://azure.microsoft.com/en-us/pricing/details/azure-openai/
+X-EW-Oper: Internal Redirect
+Content-Type: text/html
+Content-Length: 0
+Expires: Fri, 25 Dec 2026 22:20:58 GMT
+Cache-Control: max-age=0, no-cache, no-store
+Pragma: no-cache
+Date: Fri, 25 Dec 2026 22:20:58 GMT
+Connection: keep-alive
+X-Redirect: Production-Phase3
+Strict-Transport-Security: max-age=31536000
+
+HTTP/1.1 200 OK
+Content-Type: text/html; charset=utf-8
+Access-Control-Allow-Methods: GET,HEAD
+Access-Control-Expose-Headers: Request-Context
+Azure-Version: 20261222-0146-20261222-2136-198015993
+Azure-SiteName: acom-prod-uksouth-02
+Azure-InstanceId: 1a1db42e64c24222c8d6c447e0028598d5fe62845b3b315c8b25f53a387e2abb
+Azure-RegionName: UK South
+Azure-SlotName: production
+Request-Context: appId=cid-v1:271db03b-0de6-4bf7-8ebf-f90dccf4de6b
+X-Content-Type-Options: nosniff
+X-Frame-Options: sameorigin
+Arr-Disable-Session-Affinity: true
+x-azure-ref: 20261225T222101Z-17d7d7d4549xn9wshC1BER5kyw0000002cu00000000047tw
+Expires: Fri, 25 Dec 2026 22:21:08 GMT
+Cache-Control: max-age=0, no-cache, no-store
+Pragma: no-cache
+Date: Fri, 25 Dec 2026 22:21:08 GMT
+Transfer-Encoding:  chunked
+Connection: keep-alive
+Connection: Transfer-Encoding
+Set-Cookie: MC1=GUID=843ec11649ce4d8e9c96d2e6dc6a8868&HASH=843e&LV=202612&V=4&LU=1798237261211; domain=microsoft.com; expires=Sat, 25-Dec-2027 22:21:01 GMT; path=/; secure; HttpOnly; SameSite=None
+Set-Cookie: userInfo=%7b%22guid%22%3a%22843ec11649ce4d8e9c96d2e6dc6a8868%22%7d; expires=Sat, 25-Dec-2027 22:21:08 GMT; path=/; secure; HttpOnly
+X-Redirect: Production-Phase3
+Strict-Transport-Security: max-age=31536000
+

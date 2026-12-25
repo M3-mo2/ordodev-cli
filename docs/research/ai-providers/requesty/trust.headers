@@ -1,0 +1,22 @@
+HTTP/2 200 
+date: Fri, 25 Dec 2026 22:33:23 GMT
+content-type: text/html
+cf-ray: a6fb4e9fd8df2ec8-PRG
+cf-cache-status: DYNAMIC
+age: 173185
+cache-control: public, max-age=0, must-revalidate
+content-location: https://assets.vanta.com/static/index-trust-report.57f61943b9a5d473911e64792e23b37d2ac2a817.html
+server: cloudflare
+strict-transport-security: max-age=31536000; includeSubDomains
+vary: accept-encoding, User-Agent
+content-security-policy: default-src 'self' vanta.com *.vanta.com https://*.chmln-cdn.com;font-src 'self' data: blob: fast.fonts.net vanta.com *.vanta.com fast.ssqt.io use.typekit.net https://heapanalytics.com https://d1rgrqddsml65q.cloudfront.net https://d9sbxccsd88sv.cloudfront.net https://d260hnksy8ysrs.cloudfront.net https://js.intercomcdn.com https://fonts.intercomcdn.com;media-src 'self' vanta.com *.vanta.com dzas9mj7ubt6.cloudfront.net data: https://js.intercomcdn.com https://downloads.intercomcdn.com https://downloads.intercomcdn.eu https://downloads.au.intercomcdn.com;frame-ancestors 'self';frame-src www.browserbase.com https://*.onkernel.com https://*.kernel.sh https://*.onkernel.com:8443 https://*.kernel.sh:8443 cdn.merge.dev embedly-cdn.trychameleon.com fast.trychameleon.com app.leandata.com cdn.leandata.com *.my.leandata.com vanta.com *.vanta.com 'self' *.oneschema.co blob: https://duploservices-prod01-exports2-415703579972.s3.amazonaws.com www.youtube-nocookie.com www.youtube.com player.vimeo.com www.loom.com https://js.stripe.com https://challenges.cloudflare.com https://apply.vouch.us https://auth.vouch.us/ https://quote.vouch.us/ https://intercom-sheets.com https://www.intercom-reporting.com https://fast.wistia.net;img-src 'self' blob: data: *;script-src 'report-sample' 'sha256-RmcWwc3Bg+WakANg1lFTH4UknoSZP4byrRmDXTVUPm0=' 'strict-dynamic' https:;style-src 'self' https: 'unsafe-inline' https://fonts.googleapis.com https://fonts.google.com cdn.jsdelivr.net fast.fonts.net;object-src 'none';connect-src * data:;child-src blob: 'self' vanta.com *.vanta.com;report-uri https://csp-report.browser-intake-datadoghq.com/api/v2/logs?dd-api-key=pub043e3a57772658a58a4bb910ce747aa1&dd-evp-origin=content-security-policy&ddsource=csp-report&ddtags=env:prod%2cservice:web%2cversion:57f61943b9a5d473911e64792e23b37d2ac2a817;report-to csp-endpoint;base-uri 'self';block-all-mixed-content;
+nel: {"report_to":"cf-nel","success_fraction":0.0,"max_age":604800}
+permissions-policy: camera=(), microphone=(), geolocation=(), fullscreen=(self)
+report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://b.nel.cloudflare.com/report?s=v2%3AmXROrV3ioBY9%2BjzPicxy5Umf8A9V%2FSDq0S0rnSKf8kFanr8yT5WtQfg05Ehk41y1wwNw40j8URAgtQ8YWnj3qWx8G%2BfeSB9uNRlfqdB%2BEbio%2BWhoPyP4Zc4CcwCgnvGWiZJeICDHCHO2pVrymjfC"}]}
+reporting-endpoints: csp-endpoint="https://csp-report.browser-intake-datadoghq.com/api/v2/logs?dd-api-key=pub043e3a57772658a58a4bb910ce747aa1&dd-evp-origin=content-security-policy&ddsource=csp-report&ddtags=env:prod%2cservice:web%2cversion:57f61943b9a5d473911e64792e23b37d2ac2a817"
+timing-allow-origin: https://app.vanta.com, https://app.eu.vanta.com, https://app.aus.vanta.com
+x-frame-options: SAMEORIGIN
+x-permitted-cross-domain-policies: none
+x-worker-cache-status: HIT
+x-content-type-options: nosniff
+

@@ -1,0 +1,6 @@
+requested_url: https://azure.microsoft.com/en-us/free/
+final_url: https://azure.microsoft.com/en-us/pricing/purchase-options/azure-account?icid=azurefreeaccount
+http_status: 200
+content_type: text/html; charset=utf-8
+size_bytes: 501953
+fetched_at_utc: 2026-12-25T22:21:09Z

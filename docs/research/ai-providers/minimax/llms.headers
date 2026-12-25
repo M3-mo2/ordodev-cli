@@ -1,0 +1,18 @@
+HTTP/2 404 
+content-type: text/html; charset=utf-8
+content-security-policy: frame-ancestors 'none';
+x-frame-options: DENY
+link: <https://file.cdn.minimax.io/platform-web-overseas/prod-console-overseas-0.1.81/_next/static/media/2d42fd440b88dd24-s.p.woff2>; rel=preload; as="font"; crossorigin=""; type="font/woff2", <https://file.cdn.minimax.io/platform-web-overseas/prod-console-overseas-0.1.81/_next/static/media/723e11e5093b8e80.p.woff2>; rel=preload; as="font"; crossorigin=""; type="font/woff2", <https://file.cdn.minimax.io/platform-web-overseas/prod-console-overseas-0.1.81/_next/static/media/9c98cf816c10dd5c-s.p.woff2>; rel=preload; as="font"; crossorigin=""; type="font/woff2"
+alb_receive_time: 1798238004.217
+alb_request_id: bfa1dd6a7cd8e816b69233de842489e098b2565f
+vary: rsc
+vary: next-router-state-tree
+vary: next-router-prefetch
+expires: Fri, 25 Dec 2026 22:33:24 GMT
+cache-control: max-age=0, no-cache, no-store
+pragma: no-cache
+date: Fri, 25 Dec 2026 22:33:24 GMT
+content-length: 17882
+set-cookie: acw_tc=0a00d66117982380042163063e3e353103b24129797470892d5cd590f2fc12;path=/;HttpOnly;Max-Age=1800
+x-from: ak
+

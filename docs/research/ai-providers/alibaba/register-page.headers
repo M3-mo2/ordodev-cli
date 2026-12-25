@@ -1,0 +1,38 @@
+HTTP/2 302 
+date: Fri, 25 Dec 2026 22:37:01 GMT
+content-type: text/html
+content-length: 258
+location: http://www.aliyun.com/notfound/
+server: Tengine
+timing-allow-origin: *
+eagleeye-traceid: 1a6166be17982382215141726e1ef1
+strict-transport-security: max-age=31536000
+
+HTTP/1.1 301 Moved Permanently
+Server: ESA
+Date: Fri, 25 Dec 2026 22:37:01 GMT
+Content-Type: text/html
+Content-Length: 258
+Connection: keep-alive
+Set-Cookie: acw_tc=2ff6319617982382216418812d4c0f2423df2aa5580e71c82229fb2821;path=/;HttpOnly;Max-Age=3600
+Set-Cookie: cdn_sec_tc=2ff6319617982382216418812d4c0f2423df2aa5580e71c82229fb2821;path=/;HttpOnly;Max-Age=3600
+Location: https://www.aliyun.com/notfound/
+Via: ens-cache2.fr5[,0]
+Timing-Allow-Origin: *
+EagleId: 2ff6319617982382216418812d
+
+HTTP/2 404 
+server: ESA
+content-type: text/html; charset=utf-8
+vary: Accept-Encoding
+set-cookie: acw_tc=2ff6319a17982382218214844d0ddbb6e41514e2bb15d9a110a799b38d;path=/;HttpOnly;Max-Age=3600
+set-cookie: cdn_sec_tc=2ff6319a17982382218214844d0ddbb6e41514e2bb15d9a110a799b38d;path=/;HttpOnly;Max-Age=3600
+x-er-cache: 1798184677447
+x-last-modified: Tue, 22 Dec 2026 00:26:15 GMT
+content-security-policy-report-only: script-src 'unsafe-inline' 'unsafe-eval' *.alicdn.com *.aliyun.com *.alyasset.com *.alcasset.com *.alipay.com log.mmstat.com ynuf.aliapp.org *.alipayobjects.com local.alipcsec.com:6691 appx appx-t2; style-src 'unsafe-inline' *.alicdn.com *.alyasset.com *.alcasset.com *.aliyun.com *.alipay.com *.alipayobjects.com; font-src data: *.alicdn.com *.alyasset.com *.alcasset.com *.aliyun.com *.alipayobjects.com; frame-src *.aliyun.com *.alicdn.com *.alyasset.com *.alcasset.com *.aliyuncs.com *.alipay.com *.taobao.com *.alibabacloud.com *.1688.com xstore.insights.1688.com; worker-src blob: *.alicdn.com *.alyasset.com *.alcasset.com *.aliyun.com; report-uri //www.aliyun.com/api/log/csp-report
+via: ens-cache10.fr5[53,0,ER], ens-cache6.fr5[54,0], ens-cache6.fr5[54,0]
+vary: Accept-Encoding
+date: Fri, 25 Dec 2026 22:37:01 GMT
+timing-allow-origin: *
+eagleid: 2ff6319a17982382218214844d, 2ff6319a17982382218214844d
+

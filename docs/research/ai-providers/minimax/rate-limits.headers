@@ -1,0 +1,31 @@
+HTTP/2 200 
+content-type: text/html; charset=utf-8
+cf-ray: a6fb3c14cbdef442-IAD
+cf-cache-status: HIT
+x-version: dpl_E38ZuHQCkRbooLxjqgZPcPLHxeLw
+last-modified: Fri, 25 Dec 2026 19:29:33 GMT
+link: </docs/_mintlify/assets/index-v9bKLczP.css?dpl=dpl_E38ZuHQCkRbooLxjqgZPcPLHxeLw>; rel=preload; as=style; crossorigin, </docs/_mintlify/assets/index-DKWuLzTV.js?dpl=dpl_E38ZuHQCkRbooLxjqgZPcPLHxeLw>; rel=modulepreload; crossorigin; fetchpriority=low, </docs/llms.txt>; rel="llms-txt", </docs/llms-full.txt>; rel="llms-full-txt", </docs/.well-known/api-catalog>; rel="api-catalog", </docs/.well-known/mcp/server-card.json>; rel="mcp-server-card", </docs/.well-known/agent-card.json>; rel="agent-card", </docs/.well-known/agent-skills/index.json>; rel="agent-skills", </docs/guides/rate-limits.md>; rel="alternate"; type="text/markdown"
+strict-transport-security: max-age=63072000
+x-mint-proxy-version: 1.0.0-prod
+x-served-version: dpl_E38ZuHQCkRbooLxjqgZPcPLHxeLw
+content-security-policy: worker-src 'self' blob:; object-src 'none'; base-uri 'self'; upgrade-insecure-requests; frame-ancestors 'self' https://dashboard.mintlify.com https://app.mintlify.com; form-action 'self'; default-src 'self' https:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https:; font-src 'self' data: https:; media-src 'self' data: blob: https:; frame-src 'self' blob: https:; connect-src 'self' data: https: wss:;
+server-timing: data;dur=1253, mdx;dur=37, render;dur=11, total;dur=1342
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-llms-txt: /docs/llms.txt
+x-mintlify-client-version: 0.0.4616
+x-vercel-cache: BYPASS
+x-vercel-id: iad1::iad1::frnbw-1798226972321-f721cc1b19b4
+x-vercel-project-id: prj_qLbcBKz7xH7FMLPokJgiafgACigN
+x-cache-status: BYPASS
+alb_receive_time: 1798237243.63
+alb_request_id: 8e41b748bf6acd45b604079c4f64ec432d3b9ac4
+vary: accept
+vary: user-agent
+expires: Fri, 25 Dec 2026 22:20:43 GMT
+cache-control: max-age=0, no-cache, no-store
+pragma: no-cache
+date: Fri, 25 Dec 2026 22:20:43 GMT
+set-cookie: acw_tc=0a03886117982372436288671e363381b3ad27aa8311c6d748ae984005d3f5;path=/;HttpOnly;Max-Age=1800
+x-from: ak
+

@@ -1,0 +1,18 @@
+HTTP/2 200 
+date: Fri, 25 Dec 2026 22:20:56 GMT
+content-type: text/html; charset=utf-8
+vary: Accept-Encoding
+x-frame-options: SAMEORIGIN
+x-xss-protection: 1; mode=block
+x-content-type-options: nosniff
+access-control-allow-origin: *
+x-toujours-debout-location: GRA
+x-toujours-debout-branch: A
+cache-control: public,stale-while-revalidate=90,max-age=90
+x-iplb-request-id: 33440FF7:33BC_C063418B:01BB_6B2EEC48_A007E6:2C0B68
+accept-ranges: bytes
+x-cdn-pop: rbx
+x-cdn-pop-ip: 51.68.15.224/27
+x-cdn-request-id: 1007824355
+x-cacheable: Cacheable: miss
+

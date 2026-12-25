@@ -1,0 +1,26 @@
+HTTP/2 308 
+cache-control: public, max-age=0, must-revalidate
+content-type: application/json
+date: Fri, 25 Dec 2026 22:21:22 GMT
+location: https://www.parasail.io/pricing
+refresh: 0;url=https://www.parasail.io/pricing
+server: Vercel
+strict-transport-security: max-age=63072000
+x-vercel-id: fra1::kwrfj-1798237282705-f359c57338e7
+
+HTTP/2 200 
+accept-ranges: bytes
+access-control-allow-origin: *
+age: 167335
+cache-control: public, max-age=0, must-revalidate
+content-disposition: inline; filename="pricing"
+content-type: text/html; charset=utf-8
+date: Fri, 25 Dec 2026 22:21:22 GMT
+etag: "5aca393b9586a7f7bca0992b0adfe69a"
+last-modified: Wed, 23 Dec 2026 23:52:27 GMT
+server: Vercel
+strict-transport-security: max-age=63072000
+x-vercel-cache: HIT
+x-vercel-id: fra1::sz66g-1798237282760-361f18f5fec9
+content-length: 140745
+

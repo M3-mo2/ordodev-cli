@@ -1,0 +1,29 @@
+HTTP/2 200 
+date: Fri, 25 Dec 2026 22:33:23 GMT
+content-type: text/html; charset=utf-8
+x-internal-adhoc-canary: 3232951773
+age: 10383
+cache-control: no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0
+cf-cache-status: DYNAMIC
+x-version: dpl_E38ZuHQCkRbooLxjqgZPcPLHxeLw
+set-cookie: __cf_bm=DewaAYBxKbpwqCCIrclHwrZV9H3kbD2NgCn2Y_YYxHw-1798238003.0431256-1.0.1.1-f6ycDyio.P4nVU1DRSCXWFzYen8Kx4eoXXQPYke3B9jWHsxXx5Iq3u._DSogI7_HEeOu1ctTBKNW.oy32azo3_fLyxKNRRU2lRtmbvQPHvbyNL9E12fZgW5RuB1ihGRt; HttpOnly; SameSite=None; Partitioned; Secure; Path=/; Domain=kimi.ai; Expires=Fri, 25 Dec 2026 23:03:23 GMT
+content-security-policy: worker-src 'self' blob:; object-src 'none'; base-uri 'self'; upgrade-insecure-requests; frame-ancestors 'self' https://dashboard.mintlify.com https://app.mintlify.com; form-action 'self'; default-src 'self' https:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https:; font-src 'self' data: https:; media-src 'self' data: blob: https:; frame-src 'self' blob: https:; connect-src 'self' data: https: wss:;
+expires: 0
+last-modified: Fri, 25 Dec 2026 19:41:39 GMT
+link: </docs/_mintlify/assets/index-v9bKLczP.css?dpl=dpl_E38ZuHQCkRbooLxjqgZPcPLHxeLw>; rel=preload; as=style; crossorigin, </docs/_mintlify/assets/index-DKWuLzTV.js?dpl=dpl_E38ZuHQCkRbooLxjqgZPcPLHxeLw>; rel=modulepreload; crossorigin; fetchpriority=low, </docs/_mintlify/assets/fonts/inter/Inter-latin.woff2>; rel=preload; as=font; type=font/woff2; crossorigin, </docs/llms.txt>; rel="llms-txt", </docs/llms-full.txt>; rel="llms-full-txt", </docs/.well-known/api-catalog>; rel="api-catalog", </docs/.well-known/mcp/server-card.json>; rel="mcp-server-card", </docs/.well-known/agent-card.json>; rel="agent-card", </docs/.well-known/agent-skills/index.json>; rel="agent-skills", </docs/guide/product-plans.md>; rel="alternate"; type="text/markdown"
+pragma: no-cache
+server-timing: data;dur=152, mdx;dur=24, render;dur=10, total;dur=212
+strict-transport-security: max-age=31536000; includeSubDomains
+vary: accept, accept-encoding, User-Agent
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-llms-txt: /docs/llms.txt
+x-mint-proxy-version: 1.0.0-prod
+x-mintlify-client-version: 0.0.4616
+x-served-version: dpl_E38ZuHQCkRbooLxjqgZPcPLHxeLw
+x-vercel-cache: BYPASS
+x-vercel-id: sin1:iad1::iad1::jptq4-1798238003155-f481cb63912f
+x-vercel-project-id: prj_qLbcBKz7xH7FMLPokJgiafgACigN
+server: cloudflare
+cf-ray: a6fb4e9f0cd3b385-PRG
+

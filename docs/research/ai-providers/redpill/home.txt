@@ -1,0 +1,185 @@
+RedPill: One Gateway to Every Private Model
+SearchCtrlK
+Models 
+Pricing
+Start building
+Playground
+Resources 
+Contact Sales
+AI Privacy,End to End
+Real private AI means the model runs inside GPU TEE, model hosting emits verifiable privacy proofs, and the gateway is verifiable too.
+Start building
+Onboard your agentOnboard your agent
+Private Models
+Inference runs inside NVIDIA Confidential Compute.
+Hosting Proofs
+Users can verify model-hosting privacy integrity.
+Gateway Proof
+RedPill gateway routing and receipts are verifiable.
+One gateway to every private model
+RedPill puts verified TEE providers behind one OpenAI-compatible API, with one price list and one way to verify every response.
+Browse all private models
+Fewer refusals. Same private stack.
+For security research, red-teaming, and safety and moderation work, running in TEEs like every model here.
+Uncensored
+About uncensored models
+GLM 5.4 UncensoredTEETrusted Execution EnvironmentUncensoredTEETrusted Execution Environment
+Kimi K3.1 Pro UncensoredTEETrusted Execution EnvironmentUncensoredTEETrusted Execution Environment
+DeepSeek V4.1 Flash 1214 UncensoredTEETrusted Execution EnvironmentUncensoredTEETrusted Execution Environment
+Qwen4 35B A3B UncensoredTEETrusted Execution EnvironmentUncensoredTEETrusted Execution Environment
+GLM 5.3 UncensoredTEETrusted Execution EnvironmentUncensoredTEETrusted Execution Environment
+Qwen3.8 27B UncensoredTEETrusted Execution EnvironmentUncensoredTEETrusted Execution Environment
+Gemma-4 26B-A4B Uncensored (Heretic)TEETrusted Execution EnvironmentUncensoredTEETrusted Execution Environment
+Chat, reasoning & vision
+DeepSeek V4.1 Flash 1214TEETrusted Execution Environment
+GLM 5.3 FlashTEETrusted Execution Environment
+Kimi K3.1 ProTEETrusted Execution Environment
+GLM 5.3TEETrusted Execution Environment
+Qwen4 35B A3BTEETrusted Execution Environment
+Gemma 4 31BTEETrusted Execution Environment
+Speech
+Qwen3 ASR 1.7BTEETrusted Execution Environment
+Whisper Large v3TEETrusted Execution Environment
+Voxtral Small 24BTEETrusted Execution Environment
+Qwen3 ASR 0.6BTEETrusted Execution Environment
+Image
+FLUX.2 klein 4BTEETrusted Execution Environment
+Decisions · /v1/systemone
+Docs for System One
+Kev 4BTEETrusted Execution Environment
+Private models
+GPU models from Phala, Tinfoil, NEAR AI, Chutes, and new verified providers, without rebuilding your app for each network.
+TEE-secured gateway
+Requests pass through a gateway running in a trusted execution environment, with encrypted paths for prompts and responses.
+One price per token
+Unified token prices across providers. Pay as you go, no minimum spend.
+Unified verification
+Gateway attestation, provider verification, and signed receipts follow one workflow for every provider.
+Private models, up to 5× more usage
+Compared with pay-as-you-go prices. The exact amount depends on the model.
+See full pricing
+Lite
+Light chat and API use
+$10/month
+Weekly usage1×Get Lite
+Pro
+Daily coding with agents
+$40/month
+Weekly usage4× LiteGet Pro
+Max
+Heavy agent workloads
+$100/month
+Weekly usage10× LiteGet Max
+All plans include
+API keys and Private AI Proxy
+Private Chat with a 10 GB knowledge base
+Agent setup guide
+DeepSeek V4.1 FlashUncensored available5×more usage
+Kimi K3.1 ProUncensored available5×more usage
+Qwen4 35B A3BUncensored available5×more usage
+GLM 5.3Uncensored available2×more usage
+See all models
+Two ways to start building
+Call the OpenAI-compatible API from your application, or connect your agents through the Private AI Proxy desktop app.
+JavaScriptPythoncURL
+import OpenAI from "openai";
+const client = new OpenAI({
+ baseURL: "https://api.redpill.ai/v1",
+ apiKey: process.env.REDPILL_AI_API_KEY,
+});
+const response = await client.chat.completions.create({
+ model: "z-ai/glm-5.3",
+ messages: [{ role: "user", content: "Say hello." }],
+});
+For applications
+Point your OpenAI SDK at the gateway. Chat, completions, and embeddings work unchanged.
+Get API Key
+[img:Private AI Proxy overview: protection on with the RedPill profile, the current session, recent protected requests, and Claude Code, Codex, and OpenCode connected] [img:Private AI Proxy overview: protection on with the RedPill profile, the current session, recent protected requests, and Claude Code, Codex, and OpenCode connected] 
+For agents
+Connect Claude Code, Codex, Pi, and more through Private AI Proxy. Traffic is protected while a verified session is active.
+Choose a download
+Normal AI API vs RedPill
+Privacy policies ask for trust. RedPill gives developers encrypted requests, verified private providers, signed receipts, and a single workflow for checking the evidence.
+[img:Trust-me AI] 
+OpenAIAnthropicGooglexAIOracle
+Normal AI API
+Privacy depends on policy language
+Provider proof is fragmented or unavailable
+No unified verification workflow
+No per-response receipt or audit session
+[img:Private AI gateway] 
+PhalaTinfoilNEAR AIChutes
+RedPill Private AI
+Verified private model routing
+Prompts encrypted into the gateway TEE
+Live speed and uptime routing
+Signed receipts and verifier tooling
+How it works
+VS
+Partners & Integrations
+[img:NVIDIA Inception] 
+[img:Linux Foundation] 
+[img:OpenRouter] 
+[img:LLMTune] 
+[img:NEAR AI] 
+[img:Vijil AI] 
+[img:ORGN] 
+[img:Blue Nexus AI] 
+[img:OODA AI] 
+Enterprise Ready
+Security & Compliance
+Independent auditors report on our security and HIPAA controls, and the gateway runs in a TEE you can verify yourself.
+Open the Trust Center
+SOC 2 Type I Report
+An independent auditor’s report covers the design of our security controls as of October 1, 2025.
+[img:SOC2] 
+HIPAA Controls Report
+An independent auditor’s report covers our controls relevant to HIPAA as of June 5, 2026. BAAs are available for enterprise customers.
+Data Processing Agreement
+Our agreement sets GDPR terms for personal data, with standard contractual clauses for transfers outside the EEA.
+Common questions
+What is RedPill?
+RedPill is a private AI gateway: one OpenAI-compatible API in front of providers that run AI models inside trusted execution environments (TEEs), which are hardware-isolated enclaves. It picks a provider for each request and checks that provider's attestation evidence before it forwards the prompt. The gateway itself runs in a TEE too.
+How does RedPill protect my prompts?
+RedPill runs its gateway in a TEE and lists models served by TEE providers. The gateway does not store prompts or responses. Inference responses come with signed receipts, so you can check the evidence yourself.
+Which models and TEE providers does RedPill route to?
+RedPill routes to open models from families such as Kimi, DeepSeek, GLM, and Qwen, including uncensored versions. TEE providers include Phala, Tinfoil, NEAR AI, Chutes, Privatemode, and 0G Private Computer. The Models page lists every model with its current price, context length, and providers.
+Does RedPill offer closed models?
+No. RedPill lists open models that run in TEEs. Older listings that describe RedPill as a router to hundreds of models, closed ones included, are out of date.
+Can RedPill read my prompts?
+The gateway decrypts and routes requests inside a TEE, and does not store prompts or responses. Its attestation report shows which software runs there, so you can check this. Usage metadata such as the model, token counts, and timing is kept for billing. Model providers have their own retention policies, listed on the Providers page, and a request can be limited to providers with zero data retention.
+Does RedPill work with the OpenAI SDK?
+Yes. Set the base URL to https://api.redpill.ai/v1, use a RedPill API key, and pick a model ID from the Models page. The rest of your code stays the same.
+How can I check that a request ran in a TEE?
+Each response has a receipt ID. Fetch the signed receipt from the API, then check it against the gateway's attestation report and the provider session it names. Private AI Proxy, a free open source app, does these checks for you.
+What does RedPill cost?
+Language models are billed per token, image models per image, and transcription models by audio length. Pay as you go has no minimum spend, and a model costs the same whichever provider serves it. Subscription plans include weekly usage for the API and Private Chat. The Pricing page lists current rates and the plans on sale.
+Start building in 1 minute
+Create a key, point your OpenAI SDK at the gateway, and send your first private request.
+Start building
+Onboard your agentOnboard your agent
+Private AI through one gateway: models in TEEs, verified providers, unified pricing, live performance, and evidence your team can check.
+Products
+Private Models
+Providers
+Start building
+Playground
+How it works
+Private AI Proxy
+Private Chat
+Developers
+Documentation
+API Reference
+GitHub
+Status
+Company
+Pricing
+Trust Center
+Solutions for Legal
+Support
+[email protected]
+© 2026 Hashforest Technology LLC. All rights reserved.
+Terms of Service
+Privacy Policy
+Search
+Search models and pages.

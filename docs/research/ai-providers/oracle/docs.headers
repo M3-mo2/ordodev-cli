@@ -1,0 +1,16 @@
+HTTP/2 200 
+content-length: 20266
+content-type: text/html
+x-xss-protection: 1; mode=block
+akamai-grn: 0.1da82c17.1798237257.a7b0b48
+access-control-allow-headers: Range
+access-control-expose-headers: Content-Length
+access-control-max-age: 3600
+access-control-allow-origin: *
+content-security-policy: default-src 'self'; img-src 'self' data: https://*.truste.com https://*.trustarc.com https://oracle.112.2o7.net https://oracle.sc.omtrdc.net https://dpm.demdex.net *.psn-pco.it *.nricloud.jp *.sovereigncloud.nz *.jpsovereigncloud.jp *.thaiaiscloud.com *.dutechcloud.ae *.stccloud.com *.opencanvas.jp *.portalclarocco.com.br *.portalclarocco.com *.absonne4cloud.com *.q8-onecloud.com *.svcl.jp *.eonecloud.com *.oracle.com *.oraclecloud.com *.oracleinfinity.io console.r1.oracleiaas.com *.cloud.oracle.com; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.oracle.com https://www.oracleimg.com https://*.truste.com https://*.trustarc.com https://cdnjs.cloudflare.com https://code.jquery.com https://*.oracleinfinity.io https://*.oci.oraclecloud.com https://activitymap.adobe.com *.psn-pco.it *.nricloud.jp *.sovereigncloud.nz *.jpsovereigncloud.jp *.thaiaiscloud.com *.dutechcloud.ae *.stccloud.com *.opencanvas.jp *.portalclarocco.com.br *.portalclarocco.com *.absonne4cloud.com *.q8-onecloud.com *.svcl.jp *.eonecloud.com; style-src 'self' 'unsafe-inline' https://maxcdn.bootstrapcdn.com ; font-src 'self' https://maxcdn.bootstrapcdn.com ; frame-src 'self' *.truste.com *.trustarc.com *.omniture.com ; connect-src 'self' *.truste.com *.trustarc.com *.psn-pco.it *.nricloud.jp *.sovereigncloud.nz *.jpsovereigncloud.jp *.thaiaiscloud.com *.dutechcloud.ae *.stccloud.com *.opencanvas.jp *.portalclarocco.com.br *.portalclarocco.com *.absonne4cloud.com *.q8-onecloud.com *.svcl.jp *.eonecloud.com sitecatalyst.omniture.com feedback.us-phoenix-1.oci.oraclecloud.com feedback-dev.us-phoenix-1.oci.oraclecloud.com *.cloud.oracle.com console.r1.oracleiaas.com ; frame-ancestors 'self' https://*.oraclecloud.com https://*.oraclecloud8.com https://*.oraclecloud9.com https://*.oraclecloud10.com https://*.oraclecloud11.com https://cloud.oracle.com https://cloud-staging.oracle.com *.psn-pco.it *.nricloud.jp *.sovereigncloud.nz *.jpsovereigncloud.jp *.thaiaiscloud.com *.dutechcloud.ae *.stccloud.com *.opencanvas.jp *.portalclarocco.com.br *.portalclarocco.com *.absonne4cloud.com *.q8-onecloud.com *.svcl.jp *.eonecloud.com
+strict-transport-security: max-age=31536000; includeSubdomains
+x-content-type-options: nosniff
+cache-control: max-age=600
+expires: Fri, 25 Dec 2026 22:30:58 GMT
+date: Fri, 25 Dec 2026 22:20:58 GMT
+

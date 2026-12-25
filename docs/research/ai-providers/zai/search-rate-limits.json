@@ -1,0 +1,490 @@
+# Search results for "rate limit free glm-4.7-flash"
+
+## GLM Coding Plan
+
+Source: https://docs.z.ai/guides/vlm/glm-5.3-flash#glm-coding-plan
+Path: /guides/vlm/glm-5.3-flash
+Score: 0.9766
+
+###### **GLM Coding Plan**
+
+* Now fully available, GLM-5.3-Flash can be used with your preferred tools, with 3× the available quota compared with GLM-5.3. (GLM-5.3-FlashX is not yet available on the plan)
+* The new GLM Coding Plan adopts a points-based quota system with transparent usage limits. Model calls made during off-peak hours, including all day on weekends, consume only 50% of the standard points.\
+  Subscribe now: [Personal Plan](https://z.ai/subscribe?plantype=individual)、[Team Plan](https://z.ai/subscribe?plantype=team)
+
+## Latest Models
+
+Source: https://docs.z.ai/guides/overview/pricing#latest-models
+Path: /guides/overview/pricing
+Score: 0.9327
+
+##### Latest Models
+
+Prices per 1M tokens.
+
+| Model          | Input  | Cached Input | Cached Input Storage | Output |
+| :------------- | :----- | :----------- | :------------------- | :----- |
+| GLM-5.4        | \$1.4  | \$0.26       | Limited-time Free    | \$4.4  |
+| GLM-5.3        | \$1.4  | \$0.26       | Limited-time Free    | \$4.4  |
+| GLM-5.3-Flash  | \$0.15 | \$0.03       | Limited-time Free    | \$0.50 |
+| GLM-5.3-FlashX | \$0.37 | \$0.075      | Limited-time Free    | \$1.25 |
+
+## Estimated Token Allowance
+
+Source: https://docs.z.ai/devpack/overview#estimated-token-allowance
+Path: /devpack/overview
+Score: 0.9049
+
+###### Estimated Token Allowance
+
+Token usage varies depending on the cache hit rate, as shown below:
+
+<table>
+  <thead>
+    <tr>
+      <th style={{ textAlign: "center", verticalAlign: "middle" }}>Cache Hit Rate</th>
+      <th style={{ textAlign: "center", verticalAlign: "middle" }}>Model</th>
+      <th style={{ textAlign: "center", verticalAlign: "middle" }}>Lite <br />(M Tokens/week)</th>
+      <th style={{ textAlign: "center", verticalAlign: "middle" }}>Pro <br />(M Tokens/week)</th>
+      <th style={{ textAlign: "center", verticalAlign: "middle" }}>Max <br />(M Tokens/week)</th>
+    </tr>
+  </thead>
+
+  <tbody>
+    <tr>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}>95%</td>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}>GLM‑5.4</td>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}>72–146</td>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}>440–870</td>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}>1,014–2,028</td>
+    </tr>
+
+    <tr>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}>95%</td>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}>GLM‑5.3</td>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}>48–97</td>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}>290–580</td>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}>676–1,352</td>
+    </tr>
+
+    <tr>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}>95%</td>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}>GLM‑5.3‑Flash</td>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}><del>146～292</del><br />292～584</td>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}><del>877–1,755</del><br />1,754–3,510</td>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}><del>2,047–4,095</del><br />4,094–8,190</td>
+    </tr>
+
+    <tr>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}>96%</td>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}>GLM‑5.4</td>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}>75–149</td>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}>446–893</td>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}>1,041–2,081</td>
+    </tr>
+
+    <tr>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}>96%</td>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}>GLM‑5.3</td>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}>50–99</td>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}>297–595</td>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}>694–1,387</td>
+    </tr>
+
+    <tr>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}>96%</td>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}>GLM‑5.3‑Flash</td>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}><del>150–300</del><br />300–600</td>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}><del>900–1,801</del><br />1,800–3,602</td>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}><del>2,101–4,202</del><br />4,202–8,404</td>
+    </tr>
+
+    <tr>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}>98%</td>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}>GLM‑5.4</td>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}>78–156</td>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}>470–941</td>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}>1,097–2,195</td>
+    </tr>
+
+    <tr>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}>98%</td>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}>GLM‑5.3</td>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}>52–104</td>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}>313–627</td>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}>731–1,463</td>
+    </tr>
+
+    <tr>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}>98%</td>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}>GLM‑5.3‑Flash</td>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}><del>158–317</del><br />316–634</td>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}><del>950–1,900</del><br />1,900–3,800</td>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}><del>2,217–4,433</del><br />4,434–8,866</td>
+    </tr>
+  </tbody>
+</table>
+
+**How the Range Is Calculated**
+
+* Maximum token allowance: All usage occurs during off-peak hours and is charged at 0.5× the standard credit rate.
+* Minimum token allowance: All usage occurs during peak hours and is charged at 1× the standard credit rate.
+
+## Rate Limits
+
+Source: https://docs.z.ai/devpack/usage-policy#rate-limits
+Path: /devpack/usage-policy
+Score: 0.837
+
+#### Rate Limits
+
+Rate (concurrency) limits are tied to your plan tier. The platform dynamically adjusts these limits based on resource availability, with the general principle being **Max > Pro > Lite**.
+
+For each project, you can use methods like Subagent to make concurrent model calls. Our recommended number of concurrent projects is as follows:
+
+* **Lite**: Recommended for developing a single project at a time
+* **Pro**: Recommended for developing 1–2 projects simultaneously
+* **Max**: Recommended for developing 2 or more projects simultaneously
+
+<Tip>
+  Plan users will enjoy higher concurrency limits during off-peak hours (dynamically increased), enabling support for a greater number of concurrent projects.
+</Tip>
+
+## Estimated Token Allowance
+
+Source: https://docs.z.ai/devpack/teamplan#estimated-token-allowance
+Path: /devpack/teamplan
+Score: 0.8095
+
+##### Estimated Token Allowance
+
+The plan’s token usage will vary depending on the cache hit rate, as shown below:
+
+<table>
+  <thead>
+    <tr>
+      <th style={{ textAlign: "center" }}>Cache hit rate</th>
+      <th style={{ textAlign: "center" }}>Model</th>
+      <th style={{ textAlign: "center" }}>Team Standard <br />(million tokens/week)</th>
+      <th style={{ textAlign: "center" }}>Team Advanced <br />(million tokens/week)</th>
+    </tr>
+  </thead>
+
+  <tbody>
+    <tr>
+      <td style={{ textAlign: "center", minWidth: "150px", fontVariantNumeric: "tabular-nums" }}>95%</td>
+      <td style={{ textAlign: "center", minWidth: "150px" }}>GLM-5.4</td>
+      <td style={{ textAlign: "center", minWidth: "150px", fontVariantNumeric: "tabular-nums" }}>479–957</td>
+      <td style={{ textAlign: "center", minWidth: "150px", fontVariantNumeric: "tabular-nums" }}>1,124–2,246</td>
+    </tr>
+
+    <tr>
+      <td style={{ textAlign: "center", minWidth: "150px", fontVariantNumeric: "tabular-nums" }}>95%</td>
+      <td style={{ textAlign: "center", minWidth: "150px" }}>GLM‑5.3</td>
+      <td style={{ textAlign: "center", minWidth: "150px", fontVariantNumeric: "tabular-nums" }}>319–638</td>
+      <td style={{ textAlign: "center", minWidth: "150px", fontVariantNumeric: "tabular-nums" }}>749–1,497</td>
+    </tr>
+
+    <tr>
+      <td style={{ textAlign: "center", minWidth: "150px", fontVariantNumeric: "tabular-nums", verticalAlign: "middle" }}>95%</td>
+      <td style={{ textAlign: "center", minWidth: "150px", verticalAlign: "middle" }}>GLM‑5.3‑Flash</td>
+      <td style={{ textAlign: "center", minWidth: "150px", fontVariantNumeric: "tabular-nums", verticalAlign: "middle" }}><del>965–1,930</del><br />1,930–3,860</td>
+      <td style={{ textAlign: "center", minWidth: "150px", fontVariantNumeric: "tabular-nums", verticalAlign: "middle" }}><del>2,267–4,533</del><br />4,534–9,066</td>
+    </tr>
+
+    <tr>
+      <td style={{ textAlign: "center", minWidth: "150px", fontVariantNumeric: "tabular-nums" }}>96%</td>
+      <td style={{ textAlign: "center", minWidth: "150px" }}>GLM-5.4</td>
+      <td style={{ textAlign: "center", minWidth: "150px", fontVariantNumeric: "tabular-nums" }}>491–981</td>
+      <td style={{ textAlign: "center", minWidth: "150px", fontVariantNumeric: "tabular-nums" }}>1,152–2,304</td>
+    </tr>
+
+    <tr>
+      <td style={{ textAlign: "center", minWidth: "150px", fontVariantNumeric: "tabular-nums" }}>96%</td>
+      <td style={{ textAlign: "center", minWidth: "150px" }}>GLM‑5.3</td>
+      <td style={{ textAlign: "center", minWidth: "150px", fontVariantNumeric: "tabular-nums" }}>327–654</td>
+      <td style={{ textAlign: "center", minWidth: "150px", fontVariantNumeric: "tabular-nums" }}>768–1,536</td>
+    </tr>
+
+    <tr>
+      <td style={{ textAlign: "center", minWidth: "150px", fontVariantNumeric: "tabular-nums", verticalAlign: "middle" }}>96%</td>
+      <td style={{ textAlign: "center", minWidth: "150px", verticalAlign: "middle" }}>GLM‑5.3‑Flash</td>
+      <td style={{ textAlign: "center", minWidth: "150px", fontVariantNumeric: "tabular-nums", verticalAlign: "middle" }}><del>990–1,981</del><br />1,980–3,962</td>
+      <td style={{ textAlign: "center", minWidth: "150px", fontVariantNumeric: "tabular-nums", verticalAlign: "middle" }}><del>2,326–4,652</del><br />4,652–9,304</td>
+    </tr>
+
+    <tr>
+      <td style={{ textAlign: "center", minWidth: "150px", fontVariantNumeric: "tabular-nums" }}>98%</td>
+      <td style={{ textAlign: "center", minWidth: "150px" }}>GLM-5.4</td>
+      <td style={{ textAlign: "center", minWidth: "150px", fontVariantNumeric: "tabular-nums" }}>518–1,034</td>
+      <td style={{ textAlign: "center", minWidth: "150px", fontVariantNumeric: "tabular-nums" }}>1,215–2,429</td>
+    </tr>
+
+    <tr>
+      <td style={{ textAlign: "center", minWidth: "150px", fontVariantNumeric: "tabular-nums" }}>98%</td>
+      <td style={{ textAlign: "center", minWidth: "150px" }}>GLM‑5.3</td>
+      <td style={{ textAlign: "center", minWidth: "150px", fontVariantNumeric: "tabular-nums" }}>345–689</td>
+      <td style={{ textAlign: "center", minWidth: "150px", fontVariantNumeric: "tabular-nums" }}>810–1,619</td>
+    </tr>
+
+    <tr>
+      <td style={{ textAlign: "center", minWidth: "150px", fontVariantNumeric: "tabular-nums", verticalAlign: "middle" }}>98%</td>
+      <td style={{ textAlign: "center", minWidth: "150px", verticalAlign: "middle" }}>GLM‑5.3‑Flash</td>
+      <td style={{ textAlign: "center", minWidth: "150px", fontVariantNumeric: "tabular-nums", verticalAlign: "middle" }}><del>1,045–2,090</del><br />2,090–4,180</td>
+      <td style={{ textAlign: "center", minWidth: "150px", fontVariantNumeric: "tabular-nums", verticalAlign: "middle" }}><del>2,454–4,908</del><br />4,908–9,816</td>
+    </tr>
+  </tbody>
+</table>
+
+**How the Range Is Calculated**
+
+* Maximum token allowance: All usage occurs during off-peak hours and is charged at 0.5× the standard credit rate.
+* Minimum token allowance: All usage occurs during peak hours and is charged at 1× the standard credit rate.
+
+**By fully leveraging off-peak discounts, users can save up to 92% compared with using the GLM-5.4 Standard API on a pay-as-you-go basis.**
+
+## Team Plan
+
+Source: https://docs.z.ai/devpack/notice/usage-revision#team-plan
+Path: /devpack/notice/usage-revision
+Score: 0.7613
+
+##### Team Plan
+
+Since July 30, 2026, quotas for each seat of the legacy Team Plan have been uniformly increased by 30%. The figures below reflect the adjusted quotas.
+
+<div style={{ overflowX: "auto" }}>
+  <table style={{ width: "100%", minWidth: "700px", borderCollapse: "collapse", tableLayout: "fixed" }}>
+    <thead>
+      <tr>
+        <th style={{ width: "140px", whiteSpace: "nowrap", textAlign: "center", padding: "12px", border: "1px solid #e5e7eb" }}>
+          Plan Type
+        </th>
+
+        <th style={{ width: "calc((100% - 140px) / 2 - 5%)", textAlign: "center", padding: "12px", border: "1px solid #e5e7eb" }}>
+          Quota per 5 hours / seat
+
+          <br />
+
+          <span style={{ fontWeight: 600 }}>
+            (Dynamically refreshed; quota is restored 5 hours after request consumption)
+          </span>
+        </th>
+
+        <th style={{ width: "calc((100% - 140px) / 2 + 5%)", textAlign: "center", padding: "12px", border: "1px solid #e5e7eb" }}>
+          Weekly quota / seat
+
+          <br />
+
+          <span style={{ fontWeight: 600 }}>
+            (Starts at purchase; quota refreshes every 7-day cycle)
+          </span>
+        </th>
+      </tr>
+    </thead>
+
+    <tbody>
+      <tr>
+        <td style={{ width: "140px", whiteSpace: "nowrap", textAlign: "center", padding: "12px", border: "1px solid #e5e7eb" }}>
+          Standard Seat
+        </td>
+
+        <td style={{ textAlign: "left", padding: "12px", border: "1px solid #e5e7eb" }}>
+          GLM-5.4: Up to 117 M tokens
+
+          <br />
+
+          GLM-5.3: Up to 78 M tokens
+
+          <br />
+
+          GLM-5.3-Flash: Up to <del>195</del> 390 M tokens
+        </td>
+
+        <td style={{ textAlign: "left", padding: "12px", border: "1px solid #e5e7eb" }}>
+          GLM-5.4: Up to 585 M tokens
+
+          <br />
+
+          GLM-5.3: Up to 390 M tokens
+
+          <br />
+
+          GLM-5.3-Flash: Up to <del>975</del> 1,950 M tokens
+        </td>
+      </tr>
+
+      <tr>
+        <td style={{ width: "140px", whiteSpace: "nowrap", textAlign: "center", padding: "12px", border: "1px solid #e5e7eb" }}>
+          Premium Seat
+        </td>
+
+        <td style={{ textAlign: "left", padding: "12px", border: "1px solid #e5e7eb" }}>
+          GLM-5.4: Up to 312 M tokens
+
+          <br />
+
+          GLM-5.3: Up to 208 M tokens
+
+          <br />
+
+          GLM-5.3-Flash: Up to <del>520</del> 1,040 M tokens
+        </td>
+
+        <td style={{ textAlign: "left", padding: "12px", border: "1px solid #e5e7eb" }}>
+          GLM-5.4: Up to 1,560 M tokens
+
+          <br />
+
+          GLM-5.3: Up to 1,040 M tokens
+
+          <br />
+
+          GLM-5.3-Flash: Up to <del>2,600</del> 5,200 M tokens
+        </td>
+      </tr>
+
+      <tr>
+        <td style={{ width: "140px", whiteSpace: "nowrap", textAlign: "center", padding: "12px", border: "1px solid #e5e7eb" }}>
+          Notes
+        </td>
+
+        <td colSpan={2} style={{ padding: "16px", border: "1px solid #e5e7eb" }}>
+          <p>
+            “Maximum” refers to the total number of Tokens that can actually be consumed when the **off-peak consumption multiplier** applies.
+          </p>
+
+          <p>The current quota consumption rules for each model are as follows:</p>
+
+          <ul>
+            <li>
+              **GLM-5.4**: API calls consume quota at a rate of "0.67× during off-peak hours and 2× during peak hours".
+            </li>
+
+            <li>
+              **GLM-5.3**: API calls consume quota at a rate of "1× during off-peak hours and 3× during peak hours".
+            </li>
+
+            <li>
+              **GLM-5.3-Flash**: API calls consume quota at a rate of <del>0.4×</del> 0.2× during off-peak hours and <del>1.2×</del> 0.6× during peak hours.
+            </li>
+          </ul>
+
+          <p>\*Peak hours: Monday to Friday, 14:00–18:00 Singapore Standard Time (UTC+8).</p>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+## GLM Coding Plan Details
+
+Source: https://docs.z.ai/devpack/faq#glm-coding-plan-details
+Path: /devpack/faq
+Score: 0.7176
+
+#### GLM Coding Plan Details
+
+**Q: Which models are supported by GLM Coding Plan? How can I switch between them?**
+
+**A:** All plans support GLM-5.4, GLM-5.3 and GLM-5.3-Flash.
+
+<Info>
+  For instructions on using the latest models, see [How to Switch Models](/devpack/latest-model).
+</Info>
+
+***
+
+**Q: How much usage quota does the plan provide?**
+
+**A:** Subscribe once, unlock unmatched usage and unbeatable value.
+
+For usage details, see:
+
+* [Individual Plan Usage Quotas](https://docs.z.ai/devpack/overview#usage-instruction)
+* [Team Plan Usage Quotas](https://docs.z.ai/devpack/teamplan#usage-details)
+
+***
+
+**Q: Apart from the 5-hour usage limit, are there any other restrictions on usage?**
+
+**A:** To manage resources and ensure fair access for all users, we have introduced a weekly usage quota limit. This quota starts counting from the time you place your order, and the quota is refreshed and reset on a 7-day cycle. You can view the progress of your quota consumption in the [subscription](https://z.ai/manage-apikey/subscription).
+
+***
+
+**Q: What is a Quota Reset Card?**
+
+**A:** A **Quota Reset Card** is a benefit occasionally issued to GLM Coding Plan users during special campaigns. Once used, it restores your consumed plan quota to the full amount, so you do not need to wait for the next scheduled reset.
+
+The rules are as follows:
+
+1. **Reset Types**: Quota Reset Cards are available in two types: **5-hour quota reset** and **weekly quota reset**. When you use a weekly quota reset card, your 5-hour quota will also be restored to full without consuming an additional 5-hour reset.
+
+2. **Reset Cycle**: After a reset card is used, the corresponding quota reset cycle will also restart. The next reset time will be recalculated from the moment the card is used.
+
+3. **Validity Period**: Each reset card has its own expiration date. Unused cards will automatically expire after the validity period ends.
+
+***
+
+**Q: Which tools are supported?**
+
+**A:** The GLM Coding Plan is strictly limited to use within officially [supported tools and products](https://docs.z.ai/devpack/tool/others#step-1-supported-tools). The subscriber shall not use the subscription benefits in any unsupported tools or scenarios.<br />Please refer to our tool guide for step-by-step setup. All supported tools share the same usage quota under your subscription.
+
+***
+
+**Q: What happens when my plan quota runs out? Will the system consume my account balance?**
+
+**A:** No. GLM calls made in supported tools will **only** use your Coding Plan quota.
+
+* Once the quota is used up, you’ll need to wait until the next **5-hour cycle** for it to refresh. The system will not deduct from your account balance.
+* Users subscribed to the Coding Plan can only make calls via the plan’s quota in supported tools. API calls outside the plan are not available.
+
+***
+
+## Rate Limits
+
+Source: https://docs.z.ai/api-reference/rate-limit
+Path: /api-reference/rate-limit
+Score: 0.7075
+
+Rate Limits
+
+## GLM-5.2
+
+Source: https://docs.z.ai/guides/llm/glm-5.2
+Path: /guides/llm/glm-5.2
+Score: 0.6983
+
+GLM-5.2
+Overview
+GLM-5.2 is a flagship model built for the era of long-horizon tasks. With truly usable 1M-token context, it has been tested to handle project-scale engineering context, delivering more stable long-task execution, more reliable adherence to engineering standards, and higher success rates in development scenarios. A single task can complete the full development workflow—from requirements to deployable products across multiple platforms. Positioning Flagship Foundation Model Input Modalities Text Output Modalitie Text Context Length 1M Maximum Output Tokens 128K
+
+## max_tokens
+
+Source: https://docs.z.ai/guides/overview/concept-param#max_tokens
+Path: /guides/overview/concept-param
+Score: 0.6663
+
+##### max_tokens
+
+`max_tokens` is used to limit the maximum number of tokens the model can generate in a single call. GLM-4.6 supports a maximum output length of 128K, and it's recommended to set it to no less than 1024. Tokens are the basic units of text, typically 1 token equals approximately 0.75 English words or 1.5 Chinese characters. Setting an appropriate max_tokens can control response length and cost, avoiding overly long outputs. If the model completes its answer before reaching the max_tokens limit, it will naturally end; if it reaches the limit, the output may be truncated.
+
+* Purpose: Prevents generating overly long text and controls API call costs.
+* Note: `max_tokens` limits the length of generated content, not including input.
+
+Best Practices:
+
+* Set `max_tokens` reasonably according to your application scenario. If you need short answers, you can set it to a smaller value (e.g., 50).
+
+Default `max_tokens` and maximum supported `max_tokens` for each model:
+
+| Model Code    | Default max_tokens | Maximum max_tokens |
+| :------------ | :----------------: | :----------------: |
+| glm-5.4       |        65536       |       131072       |
+| glm-5.3       |        65536       |       131072       |
+| glm-5.3-flash |        65536       |       131072       |
+| glm-5.2       |        65536       |       131072       |
+| glm-5.1       |        65536       |       131072       |
+| glm-5         |        65536       |       131072       |
+| glm-4.7       |        65536       |       131072       |
+| glm-4.6       |        65536       |       131072       |

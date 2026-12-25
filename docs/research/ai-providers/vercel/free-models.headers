@@ -1,0 +1,31 @@
+HTTP/2 200 
+accept-ch: Sec-CH-Prefers-Color-Scheme
+age: 170
+cache-control: public, max-age=0, must-revalidate
+content-security-policy: default-src 'self' vercel.com *.vercel.com *.vercel.sh vercel.live assets.vercel.com wss://*.vercel.com *.codesandbox.io https://www.youtube-nocookie.com;script-src 'self' vercel.com *.vercel.com *.vercel.sh vercel.live va.vercel-scripts.com chrome-extension://* https://vercel.live assets.vercel.com wss://*.vercel.com *.codesandbox.io https://www.youtube-nocookie.com 'inline-speculation-rules' 'unsafe-eval' 'unsafe-inline' blob: https://www.youtube.com cdp.vercel.com https://*.fides-cdn.ethyca.com;style-src 'self' vercel.com *.vercel.com *.vercel.sh vercel.live https://vercel.live 'unsafe-inline' assets.vercel.com wss://*.vercel.com *.codesandbox.io https://www.youtube-nocookie.com;img-src 'self' blob: data: vercel.com *.vercel.sh vercel.live https://vercel.live https://vercel.com https://assets.vercel.com assets.vercel.com https://github.com/haydenbleasel.png https://github.com/openai.png https://avatars.githubusercontent.com/u/4142719 https://avatars.githubusercontent.com/u/14957082 https://cdn.raster.app https://images.ctfassets.net https://7nyt0uhk7sse4zvn.public.blob.vercel-storage.com https://lishhsx6kmthaacj.public.blob.vercel-storage.com https://mxpmvzzjgr9hogon.public.blob.vercel-storage.com https://image.mux.com https://fvqcrhkhgatlyl2m.public.blob.vercel-storage.com https://k2mkucxia43oc7fa.public.blob.vercel-storage.com https://py8fhxnkzwtsqdo9.public.blob.vercel-storage.com https://sefv1owa9ikadhua.public.blob.vercel-storage.com https://0plb106nqtqzwjym.public.blob.vercel-storage.com https://i.ytimg.com pbs.twimg.com https://*.litix.io;media-src 'self' vercel.com *.vercel.com *.vercel.sh vercel.live blob: data: assets.vercel.com wss://*.vercel.com *.codesandbox.io https://www.youtube-nocookie.com https://eleven-public-cdn.elevenlabs.io https://lishhsx6kmthaacj.public.blob.vercel-storage.com https://fvqcrhkhgatlyl2m.public.blob.vercel-storage.com https://sefv1owa9ikadhua.public.blob.vercel-storage.com https://0plb106nqtqzwjym.public.blob.vercel-storage.com https://video.twimg.com https://*.mux.com https://*.litix.io https://ejiidnob33g9ap1r.public.blob.vercel-storage.com;connect-src data: 'self' vercel.com *.vercel.com *.vercel.sh vercel.live https://vercel.live wss://ws-us3.pusher.com wss://*.vercel.com *.codesandbox.io assets.vercel.com https://www.youtube-nocookie.com https://*.contentful.com https://lishhsx6kmthaacj.public.blob.vercel-storage.com https://fvqcrhkhgatlyl2m.public.blob.vercel-storage.com https://sefv1owa9ikadhua.public.blob.vercel-storage.com https://0plb106nqtqzwjym.public.blob.vercel-storage.com wss://ai-gateway.vercel.sh www.vercel-status.com *.ingest.sentry.io *.ingest.us.sentry.io react-tweet.vercel.app https://*.mux.com https://*.litix.io https://sockjs-us3.pusher.com https://ejiidnob33g9ap1r.public.blob.vercel-storage.com https://unpkg.com/@rive-app/ https://cdn.jsdelivr.net/npm/@rive-app/ cdp.vercel.com https://*.fides-cdn.ethyca.com;font-src 'self' vercel.live https://vercel.live https://assets.vercel.com *.vercel.sh vercel.com https://lishhsx6kmthaacj.public.blob.vercel-storage.com https://k2mkucxia43oc7fa.public.blob.vercel-storage.com;frame-src 'self' vercel.com *.vercel.com *.vercel.sh vercel.live *.codesandbox.io https://www.youtube-nocookie.com assets.vercel.com wss://*.vercel.com;worker-src 'self' blob:;frame-ancestors 'self' https://vercel.com https://app.contentful.com https://*.contentful.com https://*.vercel.sh https://*.vercel.com https://claude.ai https://37a30e4bfcf9dbabb336cfdd75e343b1.claudemcpcontent.com https://ac6127567836815e3d8be55c5ee20681.claudemcpcontent.com https://sitemap.playground-vercel.tools;
+content-type: text/html; charset=utf-8
+critical-ch: Sec-CH-Prefers-Color-Scheme
+date: Fri, 25 Dec 2026 22:30:31 GMT
+etag: "tvmqqa0wvr1tu7c"
+feature-policy: fullscreen 'self' https://www.youtube.com https://www.youtube-nocookie.com; camera 'none'
+referrer-policy: origin-when-cross-origin
+server: Vercel
+set-cookie: _v-consent=%7B%22essential%22%3Atrue%2C%22analytics%22%3Afalse%2C%22marketing%22%3Afalse%2C%22functional%22%3Afalse%2C%22version%22%3A1%7D; Path=/; Expires=Sat, 25 Dec 2027 22:33:21 GMT; Max-Age=31536000; Domain=.vercel.com; Secure; SameSite=lax
+set-cookie: _v-visitor-id=yGERjaCKsa-0haFDbnrfh; Path=/; Expires=Thu, 25 Mar 2027 22:33:21 GMT; Max-Age=7776000; Domain=.vercel.com; Secure; SameSite=lax
+set-cookie: _v-visitor-id-renewed=1; Path=/; Expires=Sat, 26 Dec 2026 22:33:21 GMT; Max-Age=86400; Domain=.vercel.com; Secure; SameSite=lax
+strict-transport-security: max-age=31536000; includeSubDomains; preload
+vary: rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch
+x-content-type-options: nosniff
+x-dns-prefetch-control: on
+x-download-options: noopen
+x-frame-options: DENY
+x-matched-path: /precomputed/exp~-empty-/ai-gateway/eyJhbGciOiJIUzI1NiJ9._vz8_Pz8_P78_A.03RU3-kDgZWxVDBmjooKhMUE6QUCmKe28YQXKVM2-tU/models
+x-nextjs-prerender: 1
+x-nextjs-stale-time: 300
+x-pathname: /ai-gateway/models
+x-powered-by: Next.js, Payload
+x-vercel-cache: HIT
+x-vercel-id: fra1::iad1::tsr8w-1798238001790-114d99020df4
+x-xss-protection: 0
+content-length: 3072439
+

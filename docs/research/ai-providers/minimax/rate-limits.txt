@@ -1,0 +1,198 @@
+Rate Limits - MiniMax API Docs
+Documentation Index
+Fetch the complete documentation index at: /docs/llms.txt
+Use this file to discover all available pages before exploring further.
+Skip to main content
+MiniMax API Docs home page[img:light logo] [img:dark logo] 
+Search...
+⌘K
+Contact Sales
+Console
+Console
+Search...
+Navigation
+Using the API
+Rate Limits
+Developer Guides
+API
+M Plan
+Pricing
+Release Notes
+Developer Program
+Using the API
+API Overview
+Rate Limits
+Error Code Reference
+LLM
+Anthropic SDK (Recommended)
+OpenAI SDK
+AI SDK
+Anthropic Messages API
+OpenAI Chat Completions API
+OpenAI Responses API
+Video
+MiniMax-H3
+Image
+MiniMax-H3-ImageNEW
+Speech
+Speech to Text
+Text to Speech
+Async Text to Speech
+Voice Cloning
+Voice Design
+Voice Management
+File
+File Management
+Models
+OpenAI Compatible
+Anthropic Compatible
+Admin API
+Beta
+Overview
+API Key Management
+Account
+Billing
+Legacy APIs
+Video Generation
+Image Generation
+On this page
+Back to top
+Rate limits
+LLM
+Video
+Image
+Speech
+Music
+FAQs
+1. What are rate limits
+2. Why do we have rate limits
+Using the API
+Rate Limits
+Copy pageCopy page
+Rate limits are restrictions that our API imposes on the number of times a user or client can access our services within a specified period of time.
+Copy pageCopy page
+Rate limits
+The rate limits applied to your account depend on the model and interface you use. Specific limits are listed in the tables below; see What are rate limits for metric definitions.
+LLM
+Model
+RPM
+TPM
+MiniMax-M4
+200
+10,000,000
+MiniMax-M4-Highspeed
+MiniMax-M4
+US Hosting (by partners)
+MiniMax-M4-Highspeed
+US Hosting (by partners)
+MiniMax-M3.1-Flash
+MiniMax-M3
+DeepSeek-Flash
+Video
+API            
+Model                        
+RPM  
+Max inflight tasks  
+Video Generation
+Hailuo series
+20
+—
+Video Generation V2
+MiniMax-H3
+300
+30
+Image
+API                  
+Model                
+RPM        
+TPM        
+IPM        
+Text-to-Image / Image Edit
+MiniMax-H3-Image
+——
+——
+1000
+Text-to-Image / Image Edit
+MiniMax-H3-Image-Highspeed
+——
+——
+1000
+H3-Image-Context-IR
+MiniMax-H3-Image
+200
+——
+——
+Image Generation
+image-01
+image-01-live
+10
+60
+——
+IPM (Images Per Minute) is the maximum number of images that can be generated per minute. MiniMax-H3-Image and MiniMax-H3-Image-Highspeed each have their own IPM quota; Text-to-Image and Image Edit with the same model share that model’s quota, and each request counts as n images.
+Speech
+API                  
+Model                
+RPM        
+CONN
+TPM
+T2A
+speech-2.8-turbo/hd
+speech-2.6-turbo/hd
+speech-02-turbo/hd
+60
+——
+——
+Voice Cloning
+——
+60
+——
+——
+Voice Design
+——
+20
+——
+——
+Speech to Text
+asr-1.0
+——
+2
+30,000
+Speech to Text is available to paid accounts only and is not accessible on the free tier. The TPM quota counts audio seconds as tokens — it caps how many seconds of audio can be transcribed per minute.
+Music
+API                  
+Model                
+RPM        
+CONN              
+Music Generation
+music-3.0 
+ music-2.6 
+ music-cover
+120
+20
+As of August 20, 2026, the Music Generation API is no longer available to new users. The rate limits above apply only to existing paying users who retain access.
+FAQs
+1. What are rate limits
+Rate limits cap how much traffic an account can send over a given window or run concurrently at the same time. Depending on the modality and endpoint, MiniMax APIs enforce one or more of the following limits:
+RPM (Requests Per Minute): Maximum number of requests allowed per minute.
+TPM (Tokens Per Minute): Maximum number of tokens processed per minute (input + output tokens for text models, or audio seconds where noted).
+IPM (Images Per Minute): Maximum number of images generated per minute; each request counts as n images.
+CONN / Max inflight tasks: Maximum number of concurrent connections or tasks running in parallel at the same time.
+For example: If your account has a limit of 120 RPM, it means your account can send up to 120 requests per minute.
+2. Why do we have rate limits
+Rate limits are a common practice for APIs and are implemented for several reasons:
+Preventing abuse and misuse: Rate limits help protect the API from malicious or excessive usage. For example, they prevent users from overloading the API with excessive calls in an attempt to cause an overload or service disruption. By setting rate limits, such malicious activities can be avoided.
+Ensuring fair access: Rate limits ensure that everyone can access the API fairly. They prevent scenarios where one person or organization makes an excessive number of requests, potentially leading to unequal resource allocation for other users. By limiting the number of requests a single user can make, it ensures that the majority of users have the opportunity to access the API without experiencing performance slowdowns.
+Maintaining a consistent experience: By enforcing rate limits, MiniMax helps ensure a smooth and consistent experience for all users.
+If the current rate limits do not meet your needs, you can contact our business team via email：api@minimax.io
+API Overview
+Error Code Reference
+MiniMax API Docs home page[img:light logo] [img:dark logo] 
+discordxlinkedingithub
+Model
+MiniMax M3.1 FlashMiniMax M3MiniMax H3MiniMax Speech 2.8MiniMax Music 3.0
+Product
+MiniMax CodeMiniMax DesignMiniMax Audio
+API Platform
+Developer DocsM Plan SubscriptionPricingConsole LoginStatus
+Company
+About UsNewsInvestor RelationsCareers

@@ -1,0 +1,33 @@
+HTTP/2 301 
+server: nginx/1.20.1
+date: Fri, 25 Dec 2026 22:20:35 GMT
+content-type: text/html
+content-length: 169
+location: https://docs.sambanova.ai/docs/en/get-started/rate-limits
+strict-transport-security: max-age=63072000; includeSubDomains
+
+HTTP/2 404 
+server: nginx/1.20.1
+date: Fri, 25 Dec 2026 22:20:36 GMT
+content-type: text/html; charset=utf-8
+cache-control: no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0
+cf-cache-status: EXPIRED
+cf-ray: a6fb3be61d2249ec-SJC
+content-security-policy: worker-src 'self' blob:; object-src 'none'; base-uri 'self'; upgrade-insecure-requests; frame-ancestors 'self' https://dashboard.mintlify.com https://app.mintlify.com; form-action 'self'; default-src 'self' https:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https:; font-src 'self' data: https:; media-src 'self' data: blob: https:; frame-src 'self' blob: https:; connect-src 'self' data: https: wss:;
+expires: 0
+link: </docs/_mintlify/assets/index-v9bKLczP.css?dpl=dpl_E38ZuHQCkRbooLxjqgZPcPLHxeLw>; rel=preload; as=style; crossorigin, </docs/_mintlify/assets/index-DKWuLzTV.js?dpl=dpl_E38ZuHQCkRbooLxjqgZPcPLHxeLw>; rel=modulepreload; crossorigin; fetchpriority=low, </docs/_mintlify/assets/fonts/inter/Inter-latin.woff2>; rel=preload; as=font; type=font/woff2; crossorigin, </docs/llms.txt>; rel="llms-txt", </docs/llms-full.txt>; rel="llms-full-txt", </docs/.well-known/api-catalog>; rel="api-catalog", </docs/.well-known/mcp/server-card.json>; rel="mcp-server-card", </docs/.well-known/agent-card.json>; rel="agent-card", </docs/.well-known/agent-skills/index.json>; rel="agent-skills", </docs/en/get-started/rate-limits.md>; rel="alternate"; type="text/markdown"
+pragma: no-cache
+server-timing: data;dur=81, render;dur=12, total;dur=102
+vary: accept, accept-encoding, User-Agent
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-llms-txt: /docs/llms.txt
+x-mint-proxy-version: 1.0.0-prod
+x-mintlify-client-version: 0.0.4616
+x-served-version: dpl_E38ZuHQCkRbooLxjqgZPcPLHxeLw
+x-vercel-cache: MISS
+x-vercel-id: sfo1:sfo1:iad1::iad1::6sfnl-1798237236158-98d11bcebb12
+x-vercel-project-id: prj_qLbcBKz7xH7FMLPokJgiafgACigN
+x-version: dpl_E38ZuHQCkRbooLxjqgZPcPLHxeLw
+strict-transport-security: max-age=63072000; includeSubDomains
+

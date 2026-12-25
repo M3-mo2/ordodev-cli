@@ -1,0 +1,200 @@
+Documentation Map | AI/ML API Documentation
+For the complete documentation index, see llms.txt. Markdown versions of documentation pages are available by appending .md to page URLs.
+Skip to content
+AI/ML API Documentation
+⌘Ctrlk
+API KeyModelsPlaygroundGitHubGet Support
+More
+AI/ML API Documentation
+Quickstart
+Documentation Map
+Quickstart
+MCP
+CLI
+Agent skills
+Supported SDKs
+Toolbox
+API REFERENCES
+🟡Service Endpoints
+All Model IDs
+Text Models (LLM)
+Image Models
+Video Models
+Music Models
+Voice/Speech Models
+Realtime Models
+3D-Generating Models
+Vision Models
+Embedding Models
+Decision Models
+FAQ
+How can I work with my API keys?
+Can I use API in Python?
+Can I use API in NodeJS?
+How to use the Free Tier?
+Are my requests cropped?
+Can I call API in the asynchronous mode?
+OpenAI SDK doesn't work?
+Use Cases
+Create Images: Illustrate an Article
+Animate Images: A Children’s Encyclopedia
+Create a 3D Model from an Image
+Create a Looped GIF for a Web Banner
+Find Relevant Answers: Semantic Search with Text Embeddings
+Summarize Websites with AI-Powered Chrome Extension
+Capabilities
+Completion and Chat Completion
+Streaming Mode
+Realtime Sessions
+Code Generation
+Function Calling
+Messages and Responses APIs
+Vision in Text Models
+Web Search
+Batch Processing
+Webhooks
+Request Tracing and Cost Headers
+Sandbox Mode
+Safety Guidance
+📞Contact Sales
+Errors and Messages
+General Info
+Errors with status code 4xx
+Errors with status code 5xx
+Glossary
+Concepts
+Integrations
+Our Integration List
+Agno
+Aider
+AiSOC
+⚛️Atomic Agent
+AutoGPT
+Browser Use
+Cline
+Claude Code
+continue.dev
+Dify
+ElizaOS
+Goose
+GPT Researcher (gptr)
+Hermes
+Hermes Desktop
+Kilo Code
+LangChain
+Langflow
+LiteLLM
+Make
+Manus
+Marvin
+models.dev
+Money Printer Turbo
+⭐n8n
+Oh My Pi
+OmniRoute
+OpenClaude
+🦞OpenClaw AI/ML
+OpenCodex
+RAGFlow
+rea-video
+Roo Code
+SillyTavern
+Toolhouse
+ZCode
+Zero
+Powered by GitBook
+ On this page
+Copy
+On this page
+Quickstart
+Documentation Map
+Map of the AI/ML API docs: find the model for a task and open its API reference. One API key, OpenAI-compatible base URL https://api.aimlapi.com/v1.
+This page helps you quickly find the right AI model for your task.
+Open the API reference and copy a working example to integrate it into your code in minutes.
+Trending Models
+[img:Cover] 
+Pro-Grade Image Model
+[img:Cover] 
+Frontier AI Reasoning Model
+[img:Cover] 
+Fast Video Generation
+Start with this code block
+🚀 Setup guide
+🧩 SDKs
+▶️ Run in Playground
+Select the model by its Task, by its Developer or by the supported Capabilities:
+If you've already made your choice and know the model ID, use the Search panel on your right.
+Models by TASK
+Models by DEVELOPER
+Text Models by CAPABILITY
+Text Models (LLM)Image ModelsVideo ModelsMusic ModelsVoice/Speech Models3D-Generating ModelsVision ModelsEmbedding Models
+Alibaba Cloud: Text/Chat Image Video Text-to-Speech Embedding
+Anthracite: Text/Chat
+Anthropic: Text/Chat Embedding
+Assembly AI: Speech-To-Text
+Baidu: Text/Chat
+ByteDance: Text/Chat Image Video
+Cohere: Text/Chat
+DeepSeek: Text/Chat
+Deepgram: Speech-To-Text Text-to-Speech
+ElevenLabs: Text-to-Speech Voice Chat Music
+Flux: Image
+Google: Text/Chat Image Video Music Vision(OCR) Embedding
+Gryphe: Text/Chat
+Hume AI: Text-to-Speech
+Inworld: Text-to-Speech
+Kling AI: Image Video
+Krea: Video
+LTXV: Video
+Meta: Text/Chat
+Microsoft: Text-to-Speech
+MiniMax: Text/Chat Video Music Voice-Chat
+Mistral AI: Text/Chat Vision(OCR)
+Moonshot: Text/Chat
+NousResearch: Text/Chat
+NVIDIA: Text/Chat
+OpenAI: Text/Chat Image Speech-To-Text Embedding
+Perplexity: Text/Chat
+PixVerse: Video
+RecraftAI: Image
+Reve: Image
+Runway: Video
+Sber AI: Video
+Stability AI: Image Music 3D-Generation
+StepFun: Text/Chat
+Tencent: Image Video 3D
+VEED: Video
+xAI: Text/Chat Image Video
+Zhipu: Text/Chat
+Completion and Chat CompletionStreaming ModeCode GenerationThinking / ReasoningFunction CallingVision in Text ModelsWeb Search
+Going Deeper
+Use more text model capabilities in your project:
+📖 ​Completion and Chat Completion
+📖 Function Calling
+📖 Streaming Mode
+📖 Vision in Text Models (Image-to-Text)
+📖 Code Generation
+📖 Thinking / Reasoning
+📖 Web Search
+Miscellaneous:
+🔗 Integrations
+📗 Glossary
+⚠️ Errors and Messages
+❓ FAQ ​
+Learn more about developer-specific features:
+📖 Features of Anthropic Models
+NextQuickstart
+Last updated 1 month ago
+Was this helpful?
+Was this helpful?
+Copy
+from openai import OpenAI
+client = OpenAI(
+base_url="https://api.aimlapi.com/v1",
+api_key="<YOUR_AIMLAPI_KEY>",
+)
+response = client.chat.completions.create(
+model="gpt-4o",
+messages=[{"role": "user", "content": "Write a one-sentence story about numbers."}]
+)
+print(response.choices[0].message.content)

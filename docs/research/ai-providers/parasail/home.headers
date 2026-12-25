@@ -1,0 +1,26 @@
+HTTP/2 308 
+cache-control: public, max-age=0, must-revalidate
+content-type: application/json
+date: Fri, 25 Dec 2026 22:21:21 GMT
+location: https://www.parasail.io/
+refresh: 0;url=https://www.parasail.io/
+server: Vercel
+strict-transport-security: max-age=63072000
+x-vercel-id: fra1::4b97s-1798237281373-33724205760c
+
+HTTP/2 200 
+accept-ranges: bytes
+access-control-allow-origin: *
+age: 167461
+cache-control: public, max-age=0, must-revalidate
+content-disposition: inline
+content-type: text/html; charset=utf-8
+date: Fri, 25 Dec 2026 22:21:21 GMT
+etag: "df4e260ba82abcc6b484d0b4f54c710a"
+last-modified: Wed, 23 Dec 2026 23:50:19 GMT
+server: Vercel
+strict-transport-security: max-age=63072000
+x-vercel-cache: HIT
+x-vercel-id: fra1::9m72p-1798237281667-c7d56bf5e00c
+content-length: 653362
+

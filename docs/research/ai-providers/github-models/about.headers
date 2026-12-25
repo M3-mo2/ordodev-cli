@@ -1,0 +1,62 @@
+HTTP/2 301 
+access-control-allow-origin: *
+content-security-policy: default-src 'none';connect-src 'self' https://collector.githubapp.com;font-src 'self' data:;img-src 'self' github.com *.github.com *.githubusercontent.com *.githubassets.com data: placehold.it;object-src 'self';script-src 'self' github.com *.github.com *.githubusercontent.com *.githubassets.com 'self' 'sha256-U3LWw3Ab3GkeLl43emMGkOL69tCBBkGDB4UldMshHq0=';script-src-attr 'self';frame-src 'self' github.com *.github.com *.githubusercontent.com *.githubassets.com https://support.github.com;frame-ancestors 'self' github.com *.github.com *.githubusercontent.com *.githubassets.com;style-src 'self' github.com *.github.com *.githubusercontent.com *.githubassets.com 'self' 'unsafe-inline' data:;child-src 'self';manifest-src 'self';upgrade-insecure-requests;base-uri 'self';form-action 'self'
+cross-origin-opener-policy: same-origin
+cross-origin-resource-policy: same-origin
+origin-agent-cluster: ?1
+referrer-policy: no-referrer-when-downgrade
+x-content-type-options: nosniff
+x-dns-prefetch-control: off
+x-download-options: noopen
+x-frame-options: SAMEORIGIN
+x-permitted-cross-domain-policies: none
+x-xss-protection: 0
+cache-control: public, max-age=60
+location: /en/github-models
+content-type: text/html; charset=utf-8
+x-github-backend: Kubernetes
+x-github-request-id: C1BA:14739:10E17369:11F8A3EB:6B2EEC24
+x-github-edge-region: iad
+via: 1.1 varnish, 1.1 varnish
+accept-ranges: bytes
+age: 0
+date: Fri, 25 Dec 2026 22:20:24 GMT
+x-served-by: cache-iad-kcgs7200092-IAD, cache-vie6361-VIE
+x-cache: MISS, MISS
+x-cache-hits: 0, 0
+x-timer: S1798237224.044390,VS0,VE128
+vary: x-user-version, Accept
+strict-transport-security: max-age=31557600
+content-length: 58
+
+HTTP/2 200 
+access-control-allow-origin: *
+content-security-policy: default-src 'none';connect-src 'self' https://collector.githubapp.com;font-src 'self' data:;img-src 'self' github.com *.github.com *.githubusercontent.com *.githubassets.com data: placehold.it;object-src 'self';script-src 'self' github.com *.github.com *.githubusercontent.com *.githubassets.com 'self' 'sha256-U3LWw3Ab3GkeLl43emMGkOL69tCBBkGDB4UldMshHq0=';script-src-attr 'self';frame-src 'self' github.com *.github.com *.githubusercontent.com *.githubassets.com https://support.github.com;frame-ancestors 'self' github.com *.github.com *.githubusercontent.com *.githubassets.com;style-src 'self' github.com *.github.com *.githubusercontent.com *.githubassets.com 'self' 'unsafe-inline' data:;child-src 'self';manifest-src 'self';upgrade-insecure-requests;base-uri 'self';form-action 'self'
+cross-origin-opener-policy: same-origin
+cross-origin-resource-policy: same-origin
+origin-agent-cluster: ?1
+referrer-policy: no-referrer-when-downgrade
+x-content-type-options: nosniff
+x-dns-prefetch-control: off
+x-download-options: noopen
+x-frame-options: SAMEORIGIN
+x-permitted-cross-domain-policies: none
+x-xss-protection: 0
+cache-control: public, max-age=60
+x-powered-by: Next.js
+content-type: text/html; charset=utf-8
+x-github-backend: Kubernetes
+x-github-request-id: 925E:20ED42:11B2E90C:12C986BE:6B2EEC26
+x-github-edge-region: iad
+via: 1.1 varnish, 1.1 varnish
+accept-ranges: bytes
+age: 0
+date: Fri, 25 Dec 2026 22:20:24 GMT
+x-served-by: cache-iad-kcgs7200143-IAD, cache-vie6361-VIE
+x-cache: MISS, MISS
+x-cache-hits: 0, 0
+x-timer: S1798237224.189478,VS0,VE213
+vary: x-user-version, accept, Accept-Encoding
+strict-transport-security: max-age=31557600
+content-length: 44711
+

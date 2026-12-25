@@ -1,0 +1,46 @@
+HTTP/2 307 
+age: 11402
+cache-control: no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0
+cf-cache-status: HIT
+cf-ray: a6fb4445bbd14a14-FRA
+content-security-policy: worker-src 'self' blob:; object-src 'none'; base-uri 'self'; upgrade-insecure-requests; frame-ancestors 'self' https://dashboard.mintlify.com https://app.mintlify.com; form-action 'self'; default-src 'self' https:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https:; font-src 'self' data: https:; media-src 'self' data: blob: https:; frame-src 'self' blob: https:; connect-src 'self' data: https: wss:;
+content-type: text/plain; charset=UTF-8
+date: Fri, 25 Dec 2026 22:26:19 GMT
+expires: 0
+link: </llms.txt>; rel="llms-txt", </llms-full.txt>; rel="llms-full-txt", </.well-known/api-catalog>; rel="api-catalog", </.well-known/mcp/server-card.json>; rel="mcp-server-card", </.well-known/agent-card.json>; rel="agent-card", </.well-known/agent-skills/index.json>; rel="agent-skills", </api-reference/rate-limit.md>; rel="alternate"; type="text/markdown"
+location: https://z.ai/manage-apikey/rate-limits
+pragma: no-cache
+server: Vercel
+server-timing: data;dur=557, total;dur=557
+strict-transport-security: max-age=63072000
+vary: accept, accept-encoding, User-Agent
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-llms-txt: /llms.txt
+x-mint-proxy-version: 1.0.0-prod
+x-mintlify-client-version: 0.0.4616
+x-served-version: dpl_FWAdMCowogPJkHdeXk6sf9MZRwSC
+x-vercel-cache: MISS
+x-vercel-id: fra1:bom1:iad1::iad1::zrb89-1798237579139-420f59dd0015
+x-vercel-project-id: prj_yXOeaGKuDidfrNqkveqTlVxPRlX9
+x-version: dpl_FWAdMCowogPJkHdeXk6sf9MZRwSC
+
+HTTP/1.1 200 OK
+Date: Fri, 25 Dec 2026 22:26:20 GMT
+Content-Type: text/html; charset=utf-8
+Content-Length: 162820
+Connection: keep-alive
+Vary: Accept-Encoding
+Set-Cookie: acw_tc=0a094ec417982375799644803e638b885dfd43e514b0cec27607a2f5f9fc78;path=/;HttpOnly;Max-Age=1800
+Vary: Accept-Encoding
+set-cookie: NEXT_LOCALE=en; Path=/; SameSite=lax
+x-middleware-rewrite: /en/manage-apikey/rate-limits
+Vary: rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch, Accept-Encoding
+x-nextjs-cache: HIT
+x-nextjs-prerender: 1
+x-nextjs-prerender: 1
+x-nextjs-stale-time: 300
+X-Powered-By: Next.js
+Cache-Control: s-maxage=31536000
+ETag: "bpgn26ilwh3grc"
+

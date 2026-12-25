@@ -1,0 +1,23 @@
+HTTP/2 301 
+date: Fri, 25 Dec 2026 22:20:23 GMT
+content-length: 0
+location: /pricing/
+content-security-policy: frame-ancestors 'none'; base-uri 'self'; object-src 'none'
+referrer-policy: strict-origin-when-cross-origin
+x-content-type-options: nosniff
+vary: accept-encoding
+server: cloudflare
+cf-ray: a6fb3b970e97deac-PRG
+
+HTTP/2 200 
+date: Fri, 25 Dec 2026 22:20:23 GMT
+content-type: text/html
+cf-cache-status: HIT
+cache-control: no-store
+vary: accept-encoding
+content-security-policy: frame-ancestors 'none'; base-uri 'self'; object-src 'none'
+referrer-policy: strict-origin-when-cross-origin
+x-content-type-options: nosniff
+server: cloudflare
+cf-ray: a6fb3b972ee3deac-PRG
+

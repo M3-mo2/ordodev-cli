@@ -1,0 +1,27 @@
+HTTP/2 301 
+date: Fri, 25 Dec 2026 22:20:34 GMT
+location: /admin/billing-usage/usage-limits
+server: Netlify
+strict-transport-security: max-age=31536000
+x-nf-request-id: 01MAQMN90JTBSP4S5EJ7X5TBVC
+content-length: 0
+
+HTTP/2 200 
+age: 220680
+cache-control: public,max-age=0,must-revalidate
+cache-status: "Netlify Edge"; hit; ttl=31315320
+content-type: text/html; charset=utf-8
+date: Fri, 25 Dec 2026 22:20:34 GMT
+etag: W/"bsjr5zbeo86qsy"
+netlify-vary: query=__nextDataReq|_rsc, header=x-nextjs-data|x-next-debug-logging|next-router-prefetch|next-router-segment-prefetch|next-router-state-tree|next-url|rsc|accept-encoding, cookie=__prerender_bypass|__next_preview_data
+server: Netlify
+strict-transport-security: max-age=31536000
+vary: rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch, Accept-Encoding
+x-content-type-options: nosniff
+x-middleware-rewrite: /en/admin/billing-usage/usage-limits
+x-nextjs-date: Wed, 23 Dec 2026 09:04:11 GMT
+x-nextjs-prerender: 1, 1
+x-nextjs-stale-time: 300
+x-nf-request-id: 01MAQMN90YKJA9PD1KBS6NJNBG
+x-powered-by: Next.js
+

@@ -1,0 +1,27 @@
+HTTP/2 301 
+cache-control: public, max-age=0, must-revalidate
+content-type: application/json
+date: Fri, 25 Dec 2026 22:20:49 GMT
+location: https://www.hyperbolic.ai/pricing
+server: Vercel
+strict-transport-security: max-age=63072000
+x-vercel-id: fra1::9sdjq-1798237249606-1a7115e9bec5
+
+HTTP/2 404 
+accept-ranges: bytes
+access-control-allow-origin: *
+age: 173704
+cache-control: public, max-age=0, must-revalidate
+content-disposition: inline; filename="404"
+content-type: text/html; charset=utf-8
+date: Fri, 25 Dec 2026 22:20:49 GMT
+etag: "8604a7d0f7cbbec0db31016dd744f737"
+last-modified: Wed, 23 Dec 2026 22:05:44 GMT
+server: Vercel
+strict-transport-security: max-age=63072000
+x-matched-path: /404
+x-next-error-status: 404
+x-vercel-cache: HIT
+x-vercel-id: fra1::6vgsn-1798237249673-f93b61e615ca
+content-length: 98224
+

@@ -1,0 +1,284 @@
+Supported Models - GroqDocs
+[img:Groq] 
+DocsLogin
+Playground
+API Keys
+Dashboard
+Docs
+Log In
+Documentation
+DocsAPI Reference
+Search
+Docs
+Getting Started
+OverviewQuickstartModelsOpenAI CompatibilityResponses APIRate LimitsTemplatesAPI Reference
+Core Features
+Text GenerationSpeech to TextText to SpeechOrpheusOCR and Image RecognitionReasoningContent ModerationStructured OutputsPrompt Caching
+Tools & Integrations
+Tool UseOverviewGroq Built-In ToolsCode ExecutionBrowser Search (GPT OSS Models)Remote Tools and MCPConnectorsLocal Tool CallingIntegrations CatalogCoding with GroqFactory DroidOpenCodeKilo CodeRoo CodeCline
+Guides
+Prompting GuideBasicsPatternsModel MigrationAssistant Message Prefilling
+Service Tiers
+Service TiersPerformance TierFlex ProcessingBatch Processing
+Advanced
+LoRA Inference
+Production Readiness
+Production ChecklistOptimizing LatencySecurity OnboardingPrometheus Metrics
+Account and Console
+Spend LimitsProjectsModel PermissionsBilling FAQsYour Data
+Developer Resources
+SDK LibrariesGroq BadgeDeveloper CommunityOpenBenchError CodesChangelog
+Legal
+Policies & Notices
+Search
+DocsAPI Reference
+Getting Started
+Overview
+Quickstart
+Models
+OpenAI Compatibility
+Responses API
+Rate Limits
+Templates
+API Reference
+Core Features
+Text Generation
+Speech to Text
+Text to Speech
+Orpheus
+OCR and Image Recognition
+Reasoning
+Content Moderation
+Structured Outputs
+Prompt Caching
+Tools & Integrations
+Tool Use
+Overview
+Groq Built-In Tools
+Code Execution
+Browser Search (GPT OSS Models)
+Remote Tools and MCP
+Connectors
+Local Tool Calling
+Integrations Catalog
+Coding with Groq
+Factory Droid
+OpenCode
+Kilo Code
+Roo Code
+Cline
+Guides
+Prompting Guide
+Basics
+Patterns
+Model Migration
+Assistant Message Prefilling
+Service Tiers
+Service Tiers
+Performance Tier
+Flex Processing
+Batch Processing
+Advanced
+LoRA Inference
+Production Readiness
+Production Checklist
+Optimizing Latency
+Security Onboarding
+Prometheus Metrics
+Account and Console
+Spend Limits
+Projects
+Model Permissions
+Billing FAQs
+Your Data
+Developer Resources
+SDK Libraries
+Groq Badge
+Developer Community
+OpenBench
+Error Codes
+Changelog
+Legal
+Policies & Notices
+Supported Models
+Copy page
+Explore all available models on GroqCloud.
+Featured Models
+[img:OpenAI GPT-OSS 120B icon] 
+OpenAI GPT-OSS 120B
+GPT-OSS 120B is OpenAI's flagship open-weight language model with 120 billion parameters, built in browser search and code execution, and reasoning capabilities.
+Token Speed
+~500 tps
+Modalities
+Capabilities
+Production Models
+Note: Production models are intended for use in your production environments. They meet or exceed our high standards for speed, quality, and reliability. Read more here.
+MODEL ID
+SPEED
+(T/SEC)
+PRICE PER
+1M TOKENS
+RATE LIMITS
+(DEVELOPER PLAN)
+CONTEXT WINDOW
+(TOKENS)
+MAX
+COMPLETION TOKENS
+MAX FILE
+SIZE
+[img:Meta] Llama 3.1 8BEnterprise
+llama-3.1-8b-instant
+560
+ContactSales
+ContactSales
+131,072
+131,072
+-
+[img:Meta] Llama 3.3 70BEnterprise
+llama-3.3-70b-versatile
+280
+ContactSales
+ContactSales
+131,072
+32,768
+-
+[img:OpenAI] GPT OSS 120B
+openai/gpt-oss-120b
+500
+$0.33 input$0.71 output
+250K TPM1K RPM
+131,072
+65,536
+-
+[img:OpenAI] GPT OSS 20B
+openai/gpt-oss-20b
+1000
+$0.17 input$0.36 output
+250K TPM1K RPM
+131,072
+65,536
+-
+[img:OpenAI] Whisper
+whisper-large-v3
+-
+$0.111 per hour
+200K ASH300 RPM
+-
+-
+100 MB
+[img:OpenAI] Whisper Large V3 Turbo
+whisper-large-v3-turbo
+-
+$0.04 per hour
+400K ASH400 RPM
+-
+-
+100 MB
+Preview Models
+Note: Preview models are intended for evaluation purposes only and should not be used in production environments as they may be discontinued at short notice. Read more about deprecations here.
+MODEL ID
+SPEED
+(T/SEC)
+PRICE PER
+1M TOKENS
+RATE LIMITS
+(DEVELOPER PLAN)
+CONTEXT WINDOW
+(TOKENS)
+MAX
+COMPLETION TOKENS
+MAX FILE
+SIZE
+[img:Canopy Labs] Canopy Labs Orpheus Arabic Saudi
+canopylabs/orpheus-arabic-saudi
+-
+$40.00 per 1M characters
+50K TPM250 RPM
+4,000
+50,000
+-
+[img:Canopy Labs] Canopy Labs Orpheus V1 English
+canopylabs/orpheus-v1-english
+-
+$22.00 per 1M characters
+50K TPM250 RPM
+4,000
+50,000
+-
+[img:Meta] Llama Prompt Guard 2 22M
+meta-llama/llama-prompt-guard-2-22m
+-
+$0.03 input$0.03 output
+30K TPM100 RPM
+512
+512
+-
+[img:Meta] Prompt Guard 2 86M
+meta-llama/llama-prompt-guard-2-86m
+-
+$0.04 input$0.04 output
+30K TPM100 RPM
+512
+512
+-
+[img:Meta] Muse Spark OpenEnterprise
+meta-models/muse-spark-open
+350
+ContactSales
+ContactSales
+131,072
+131,072
+-
+[img:MiniMaxAI] MiniMax M2.7Enterprise
+minimaxai/minimax-m2.7
+260
+ContactSales
+ContactSales
+196,608
+131,072
+-
+[img:OpenAI] Safety GPT OSS 20B
+openai/gpt-oss-safeguard-20b
+1000
+$0.17 input$0.36 output
+150K TPM1K RPM
+131,072
+65,536
+-
+[img:Alibaba Cloud] Qwen/Qwen3.8-27B
+qwen/qwen3.8-27b
+450
+$0.80 input$4.00 output
+250K TPM1K RPM
+131,072
+16,384
+20 MB
+Deprecated Models
+Deprecated models are models that are no longer supported or will no longer be supported in the future. See our deprecation guidelines and deprecated models here.
+Get All Available Models
+Hosted models are directly accessible through the GroqCloud Models API endpoint using the model IDs mentioned above. You can use the https://api.groq.com/openai/v1/models endpoint to return a JSON list of all active models:
+Python
+curl -X GET "https://api.groq.com/openai/v1/models" \
+ -H "Authorization: Bearer $GROQ_API_KEY" \
+ -H "Content-Type: application/json"
+import Groq from "groq-sdk";
+const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
+const getModels = async () => {
+ return await groq.models.list();
+};
+getModels().then((models) => {
+ // console.log(models);
+});
+import requests
+import os
+api_key = os.environ.get("GROQ_API_KEY")
+url = "https://api.groq.com/openai/v1/models"
+headers = {
+ "Authorization": f"Bearer {api_key}",
+ "Content-Type": "application/json"
+}
+response = requests.get(url, headers=headers)
+print(response.json())
+Was this page helpful?
+YesNoSuggest Edits
+On this page
