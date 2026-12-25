@@ -1,0 +1,24 @@
+                                 ▰  OrdoDev  ▰
+
+
+      ╭──────────────────────────────────────────────────────────────────╮
+      │                                                                  │
+      │  Welcome to OrdoDev — your terminal agent for Ordo               │
+      │  • › commands · ? shortcuts · Ctrl+P palette · Ctrl+Q quit       │
+      │  model Ordo · session cli-1a2b · balance 18.50 cr                │
+      │  cwd …/work/ordodev-opentui · 0 / 128k ctx · 0% used             │
+      │                                                                  │
+      ╰──────────────────────────────────────────────────────────────────╯
+      ╭──────────────────────────────────────────────────────────────────╮
+      │ Sessions                                                         │
+      │ › cli-9f3a1c2b إصلاح واجهة Cline … ○ idle · 1m · 14 msg · 18.50 cr
+      │   cli-2af7c2f2 OpenTUI spike pr… ● running · 7m · 8 msg · 18.50 cr
+      │   cli-70b1e4aa Termux proot feas… ✘ error · 1d · 23 msg · 16.20 cr
+      │ ↑↓ move · Enter resume · Esc cancel                              │
+      ╰──────────────────────────────────────────────────────────────────╯
+
+      ────────────────────────────────────────────────────────────────────
+       ›  What can I do for you?
+      ────────────────────────────────────────────────────────────────────
+ Ordo · …/work/ordodev-opentui · 0 / 128k ctx · 0% used ▱▱▱▱ · 18.50 cr
+ ? for shortcuts · / commands · Ctrl+T transcript

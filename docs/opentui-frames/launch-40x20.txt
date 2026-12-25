@@ -1,0 +1,20 @@
+
+                OrdoDev
+
+          OrdoDev 0.18.2 · Ordo
+
+╭──────────────────────────────────────╮
+│                                      │
+│ Welcome to OrdoDev                   │
+│ • › commands · ? shortcuts           │
+│ model Ordo · 18.50 cr                │
+│ session cli-1a2b · idle              │
+│ ctx 0 / 128k ctx · 0% used           │
+│ cwd …/work/ordodev-opentui           │
+│                                      │
+╰──────────────────────────────────────╯
+────────────────────────────────────────
+ ›  What can I do for you?
+────────────────────────────────────────
+ Ordo · ▱▱▱▱ ctx 0% · 18.50 cr
+ ? shortcuts · / cmds · ^C cancel

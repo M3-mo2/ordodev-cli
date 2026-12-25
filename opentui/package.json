@@ -1,0 +1,28 @@
+{
+  "name": "ordodev-opentui-spike",
+  "private": true,
+  "type": "module",
+  "description": "OrdoDev OpenTUI (Cline stack) prototype — isolated spike package",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "demo": "node scripts/run-demo.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@bidiscope/core": "0.1.0",
+    "@opentui/core": "0.9.19",
+    "@opentui/react": "0.9.19",
+    "react": "19.2.0",
+    "react-devtools-core": "7.0.1",
+    "slice-ansi": "7.1.2",
+    "string-width": "7.2.0",
+    "wrap-ansi": "9.0.2",
+    "ws": "8.18.3"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "@types/react": "19.3.4",
+    "esbuild": "0.25.12",
+    "typescript": "5.9.3"
+  }
+}

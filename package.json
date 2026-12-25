@@ -1,6 +1,6 @@
 {
   "name": "ordodev",
-  "version": "0.18.1",
+  "version": "0.18.2",
   "description": "OrdoDev - interactive terminal agent for Ordo",
   "author": "Ordo Labs",
   "license": "MIT",
@@ -30,10 +30,12 @@
     "prepare": "npm run build",
     "dev": "node --experimental-strip-types src/main.ts",
     "test": "vitest run",
+    "audit:ui": "vitest run --config vitest.audit.config.ts",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
     "prepack": "npm run build",
-    "release:check": "node scripts/release-check.mjs"
+    "release:check": "node scripts/release-check.mjs",
+    "opentui:demo": "node opentui/scripts/run-demo.mjs"
   },
   "dependencies": {
     "@bidiscope/core": "^0.1.0",
