@@ -1,0 +1,169 @@
+# OrdoDev OpenTUI UI (v0.19.0, desktop beta)
+
+`ordo` ships two interactive UIs sharing the same headless controller, daemon client,
+command dispatcher, history store, session store, transcript renderer and theme tokens:
+
+- **OpenTUI (default on capable desktops)** — full-screen React 19 app rendered by
+  `@opentui/core` + `@opentui/react` (Cline-inspired launch, chat, palette, mentions,
+  approval, session picker, input editor, RTL Arabic shaping).
+- **Ink v1 (automatic fallback)** — the existing inline/sticky scrollback UI in `src/ui/**`,
+  unchanged for Termux, Node < 26.4, non-TTY/CI, or if the native OpenTUI binary cannot load.
+
+The spike prototype and feasibility notes remain in [`OPENTUI-SPIKE.md`](OPENTUI-SPIKE.md).
+
+## Runtime requirements
+
+| Component | Requirement |
+| --- | --- |
+| Node.js | OpenTUI needs **Node >= 26.4.0** (verified on v26.15.1). Ink fallback keeps install compatibility with Node >= 20. |
+| Native module | `@opentui/core@0.9.19` + its platform package (`@opentui/core-linux-x64`, `darwin-arm64`, `win32-x64`, musl variants, …). There is **no Android/bionic build**, so Termux always uses Ink. |
+| Bundled UI deps | `@opentui/react@0.9.19` and `react@19.2.0` are pinned in `opentui/package.json` and bundled into `dist/opentui/app.mjs`. `dist/` is self-contained except for `@opentui/core` (native binary must resolve at runtime). |
+
+`@opentui/core@0.9.19` is an **optionalDependency** of the root package, so npm skips it on
+unsupported platforms and never fails install. `@opentui/react@0.9.19` + `react@19.2.0`
+(+ `react-devtools-core@7.0.1`, `ws@8.18.3`) are kept in `opentui/package.json` instead of root
+`optionalDependencies` because npm can only install one React major at the root and the Ink v1
+fallback required by the existing 540 tests uses React 18. The OpenTUI bundle bundles React 19
+and `@opentui/react` itself, so published installs only need `@opentui/core` at runtime.
+(TODO Phase 2: either move Ink to React 19/Ink 6+ or publish a dedicated runtime package so the
+nested build deps can be retired.)
+
+Development setup (the build script also auto-runs this if `opentui/node_modules` is missing):
+
+```bash
+npm ci
+npm ci --prefix opentui --ignore-scripts
+npm run build            # tsup + scripts/build-opentui.mjs -> dist/opentui/app.mjs
+```
+
+`dist/opentui/app.mjs` is excluded from the obfuscation step and checked by
+`scripts/check-dist.mjs` (no sourcemaps/tool schemas/source paths).
+
+## Selection and fallback matrix
+
+Selection is implemented in `src/ui/tuiSelect.ts` (pure) and wired through
+`src/ui/tuiRuntime.ts` (`maybeRunOpenTuiWelcome` / `maybeRunOpenTuiApp`). The CLI requires a real
+process TTY (`process.stdin.isTTY && process.stdout.isTTY`) for the default OpenTUI path; fake
+streams in tests stay on Ink.
+
+| Condition | Selected UI | Reason reported by `ordo doctor` |
+| --- | --- | --- |
+| `ORDODEV_TUI=ink` | Ink | `ORDODEV_TUI=ink` |
+| `ORDODEV_TUI=opentui` + capable runtime | OpenTUI | `ORDODEV_TUI=opentui` |
+| `ORDODEV_TUI=opentui` + unsupported runtime | Ink (safe fallback) | fallback reason (node/native/non-TTY/CI) |
+| Interactive TTY, Node >= 26.4, `@opentui/core` loads | **OpenTUI** | `default (Node … >= 26.4.0, native binary loaded)` |
+| Non-TTY / pipe / `-p` print / `--help` / CI | Ink (untouched output) | `non-tty` / `fallback: CI environment` |
+| Termux / Android (`TERMUX_VERSION`, `PREFIX=…com.termux…`, `platform=android`) | Ink | `fallback: Termux/Android (no native OpenTUI binary)` |
+| Node < 26.4.0 | Ink | `fallback: Node … < 26.4.0 required by @opentui/core` |
+| Native binary/import missing or broken | Ink | `fallback: @opentui/core native binary unavailable (…)` |
+
+Run `ordo doctor` to see the active UI, reason, Node version and native binary status:
+
+```text
+[OK]   tui: opentui (active) · reason: default (Node 26.15.1 >= 26.4.0, native binary loaded) · node 26.15.1 · native binary loaded
+```
+
+Fallback errors are caught and logged only when `ORDODEV_DEBUG=1` (never crash the CLI).
+`ORDODEV_TUI=ink` still runs the full Ink suite; `ordo --help`, `--version`, `-p`, pipes and CI
+output are untouched.
+
+## What is wired to the real app
+
+Entry point: `opentui/src/entry.tsx` (`runOpenTuiApp`, `runOpenTuiWelcome`) ->
+`opentui/src/RealApp.tsx` / `opentui/src/WelcomeApp.tsx`.
+
+- **Startup:** `runner.ts` resolves auth; signed out runs the real Telegram device-login flow
+  (`src/cli/deviceLogin.ts`) in the OpenTUI welcome screen (link, device code, spinner/elapsed,
+  refresh/retry, Esc/Ctrl+C cancel, auto-continue when approved). Signed in starts the normal
+  daemon/controller path; OpenTUI subscribes to the same `AgentController` API as Ink.
+- **Streaming chat:** SSE deltas, reasoning ticker, tool rows (`✓/✗/?/spinner` + args + diff),
+  approvals (`once/always/deny`, `y/a/n/d` only when the draft is empty and single-char),
+  context/usage updates, errors → error card, notices, balance/credits, update notice, `/new`
+  and daemon attach sessions. No socket/daemon rewiring.
+- **Input editor:** multi-line composer using `src/ui/composer.ts` (bidi visual rows + caret
+  mapping), cursor/arrows/Home/End, word ops, selection (`Shift+arrows/Home/End`), undo/redo
+  (`Ctrl+Z`, `Ctrl+Shift+Z`/`Ctrl+Y`), kill line/word/start (`Ctrl+K`, `Ctrl+W`, `Ctrl+U` in
+  editor; `Ctrl+U/D` scroll transcript), history (`Up/Down`), bracketed paste → paste chips
+  `[Pasted text #1 +N lines]` with expansion on submit, `… +N lines` overflow, Enter submit /
+  Shift+Enter & Ctrl+J newline, Tab completion/queue while active, Enter steering mid-turn,
+  queue preview / edit-last-queued (`Shift+Left` / `Alt+Up`), mentions and RTL Arabic.
+- **Overlays:** real slash-command registry (`/help`, `/sessions`, `/new`, `/resume`, `/clear`,
+  `/whoami`, `/usage`, `/context [all]` grid, `/logout`, `/quit`), `@` file mention resolver
+  via `src/ui/mentionFs.ts`, real approval panel, real session picker (switch/resume via
+  `/resume <id>` or daemon attach), confirm-logout panel, queued/steering preview.
+- **Transcript/sessions:** real `TranscriptEntry[]` rendered through `src/ui/entryLines.ts`
+  (markdown, grid tables, code fences, diffs, reasoning, tool rows, error cards, `/context`
+  grid, compaction/system notices); ScrollBox with sticky bottom, PgUp/PgDn, Home/End (when
+  draft is empty or `Ctrl+T`), scroll to end, `/clear` (hides current transcript), `/new`.
+- **Exit:** `Ctrl+Q` or idle `Ctrl+C`/`Esc` (no overlay) quits cleanly; while streaming the
+  first `Ctrl+C` arms + interrupts and a second within 1.5s exits (same as Ink). The renderer is
+  destroyed and the terminal restored; daemon shutdown semantics are unchanged. Fatal errors
+  still go through `src/system/errorLog.ts` (`~/.ordodev/logs/error-*.log`).
+
+## Keyboard map
+
+| Key | Action |
+| --- | --- |
+| `Enter` | Submit (while streaming: steer the active turn) |
+| `Shift+Enter`, `Ctrl+J`, `Alt+Enter` | Insert newline |
+| `Tab` | Complete palette/mention; otherwise queue while streaming, send when idle |
+| `Esc` | Close overlay / dismiss mention/palette; interrupt active turn; quit when idle with no overlay |
+| `Ctrl+C` | Idle: quit. Active: first arms + interrupts, second within 1.5s quits |
+| `Ctrl+Q` | Quit immediately |
+| `↑/↓` | History (single-line) / move lines (multi-line) |
+| `←/→`, `Home/End` | Cursor; `Ctrl+A/E` home/end; `Ctrl/Alt+←/→` word ops |
+| `Shift+←/→/↑/↓`, `Shift+Home/End` | Selection (edit replaces selection; paste/delete clears) |
+| `Ctrl+Z`, `Ctrl+Shift+Z` / `Ctrl+Y` | Undo / redo |
+| `Ctrl+K`, `Ctrl+W`, `Ctrl+U` | Kill to line end, previous word, line start |
+| `PgUp/PgDn`, `Ctrl+U/D` | Scroll transcript; `Home/End` scroll when draft empty; `Ctrl+T` top/bottom |
+| `Ctrl+O` / `Ctrl+R` | Toggle expanded entries |
+| `Shift+Left` / `Alt+Up` | Edit last queued message |
+| Approval: `y`, `a`, `n`/`d`, `↑↓←→`, `Enter`, `Esc` | Once / always / deny; select/confirm; Esc interrupts |
+| `Ctrl+P` | Toggle command palette |
+
+## RTL / Arabic / themes
+
+OpenTUI writes cells directly, so the terminal no longer shapes Arabic or applies bidi. The
+entry point therefore defaults `ORDODEV_SHAPING=on` before any layout; the shared
+`src/ui/textLayout.ts` pipeline (`@bidiscope/core` bidi + Arabic shaping) and
+`src/ui/composer.ts` provide shaped, bidi-reordered transcript/input rows and visual caret
+mapping. `ORDODEV_SHAPING=off`, `ORDODEV_BIDI=off`, `ORDODEV_THEME=minimal`,
+`ORDODEV_SCHEME=light|dark`, `ORDODEV_BG=#rrggbb`, `NO_COLOR=1` and `ORDODEV_ASCII=1` are
+honored through the same theme/palette tokens as Ink.
+
+## Build, demo, tests
+
+```bash
+npm run build            # root CLI + OpenTUI bundle + obfuscation + dist check
+npm test                 # 551 tests (Ink + pure OpenTUI selection/model tests)
+npm run test:opentui     # pure OpenTUI tests + PTY/tmux e2e (requires tmux)
+npm run e2e:opentui      # standalone PTY/tmux e2e script
+npm run opentui:demo     # original offline spike demo (opentui/src/demo.tsx)
+CAPTURE_DIR=docs/opentui-frames/phase1 npm run e2e:opentui
+```
+
+The e2e script (`scripts/e2e-opentui.sh`) boots the real OpenTUI bundle with deterministic fake
+controllers (`tests/opentui/fakeApp.mjs`, `tests/opentui/welcomeHarness.mjs`), captures frames
+(launch, palette, mention, reasoning, approval, Arabic+English table/code chat at 80×24 and
+40×20, resize 120×40→40×20→80×24, welcome/login, clean quit/restore) and also boots the real
+`ordo` CLI against `scripts/mock-server.mjs` and `tests/opentui/pendingServer.mjs`. Captured
+frames live in [`opentui-frames/phase1/`](opentui-frames/phase1/).
+
+Probe/startup measurements (`ORDODEV_OPENTUI_PROBE=/tmp/probe.jsonl`, final captured run): first
+frame ~75 ms after renderer boot (~299 ms since process start); streaming ~23–35 fps in tmux
+80×24 during the scripted fake stream (earlier spike runs peaked 40–46 fps). See
+`opentui-frames/phase1/probe.jsonl` for the raw JSONL.
+
+## Remaining gaps (Phase 2 candidates)
+
+- Root `optionalDependencies` currently lists `@opentui/core` only; React 19 + `@opentui/react`
+  are bundled from `opentui/package.json` (see rationale above). Migrating Ink to React 19 or
+  shipping a runtime package would simplify packaging.
+- OpenTUI text selection/clipboard copy is native renderer behavior; custom copy/mouse menus are
+  not built. The transcript is a retained ScrollBox (no terminal scrollback integration).
+- Welcome and chat are two renderer lifetimes (welcome exits, then the TUI opens after daemon
+  setup), same transition timing as Ink; a single lifetime hand-off would remove the brief flash.
+- Cross-platform native binary validation is only exercised on linux-x64 here (darwin/win32/
+  musl packages are installed by npm but unverified on this host). Termux stays Ink-only.
+- Wider editor polish (word-delete forward, persistent multi-line history folding, search in
+  transcript) and a dedicated OpenTUI component snapshot suite would be Phase 2 work.

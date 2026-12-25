@@ -6,7 +6,6 @@ import type { CliServices } from '../context.js';
 import { findCommand } from '../slashCommands.js';
 import { recordAction } from '../../system/actionLog.js';
 import {
-  contextHandler,
   helpHandler,
   logoutHandler,
   sessionsHandler,
@@ -106,19 +105,6 @@ export class CliCommandDispatcher implements CommandDispatcher {
         return {
           lines: [...result.out, ...result.err],
           error: !result.ok,
-        };
-      }
-      case 'context': {
-        const env = this.services.terminal?.env ?? process.env;
-        const width =
-          this.services.terminal?.stdout?.columns ?? process.stdout.columns ?? 80;
-        const ascii = env.ORDODEV_ASCII === '1' || env.ORDODEV_ASCII === 'true';
-        const result = contextHandler(this.getState?.(), args, { width, ascii });
-        return {
-          lines: result.out,
-          error: !result.ok,
-          ...(result.context ? { context: result.context } : {}),
-          ...(result.contextAll ? { contextAll: true } : {}),
         };
       }
       case 'logout': {

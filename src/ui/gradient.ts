@@ -2,7 +2,7 @@
 
 import { splitGraphemes } from './width.js';
 
-export type ColorDepth = 'truecolor' | '256' | 'none';
+export type ColorDepth = 'truecolor' | '256' | '16' | 'none';
 
 export interface Rgb {
   r: number;
@@ -21,8 +21,14 @@ export function resolveColorDepth(
 ): ColorDepth {
   const noColor = env.NO_COLOR !== undefined && env.NO_COLOR !== '';
   if (!isTTY || noColor) return 'none';
+  const term = (env.TERM ?? '').toLowerCase();
+  if (term === 'dumb' || term === 'unknown') return 'none';
   const colorterm = (env.COLORTERM ?? '').toLowerCase();
   if (colorterm === 'truecolor' || colorterm === '24bit') return 'truecolor';
+  if (term === 'linux') return '16';
+  if (term === 'ansi' || term === 'vt100' || term === 'vt220') return '16';
+  if (env.ORDODEV_COLOR_DEPTH === '16') return '16';
+  if (env.ORDODEV_COLOR_DEPTH === '256') return '256';
   return '256';
 }
 
@@ -117,12 +123,29 @@ export function ansi256ToRgb(index: number): Rgb {
   return BASIC_16[safe] ?? { r: 0, g: 0, b: 0 };
 }
 
+function nearestBasic16(rgb: Rgb): number {
+  let best = 0;
+  let bestDist = Number.POSITIVE_INFINITY;
+  BASIC_16.forEach((candidate, index) => {
+    const dr = rgb.r - candidate.r;
+    const dg = rgb.g - candidate.g;
+    const db = rgb.b - candidate.b;
+    const dist = dr * dr * 2 + dg * dg * 4 + db * db;
+    if (dist < bestDist) {
+      bestDist = dist;
+      best = index;
+    }
+  });
+  return best;
+}
+
 export function quantizeColor(color: string, depth: ColorDepth): string | undefined {
   if (depth === 'none') return undefined;
   if (!color.startsWith('#')) return color;
   const rgb = parseHex(color);
   if (!rgb) return color;
   if (depth === 'truecolor') return rgbToHex(rgb);
+  if (depth === '16') return rgbToHex(BASIC_16[nearestBasic16(rgb)]!);
   return rgbToHex(ansi256ToRgb(rgbToAnsi256(rgb)));
 }
 
@@ -204,9 +227,14 @@ export function shimmerSegments(
 
 export function ansiColorCode(hex: string, depth: ColorDepth, background = false): string | undefined {
   if (depth === 'none') return undefined;
-  const prefix = background ? 48 : 38;
   const rgb = parseHex(hex);
   if (!rgb) return undefined;
+  if (depth === '16') {
+    const index = nearestBasic16(rgb);
+    if (index < 8) return String((background ? 40 : 30) + index);
+    return String((background ? 100 : 90) + (index - 8));
+  }
+  const prefix = background ? 48 : 38;
   if (depth === 'truecolor') return `${prefix};2;${rgb.r};${rgb.g};${rgb.b}`;
   return `${prefix};5;${rgbToAnsi256(rgb)}`;
 }

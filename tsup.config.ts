@@ -9,6 +9,7 @@ export default defineConfig({
   clean: true,
   sourcemap: false,
   splitting: true,
+  external: ['@opentui/core'],
   banner: {
     js: '#!/usr/bin/env node',
   },

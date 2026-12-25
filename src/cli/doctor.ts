@@ -16,6 +16,8 @@ import { displayModel } from '../core/modelLabel.js';
 import { resolveShellCandidates } from '../system/nodeProcessRunner.js';
 import { resolveTempDir } from '../tools/toolOutput.js';
 import { resolveStickyFooter } from '../ui/terminalSupport.js';
+import { resolveTextRenderPolicy } from '../ui/textLayout.js';
+import { detectTuiRuntime, formatTuiDoctorDetail } from '../ui/tuiSelect.js';
 import type { CliServices } from './context.js';
 import type { HandlerResult } from './commands/handlers.js';
 
@@ -324,6 +326,27 @@ export async function buildDoctorReport(
     detail: `tty: ${tty ? 'yes' : 'no'} · size: ${columns || '?'}x${rows || '?'} · color: ${colorDepth(
       env,
     )} · sticky footer: ${sticky ? 'on' : 'off'}`,
+  });
+
+  {
+    const policy = resolveTextRenderPolicy(env);
+    checks.push({
+      name: 'text',
+      status: 'OK',
+      detail: `shaping: ${policy.shaping ? 'on' : 'off'} · bidi: ${policy.softwareBidi ? 'software' : 'native'} · reason: ${policy.reason}${env.ORDODEV_SHAPING ? ' · ORDODEV_SHAPING=' + env.ORDODEV_SHAPING : ''}`,
+    });
+  }
+
+  const tuiInfo = await detectTuiRuntime({
+    env,
+    isTTY: Boolean(process.stdin.isTTY && process.stdout.isTTY),
+    nodeVersion: process.versions.node ?? process.version,
+    platform: process.platform,
+  });
+  checks.push({
+    name: 'tui',
+    status: 'OK',
+    detail: formatTuiDoctorDetail(tuiInfo),
   });
 
   checks.push(await checkNetwork(services, { ...options, env }));

@@ -17,9 +17,15 @@ Installs two command aliases: **`ordo`** and **`ordodev`** (the old `od` alias c
 
 **Requirements**
 
-- **Node.js >= 20** (Node 20 LTS or Node 22 are tested in CI).
+- **Node.js >= 20** for the CLI and Ink fallback (Node 20/22/26 are tested in CI).
+- **OpenTUI desktop TUI** (default on a capable interactive TTY) needs **Node >= 26.4** and the
+  optional `@opentui/core` native binary; otherwise OrdoDev automatically falls back to Ink
+  (Termux/Android, non-TTY/CI, older Node or missing native module). See [`docs/OPENTUI.md`](docs/OPENTUI.md)
+  and `ordo doctor`. Force a UI with `ORDODEV_TUI=opentui|ink`.
 - A colour TTY is recommended for the interactive UI; `-p` and non-TTY output work without one.
-- `@napi-rs/keyring` is an optional dependency. If the native OS keychain is unavailable, credentials fall back automatically to `~/.ordodev/credentials.json` (AES-256-GCM encrypted, mode `600`).
+- `@napi-rs/keyring` and `@opentui/core` are optional dependencies. If the native OS keychain is
+  unavailable, credentials fall back automatically to `~/.ordodev/credentials.json`
+  (AES-256-GCM encrypted, mode `600`).
 
 **Termux (Android)**
 
@@ -46,6 +52,16 @@ Non-interactive one-shot prompts for scripts:
 ```bash
 ordo -p "summarize README.md"
 ```
+
+### OpenTUI desktop UI (v0.19.0)
+
+On desktops running Node >= 26.4 with the native OpenTUI binary, `ordo` now opens a full-screen
+Cline-inspired OpenTUI interface by default: launch/home, real streaming chat/tools/approvals,
+slash command palette, `@file` mentions, session picker, multi-line composer with paste chips,
+selection/undo/word ops, Arabic RTL shaping + bidi caret mapping, and clean terminal restore.
+Set `ORDODEV_TUI=ink` to force the classic inline UI; all other environments fall back
+automatically. `ordo doctor` shows the active TUI and why. Details, keyboard map, fallback
+matrix, frame snapshots and e2e instructions: [`docs/OPENTUI.md`](docs/OPENTUI.md).
 
 ### Update notice
 

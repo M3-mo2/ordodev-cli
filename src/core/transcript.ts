@@ -247,3 +247,139 @@ export function entryStableKey(entry: TranscriptEntry): string {
   if (entry.noticeKey) return `n:${entry.noticeKey}`;
   return `i:${entry.id}`;
 }
+
+
+/**
+ * Incremental transcript dedupe projection. Reuses a prefix snapshot for
+ * streaming tail replacements/appends so per-delta bookkeeping is O(tail)
+ * instead of rescanning the full transcript.
+ */
+export class TranscriptProjection {
+  private source: readonly TranscriptEntry[] = [];
+  private deduped: TranscriptEntry[] = [];
+  private indexByKey = new Map<string, number>();
+  private prefixSnapshot: {
+    length: number;
+    deduped: TranscriptEntry[];
+    indexByKey: Map<string, number>;
+  } | null = null;
+
+  private static build(entries: readonly TranscriptEntry[]): {
+    deduped: TranscriptEntry[];
+    indexByKey: Map<string, number>;
+  } {
+    const out = dedupeTranscriptEntries(entries);
+    const indexByKey = new Map<string, number>();
+    out.forEach((entry, index) => {
+      for (const key of entryIdentityKeys(entry)) indexByKey.set(key, index);
+    });
+    return { deduped: out, indexByKey };
+  }
+
+  private fullSync(entries: readonly TranscriptEntry[]): TranscriptEntry[] {
+    const built = TranscriptProjection.build(entries);
+    const previous = { length: this.source.length, deduped: this.deduped, indexByKey: this.indexByKey };
+    this.source = entries;
+    this.deduped = built.deduped;
+    this.indexByKey = built.indexByKey;
+    this.prefixSnapshot =
+      entries.length > 0
+        ? TranscriptProjection.snapshotWithPrefix(entries)
+        : null;
+    void previous;
+    return this.deduped;
+  }
+
+  private static snapshotWithPrefix(entries: readonly TranscriptEntry[]): {
+    length: number;
+    deduped: TranscriptEntry[];
+    indexByKey: Map<string, number>;
+  } {
+    const length = entries.length - 1;
+    const built = TranscriptProjection.build(entries.slice(0, length));
+    return { length, deduped: built.deduped, indexByKey: built.indexByKey };
+  }
+
+  private applyTail(
+    base: { deduped: TranscriptEntry[]; indexByKey: Map<string, number> },
+    entries: readonly TranscriptEntry[],
+    start: number,
+  ): { deduped: TranscriptEntry[]; indexByKey: Map<string, number> } {
+    const out = base.deduped.slice();
+    const indexByKey = new Map(base.indexByKey);
+    for (let index = start; index < entries.length; index += 1) {
+      const entry = entries[index]!;
+      const keys = entryIdentityKeys(entry);
+      let target: number | undefined;
+      for (const key of keys) {
+        const found = indexByKey.get(key);
+        if (found !== undefined) {
+          target = found;
+          break;
+        }
+      }
+      if (target === undefined) {
+        target = out.length;
+        out.push(entry);
+      } else {
+        out[target] = entry;
+      }
+      for (const key of keys) indexByKey.set(key, target);
+    }
+    // Collapse adjacent duplicate notices at the tail (prefix is already collapsed).
+    if (out.length >= 2 && isSameNoticeEntry(out[out.length - 2]!, out[out.length - 1]!)) {
+      out.pop();
+      indexByKey.clear();
+      out.forEach((entry, position) => {
+        for (const key of entryIdentityKeys(entry)) indexByKey.set(key, position);
+      });
+    }
+    return { deduped: out, indexByKey };
+  }
+
+  sync(entries: readonly TranscriptEntry[]): TranscriptEntry[] {
+    if (entries === this.source) return this.deduped;
+    if (this.source.length === 0) return this.fullSync(entries);
+    const max = Math.min(this.source.length, entries.length);
+    let lo = 0;
+    let hi = max;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (this.source[mid - 1] === entries[mid - 1]) lo = mid;
+      else hi = mid - 1;
+    }
+    const prefix = lo;
+    let base: { length: number; deduped: TranscriptEntry[]; indexByKey: Map<string, number> } | null = null;
+    if (prefix === this.source.length) {
+      base = { length: prefix, deduped: this.deduped, indexByKey: this.indexByKey };
+    } else if (this.prefixSnapshot && this.prefixSnapshot.length === prefix) {
+      base = this.prefixSnapshot;
+    } else if (prefix === entries.length) {
+      // Truncation: fall back to full rebuild but reuse cached snapshot if possible.
+      return this.fullSync(entries);
+    }
+    if (!base) {
+      const built = TranscriptProjection.build(entries);
+      const previous = { length: this.source.length, deduped: this.deduped, indexByKey: this.indexByKey };
+      this.source = entries;
+      this.deduped = built.deduped;
+      this.indexByKey = built.indexByKey;
+      this.prefixSnapshot = TranscriptProjection.snapshotWithPrefix(entries);
+      void previous;
+      return this.deduped;
+    }
+    if (base.length === this.source.length) {
+      // Preserve current full state as the prefix snapshot for the next streaming tail update.
+      this.prefixSnapshot = {
+        length: this.source.length,
+        deduped: this.deduped,
+        indexByKey: this.indexByKey,
+      };
+    }
+    const applied = this.applyTail(base, entries, prefix);
+    this.source = entries;
+    this.deduped = applied.deduped;
+    this.indexByKey = applied.indexByKey;
+    return this.deduped;
+  }
+}

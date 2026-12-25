@@ -1,4 +1,4 @@
-/** React host for default inline chat: stable-budget live tail + sticky footer via scroll region. */
+/** React host for default inline chat: stable scroll geometry + incremental live/footer overlays. */
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useStdout } from 'ink';
@@ -13,6 +13,7 @@ import {
   buildStickyFooter,
   fitStyledLine,
   resolveFrameIntervalMs,
+  stickyBaseHeight,
   type FullscreenOverlayState,
 } from './fullscreen.js';
 import { formatBannerLines } from './banner.js';
@@ -23,7 +24,8 @@ import { StickyTerminal } from './stickyFooter.js';
 export type StickyScrollItem =
   | { kind: 'banner'; key: string }
   | { kind: 'notice'; key: string; text: string }
-  | { kind: 'entry'; key: string; entry: TranscriptEntry };
+  | { kind: 'entry'; key: string; entry: TranscriptEntry }
+  | { kind: 'lines'; key: string; lines: StyledLine[]; blankAfter?: boolean };
 
 export interface StickyInlineProps {
   state: AgentState;
@@ -38,6 +40,7 @@ export interface StickyInlineProps {
   expanded: boolean;
   expandedPastes: boolean;
   liveLines: StyledLine[];
+  liveKey?: string;
   liveTail?: boolean;
   scrollItems: StickyScrollItem[];
   clearToken: number;
@@ -83,8 +86,13 @@ export function StickyInline(props: StickyInlineProps) {
   const sourceRef = useRef<{ stdout: unknown; theme: Theme } | null>(null);
   const printedKeysRef = useRef<Set<string>>(new Set());
   const clearTokenRef = useRef(props.clearToken);
-  const reservedBudgetRef = useRef(0);
   const sizeRef = useRef<{ columns: number; rows: number } | null>(null);
+  const liveAnchorRef = useRef<{ key: string; height: number }>({ key: '', height: 0 });
+  const scrollScanRef = useRef<{ count: number; firstKey: string; lastKey: string }>({
+    count: 0,
+    firstKey: '',
+    lastKey: '',
+  });
   const propsRef = useRef(props);
   propsRef.current = props;
   const [, setResumeTick] = useState(0);
@@ -105,14 +113,50 @@ export function StickyInline(props: StickyInlineProps) {
     sourceRef.current = { stdout, theme: props.theme };
     printedKeysRef.current = new Set();
     clearTokenRef.current = props.clearToken;
-    reservedBudgetRef.current = 0;
     sizeRef.current = { columns: props.columns, rows: props.rows };
+    scrollScanRef.current = { count: 0, firstKey: '', lastKey: '' };
+    liveAnchorRef.current = { key: '', height: 0 };
   }
   const terminal = terminalRef.current;
   const revealFrames = useMemo(
     () => (props.animateBanner ? brandRevealFrames(props.columns, props.theme) : []),
     [props.animateBanner, props.columns, props.theme],
   );
+
+  const renderScrollItem = (
+    item: StickyScrollItem,
+    current: StickyInlineProps,
+    footer: ReturnType<typeof buildStickyFooter>,
+  ): { lines: StyledLine[]; blankAfter: boolean } => {
+    let lines: StyledLine[];
+    let blankAfter = true;
+    if (item.kind === 'banner') {
+      lines = formatBannerLines({
+        version: current.version,
+        model: displayModel(),
+        cwd: current.state.cwd,
+        sessionId: current.state.sessionId,
+        balanceCredits: current.state.balanceCredits,
+        width: footer.contentWidth + 2,
+        theme: current.theme,
+      });
+    } else if (item.kind === 'notice') {
+      lines = [{ segments: [{ text: item.text }] }];
+    } else if (item.kind === 'lines') {
+      lines = item.lines;
+      blankAfter = item.blankAfter === true;
+    } else {
+      const timing = current.reasoningTimes.get(item.entry.id);
+      const elapsed = timing ? Math.max(0, timing.last - timing.start) : undefined;
+      lines = renderEntryLines(item.entry, footer.contentWidth, current.theme, {
+        expanded: current.expanded,
+        live: false,
+        reasoningElapsedMs: elapsed,
+      });
+    }
+    const framed = withMargin(lines, footer.margin, current.columns);
+    return { lines: framed, blankAfter };
+  };
 
   const paint = () => {
     const current = propsRef.current;
@@ -138,79 +182,114 @@ export function StickyInline(props: StickyInlineProps) {
       detach: current.detach,
       home: current.home === true,
     });
-
-    const maxReserved = rows >= 2 ? rows - 1 : 1;
+    const baseHeight = stickyBaseHeight(columns, rows, { home: current.home === true });
+    const regionRows = Math.max(1, rows - baseHeight);
+    const extraFooterRows = Math.max(0, footer.height - baseHeight);
     const active =
       current.liveTail ??
       (current.state.status === 'streaming' || current.state.status === 'awaiting_approval');
     const animating = !current.bannerRevealed && current.animateBanner;
-    const available = Math.max(0, maxReserved - footer.height);
+    const minTranscriptRows =
+      rows <= 12
+        ? Math.max(1, Math.floor(regionRows * 0.4))
+        : Math.min(2, Math.max(1, regionRows - 1));
+    const maxLiveRows = Math.max(
+      1,
+      Math.min(STICKY_LIVE_TAIL_ROWS, regionRows - extraFooterRows - minTranscriptRows),
+    );
 
-    let targetHeight = footer.height;
-    if (active) {
-      const liveBudget = Math.min(STICKY_LIVE_TAIL_ROWS, available);
-      targetHeight = Math.max(reservedBudgetRef.current, footer.height + liveBudget);
-      reservedBudgetRef.current = targetHeight;
-    } else if (animating && revealFrames.length > 0) {
-      const maxFrame = revealFrames.reduce((max, frame) => Math.max(max, frame.length), 0);
-      targetHeight = footer.height + Math.min(maxFrame, available);
-    } else if (reservedBudgetRef.current > 0) {
-      // Keep footer geometry stable after a stream settles (no downward jump).
-      targetHeight = Math.max(reservedBudgetRef.current, footer.height);
-    }
-    targetHeight = Math.min(maxReserved, Math.max(footer.height, targetHeight));
-    const liveAreaRows = Math.max(0, targetHeight - footer.height);
-
-    let dynamic: StyledLine[];
-    if (animating) {
+    let sourceLive: StyledLine[] = [];
+    if (animating && revealFrames.length > 0) {
       const frame =
         revealFrames[Math.min(current.bannerFrame, Math.max(0, revealFrames.length - 1))] ?? [];
-      dynamic = withMargin(frame, footer.margin, columns);
+      sourceLive = frame;
+    } else if (active || current.liveTail) {
+      sourceLive = current.liveLines;
+    }
+    const visibleLive = sourceLive.slice(0, maxLiveRows);
+
+    const liveKey = animating
+      ? `banner:${current.bannerFrame}`
+      : active || current.liveTail
+        ? current.liveKey ?? 'live'
+        : '';
+    if (liveKey === '') {
+      liveAnchorRef.current = { key: '', height: 0 };
     } else {
-      dynamic = withMargin(current.liveLines, footer.margin, columns);
+      if (liveAnchorRef.current.key !== liveKey) {
+        liveAnchorRef.current = { key: liveKey, height: 0 };
+      }
+      liveAnchorRef.current.height = Math.min(
+        maxLiveRows,
+        Math.max(liveAnchorRef.current.height, visibleLive.length),
+      );
     }
-    const liveSlice =
-      dynamic.length > liveAreaRows ? dynamic.slice(dynamic.length - liveAreaRows) : dynamic;
-    const paddedLive: StyledLine[] = [];
-    for (let index = 0; index < liveAreaRows - liveSlice.length; index += 1) {
-      paddedLive.push(blankLine());
-    }
-    paddedLive.push(...liveSlice);
-    const reserved = [...paddedLive, ...footer.lines];
+    const anchorHeight =
+      liveKey === ''
+        ? 0
+        : animating && revealFrames.length > 0
+          ? Math.max(
+              visibleLive.length,
+              Math.min(
+                maxLiveRows,
+                revealFrames.reduce((max, frame) => Math.max(max, frame.length), 0),
+              ),
+            )
+          : Math.max(visibleLive.length, liveAnchorRef.current.height);
+    const liveLayer = visibleLive;
+
+    const compact = terminal.compact;
+    const pending = compact
+      ? current.scrollItems.filter((item) => !printedKeysRef.current.has(item.key))
+      : (() => {
+          const items = current.scrollItems;
+          const scan = scrollScanRef.current;
+          const firstKey = items[0]?.key ?? '';
+          const canContinue =
+            scan.count <= items.length &&
+            scan.firstKey === firstKey &&
+            (scan.count === 0 || items[scan.count - 1]?.key === scan.lastKey);
+          const start = canContinue ? scan.count : 0;
+          const result: StickyScrollItem[] = [];
+          for (let index = start; index < items.length; index += 1) {
+            const item = items[index]!;
+            if (!printedKeysRef.current.has(item.key)) result.push(item);
+          }
+          const last = items[items.length - 1];
+          scrollScanRef.current = {
+            count: items.length,
+            firstKey,
+            lastKey: last?.key ?? '',
+          };
+          return result;
+        })();
 
     const scrollback: StyledLine[] = [];
-    const compact = terminal.compact;
-    const pending = current.scrollItems.filter((item) => !printedKeysRef.current.has(item.key));
+    const compactTranscript: StyledLine[] = [];
     for (const item of pending) {
-      if (compact) continue;
-      printedKeysRef.current.add(item.key);
-      let lines: StyledLine[];
-      if (item.kind === 'banner') {
-        lines = formatBannerLines({
-          version: current.version,
-          model: displayModel(),
-          cwd: current.state.cwd,
-          sessionId: current.state.sessionId,
-          balanceCredits: current.state.balanceCredits,
-          width: footer.contentWidth + 2,
-          theme: current.theme,
-        });
-      } else if (item.kind === 'notice') {
-        lines = [{ segments: [{ text: item.text }] }];
-      } else {
-        const timing = current.reasoningTimes.get(item.entry.id);
-        const elapsed = timing ? Math.max(0, timing.last - timing.start) : undefined;
-        lines = renderEntryLines(item.entry, footer.contentWidth, current.theme, {
-          expanded: current.expanded,
-          live: false,
-          reasoningElapsedMs: elapsed,
-        });
+      const rendered = renderScrollItem(item, current, footer);
+      if (compact) {
+        compactTranscript.push(...rendered.lines);
+        if (rendered.blankAfter) compactTranscript.push(blankLine());
+        continue;
       }
-      const framed = withMargin(lines, footer.margin, columns);
-      scrollback.push(...framed, blankLine());
+      printedKeysRef.current.add(item.key);
+      scrollback.push(...rendered.lines);
+      if (rendered.blankAfter) scrollback.push(blankLine());
+    }
+    if (compact) {
+      const liveMargin = withMargin(visibleLive, footer.margin, columns);
+      compactTranscript.push(...liveMargin);
     }
 
-    terminal.paintFrame({ reserved, scrollback });
+    terminal.paintFrame({
+      footer: footer.lines,
+      baseHeight,
+      live: liveLayer,
+      liveAnchorHeight: anchorHeight,
+      transcript: compactTranscript,
+      scrollback,
+    });
   };
   const paintRef = useRef(paint);
   paintRef.current = paint;
@@ -251,12 +330,14 @@ export function StickyInline(props: StickyInlineProps) {
     if (!size || size.columns !== props.columns || size.rows !== props.rows) {
       terminal.resize(props.columns, props.rows);
       sizeRef.current = { columns: props.columns, rows: props.rows };
-      reservedBudgetRef.current = 0;
+      scrollScanRef.current = { count: 0, firstKey: '', lastKey: '' };
+      liveAnchorRef.current = { key: '', height: 0 };
     }
     if (clearTokenRef.current !== props.clearToken) {
       clearTokenRef.current = props.clearToken;
       printedKeysRef.current = new Set();
-      reservedBudgetRef.current = 0;
+      scrollScanRef.current = { count: 0, firstKey: '', lastKey: '' };
+      liveAnchorRef.current = { key: '', height: 0 };
       terminal.clearAll();
     }
     scheduler.request();

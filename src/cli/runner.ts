@@ -6,6 +6,7 @@ import type { SessionRecord } from '../core/types.js';
 import { readEnv } from '../config/env.js';
 import type { CliServices } from './context.js';
 import { formatCliError } from './errorFormat.js';
+import { maybeRunOpenTuiWelcome } from '../ui/tuiRuntime.js';
 
 export interface ExitSetter {
   set(code: number): void;
@@ -201,11 +202,20 @@ async function startInteractive(
   let token: string | null = auth.kind === 'ready' ? auth.token : null;
   let showBanner = true;
   if (auth.kind === 'welcome') {
-    const { runWelcomeLogin } = await import('./welcomeLogin.js');
-    const outcome = await runWelcomeLogin(services, {
+    const openTuiWelcome = await maybeRunOpenTuiWelcome(services, {
       reason: auth.reason,
       terminal: services.terminal,
     });
+    let outcome;
+    if (openTuiWelcome) {
+      outcome = openTuiWelcome;
+    } else {
+      const { runWelcomeLogin } = await import('./welcomeLogin.js');
+      outcome = await runWelcomeLogin(services, {
+        reason: auth.reason,
+        terminal: services.terminal,
+      });
+    }
     if (outcome.status === 'cancelled') return 0;
     if (outcome.status !== 'approved') return 1;
     token = outcome.result.token;

@@ -6,6 +6,7 @@ import type { CommandDispatcher } from './commands/types.js';
 import type { CliServices } from './context.js';
 import { createMemoryHistoryStore } from './history.js';
 import { createUpdateChecker } from './updateNotice.js';
+import { maybeRunOpenTuiApp } from '../ui/tuiRuntime.js';
 
 export interface RunInteractiveOptions {
   yolo?: boolean;
@@ -47,7 +48,7 @@ export async function runInteractive(
     const dispatcher =
       options.dispatcher ??
       new CliCommandDispatcher({ services, getState: () => current.getState() });
-    const outcome = await runInkApp(current, {
+    const inkOptions = {
       version: services.version,
       dispatcher,
       history,
@@ -57,7 +58,18 @@ export async function runInteractive(
       ...(services.terminal?.stdout ? { stdout: services.terminal.stdout } : {}),
       ...(services.terminal?.stdin ? { stdin: services.terminal.stdin } : {}),
       ...(services.terminal?.env ? { env: services.terminal.env } : {}),
+    };
+    const openTuiOutcome = await maybeRunOpenTuiApp(services, {
+      controller: current,
+      version: services.version,
+      dispatcher,
+      history,
+      theme: services.config.theme,
+      showBanner: options.showBanner,
+      updateCheck,
+      env: services.terminal?.env ?? process.env,
     });
+    const outcome = openTuiOutcome ?? (await runInkApp(current, inkOptions));
     if (outcome.type === 'quit') {
       await current.shutdown?.().catch(() => undefined);
       return;

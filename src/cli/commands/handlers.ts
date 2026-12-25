@@ -11,7 +11,6 @@ import type { AgentState, ContextReport, SessionRecord, SessionSummary } from '.
 import type { CliServices } from '../context.js';
 import { formatCliError } from '../errorFormat.js';
 import { commandUsage, SLASH_COMMANDS } from '../slashCommands.js';
-import { formatContextLines, resolveContextReport } from '../../ui/contextView.js';
 
 export interface HandlerResult {
   ok: boolean;
@@ -118,30 +117,6 @@ export async function usageHandler(
     );
   }
   return { ok, out, err: [] };
-}
-
-export function contextHandler(
-  state:
-    | Pick<AgentState, 'lastPromptTokens' | 'contextWindow' | 'context' | 'transcript'>
-    | undefined,
-  args: string[],
-  options: { width?: number; ascii?: boolean } = {},
-): HandlerResult {
-  const all = (args[0] ?? '').toLowerCase() === 'all';
-  const report = resolveContextReport(state);
-  if (!report) {
-    return {
-      ok: true,
-      out: ['No context data yet — send a message to see usage.'],
-      err: [],
-    };
-  }
-  const out = formatContextLines(report, {
-    width: options.width ?? 80,
-    all,
-    ascii: options.ascii === true,
-  });
-  return { ok: true, out, err: [], context: report, contextAll: all };
 }
 
 export async function logoutHandler(services: CliServices): Promise<HandlerResult> {

@@ -154,9 +154,11 @@ export function resolveTheme(
   options: ResolveThemeOptions = {},
 ): Theme {
   const noColor = env.NO_COLOR !== undefined && env.NO_COLOR !== '';
+  const term = (env.TERM ?? '').toLowerCase();
+  const dumbTerminal = term === 'dumb' || term === 'unknown';
   const ascii =
     env.ORDODEV_ASCII === '1' || env.ORDODEV_ASCII === 'true' || isAsciiLocale(env);
-  const color = isTTY && !noColor;
+  const color = isTTY && !noColor && !dumbTerminal;
   const colorDepth = color ? resolveColorDepth(env, isTTY) : 'none';
   const mode = options.theme ?? resolveThemeMode(env.ORDODEV_THEME);
   const scheme = detectColorScheme(env);

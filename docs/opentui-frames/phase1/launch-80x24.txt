@@ -1,0 +1,24 @@
+
+
+
+
+                                 ▰  OrdoDev  ▰
+
+                              OrdoDev 0.19.0 · Ordo
+
+      ╭──────────────────────────────────────────────────────────────────╮
+      │                                                                  │
+      │  Welcome to OrdoDev — your terminal agent for Ordo               │
+      │  • › commands · ? shortcuts · Ctrl+P palette · Ctrl+Q quit       │
+      │  model Ordo · session cli-fake · balance 18.50 cr                │
+      │  cwd …/work/ordodev-opentui-app · 1.2k / 128k ctx · 1% used      │
+      │                                                                  │
+      ╰──────────────────────────────────────────────────────────────────╯
+
+
+
+      ────────────────────────────────────────────────────────────────────
+       ›  What can I do for you?
+      ────────────────────────────────────────────────────────────────────
+ Ordo · …/work/ordod…opentui-app · 1.2k / 128k ctx · 1% used ▰▱▱▱ · 18.50 cr
+ ? for shortcuts · / commands · Ctrl+T transcript
