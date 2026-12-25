@@ -1,7 +1,7 @@
 /** Full-screen alternate-buffer renderer: frame scheduler, diff painter, reflow cache and pure screen builder. */
 
 import { displayModel } from '../core/modelLabel.js';
-import type { AgentState, ApprovalRequest, SessionSummary, TranscriptEntry } from '../core/types.js';
+import type { AgentState, ApprovalDecision, ApprovalRequest, SessionSummary, TranscriptEntry } from '../core/types.js';
 import { formatBannerLines } from './banner.js';
 import { layoutComposer, type ComposerCell, type ComposerRow } from './composer.js';
 import {
@@ -48,6 +48,7 @@ import {
   type Theme,
   type ThemeRoles,
 } from './theme.js';
+import { ansiColorCode } from './gradient.js';
 import { displayWidth, graphemeWidth, splitGraphemes, truncateDisplay } from './width.js';
 
 export const ENTER_ALT_SCREEN = '\x1b[?1049h';
@@ -236,6 +237,29 @@ export function renderFrameRows(
   return rows;
 }
 
+function namedColorToAnsi(color: string, background = false): string | undefined {
+  const table: Record<string, number> = {
+    black: 30,
+    red: 31,
+    green: 32,
+    yellow: 33,
+    blue: 34,
+    magenta: 35,
+    cyan: 36,
+    white: 37,
+    gray: 90,
+    grey: 90,
+  };
+  const base = table[color];
+  if (base === undefined) return undefined;
+  return String(background ? base + 10 : base);
+}
+
+function colorToAnsi(color: string, theme: Theme, background = false): string | undefined {
+  if (color.startsWith('#')) return ansiColorCode(color, theme.colorDepth, background);
+  return namedColorToAnsi(color, background);
+}
+
 function renderLineAnsi(line: StyledLine, theme: Theme): string {
   let output = '';
   for (const seg of line.segments) {
@@ -250,12 +274,12 @@ function renderLineAnsi(line: StyledLine, theme: Theme): string {
     if (seg.inverse) codes.push('7');
     const named = seg.color ? colorName(theme, seg.color) : undefined;
     if (named) {
-      const code = named === 'gray' || named === 'grey' ? '90' : colorNameToAnsi(named);
+      const code = colorToAnsi(named, theme, false);
       if (code) codes.push(code);
     }
     const bg = seg.bg ? colorName(theme, seg.bg) : undefined;
     if (bg) {
-      const code = colorNameToAnsi(bg, true);
+      const code = colorToAnsi(bg, theme, true);
       if (code) codes.push(code);
     }
     if (codes.length === 0) {
@@ -267,32 +291,12 @@ function renderLineAnsi(line: StyledLine, theme: Theme): string {
   return output;
 }
 
-function colorNameToAnsi(color: string, background = false): string | null {
+function colorNameToAnsi(color: string, theme?: Theme, background = false): string | null {
   if (color.startsWith('#')) {
-    const hex = color.slice(1);
-    if (hex.length === 6) {
-      const r = Number.parseInt(hex.slice(0, 2), 16);
-      const g = Number.parseInt(hex.slice(2, 4), 16);
-      const b = Number.parseInt(hex.slice(4, 6), 16);
-      return `${background ? 48 : 38};2;${r};${g};${b}`;
-    }
-    return null;
+    if (!theme) return null;
+    return ansiColorCode(color, theme.colorDepth, background) ?? null;
   }
-  const table: Record<string, number> = {
-    black: 30,
-    red: 31,
-    green: 32,
-    yellow: 33,
-    blue: 34,
-    magenta: 35,
-    cyan: 36,
-    white: 37,
-    gray: 90,
-    grey: 90,
-  };
-  const base = table[color];
-  if (base === undefined) return null;
-  return String(background ? base + 10 : base);
+  return namedColorToAnsi(color, background) ?? null;
 }
 
 export interface PaintResult {
@@ -775,6 +779,7 @@ function renderApprovalOverlay(
   selectedIndex: number,
   width: number,
   theme: Theme,
+  options: { maxRows?: number; compact?: boolean } = {},
 ): StyledLine[] {
   const selection = clamp(selectedIndex, 0, APPROVAL_OPTIONS.length - 1);
   const isEdit = request.tool === 'write_file' || request.tool === 'edit_file';
@@ -786,26 +791,26 @@ function renderApprovalOverlay(
         : `Would you like to use ${request.tool} on ${request.target}?`;
   const subject = request.tool === 'run_command' ? `$ ${request.target}` : `Target: ${request.target}`;
   const inner = Math.max(1, width - 4);
-  const content: StyledLine[] = [];
-  content.push(
+  const full: StyledLine[] = [];
+  full.push(
     ...layoutRunsToLines(
       [{ text: question, style: { bold: true, color: roleHex(theme, 'warning') } }],
       inner,
     ),
   );
-  content.push(emptyLine());
-  content.push(
+  full.push(emptyLine());
+  full.push(
     ...layoutRunsToLines(
       [{ text: subject, style: { dim: !isEdit, color: isEdit ? undefined : roleHex(theme, 'muted') } }],
       inner,
     ),
   );
-  content.push(emptyLine());
+  full.push(emptyLine());
   APPROVAL_OPTIONS.forEach((decision, index) => {
     const selected = index === selection;
     const label = `${index + 1}. ${approvalOptionLabel(decision, request)} (${APPROVAL_OPTION_SHORTCUTS[decision]})`;
     const styles = approvalOptionStyle(theme, selected, decision);
-    content.push(
+    full.push(
       ...layoutRunsToLines(
         [
           {
@@ -828,8 +833,8 @@ function renderApprovalOverlay(
       ),
     );
   });
-  content.push(emptyLine());
-  content.push(
+  full.push(emptyLine());
+  full.push(
     lineFromSegments([
       segment('Press ', { dim: true }),
       segment('enter', { bold: true, color: roleColor(theme, 'accent') }),
@@ -838,6 +843,105 @@ function renderApprovalOverlay(
       segment(' to cancel', { dim: true }),
     ]),
   );
+  const fullBoxed = boxedLines(full, width, theme, 'warning');
+  const maxRows = options.maxRows === undefined ? Number.POSITIVE_INFINITY : Math.max(0, Math.floor(options.maxRows));
+  const useCompact = options.compact === true || fullBoxed.length > maxRows;
+  if (!useCompact) return fullBoxed;
+  if (maxRows === 0) return [];
+
+  const compactOptions: StyledLine[] = [];
+  const compactLabel = (decision: ApprovalDecision, index: number): string => {
+    const shortcut = APPROVAL_OPTION_SHORTCUTS[decision];
+    if (decision === 'once') return `${index + 1}. Yes, proceed (${shortcut})`;
+    if (decision === 'always') return `${index + 1}. Always (${shortcut})`;
+    return `${index + 1}. No, tell OrdoDev (${shortcut})`;
+  };
+  const compactInner = Math.max(8, width - 4);
+  const optionText = APPROVAL_OPTIONS.map((decision, index) =>
+    `[${APPROVAL_OPTION_SHORTCUTS[decision]}] ${decision === 'once' ? 'Yes' : decision === 'always' ? 'Always' : 'Deny'}`,
+  ).join('  ');
+  const subjectText = request.tool === 'run_command' ? `Run: ${request.target}` : `Edit: ${request.target}`;
+  const hintText = theme.ascii ? 'Press enter to confirm | esc to cancel' : 'Press enter to confirm · esc to cancel';
+
+  const buildContent = (slim: boolean): StyledLine[] => {
+    const lines: StyledLine[] = [];
+    const contentInner = slim ? Math.max(8, width) : compactInner;
+    const pushText = (text: string, style: Omit<StyledSegment, 'text'> = {}, prefix = '') => {
+      const laid = layoutRunsToLines(
+        [{ text: prefix + text, style: { ...style } }],
+        contentInner,
+      );
+      lines.push(...laid);
+    };
+    if (slim) {
+      lines.push(
+        lineFromSegments([
+          segment(truncateDisplay(subjectText, contentInner, theme.glyphs.ellipsis), {
+            bold: true,
+            color: roleHex(theme, 'warning'),
+          }),
+        ]),
+      );
+      pushText(optionText, { color: roleHex(theme, 'accent') });
+      lines.push(
+        lineFromSegments([
+          segment(truncateDisplay(theme.ascii ? 'Enter confirm | Esc' : 'Enter confirm · Esc', contentInner, theme.glyphs.ellipsis), {
+            dim: true,
+          }),
+        ]),
+      );
+      return lines;
+    }
+    pushText(subjectText, { bold: true, color: roleHex(theme, 'warning') });
+    APPROVAL_OPTIONS.forEach((decision, index) => {
+      const selected = index === selection;
+      const styles = approvalOptionStyle(theme, selected, decision);
+      compactOptions.push(
+        lineFromSegments([
+          segment(styles.marker, { color: styles.markerColor, bold: styles.bold }),
+          segment(compactLabel(decision, index), {
+            color: styles.labelColor,
+            bg: styles.backgroundColor,
+            bold: styles.bold,
+          }),
+        ]),
+      );
+    });
+    lines.push(...compactOptions.map((line) => fitStyledLine(line, compactInner)));
+    pushText(hintText, { dim: true });
+    return lines;
+  };
+
+  const boxedBudget = Math.max(0, maxRows - 2);
+  if (maxRows <= 4 || width < 24) {
+    const content = buildContent(true);
+    const limit = Math.max(0, maxRows);
+    if (content.length <= limit) return content.slice(0, limit);
+    // Keep options and hint visible even on ultra-tiny terminals.
+    const minimal = buildContent(true);
+    const kept = minimal.slice(0, Math.max(1, limit));
+    if (!kept.some((line) => line.segments.some((seg) => seg.text.includes('Yes')))) {
+      kept[Math.min(kept.length - 1, limit - 1)] = minimal[1] ?? minimal[0]!;
+    }
+    return kept;
+  }
+
+  const content = buildContent(false);
+  if (content.length > boxedBudget) {
+    // Prioritise options + prompt; drop the blank/subject extras first.
+    const tight: StyledLine[] = [];
+    const subjectLine = layoutRunsToLines(
+      [{ text: subjectText, style: { bold: true, color: roleHex(theme, 'warning') } }],
+      compactInner,
+    )[0];
+    if (subjectLine) tight.push(subjectLine);
+    tight.push(...compactOptions);
+    if (boxedBudget >= tight.length + 1) {
+      tight.push(lineFromSegments([segment(hintText, { dim: true })]));
+    }
+    const trimmed = tight.slice(0, boxedBudget);
+    return boxedLines(trimmed, width, theme, 'warning');
+  }
   return boxedLines(content, width, theme, 'warning');
 }
 
@@ -1133,6 +1237,31 @@ function composerContent(
         ]),
       );
     }
+  }
+
+  if (maxRows <= 1 && hiddenTotal > 0) {
+    const overflowLine = lineFromSegments([
+      segment(continuation, { color: accent }),
+      segment(overflowText, { dim: true }),
+    ]);
+    const last = content[content.length - 1];
+    if (last) {
+      const combinedText = `${styledLineText(last)} ${overflowText}`;
+      if (displayWidth(combinedText) <= innerWidth + promptWidth) {
+        content[content.length - 1] = lineFromSegments([
+          ...last.segments,
+          segment(` ${overflowText}`, { dim: true }),
+        ]);
+      } else {
+        content[content.length - 1] = overflowLine;
+      }
+    } else {
+      content.push(overflowLine);
+    }
+    content.forEach((line, index) => {
+      if (displayWidth(styledLineText(line)) <= safeWidth) return;
+      content[index] = fitStyledLine(line, safeWidth);
+    });
   }
 
   if (!bordered) return content;
@@ -1716,6 +1845,41 @@ export interface StickyFooterResult {
   statusRows: number;
 }
 
+
+/** Stable scroll-region footer band height for the current size (independent of state/overlays). */
+export function stickyBaseHeight(
+  columns: number,
+  rows: number,
+  options: { home?: boolean } = {},
+): number {
+  const width = Math.max(1, Math.floor(columns) || 80);
+  const height = Math.max(1, Math.floor(rows) || 24);
+  const home = options.home === true;
+  const homeWidth = Math.min(width, HOME_VIEW_MAX_WIDTH);
+  const composerWidth = home ? homeWidth : width;
+  let showShortcut = height >= 12;
+  let showMeta = height >= 4 && height > 6;
+  if (height <= 1) {
+    showShortcut = false;
+    showMeta = false;
+  }
+  let statusRows = (showMeta ? 1 : 0) + (showShortcut ? 1 : 0);
+  const maxTotal = height >= 2 ? height - 1 : 1;
+  if (statusRows > maxTotal - 1) {
+    showShortcut = false;
+    statusRows = showMeta ? 1 : 0;
+    if (statusRows > maxTotal - 1) {
+      showMeta = false;
+      statusRows = 0;
+    }
+  }
+  const composerBudget = Math.max(1, maxTotal - statusRows);
+  const narrowOneLine = width < 30;
+  const bordered = !narrowOneLine && composerWidth >= 40 && composerBudget >= 3 && height >= 8;
+  const composerRows = bordered ? 3 : 1;
+  return Math.min(maxTotal, statusRows + composerRows);
+}
+
 export const MAX_STICKY_COMPOSER_ROWS = 5;
 
 function fitStickyComposer(
@@ -1770,7 +1934,7 @@ export function buildStickyFooter(input: StickyFooterInput): StickyFooterResult 
   const active = input.state.status === 'streaming' || input.state.status === 'awaiting_approval';
 
   let showShortcut = rows >= 12;
-  let showMeta = rows >= 4;
+  let showMeta = rows >= 4 && rows > 6;
   if (rows <= 1) {
     showShortcut = false;
     showMeta = false;
@@ -1801,12 +1965,14 @@ export function buildStickyFooter(input: StickyFooterInput): StickyFooterResult 
 
   const overlayLines: StyledLine[] = [];
   if (input.overlay.pendingApproval) {
+    const approvalBudget = Math.max(1, maxTotal - composerLines.length - statusRows);
     overlayLines.push(
       ...renderApprovalOverlay(
         input.overlay.pendingApproval,
         input.overlay.approvalSelection,
         contentWidth,
         theme,
+        { maxRows: approvalBudget },
       ),
     );
   } else if (input.overlay.picker) {
@@ -1883,7 +2049,10 @@ export function buildStickyFooter(input: StickyFooterInput): StickyFooterResult 
   );
   const overlayAllowed = overlayLines.slice(0, extraBudget);
   extraBudget -= overlayAllowed.length;
-  const activityAllowed = activityLines.slice(0, Math.min(1, extraBudget));
+  const activityReplacesMeta = active && showMeta && activityLines.length > 0;
+  const activityAllowed = activityReplacesMeta
+    ? []
+    : activityLines.slice(0, Math.min(1, extraBudget));
   extraBudget -= activityAllowed.length;
   const steeringAllowed = steeringLines.slice(0, Math.min(1, extraBudget));
   extraBudget -= steeringAllowed.length;
@@ -1904,6 +2073,9 @@ export function buildStickyFooter(input: StickyFooterInput): StickyFooterResult 
     detach: input.detach,
     resendHint: input.state.status === 'error' && input.input.text.trim() === '',
   }).slice(0, statusRows);
+  if (activityReplacesMeta && status.length > 0 && activityLines[0]) {
+    status[0] = activityLines[0];
+  }
 
   const regularPlaced = [
     ...activityAllowed,

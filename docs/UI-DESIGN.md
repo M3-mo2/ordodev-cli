@@ -1,4 +1,4 @@
-# OrdoDev UI Design (v0.18.1) — Cline parity pass
+# OrdoDev UI Design (v0.18.2) — Cline parity pass + audit P0/P1 fixes
 
 OrdoDev's UI is a Cline-CLI-inspired terminal interface on the existing
 **Ink renderer** (inline scrollback by default, optional full-screen alt
@@ -7,6 +7,8 @@ the input bar width, grid markdown tables, and exact Cline palette/OKLAB
 surface tokens while keeping the complete RTL/Arabic pipeline, sticky footer
 (DECSTBM), bounded live tail, tool/approval/queue flows, and all
 resize/Termux invariants.
+
+v0.18.2 keeps the same Cline-style design while changing the streaming/layout model: completed markdown blocks and lines freeze and commit to scrollback incrementally; the live block is fixed-origin (top/high-water anchored, never bottom-aligned with blank padding); the sticky footer uses a stable base band (activity replaces the meta row while running, overlays paint relative inside a stable scroll region with no geometry changes); compact (<8 rows/<24 cols) paints a transcript tail above the footer; approval has a height-aware compact form; colour depth honours truecolor/256/16/no-colour; non-sticky fallback uses a bounded live viewport so Ink never clears the screen.
 
 ## Design reference & attribution
 
@@ -246,6 +248,12 @@ and the exact Cline diff colors above.
 divider rules. Approval, session picker, slash palette and mention popups keep
 rounded borders with accent focus + selection colors and use the `dialogBg`
 perceptual lift for dialog surfaces.
+
+### Streaming / sticky geometry (v0.18.2)
+
+- Assistant markdown streams block/line aware: completed blocks are frozen and appended to scrollback as they finish, tables wait for the block to complete before grid alignment, and incomplete inline markers keep monotonic widths. The live block is painted at a fixed-origin high-water anchor and only changed rows are diffed.
+- The sticky scroll region is established once from a stable base footer height. Footer extras (palette, mentions, queue, steering, approval, multi-line composer) paint as relative overlays above the base band and restore the transcript tail when closed; submit and overlay toggles never emit newline scrolls or leave a permanent blank band.
+- Compact terminals keep a transcript tail visible above the footer, and narrow composers show the `… +N lines` overflow indicator even with one visible row.
 
 ### Status bar (`components/StatusBar.tsx`, `fullscreen.ts`)
 

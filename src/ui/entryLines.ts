@@ -4,7 +4,7 @@ import { sanitizeModelText } from '../core/modelLabel.js';
 import type { TranscriptEntry } from '../core/types.js';
 import { layoutStyledRuns, stripBidiMarks, hasRtl, type TextStyle } from './textLayout.js';
 import { buildDiff, diffLineBackground, diffLineColor, diffNumberWidth, formatDiffLine } from './diff.js';
-import { normalizeCodeLanguage, parseInline, parseMarkdown, tokenizeCode, type InlineToken, type MarkdownBlock } from './markdown.js';
+import { normalizeCodeLanguage, parseInline, parseMarkdown, tokenizeCode, tokenizeCodeLine, type InlineToken, type MarkdownBlock } from './markdown.js';
 import { renderContextLines } from './contextView.js';
 import { animatedEllipsis, formatElapsed, formatTokenCount, spinnerFrame } from './spinner.js';
 import { ansiColorCode, shimmerSegments } from './gradient.js';
@@ -57,7 +57,7 @@ export function resolveReasoningWindowRows(options: ReasoningWindowOptions = {})
   const terminalRows = options.terminalRows;
   if (terminalRows !== undefined && Number.isFinite(terminalRows)) {
     if (terminalRows <= 8) rows = Math.min(rows, 2);
-    else if (terminalRows <= 12) rows = Math.min(rows, 3);
+    else if (terminalRows <= 12) rows = Math.min(rows, 2);
   }
   return Math.max(MIN_REASONING_WINDOW_ROWS, Math.min(MAX_REASONING_WINDOW_ROWS, rows));
 }
@@ -973,10 +973,15 @@ export function renderReasoningTicker(
   options: EntryRenderOptions,
   header?: StyledLine,
 ): StyledLine[] {
-  const rows = resolveReasoningWindowRows({
+  let rows = resolveReasoningWindowRows({
     rows: options.reasoningRows,
     terminalRows: options.terminalRows,
   });
+  if (options.terminalRows !== undefined && options.terminalRows <= 12) rows = Math.min(rows, 2);
+  const showHeaderPlanned = rows > 2 && (options.terminalRows === undefined || options.terminalRows > 8);
+  if (showHeaderPlanned && options.reasoningRows === undefined && rows >= MAX_REASONING_WINDOW_ROWS) {
+    rows = MAX_REASONING_WINDOW_ROWS - 1;
+  }
   const wrappedBody = wrapStyledSegments(
     [segment('  '), segment(entry.text, { dim: true, italic: true })],
     width,
@@ -1404,6 +1409,569 @@ function renderSystemEntry(entry: TranscriptEntry, width: number, theme: Theme):
   return wrapStyledSegments([segment(sanitized, { dim: true })], Math.max(8, width));
 }
 
+
+function streamingInlineSegments(text: string, theme: Theme): StyledSegment[] {
+  const base = theme.roles.foreground ? { color: theme.roles.foreground } : {};
+  const segments: StyledSegment[] = [];
+  let plain = '';
+  const flush = () => {
+    if (plain.length > 0) {
+      segments.push(segment(plain, base));
+      plain = '';
+    }
+  };
+  let index = 0;
+  while (index < text.length) {
+    const ch = text[index]!;
+    if (ch === '`') {
+      const end = text.indexOf('`', index + 1);
+      flush();
+      if (end !== -1) {
+        const value = text.slice(index + 1, end);
+        if (value.length > 0) {
+          segments.push(segment(value, { color: roleHex(theme, 'codeInline'), dim: true }));
+        }
+        index = end + 1;
+      } else {
+        const value = text.slice(index + 1);
+        if (value.length > 0) {
+          segments.push(segment(value, { color: roleHex(theme, 'codeInline'), dim: true }));
+        }
+        index = text.length;
+      }
+      continue;
+    }
+    if (text.startsWith('**', index) || text.startsWith('__', index)) {
+      const marker = text.slice(index, index + 2);
+      const end = text.indexOf(marker, index + 2);
+      flush();
+      if (end !== -1) {
+        const value = text.slice(index + 2, end);
+        if (value.length > 0) segments.push(segment(value, { ...base, bold: true }));
+        index = end + 2;
+      } else {
+        const value = text.slice(index + 2);
+        if (value.length > 0) segments.push(segment(value, { ...base, bold: true }));
+        index = text.length;
+      }
+      continue;
+    }
+    if (ch === '*' || ch === '_') {
+      const end = text.indexOf(ch, index + 1);
+      const before = index === 0 ? ' ' : text[index - 1]!;
+      const after = end === -1 ? ' ' : end + 1 >= text.length ? ' ' : text[end + 1]!;
+      const validBoundary =
+        end !== -1 && (ch === '*' || (!/\w/.test(before) && !/\w/.test(after)));
+      if (!validBoundary) {
+        plain += ch;
+        index += 1;
+        continue;
+      }
+      flush();
+      const value = text.slice(index + 1, end);
+      if (value.length > 0) segments.push(segment(value, { ...base, italic: true }));
+      index = end + 1;
+      continue;
+    }
+    if (ch === '[') {
+      const close = text.indexOf(']', index + 1);
+      if (close !== -1) {
+        const label = text.slice(index + 1, close);
+        if (text[close + 1] === '(') {
+          const end = text.indexOf(')', close + 2);
+          flush();
+          if (label.length > 0) segments.push(segment(label, { color: roleHex(theme, 'accentAlt') }));
+          index = end !== -1 ? end + 1 : text.length;
+          continue;
+        }
+        if (close === text.length - 1) {
+          flush();
+          if (label.length > 0) segments.push(segment(label, base));
+          index = close + 1;
+          continue;
+        }
+        plain += text.slice(index, close + 1);
+        index = close + 1;
+        continue;
+      }
+    }
+    plain += ch;
+    index += 1;
+  }
+  flush();
+  if (segments.length === 0) segments.push(segment('', base));
+  return mergeSegments(segments);
+}
+
+function hasUnclosedInlineMarker(text: string): boolean {
+  if ((text.match(/`/g)?.length ?? 0) % 2 === 1) return true;
+  if ((text.match(/\*\*/g)?.length ?? 0) % 2 === 1) return true;
+  if ((text.match(/__/g)?.length ?? 0) % 2 === 1) return true;
+  const opens = text.match(/\[/g)?.length ?? 0;
+  const closes = text.match(/\]/g)?.length ?? 0;
+  if (opens > closes) return true;
+  return false;
+}
+
+function assistantGutter(
+  gutter: string,
+  markerGlyph: string,
+  theme: Theme,
+  firstLine: boolean,
+): StyledSegment {
+  if (firstLine && gutter === 'marker') {
+    return segment(`${markerGlyph} `, { color: roleHex(theme, 'accent') });
+  }
+  return segment('  ');
+}
+
+function renderAssistantActiveLine(
+  line: string,
+  width: number,
+  theme: Theme,
+  gutter: string,
+  markerGlyph: string,
+): StyledLine[] {
+  const safeWidth = Math.max(8, width);
+  const firstLine = gutter === 'marker';
+  const gutterSeg = assistantGutter(gutter, markerGlyph, theme, firstLine);
+  if (line.trim() === '') return [lineFromText('')];
+  const heading = /^\s{0,3}(#{1,6})\s+(.*)$/.exec(line);
+  if (heading) {
+    const base = {
+      bold: true,
+      color: heading[1]!.length <= 2 ? roleHex(theme, 'accent') : theme.roles.foreground,
+    };
+    const inner = streamingInlineSegments(heading[2] ?? '', theme).map((seg) => ({
+      ...seg,
+      ...base,
+    }));
+    return wrapStyledSegments([gutterSeg, ...inner], safeWidth, {
+      alignRtl: true,
+      continuationIndent: 2,
+    });
+  }
+  if (/^\s{0,3}([-*_])(\s*\1){2,}\s*$/.test(line)) {
+    return [{ segments: mergeSegments([gutterSeg, segment(theme.ascii ? '---' : '────', { dim: true })]) }];
+  }
+  const listMatch = /^(\s{0,3})([-*+]|\d+[.)])\s+(.*)$/.exec(line);
+  if (listMatch) {
+    const rawMarker = listMatch[2]!;
+    const ordered = /\d/.test(rawMarker);
+    const marker = ordered ? `${rawMarker.replace(/[.)]/, '.')} ` : `${theme.glyphs.bullet} `;
+    const markerWidth = displayWidth(marker);
+    const inner = streamingInlineSegments(listMatch[3] ?? '', theme);
+    return wrapStyledSegments(
+      [gutterSeg, segment(marker, { color: roleHex(theme, 'accent') }), ...inner],
+      safeWidth,
+      { continuationIndent: 2 + markerWidth },
+    );
+  }
+  const quoteMatch = /^\s{0,3}>\s?(.*)$/.exec(line);
+  if (quoteMatch) {
+    const prefix = theme.ascii ? '| ' : '│ ';
+    const inner = streamingInlineSegments(quoteMatch[1] ?? '', theme).map((seg) => ({
+      ...seg,
+      dim: true,
+      italic: true,
+    }));
+    return wrapStyledSegments(
+      [gutterSeg, segment(prefix, { dim: true, italic: true }), ...inner],
+      safeWidth,
+      { continuationIndent: 2 + displayWidth(prefix) },
+    );
+  }
+  const inner = streamingInlineSegments(line, theme);
+  return wrapStyledSegments([gutterSeg, ...inner], safeWidth, {
+    alignRtl: true,
+    continuationIndent: 2,
+  });
+}
+
+function renderAssistantCodeTop(
+  lang: string,
+  width: number,
+  theme: Theme,
+  gutter: string,
+  markerGlyph: string,
+): StyledLine[] {
+  const safeWidth = Math.max(8, width);
+  const boxWidth = Math.max(8, safeWidth - 2);
+  const box = theme.glyphs.box;
+  const borderColor = roleHex(theme, 'codeBorder');
+  const accent = roleHex(theme, 'accent');
+  const label = (lang || 'code').trim();
+  const labelText = ` ${label} `;
+  const rem = Math.max(0, boxWidth - 3 - displayWidth(labelText));
+  return [
+    {
+      segments: mergeSegments([
+        assistantGutter(gutter, markerGlyph, theme, gutter === 'marker'),
+        segment(box.topLeft, { color: accent }),
+        segment(box.horizontal, { color: accent }),
+        segment(labelText, { color: accent, bold: true }),
+        segment(box.horizontal.repeat(rem), { color: borderColor }),
+        segment(box.topRight, { color: borderColor }),
+      ]),
+    },
+  ];
+}
+
+function renderAssistantCodeRow(
+  text: string,
+  width: number,
+  theme: Theme,
+  lang: string,
+  gutter: 'marker' | 'indent',
+): StyledLine {
+  const safeWidth = Math.max(8, width);
+  const boxWidth = Math.max(8, safeWidth - 2);
+  const box = theme.glyphs.box;
+  const accent = roleHex(theme, 'accent');
+  const borderColor = roleHex(theme, 'codeBorder');
+  const inner = Math.max(2, boxWidth - 4);
+  const tokens = tokenizeCodeLine(text, lang);
+  const segments: StyledSegment[] = [];
+  for (const token of tokens) {
+    switch (token.type) {
+      case 'keyword':
+        segments.push(segment(token.text, { color: roleHex(theme, 'codeKeyword') }));
+        break;
+      case 'string':
+        segments.push(segment(token.text, { color: roleHex(theme, 'codeString') }));
+        break;
+      case 'number':
+        segments.push(segment(token.text, { color: roleHex(theme, 'codeNumber') }));
+        break;
+      case 'comment':
+        segments.push(segment(token.text, { color: roleHex(theme, 'codeComment'), dim: true }));
+        break;
+      case 'punct':
+        segments.push(segment(token.text, { color: roleHex(theme, 'codePunct') }));
+        break;
+      case 'operator':
+        segments.push(segment(token.text, { color: roleHex(theme, 'codeOperator') }));
+        break;
+      case 'function':
+        segments.push(segment(token.text, { color: roleHex(theme, 'codeFunction') }));
+        break;
+      case 'type':
+        segments.push(segment(token.text, { color: roleHex(theme, 'codeType') }));
+        break;
+      default:
+        segments.push(segment(token.text, theme.roles.foreground ? { color: theme.roles.foreground } : {}));
+    }
+  }
+  const raw: StyledLine = { segments: mergeSegments(segments) };
+  const truncated = truncateStyledLine(raw, inner, theme.glyphs.ellipsis);
+  const used = displayWidth(styledLineText(truncated));
+  const pad = Math.max(0, inner - used);
+  return {
+    segments: mergeSegments([
+      segment('  '),
+      segment(box.vertical, { color: accent }),
+      segment(' '),
+      ...truncated.segments,
+      segment(' '.repeat(pad + 1)),
+      segment(box.vertical, { color: borderColor }),
+    ]),
+  };
+}
+
+function renderAssistantCodeBottom(width: number, theme: Theme): StyledLine {
+  const safeWidth = Math.max(8, width);
+  const boxWidth = Math.max(8, safeWidth - 2);
+  const box = theme.glyphs.box;
+  const borderColor = roleHex(theme, 'codeBorder');
+  return {
+    segments: mergeSegments([
+      segment('  '),
+      segment(box.bottomLeft, { color: borderColor }),
+      segment(box.horizontal.repeat(Math.max(0, boxWidth - 2)), { color: borderColor }),
+      segment(box.bottomRight, { color: borderColor }),
+    ]),
+  };
+}
+
+function renderAssistantFragment(
+  text: string,
+  width: number,
+  theme: Theme,
+  firstBlock: boolean,
+  markerGlyph: string,
+  addSeparator: boolean,
+): StyledLine[] {
+  const lines: StyledLine[] = [];
+  if (addSeparator && !firstBlock) lines.push(lineFromText(''));
+  const prefix = firstBlock
+    ? {
+        marker: `${markerGlyph} `,
+        markerStyle: { color: roleHex(theme, 'accent') },
+        indentText: '  ',
+        indent: 2,
+      }
+    : {
+        marker: '  ',
+        markerStyle: {},
+        indentText: '  ',
+        indent: 2,
+      };
+  lines.push(...renderMarkdownLines(text, width, theme, prefix));
+  return lines;
+}
+
+const assistantFragmentLineCache = new Map<string, StyledLine[]>();
+
+export interface AssistantStreamFrame {
+  frozenLines: StyledLine[];
+  activeLines: StyledLine[];
+}
+
+export class AssistantStream {
+  readonly id: string;
+  private readonly width: number;
+  private readonly theme: Theme;
+  private lastText = '';
+  private lineBuffer = '';
+  private pendingLines: string[] = [];
+  private chunkKind: 'none' | 'paragraph' | 'other' = 'none';
+  private paragraphOpen = false;
+  private inCode = false;
+  private codeLang = '';
+  private frozen: StyledLine[] = [];
+
+  constructor(id: string, width: number, theme: Theme) {
+    this.id = id;
+    this.width = Math.max(8, width);
+    this.theme = theme;
+  }
+
+  private reset(): void {
+    this.lastText = '';
+    this.lineBuffer = '';
+    this.pendingLines = [];
+    this.chunkKind = 'none';
+    this.paragraphOpen = false;
+    this.inCode = false;
+    this.codeLang = '';
+    this.frozen = [];
+  }
+
+  private emitBlock(text: string, markerGlyph: string): void {
+    const first = this.frozen.length === 0;
+    const lines = renderAssistantFragment(text, this.width, this.theme, first, markerGlyph, true);
+    this.frozen.push(...lines);
+    this.paragraphOpen = false;
+  }
+
+  private emitParagraphLine(text: string, markerGlyph: string): void {
+    const first = this.frozen.length === 0;
+    if (!this.paragraphOpen && !first) {
+      this.frozen.push(lineFromText(''));
+    }
+    this.paragraphOpen = true;
+    const prefix = first
+      ? {
+          marker: `${markerGlyph} `,
+          markerStyle: { color: roleHex(this.theme, 'accent') },
+          indentText: '  ',
+          indent: 2,
+        }
+      : { marker: '  ', markerStyle: {}, indentText: '  ', indent: 2 };
+    const cacheKey = `${this.width}|${themeSignature(this.theme)}|${first ? markerGlyph : '  '}|${text}`;
+    const cached = assistantFragmentLineCache.get(cacheKey);
+    if (cached) {
+      this.frozen.push(...cached);
+      return;
+    }
+    const rendered = renderMarkdownLines(text, this.width, this.theme, prefix);
+    if (assistantFragmentLineCache.size >= 512) assistantFragmentLineCache.clear();
+    assistantFragmentLineCache.set(cacheKey, rendered);
+    this.frozen.push(...rendered);
+  }
+
+  private flushParagraph(markerGlyph: string): void {
+    if (this.pendingLines.length === 0) return;
+    if (this.pendingLines.length === 1 && !hasUnclosedInlineMarker(this.pendingLines[0]!)) {
+      this.emitParagraphLine(this.pendingLines[0]!, markerGlyph);
+      this.pendingLines = [];
+      this.chunkKind = 'none';
+      return;
+    }
+    const text = this.pendingLines.join('\n');
+    if (this.paragraphOpen) {
+      const prefix = { marker: '  ', markerStyle: {}, indentText: '  ', indent: 2 };
+      this.frozen.push(...renderMarkdownLines(text, this.width, this.theme, prefix));
+    } else {
+      this.emitBlock(text, markerGlyph);
+    }
+    this.pendingLines = [];
+    this.chunkKind = 'none';
+  }
+
+  private flushOther(markerGlyph: string): void {
+    if (this.pendingLines.length === 0) return;
+    this.emitBlock(this.pendingLines.join('\n'), markerGlyph);
+    this.pendingLines = [];
+    this.chunkKind = 'none';
+  }
+
+  private processLine(line: string, markerGlyph: string): void {
+    if (this.inCode) {
+      if (/^\s*```\s*$/.test(line)) {
+        this.frozen.push(renderAssistantCodeBottom(this.width, this.theme));
+        this.inCode = false;
+        this.paragraphOpen = false;
+        return;
+      }
+      this.frozen.push(renderAssistantCodeRow(line, this.width, this.theme, this.codeLang, 'indent'));
+      return;
+    }
+    if (line.trim() === '') {
+      if (this.chunkKind === 'other') this.flushOther(markerGlyph);
+      else if (this.chunkKind === 'paragraph') this.flushParagraph(markerGlyph);
+      this.chunkKind = 'none';
+      this.paragraphOpen = false;
+      return;
+    }
+    const fence = /^\s*```\s*([\w.+#-]*)\s*$/.exec(line);
+    if (fence) {
+      if (this.chunkKind === 'other') this.flushOther(markerGlyph);
+      else if (this.chunkKind === 'paragraph') this.flushParagraph(markerGlyph);
+      this.chunkKind = 'none';
+      this.paragraphOpen = false;
+      const first = this.frozen.length === 0;
+      const top = renderAssistantCodeTop(
+        fence[1] ?? '',
+        this.width,
+        this.theme,
+        first ? 'marker' : 'indent',
+        markerGlyph,
+      );
+      if (!first) this.frozen.push(lineFromText(''));
+      this.frozen.push(...top);
+      this.inCode = true;
+      this.codeLang = fence[1] ?? '';
+      return;
+    }
+    if (/^\s{0,3}#{1,6}\s+/.test(line) || /^\s{0,3}([-*_])(\s*\1){2,}\s*$/.test(line)) {
+      if (this.chunkKind === 'other') this.flushOther(markerGlyph);
+      else if (this.chunkKind === 'paragraph') this.flushParagraph(markerGlyph);
+      this.chunkKind = 'none';
+      this.paragraphOpen = false;
+      this.emitBlock(line, markerGlyph);
+      return;
+    }
+    const startsBlock =
+      /^\s{0,3}([-*+]|\d+[.)])\s+/.test(line) ||
+      /^\s{0,3}>\s?/.test(line) ||
+      line.includes('|');
+    if (this.chunkKind === 'none') {
+      this.chunkKind = startsBlock ? 'other' : 'paragraph';
+      this.pendingLines = [line];
+      return;
+    }
+    if (this.chunkKind === 'paragraph') {
+      if (startsBlock) {
+        this.flushParagraph(markerGlyph);
+        this.paragraphOpen = false;
+        this.chunkKind = 'other';
+        this.pendingLines = [line];
+        return;
+      }
+      const pendingText = this.pendingLines.join('\n');
+      if (hasUnclosedInlineMarker(pendingText) || hasUnclosedInlineMarker(line)) {
+        this.pendingLines.push(line);
+        return;
+      }
+      for (const pending of this.pendingLines) this.emitParagraphLine(pending, markerGlyph);
+      this.pendingLines = [line];
+      return;
+    }
+    this.pendingLines.push(line);
+  }
+
+  private markerGlyph(options: EntryRenderOptions): string {
+    return options.live === true
+      ? spinnerFrame(options.tick ?? 0, this.theme.ascii)
+      : this.theme.glyphs.assistant;
+  }
+
+  private activeLines(markerGlyph: string): StyledLine[] {
+    if (this.inCode) {
+      if (this.lineBuffer === '') return [];
+      return [renderAssistantCodeRow(this.lineBuffer, this.width, this.theme, this.codeLang, 'indent')];
+    }
+    const source: string[] = [...this.pendingLines];
+    if (this.lineBuffer !== '') source.push(this.lineBuffer);
+    if (source.length === 0) return [];
+    const lines: StyledLine[] = [];
+    source.forEach((line, index) => {
+      const gutter = this.frozen.length === 0 && index === 0 ? 'marker' : 'indent';
+      lines.push(...renderAssistantActiveLine(line, this.width, this.theme, gutter, markerGlyph));
+    });
+    return lines;
+  }
+
+  update(text: string, options: EntryRenderOptions = {}): AssistantStreamFrame {
+    const normalized = text.replace(/\r\n?/g, '\n');
+    if (normalized.startsWith(this.lastText)) {
+      const appended = normalized.slice(this.lastText.length);
+      const markerGlyph = this.markerGlyph(options);
+      for (const ch of appended) {
+        if (ch === '\n') {
+          this.processLine(this.lineBuffer, markerGlyph);
+          this.lineBuffer = '';
+        } else {
+          this.lineBuffer += ch;
+        }
+      }
+      this.lastText = normalized;
+      return { frozenLines: this.frozen, activeLines: this.activeLines(markerGlyph) };
+    }
+    this.reset();
+    return this.update(text, options);
+  }
+
+  finalize(text: string, options: EntryRenderOptions = {}): AssistantStreamFrame {
+    const markerGlyph = this.markerGlyph(options);
+    this.update(text, options);
+    if (this.lineBuffer !== '') {
+      this.processLine(this.lineBuffer, markerGlyph);
+      this.lineBuffer = '';
+    }
+    if (this.inCode) {
+      this.frozen.push(renderAssistantCodeBottom(this.width, this.theme));
+      this.inCode = false;
+    }
+    if (this.chunkKind === 'other') this.flushOther(markerGlyph);
+    else if (this.chunkKind === 'paragraph') this.flushParagraph(markerGlyph);
+    this.chunkKind = 'none';
+    this.pendingLines = [];
+    this.lastText = this.lastText;
+    return { frozenLines: this.frozen, activeLines: [] };
+  }
+}
+
+const liveStreamCache = new Map<string, AssistantStream>();
+
+function renderAssistantLivePreview(
+  entry: TranscriptEntry,
+  width: number,
+  theme: Theme,
+  options: EntryRenderOptions,
+): StyledLine[] {
+  const key = `${entry.id}|${Math.max(8, width)}|${themeSignature(theme)}`;
+  let stream = liveStreamCache.get(key);
+  if (!stream) {
+    stream = new AssistantStream(entry.id, width, theme);
+    if (liveStreamCache.size >= 64) liveStreamCache.clear();
+    liveStreamCache.set(key, stream);
+  }
+  const frame = stream.update(entry.text, options);
+  return [...frame.frozenLines, ...frame.activeLines];
+}
+
 function renderEntryLinesByKind(
   entry: TranscriptEntry,
   safeWidth: number,
@@ -1414,10 +1982,10 @@ function renderEntryLinesByKind(
     case 'user':
       return renderUser(entry, safeWidth, theme);
     case 'assistant': {
-      const markerGlyph =
-        options.live === true
-          ? spinnerFrame(options.tick ?? 0, theme.ascii)
-          : theme.glyphs.assistant;
+      if (options.live === true) {
+        return renderAssistantLivePreview(entry, safeWidth, theme, options);
+      }
+      const markerGlyph = theme.glyphs.assistant;
       return renderMarkdownLines(entry.text, safeWidth, theme, {
         marker: `${markerGlyph} `,
         markerStyle: { color: roleHex(theme, 'accent') },

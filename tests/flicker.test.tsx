@@ -223,13 +223,16 @@ describe('inline sticky streaming geometry (flicker/jitter)', () => {
     expect(streamRaw).not.toContain('\x1b[r');
     expect(streamRaw).toContain('\x1b[1B'); // relative in-place updates only
 
-    // Geometry is identical across every streamed frame and after settle.
+    // Geometry is identical across every streamed frame and after settle;
+    // completed rows commit to scrollback incrementally (monotonic, never repeated).
     for (const snapshot of snapshots) {
       expect(snapshot.regionBottom).toBe(regionBottom);
       expect(snapshot.footerTop).toBe(footerTop);
       expect(snapshot.statusHintRow).toBe(statusHintRow);
-      expect(snapshot.scrollback).toBe(snapshots[0]!.scrollback);
+      expect(snapshot.scrollback).toBeGreaterThanOrEqual(snapshots[0]!.scrollback);
     }
+    const finalScrollback = model.scrollback;
+    expect(finalScrollback.length).toBeGreaterThanOrEqual(snapshots[0]!.scrollback);
     expect(model.regionBottom).toBe(regionBottom);
     expect(model.scrollRegionHistory.length).toBe(regionHistoryLength);
     expect(finalRows.findIndex((row) => row.includes('What can I do for you'))).toBe(footerTop);
