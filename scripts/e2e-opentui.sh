@@ -79,7 +79,8 @@ tmux send-keys -t "$S" -l '/'
 wait_for "$S" "Show commands and keybindings"
 capture "$S" "palette-80x24.txt"
 assert_contains "palette-80x24.txt" "/sessions"
-assert_contains "palette-80x24.txt" "/context [all]"
+assert_contains "palette-80x24.txt" "/usage"
+assert_not_contains "palette-80x24.txt" "/context"
 tmux send-keys -t "$S" Escape
 sleep 0.1
 tmux send-keys -t "$S" BSpace
@@ -117,6 +118,32 @@ assert_contains "chat-80x24.txt" "python"
 assert_contains "chat-80x24.txt" "hello.py"
 tmux send-keys -t "$S" C-c
 sleep 0.6
+
+# 2b) Local command output is transient: /usage clears when the next AI message is sent
+S="e2e-usage-$$"
+new_session "$S" 80 24 "node tests/opentui/fakeApp.mjs"
+wait_for "$S" "Welcome to OrdoDev"
+tmux send-keys -t "$S" -l '/usage'
+sleep 0.15
+tmux send-keys -t "$S" Enter
+wait_for "$S" "Usage"
+wait_for "$S" "Balance   18.50"
+sleep 0.15
+capture "$S" "usage-80x24.txt"
+assert_contains "usage-80x24.txt" "Usage"
+assert_contains "usage-80x24.txt" "Balance   18.50 cr"
+tmux send-keys -t "$S" -l 'hello'
+sleep 0.15
+tmux send-keys -t "$S" Enter
+wait_for "$S" "hello"
+sleep 0.15
+capture "$S" "after-usage-80x24.txt"
+assert_contains "after-usage-80x24.txt" "hello"
+assert_not_contains "after-usage-80x24.txt" "Usage"
+assert_not_contains "after-usage-80x24.txt" "Balance   18.50"
+assert_not_contains "after-usage-80x24.txt" "Session   1200"
+tmux send-keys -t "$S" C-c
+sleep 0.4
 
 # 3) Palette + chat at 40x20
 S="e2e-40-$$"

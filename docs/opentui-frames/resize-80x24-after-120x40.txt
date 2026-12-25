@@ -1,4 +1,3 @@
-
    ┌─────────────────┬────────┬───────────────┐
    │           ﻒﻠﻤﻟﺍ │ ﺔﻟﺍﺤﻟﺍ │      ﺕﺍﺟﺭﺨﻤﻟﺍ │
    ├─────────────────┼────────┼───────────────┤
@@ -15,10 +14,11 @@
 
                         .ﺰﻫﺍﺟ ﺀﻲﺷ ﻞﻛ — python hello.py ﺮﺒﻋ ﻯﺭﺧﺃ ﺓﺭﻣ ﻒﻠﻤﻟﺍ ﻞﻐّﺷ
 
+
  Demo complete · fake streaming · type a message, / for commands, @ for files
 
 ────────────────────────────────────────────────────────────────────────────────
  ›  What can I do for you?
 ────────────────────────────────────────────────────────────────────────────────
- Ordo · …/work/ordodev-opentui · 1.2k / 128k ctx · 1% used ▰▱▱▱ · 18.50 cr
+ Ordo · …/work/ordod…otui-launch · 1.2k / 128k ctx · 1% used ▰▱▱▱ · 18.50 cr
  ? for shortcuts · / commands · Ctrl+T transcript

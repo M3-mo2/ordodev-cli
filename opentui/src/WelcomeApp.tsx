@@ -5,6 +5,7 @@ import type { DeviceLoginFlow, DeviceLoginState } from '../../src/cli/deviceLogi
 import type { WelcomeReason } from '../../src/ui/welcomeView.js';
 import { buildWelcomeScreen, type WelcomeFlowView } from '../../src/ui/welcomeView.js';
 import { resolveTheme } from '../../src/ui/theme.js';
+import { shouldAnimateMascot } from '../../src/ui/mascot.js';
 import { StyledLines } from './Segments.js';
 
 export interface WelcomeAppProps {
@@ -51,7 +52,9 @@ function viewFromState(state: DeviceLoginState, previous: WelcomeFlowView): Welc
 export function WelcomeApp({ flow, reason, env, onCancel }: WelcomeAppProps) {
   const renderer = useRenderer();
   const { width, height } = useTerminalDimensions();
-  const theme = resolveTheme(env ?? process.env, true);
+  const environment = env ?? process.env;
+  const theme = resolveTheme(environment, true);
+  const animateMascot = shouldAnimateMascot(theme, environment);
   const [view, setView] = useState<WelcomeFlowView>(() => viewFromState(flow.getState(), { phase: 'requesting' }));
   const [elapsedMs, setElapsedMs] = useState(0);
   const startRef = useRef(Date.now());
@@ -88,6 +91,7 @@ export function WelcomeApp({ flow, reason, env, onCancel }: WelcomeAppProps) {
     reason,
     elapsedMs,
     spinnerTick: Math.floor(elapsedMs / 100),
+    mascotTick: animateMascot ? Math.floor(elapsedMs / 333) : 0,
   }).map((item) => ({
     segments: item.segments.map((segment) => ({ ...segment })),
   }));

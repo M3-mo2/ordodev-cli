@@ -1,7 +1,7 @@
-   │ 2 +    return f"مرحباً {name}!"
    │ 3 +
    │ 4 +if __name__ == "__main__":
    │ 5 +    print(greeting("OrdoDev"))
+
 
  ? run_command "python hello.py"
 
@@ -16,9 +16,9 @@
  │ Press enter to confirm or esc to cancel                                    │
  ╰────────────────────────────────────────────────────────────────────────────╯
 
- ⠋ Waiting for approval (2s · ↑468 · esc to interrupt) · Ordo
+ ⠇ Waiting for approval.. (1s · ↑468 · esc twice to interrupt) · Ordo
 ────────────────────────────────────────────────────────────────────────────────
  ›  What can I do for you?
 ────────────────────────────────────────────────────────────────────────────────
- Ordo · …/work/ordodev-opentui · 420 / 128k ctx · 0% used ▱▱▱▱ · 18.50 cr
- esc to interrupt
+ Ordo · …/work/ordod…otui-launch · 420 / 128k ctx · 0% used ▱▱▱▱ · 18.50 cr
+ esc ×2 to interrupt

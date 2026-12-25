@@ -33,6 +33,8 @@ describe('OpenTUI PTY/tmux e2e', () => {
         'mention-80x24.txt',
         'approval-80x24.txt',
         'chat-80x24.txt',
+        'usage-80x24.txt',
+        'after-usage-80x24.txt',
         'palette-40x20.txt',
         'chat-40x20.txt',
         'resize-120x40.txt',
@@ -46,6 +48,13 @@ describe('OpenTUI PTY/tmux e2e', () => {
       }
       expect(readFileSync(join(out, 'approval-80x24.txt'), 'utf8')).toContain('Yes, proceed (y)');
       expect(readFileSync(join(out, 'chat-80x24.txt'), 'utf8')).toContain('hello.py');
+      const usageFrame = readFileSync(join(out, 'usage-80x24.txt'), 'utf8');
+      expect(usageFrame).toContain('Usage');
+      expect(usageFrame).toContain('Balance   18.50 cr');
+      const afterUsage = readFileSync(join(out, 'after-usage-80x24.txt'), 'utf8');
+      expect(afterUsage).toContain('hello');
+      expect(afterUsage).not.toContain('Usage');
+      expect(afterUsage).not.toContain('Balance   18.50');
       expect(readFileSync(join(out, 'after-quit.txt'), 'utf8')).toContain('RESTORED:0');
     } finally {
       rmSync(out, { recursive: true, force: true });

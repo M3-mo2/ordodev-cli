@@ -1,0 +1,20 @@
+   │              │      │    OrdoDev │
+   │ python       │  ✓   │ 1 line     │
+   │ hello.py     │      │            │
+   └──────────────┴──────┴────────────┘
+
+   ╭─ python ─────────────────────────╮
+   │ def greeting(name: str) -> str:  │
+   │     return f"مرحباً {name}!"      │
+   │                                  │
+   │ print(greeting("OrdoDev"))       │
+   ╰──────────────────────────────────╯
+
+        python ﺮﺒﻋ ﻯﺭﺧﺃ ﺓﺭﻣ ﻒﻠﻤﻟﺍ ﻞﻐّﺷ
+              .ﺰﻫﺍﺟ ﺀﻲﺷ ﻞﻛ — hello.py
+
+────────────────────────────────────────
+ ›  What can I do for you?
+────────────────────────────────────────
+ Ordo · ▰▱▱▱ ctx 1% · 18.50 cr
+ ? shortcuts · / cmds · ^C cancel

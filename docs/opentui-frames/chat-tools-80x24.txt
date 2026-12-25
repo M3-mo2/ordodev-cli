@@ -1,10 +1,10 @@
-
-       Also add a .ﻲﺑﺭﻌﻟﺍﺑ ﺔﺠﻴﺘﻨﻟﺍ ﺡﺭﺷﺍﻭ ﻪﻠﻐّﺷ ﻢﺛ ،ﺔﻴﺤﺗ ﻊﺒﻄﻳ hello.py ﻒﻠﻣ ﻞﻤﻋﺍ ›
                                         .summary table and a short code block
+
 
  * Thought (38 tokens)
     ﻪﻠﻴﻐﺸﺗ ﻢﺛ ،ﺎًﺒﺣﺭﻣ ﻊﺒﻄﺗ ()greeting ﺔﻟﺍﺩ ﻱﻭﺘﺤﻳ ﻂﻴﺴﺑ Python ﻒﻠﻣ ﺀﺎﺸﻧﺇ ﻲﻓ ﺮﻜﻓﺃ
  .ﺩﻭﻛ ﻊﻄﻘﻣﻭ ﻝﻭﺩﺟ ﻊﻣ ﻲﺑﺭﻌﻟﺍﺑ ﺺﺨﻠﻤﻟﺍ ﺔﺑﺍﺘﻛ ﻞﺒﻗ ﺝﺭﺨﻟﺍ ﻦﻣ ﺪﻛﺃﺘﻟﺍﻭ run_command ﺮﺒﻋ
+
 
  ✓ write_file hello.py · +5 -0 lines
    │ 1 +def greeting(name: str) -> str:
@@ -13,12 +13,12 @@
    │ 4 +if __name__ == "__main__":
    │ 5 +    print(greeting("OrdoDev"))
 
- ⠙ run_command "python hello.py"
 
+ ⠏ run_command "python hello.py"
 
- ⠙ Working… (3s · ↑468 · esc to interrupt) · Ordo
+ ⠏ Working. (3s · ↑468 · esc twice to interrupt) · Ordo
 ────────────────────────────────────────────────────────────────────────────────
  ›  What can I do for you?
 ────────────────────────────────────────────────────────────────────────────────
- Ordo · …/work/ordodev-opentui · 420 / 128k ctx · 0% used ▱▱▱▱ · 18.50 cr
- esc to interrupt
+ Ordo · …/work/ordod…otui-launch · 420 / 128k ctx · 0% used ▱▱▱▱ · 18.50 cr
+ esc ×2 to interrupt

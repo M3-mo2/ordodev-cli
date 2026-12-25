@@ -19,7 +19,6 @@ describe('slash command registry', () => {
       'clear',
       'whoami',
       'usage',
-      'context',
       'logout',
       'quit',
     ]) {
@@ -27,6 +26,7 @@ describe('slash command registry', () => {
     }
     expect(names).not.toContain('cost');
     expect(names).not.toContain('config');
+    expect(names).not.toContain('context');
     expect(findCommand('useage')?.name).toBe('usage');
     expect(findCommand('config')).toBeUndefined();
     expect(findCommand('cost')).toBeUndefined();
@@ -65,7 +65,8 @@ describe('slash command registry', () => {
     expect(matchCommands('/')).toHaveLength(SLASH_COMMANDS.length);
     expect(matchCommands('/').some((command) => command.name === 'model')).toBe(false);
     expect(matchCommands('/model')).toEqual([]);
-    expect(matchCommands('/con').map((c) => c.name)).toEqual(['context']);
+    expect(findCommand('context')).toBeUndefined();
+    expect(matchCommands('/con')).toEqual([]);
     expect(matchCommands('/us').map((c) => c.name)).toEqual(['usage']);
     expect(matchCommands('/se').map((c) => c.name)).toEqual(['sessions']);
     expect(matchCommands('/ex').map((c) => c.name)).toEqual(['quit']);

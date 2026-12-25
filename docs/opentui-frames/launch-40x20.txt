@@ -1,18 +1,18 @@
 
+
+                  ▄▄▄▄▄
+                █▛▀▀▀▀▀▜█
+                █▌ ◉ ◉ ▐█
+                  ▀▀▀▀▀
+
                 OrdoDev
 
-          OrdoDev 0.18.2 · Ordo
+    v0.20.0 · terminal agent for Ordo
 
-╭──────────────────────────────────────╮
-│                                      │
-│ Welcome to OrdoDev                   │
-│ • › commands · ? shortcuts           │
-│ model Ordo · 18.50 cr                │
-│ session cli-1a2b · idle              │
-│ ctx 0 / 128k ctx · 0% used           │
-│ cwd …/work/ordodev-opentui           │
-│                                      │
-╰──────────────────────────────────────╯
+           Welcome to OrdoDev
+
+     ● Ordo   ● 18.50 cr   ● ctx 0%
+
 ────────────────────────────────────────
  ›  What can I do for you?
 ────────────────────────────────────────

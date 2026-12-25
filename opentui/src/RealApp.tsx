@@ -42,6 +42,7 @@ import { expandMentions } from '../../src/ui/mentions.js';
 import { createMentionResolver, listMentionCandidates } from '../../src/ui/mentionFs.js';
 import type { MentionCandidate } from '../../src/ui/mentions.js';
 import { displayWidth } from '../../src/ui/width.js';
+import { reduceLocalOutput } from '../../src/ui/localOutput.js';
 import {
   APPROVAL_OPTIONS,
   applyEditorAction,
@@ -135,7 +136,7 @@ export function RealApp({
   const escTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [hiddenBefore, setHiddenBefore] = useState(0);
-  const [extras, setExtras] = useState<TranscriptEntry[]>([]);
+  const [localOutput, setLocalOutput] = useState<TranscriptEntry | null>(null);
   const [optimisticEntries, setOptimisticEntries] = useState<TranscriptEntry[]>([]);
   const [picker, setPicker] = useState<{ sessions: SessionSummary[]; selected: number } | null>(null);
   const [liveSessions, setLiveSessions] = useState<LiveSessionSummary[] | null>(null);
@@ -201,9 +202,16 @@ export function RealApp({
     [transcriptEntries, optimisticPending],
   );
   const allEntries = useMemo(
-    () => (extras.length === 0 ? mergedEntries : dedupeTranscriptEntries([...mergedEntries, ...extras])),
-    [mergedEntries, extras],
+    () =>
+      localOutput === null
+        ? mergedEntries
+        : dedupeTranscriptEntries([...mergedEntries, localOutput]),
+    [mergedEntries, localOutput],
   );
+
+  const clearLocalOutput = useCallback((event: 'submit' | 'stream-start' | 'reset') => {
+    setLocalOutput((current) => reduceLocalOutput(current, { type: event }));
+  }, []);
 
   const mentionQuery = useMemo(() => {
     const text = editor.input.text;
@@ -289,6 +297,9 @@ export function RealApp({
 
   useEffect(() => {
     const previous = prevStatusRef.current;
+    if (state.status === 'streaming') {
+      setLocalOutput((current) => reduceLocalOutput(current, { type: 'stream-start' }));
+    }
     if (state.status === 'streaming' && (previous === 'idle' || previous === 'error')) {
       setStartedAt(Date.now());
     }
@@ -399,7 +410,7 @@ export function RealApp({
         ...(context?.report ? { contextReport: context.report } : {}),
         ...(context?.all ? { contextAll: true } : {}),
       };
-      setExtras((current) => [...current, entry]);
+      setLocalOutput((current) => reduceLocalOutput(current, { type: 'command', entry }));
     },
     [],
   );
@@ -475,7 +486,7 @@ export function RealApp({
   }, [clearQueueWithNote, controller, disarmCtrlC, finish]);
 
   const resetForSessionSwitch = useCallback(() => {
-    setExtras([]);
+    clearLocalOutput('reset');
     setOptimisticEntries([]);
     setHiddenBefore(0);
     setSteeringNotices([]);
@@ -489,7 +500,7 @@ export function RealApp({
     replaceEditor(createEditor());
     updateQueue(clearQueue);
     setScrollCommand({ seq: Date.now(), direction: 'end' });
-  }, [disarmCtrlC, replaceEditor, updateQueue]);
+  }, [clearLocalOutput, disarmCtrlC, replaceEditor, updateQueue]);
 
   const addOptimisticUser = useCallback((text: string, clientMessageId: string) => {
     const entry: TranscriptEntry = {
@@ -555,7 +566,7 @@ export function RealApp({
         }
       } else if (effect?.type === 'clear') {
         setHiddenBefore(stateRef.current.transcript.length);
-        setExtras([]);
+        clearLocalOutput('reset');
         setOptimisticEntries([]);
       } else if (effect?.type === 'confirm-logout') {
         setConfirmLogout(true);
@@ -565,6 +576,7 @@ export function RealApp({
         else setPicker({ sessions: effect.sessions, selected: 0 });
         return;
       } else if (effect?.type === 'resume') {
+        clearLocalOutput('reset');
         finish({ type: 'resume', record: effect.record });
         return;
       }
@@ -579,11 +591,12 @@ export function RealApp({
         appendLocal(result.lines, kind, { report: result.context, all: result.contextAll === true });
       }
     },
-    [appendLocal, clearQueueWithNote, controller, finish, resetForSessionSwitch],
+    [appendLocal, clearLocalOutput, clearQueueWithNote, controller, finish, resetForSessionSwitch],
   );
 
   const runInvocation = useCallback(
     async (invocation: SlashInvocation) => {
+      setLocalOutput((current) => reduceLocalOutput(current, { type: 'reset' }));
       try {
         const result = await dispatcher.dispatch(invocation);
         await applyCommandResult(result, invocation);
@@ -633,6 +646,7 @@ export function RealApp({
       setPaletteSelection(0);
       disarmCtrlC();
       setHistoryNav(createHistoryNav());
+      clearLocalOutput('submit');
       void (async () => {
         const prepared = await prepareOutgoing(current);
         if (prepared.errors.length > 0) appendLocal(prepared.errors, 'error');
@@ -640,7 +654,7 @@ export function RealApp({
         updateQueue((queueState) => enqueue(queueState, prepared.outgoing));
       })();
     },
-    [appendLocal, disarmCtrlC, prepareOutgoing, recordHistory, replaceEditor, runInvocation, updateQueue],
+    [appendLocal, clearLocalOutput, disarmCtrlC, prepareOutgoing, recordHistory, replaceEditor, runInvocation, updateQueue],
   );
 
   const submitCurrentInput = useCallback(
@@ -668,6 +682,7 @@ export function RealApp({
       }
       const clientMessageId = randomUUID();
       const visibleText = inputVisibleText(currentEditor.input);
+      clearLocalOutput('submit');
       addOptimisticUser(currentEditor.input.text, clientMessageId);
       const stashed = draftStashRef.current;
       draftStashRef.current = null;
@@ -693,6 +708,7 @@ export function RealApp({
     [
       addOptimisticUser,
       appendLocal,
+      clearLocalOutput,
       controller,
       disarmCtrlC,
       prepareOutgoing,
@@ -1019,6 +1035,7 @@ export function RealApp({
           disarmCtrlC();
           setHistoryNav(createHistoryNav());
           const clientMessageId = randomUUID();
+          clearLocalOutput('submit');
           addOptimisticUser(lastPromptRef.current, clientMessageId);
           submitToController(lastPromptRef.current, clientMessageId);
           return;
@@ -1054,6 +1071,7 @@ export function RealApp({
       addOptimisticUser,
       allEntries.length,
       applyEdit,
+      clearLocalOutput,
       applyMention,
       active,
       armEscOrInterrupt,
@@ -1097,9 +1115,10 @@ export function RealApp({
     queueRef.current = result.queue;
     setQueue(result.queue);
     const clientMessageId = randomUUID();
+    clearLocalOutput('submit');
     addOptimisticUser(result.next, clientMessageId);
     submitToController(result.next, clientMessageId);
-  }, [active, addOptimisticUser, state.status, submitToController]);
+  }, [active, addOptimisticUser, clearLocalOutput, state.status, submitToController]);
 
   const homeWidth = Math.min(Math.max(20, width), HOME_VIEW_MAX_WIDTH);
   const contentWidth = Math.max(8, width - 2);
@@ -1113,7 +1132,9 @@ export function RealApp({
   const candidates = mentionCandidates;
 
   let overlay: React.ReactNode = null;
+  let overlayRows = 0;
   if (state.pendingApproval) {
+    overlayRows = overlayHeight('approval', 0) + 1;
     overlay = (
       <ApprovalPanel
         request={state.pendingApproval}
@@ -1123,6 +1144,7 @@ export function RealApp({
       />
     );
   } else if (picker) {
+    overlayRows = overlayHeight('picker', picker.sessions.length) + 1;
     overlay = (
       <SessionPicker
         sessions={picker.sessions}
@@ -1132,6 +1154,7 @@ export function RealApp({
       />
     );
   } else if (confirmLogout) {
+    overlayRows = overlayHeight('logout', 0) + 1;
     overlay = (
       <box
         flexDirection="column"
@@ -1151,6 +1174,7 @@ export function RealApp({
       </box>
     );
   } else if (showPalette) {
+    overlayRows = overlayHeight('palette', paletteSpecs.length) + 1;
     overlay = (
       <CommandPalette
         query={editor.input.text}
@@ -1161,6 +1185,7 @@ export function RealApp({
       />
     );
   } else if (showMention) {
+    overlayRows = overlayHeight('mention', candidates.length) + 1;
     overlay = (
       <MentionPopup
         candidates={candidates}
@@ -1210,10 +1235,20 @@ export function RealApp({
     ) : null;
 
   if (!hasTranscript) {
+    const inputRows = homeWidth >= 40 ? 3 : 1;
+    const launchHeight = Math.max(
+      1,
+      height -
+        (inputRows + 1 + 1) -
+        overlayRows -
+        steeringLines.length -
+        queuePreview.length -
+        (noticeView ? 1 : 0),
+    );
     return (
       <box flexDirection="column" width="100%" height="100%">
         <box flexGrow={1} flexShrink={1} flexBasis={0} width="100%" minHeight={0} overflow="hidden">
-          <LaunchView width={homeWidth} theme={theme} version={version} agent={state} />
+          <LaunchView width={homeWidth} height={launchHeight} theme={theme} version={version} agent={state} env={environment} />
         </box>
         <box width="100%" flexDirection="column" flexShrink={0}>
           {overlay ? (

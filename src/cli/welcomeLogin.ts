@@ -186,6 +186,7 @@ export async function runWelcomeLogin(
           reason,
           elapsedMs: info.elapsedMs,
           spinnerTick: Math.floor(info.elapsedMs / 100),
+          mascotTick: animate ? Math.floor(info.elapsedMs / 333) : 0,
           ...(animate
             ? {
                 logoLines:
