@@ -1,0 +1,24 @@
+   │    ﻒﻠﻤﻟﺍ │ ﺔﻟﺍﺤﻟﺍ │
+   ├──────────┼────────┤
+   │ hello.py │ ✓      │
+   └──────────┴────────┘
+
+   ╭─ python ─────────────────────────────────────────────────────────────────╮
+   │ print("مرحباً")                                                           │
+   ╰──────────────────────────────────────────────────────────────────────────╯
+
+╭──────────────────────────────────────────────────────────────────────────────╮
+│ › /help                     Show commands and keybindings                    │
+│   /sessions                 List and resume saved sessions                   │
+│   /new                      Start a fresh session (previous keeps running u… │
+│   /resume [id]              Resume a session by id (picker if omitted)       │
+│   /clear                    Clear the visible transcript (session continues) │
+│   /auto [on|off]            Auto-approve tool calls                          │
+│   /whoami                   Show signed-in user and balance (credits)        │
+│   /usage                    Show current balance and this session’s usage    │
+╰──────────────────────────────────────────────────────────────────────────────╯
+────────────────────────────────────────────────────────────────────────────────
+ ❯  /
+────────────────────────────────────────────────────────────────────────────────
+ Ordo · …/work/ordod…-layout-ux2 · 1.2k / 128k ctx · 1% used ▰▱▱▱ · 18.50 cr
+ ? for shortcuts · / commands · Ctrl+O expand · Esc×2/Ctrl+C×2 quit

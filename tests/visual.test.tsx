@@ -88,8 +88,8 @@ afterEach(() => {
 
 describe('animation and context bar primitives', () => {
   it('cycles braille/star frames, ellipsis and token-aware activity text', () => {
-    expect(activityFrame(0)).toBe('⠋');
-    expect(activityFrame(1)).toBe('⠙');
+    expect(activityFrame(0)).toBe('✻');
+    expect(activityFrame(1)).toBe('✽');
     expect(activityFrame(0, true)).toBe('|');
     expect(activityFrame(0, false, true)).toBe('✻');
     expect(activityFrame(1, false, true)).toBe('✽');
@@ -105,14 +105,14 @@ describe('animation and context bar primitives', () => {
       lastCompletionTokens: 0,
     };
     expect(formatActivityLine(state, { startedAt: 1000, now: 8000, tick: 0 })).toBe(
-      '⠋ Working (7s · ↑1.2k · esc to interrupt)',
+      '✻ Working… (7s · ↑1.2k · esc to interrupt)',
     );
     expect(
       formatActivityLine(state, { startedAt: 1000, now: 8000, tick: 3, label: 'Thinking' }),
-    ).toBe('✳ Thinking… (7s · ↑1.2k · esc to interrupt)');
+    ).toBe('✢ Thinking… (7s · ↑1.2k · esc to interrupt)');
     expect(
       formatActivityLine(state, { startedAt: 1000, now: 7000, tick: 0, ascii: true }),
-    ).toBe('| Working (6s | ^1.2k | esc to interrupt)');
+    ).toBe('| Working... (6s | ^1.2k | esc to interrupt)');
   });
 
   it('draws a transcript scrollbar thumb that moves with scroll position', () => {
@@ -196,7 +196,7 @@ describe('syntax highlighter and diff colours', () => {
       vivid,
     );
     expect(lines[0]!.segments.some((segment) => segment.bold)).toBe(true);
-    expect(styledLinesText([lines[0]!])).toContain('✓ edit_file src/a.ts');
+    expect(styledLinesText([lines[0]!])).toContain('✓ Edit src/a.ts');
     expect(styledLinesText([lines[0]!])).toContain('+2 -2 lines');
     const added = lines.find((line) => styledLinesText([line]).includes('+TWO'));
     expect(added).toBeDefined();

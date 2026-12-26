@@ -4,7 +4,7 @@ export const SCRIPT_USER =
   'اعمل ملف hello.py يطبع تحية، ثم شغّله واشرح النتيجة بالعربي. Also add a summary table and a short code block.';
 
 export const SCRIPT_REASONING =
-  'أفكر في إنشاء ملف Python بسيط يحتوي دالة greeting() تطبع مرحباً، ثم تشغيله عبر run_command والتأكد من الخرج قبل كتابة الملخص بالعربي مع جدول ومقطع كود.';
+  'أفكر في إنشاء ملف Python بسيط يحتوي دالة greeting() تطبع مرحباً، ثم تشغيله والتأكد من الخرج قبل كتابة الملخص بالعربي مع جدول ومقطع كود.';
 
 export const WRITE_FILE_ARGS: JsonValue = {
   path: 'hello.py',

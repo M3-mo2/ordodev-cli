@@ -21,6 +21,7 @@ export interface RunInkAppOptions {
   stdout?: NodeJS.WriteStream;
   stdin?: NodeJS.ReadStream;
   env?: NodeJS.ProcessEnv;
+  autoApproveEnabled?: boolean;
 }
 
 export function resolveUiMode(
@@ -123,6 +124,7 @@ export async function runInkApp(
         showBanner: options.showBanner !== false,
         updateCheck: options.updateCheck,
         onSuspend: suspend,
+        initialAutoApprove: options.autoApproveEnabled === true,
         onOutcome: (next: InkOutcome) => {
           outcome = next;
         },

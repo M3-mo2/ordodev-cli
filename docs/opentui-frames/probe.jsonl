@@ -1,0 +1,6 @@
+{"event":"first-frame","msSinceBoot":115.41,"msSinceProcessStart":477.22,"width":80,"height":24}
+{"event":"fps","atMs":1042.9,"fps":6,"frames":17,"avgDtMs":55.52,"p95DtMs":406.46,"maxDtMs":406.46,"width":80,"height":24}
+{"event":"fps","atMs":2041.4,"fps":34,"frames":34,"avgDtMs":30.83,"p95DtMs":81.34,"maxDtMs":86.93,"width":80,"height":24}
+{"event":"fps","atMs":3042.2,"fps":29,"frames":35,"avgDtMs":28.82,"p95DtMs":100.72,"maxDtMs":109.64,"width":80,"height":24}
+{"event":"fps","atMs":4042,"fps":45,"frames":41,"avgDtMs":22.35,"p95DtMs":34.95,"maxDtMs":43.51,"width":80,"height":24}
+{"event":"destroy","atMs":4139}

@@ -151,7 +151,7 @@ describe('EntryView', () => {
     };
     const toolView = render(<EntryView entry={tool} width={80} theme={theme} />);
     const toolFrame = toolView.lastFrame() ?? '';
-    expect(toolFrame).toContain('✓ write_file src/a.ts');
+    expect(toolFrame).toContain('✓ Write src/a.ts');
     expect(toolFrame).toContain('+2 -0 lines');
     expect(toolFrame).toContain('1 +one');
     expect(toolFrame).toContain('2 +two');
@@ -170,7 +170,7 @@ describe('EntryView', () => {
     };
     const runView = render(<EntryView entry={run} width={80} theme={theme} />);
     const runFrame = runView.lastFrame() ?? '';
-    expect(runFrame).toContain('✓ run_command "npm test"');
+    expect(runFrame).toContain('✓ Run "npm test"');
     expect(runFrame).toContain('└ line3');
     expect(runFrame).toContain('line5');
     expect(runFrame).not.toContain('line1');
@@ -301,7 +301,7 @@ describe('ActivityBar and StatusBar', () => {
     const activity = render(
       <ActivityBar state={state} startedAt={1000} now={8000} tick={0} theme={theme} width={80} />,
     );
-    expect(activity.lastFrame()).toMatch(/⠋ Working \(7s · ↑1\.5k · esc to interrupt\)/);
+    expect(activity.lastFrame()).toMatch(/✻ Working… \(7s · ↑1\.5k · esc to interrupt\)/);
     activity.unmount();
     const view = render(
       <StatusBar state={state} startedAt={1000} now={8000} tick={0} theme={theme} width={80} hasDraft />,

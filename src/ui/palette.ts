@@ -46,6 +46,8 @@ export interface UiPalette {
   codeTag: string;
   codeAttribute: string;
   codeInline: string;
+  markdownItalic: string;
+  markdownMuted: string;
   gradientStart: string;
   gradientEnd: string;
 }
@@ -175,6 +177,8 @@ export const CLINE_DARK_PALETTE: UiPalette = {
   codeTag: baseSyntaxColors.dark.tag,
   codeAttribute: baseSyntaxColors.dark.attribute,
   codeInline: baseSyntaxColors.dark.markdownCode,
+  markdownItalic: baseSyntaxColors.dark.markdownItalic,
+  markdownMuted: baseSyntaxColors.dark.markdownMuted,
   gradientStart: themePalette.dark.act,
   gradientEnd: baseSyntaxColors.dark.keyword,
 };
@@ -222,6 +226,8 @@ export const CLINE_LIGHT_PALETTE: UiPalette = {
   codeTag: baseSyntaxColors.light.tag,
   codeAttribute: baseSyntaxColors.light.attribute,
   codeInline: baseSyntaxColors.light.markdownCode,
+  markdownItalic: baseSyntaxColors.light.markdownItalic,
+  markdownMuted: baseSyntaxColors.light.markdownMuted,
   gradientStart: themePalette.light.act,
   gradientEnd: baseSyntaxColors.light.functionName,
 };

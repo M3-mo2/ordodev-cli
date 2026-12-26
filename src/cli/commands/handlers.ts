@@ -27,7 +27,7 @@ export const KEYBINDINGS_HELP: readonly string[] = [
   '↑/↓ history (or move lines) · ←/→/Home/End cursor · Backspace/Delete edit',
   'Ctrl+T transcript overlay · PgUp/PgDn/Ctrl+U/D/wheel scroll · Home top · End/Esc/q return · Ctrl+O/R expand',
   'Shift+Left / Alt+Up edit last queued message',
-  'Esc interrupts the current turn · Ctrl+C cancels the turn (second Ctrl+C within 1.5s, or Ctrl+C while idle, exits) · Ctrl+Q quits (stops running sessions)',
+  'Esc twice interrupts the current turn · Ctrl+C arms quit (Ctrl+C again within 1.5s quits, no interrupt) · Ctrl+Q quits (stops running sessions)',
   'Approval: y allow once · a always this session · n or d deny · arrows + Enter; Enter with text steers, Tab holds in queue',
   'Daemon: /new starts another session without stopping the running one · /sessions shows live state and attaches',
 ];

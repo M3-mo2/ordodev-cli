@@ -1,15 +1,8 @@
-import { TextAttributes } from '@opentui/core';
 import type { StyledLine, StyledSegment } from '../../src/ui/entryLines.js';
 import type { Theme } from '../../src/ui/theme.js';
+import { segmentAttributes } from './segmentAttributes.js';
 
-function segmentAttributes(seg: StyledSegment): number {
-  let attrs = 0;
-  if (seg.bold) attrs |= TextAttributes.BOLD;
-  if (seg.dim) attrs |= TextAttributes.DIM;
-  if (seg.italic) attrs |= TextAttributes.ITALIC;
-  if (seg.inverse) attrs |= TextAttributes.INVERSE;
-  return attrs;
-}
+export { segmentAttributes };
 
 function renderSegment(seg: StyledSegment, index: number, theme: Theme) {
   const fg = theme.color ? seg.color : undefined;
@@ -35,12 +28,14 @@ export function StyledLines({
   selectable = true,
   textAlign = 'left',
   width = '100%',
+  onInteractiveLineClick,
 }: {
   lines: readonly StyledLine[];
   theme: Theme;
   selectable?: boolean;
   textAlign?: 'left' | 'center' | 'right';
   width?: number | `${number}%` | '100%';
+  onInteractiveLineClick?: (line: StyledLine) => void;
 }) {
   return (
     <box flexDirection="column" width={width}>
@@ -48,13 +43,23 @@ export function StyledLines({
         const empty =
           line.segments.length === 0 ||
           line.segments.every((segment) => segment.text === '');
+        const interactive = line.interactive === true && onInteractiveLineClick !== undefined;
         return (
           <text
             key={lineIndex}
             height={1}
             wrapMode="none"
             textAlign={textAlign}
-            selectable={selectable}
+            selectable={selectable && !interactive}
+            onMouseDown={
+              interactive
+                ? (event) => {
+                    event.stopPropagation();
+                    event.preventDefault();
+                    onInteractiveLineClick(line);
+                  }
+                : undefined
+            }
           >
             {empty
               ? ' '

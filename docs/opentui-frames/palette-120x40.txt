@@ -1,0 +1,40 @@
+
+
+
+                                               ▄▄            ▄▄
+                                               ▐██▌          ▐██▌
+                                               ▀▀▌  ▄▄▄▄▄▄  ▐▀▀
+                                               ▄▄████████████████▄▄
+                                               ▄██████████████████████▄
+                                               ███▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓███
+                                               ██▓▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▓██
+                                               ██▓▒▒▒▒██▒▒▒▒▒▒██▒▒▒▒▓██
+                                               ██▓▒▒▒▒██▒▒▒▒▒▒██▒▒▒▒▓██
+                                               ██▓▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▓██
+                                               ▀██████████████████████▀
+
+                                                     ▰  OrdoDev  ▰
+
+                                         v0.20.2 · your terminal agent for Ordo
+
+                                 Welcome to OrdoDev — ask anything, / commands, @ files
+
+                                  ● model Ordo   ● balance 18.50 cr   ● ctx 1200 / 128k
+                          ╭──────────────────────────────────────────────────────────────────╮
+                          │ › /help                     Show commands and keybindings        │
+                          │   /sessions                 List and resume saved sessions       │
+                          │   /new                      Start a fresh session (previous kee… │
+                          │   /resume [id]              Resume a session by id (picker if o… │
+                          │   /clear                    Clear the visible transcript (sessi… │
+                          │   /auto [on|off]            Auto-approve tool calls              │
+                          │   /whoami                   Show signed-in user and balance (cr… │
+                          │   /usage                    Show current balance and this sessi… │
+                          ╰──────────────────────────────────────────────────────────────────╯
+                          ────────────────────────────────────────────────────────────────────
+                           ❯  /
+                          ────────────────────────────────────────────────────────────────────
+                           Ordo · ctx 1% · 18.50 cr
+                           ? for shortcuts · / commands · Ctrl+O expand · Esc×2/Ctrl+C×2 quit
+
+
+

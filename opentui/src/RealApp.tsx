@@ -1,4 +1,4 @@
-import { decodePasteBytes, type KeyEvent, type ScrollBoxRenderable } from '@opentui/core';
+import { CliRenderEvents, decodePasteBytes, type KeyEvent, type ScrollBoxRenderable } from '@opentui/core';
 import { useKeyboard, usePaste, useRenderer, useTerminalDimensions } from '@opentui/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { randomUUID } from 'node:crypto';
@@ -43,6 +43,13 @@ import { createMentionResolver, listMentionCandidates } from '../../src/ui/menti
 import type { MentionCandidate } from '../../src/ui/mentions.js';
 import { displayWidth } from '../../src/ui/width.js';
 import { reduceLocalOutput } from '../../src/ui/localOutput.js';
+import { clipboardToastText, copyToClipboard } from '../../src/ui/clipboard.js';
+import {
+  CTRL_C_QUIT_WINDOW_MS,
+  DoublePressGate,
+  ESC_INTERRUPT_WINDOW_MS,
+} from '../../src/ui/doublePress.js';
+import { SPINNER_FRAME_MS } from '../../src/ui/spinner.js';
 import {
   APPROVAL_OPTIONS,
   applyEditorAction,
@@ -64,12 +71,17 @@ import {
 import { LaunchView } from './components/LaunchView.js';
 import { EntryView } from './components/EntryView.js';
 import { InputBar } from './components/InputBar.js';
+import { inputBarHeight, mentionOverlayHeight, paletteOverlayHeight } from './layoutMetrics.js';
 import { ActivityBar, HintsRow, StatusBar } from './components/Footer.js';
 import { CommandPalette } from './components/CommandPalette.js';
 import { MentionPopup } from './components/MentionPopup.js';
 import { ApprovalPanel } from './components/ApprovalPanel.js';
 import { SessionPicker } from './components/SessionPicker.js';
+import { TodoPanel } from './components/TodoPanel.js';
 import { StyledLines } from './Segments.js';
+import { parseAutoApproveFlag } from '../../src/config/config.js';
+import { toolDisplayLabel } from '../../src/ui/toolFormat.js';
+import { renderTodoPanelLines } from '../../src/ui/entryLines.js';
 import { useMascotCursor } from './hooks/useMascotCursor.js';
 
 export type OpenTuiOutcome = { type: 'quit' } | { type: 'resume'; record: SessionRecord };
@@ -83,6 +95,7 @@ export interface RealAppProps {
   showBanner?: boolean;
   updateCheck?: () => Promise<string | null>;
   env?: NodeJS.ProcessEnv;
+  initialAutoApprove?: boolean;
   onOutcome: (outcome: OpenTuiOutcome) => void;
 }
 
@@ -103,6 +116,7 @@ export function RealApp({
   showBanner = true,
   updateCheck,
   env,
+  initialAutoApprove,
   onOutcome,
 }: RealAppProps) {
   const renderer = useRenderer();
@@ -113,6 +127,10 @@ export function RealApp({
     [environment, themeProp],
   );
   const mascotMouse = useMascotCursor(true);
+  useEffect(() => {
+    if (renderer.isDestroyed) return;
+    renderer.setCursorStyle({ style: 'line', blinking: true });
+  }, [renderer]);
   const state = useAgentState(controller, { throttleMs: 20 });
   const stateRef = useRef(state);
   stateRef.current = state;
@@ -131,13 +149,41 @@ export function RealApp({
   historyNavRef.current = historyNav;
 
   const [ctrlCArmed, setCtrlCArmed] = useState(false);
-  const ctrlCArmedAtRef = useRef(0);
-  const ctrlCTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const ctrlCGateRef = useRef<DoublePressGate<'quit'> | null>(null);
+  if (ctrlCGateRef.current === null) {
+    ctrlCGateRef.current = new DoublePressGate<'quit'>({
+      windowMs: CTRL_C_QUIT_WINDOW_MS,
+      onArmedChange: setCtrlCArmed,
+    });
+  }
   const [escArmed, setEscArmed] = useState(false);
-  const escArmedAtRef = useRef(0);
-  const escArmedActionRef = useRef<'interrupt' | 'quit' | null>(null);
-  const escTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const escGateRef = useRef<DoublePressGate<'interrupt' | 'quit'> | null>(null);
+  if (escGateRef.current === null) {
+    escGateRef.current = new DoublePressGate<'interrupt' | 'quit'>({
+      windowMs: ESC_INTERRUPT_WINDOW_MS,
+      onArmedChange: setEscArmed,
+    });
+  }
   const [expanded, setExpanded] = useState(false);
+  const [toolExpanded, setToolExpanded] = useState<Record<string, boolean>>({});
+  const [autoApprove, setAutoApprove] = useState(() => {
+    if (initialAutoApprove !== undefined) return initialAutoApprove;
+    return parseAutoApproveFlag(environment.ORDODEV_AUTO_APPROVE) === true;
+  });
+  const autoApproveRef = useRef(autoApprove);
+  autoApproveRef.current = autoApprove;
+  const autoApprovedIdsRef = useRef(new Set<string>());
+  const [toast, setToast] = useState<string | null>(null);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const showToast = useCallback((text: string) => {
+    setToast(text);
+    if (toastTimerRef.current !== null) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => {
+      toastTimerRef.current = null;
+      setToast(null);
+    }, 2000);
+    if (typeof toastTimerRef.current.unref === 'function') toastTimerRef.current.unref();
+  }, []);
   const [hiddenBefore, setHiddenBefore] = useState(0);
   const [localOutput, setLocalOutput] = useState<TranscriptEntry | null>(null);
   const [optimisticEntries, setOptimisticEntries] = useState<TranscriptEntry[]>([]);
@@ -314,7 +360,7 @@ export function RealApp({
 
   useEffect(() => {
     if (!active) return;
-    const timer = setInterval(() => setClockTick((value) => value + 1), 100);
+    const timer = setInterval(() => setClockTick((value) => value + 1), SPINNER_FRAME_MS);
     if (typeof timer.unref === 'function') timer.unref();
     return () => clearInterval(timer);
   }, [active]);
@@ -322,6 +368,41 @@ export function RealApp({
   useEffect(() => {
     setApprovalSelection(0);
   }, [state.pendingApproval?.id]);
+
+  useEffect(() => {
+    const pending = state.pendingApproval;
+    if (!pending || !autoApprove || autoApprovedIdsRef.current.has(pending.id)) return;
+    autoApprovedIdsRef.current.add(pending.id);
+    controller.approve(pending.id, 'once');
+  }, [autoApprove, controller, state.pendingApproval]);
+
+  useEffect(() => {
+    const handler = (selection: {
+      getSelectedText?: () => string;
+      bounds?: { width: number; height: number };
+    }) => {
+      let text = '';
+      try {
+        text = selection.getSelectedText?.() ?? '';
+      } catch {
+        return;
+      }
+      if (!text.trim()) return;
+      if (selection.bounds && selection.bounds.width <= 1 && selection.bounds.height <= 1) return;
+      void copyToClipboard(text, {
+        env: environment,
+        platform: process.platform,
+        renderer,
+        write: (data) => process.stdout.write(data),
+      })
+        .then((result) => showToast(clipboardToastText(result)))
+        .catch(() => showToast('Clipboard unavailable'));
+    };
+    renderer.on(CliRenderEvents.SELECTION, handler);
+    return () => {
+      renderer.off(CliRenderEvents.SELECTION, handler);
+    };
+  }, [environment, renderer, showToast]);
 
   useEffect(() => {
     const lastEntry = state.transcript[state.transcript.length - 1];
@@ -353,9 +434,11 @@ export function RealApp({
 
   useEffect(
     () => () => {
-      if (ctrlCTimerRef.current !== null) {
-        clearTimeout(ctrlCTimerRef.current);
-        ctrlCTimerRef.current = null;
+      ctrlCGateRef.current?.dispose();
+      escGateRef.current?.dispose();
+      if (toastTimerRef.current !== null) {
+        clearTimeout(toastTimerRef.current);
+        toastTimerRef.current = null;
       }
     },
     [],
@@ -444,60 +527,40 @@ export function RealApp({
     appendLocal([`Cleared ${count} queued message${count === 1 ? '' : 's'}.`], 'system');
   }, [appendLocal, updateQueue]);
 
+  const toggleToolExpanded = useCallback((entryId: string) => {
+    setToolExpanded((current) => {
+      const wasExpanded = entryId in current ? current[entryId] === true : expanded;
+      return { ...current, [entryId]: !wasExpanded };
+    });
+  }, [expanded]);
+
   const disarmCtrlC = useCallback(() => {
-    ctrlCArmedAtRef.current = 0;
-    if (ctrlCTimerRef.current !== null) {
-      clearTimeout(ctrlCTimerRef.current);
-      ctrlCTimerRef.current = null;
-    }
-    setCtrlCArmed(false);
+    ctrlCGateRef.current?.reset();
   }, []);
 
   const disarmEsc = useCallback(() => {
-    escArmedAtRef.current = 0;
-    escArmedActionRef.current = null;
-    if (escTimerRef.current !== null) {
-      clearTimeout(escTimerRef.current);
-      escTimerRef.current = null;
-    }
-    setEscArmed(false);
+    escGateRef.current?.reset();
   }, []);
 
   const quitNow = useCallback(() => {
     disarmCtrlC();
+    disarmEsc();
     clearQueueWithNote();
     controller.quit();
     finish({ type: 'quit' });
-  }, [clearQueueWithNote, controller, disarmCtrlC, finish]);
+  }, [clearQueueWithNote, controller, disarmCtrlC, disarmEsc, finish]);
 
-  // A deliberate double press (within 1.5s) is required for both interrupting an
-  // active turn and quitting from an idle home screen: one Esc arms the window
-  // and shows a hint, the second performs the action.
+  // Two presses within the same second (inclusive) are required for both
+  // interrupting an active turn and quitting from an idle home screen: one Esc
+  // arms the window and shows a hint, the second performs the action.
   const armEsc = useCallback(
     (action: 'interrupt' | 'quit') => {
-      const now = Date.now();
-      if (
-        escArmedAtRef.current > 0 &&
-        now - escArmedAtRef.current <= 1500 &&
-        escArmedActionRef.current === action
-      ) {
-        disarmEsc();
-        if (action === 'interrupt') controller.interrupt();
-        else quitNow();
-        return;
-      }
-      escArmedAtRef.current = now;
-      escArmedActionRef.current = action;
-      setEscArmed(true);
-      if (escTimerRef.current !== null) clearTimeout(escTimerRef.current);
-      escTimerRef.current = setTimeout(() => {
-        escArmedAtRef.current = 0;
-        escArmedActionRef.current = null;
-        escTimerRef.current = null;
-        setEscArmed(false);
-      }, 1500);
+      const result = escGateRef.current?.press(action);
+      if (result !== 'fire') return;
+      if (action === 'interrupt') controller.interrupt();
+      else quitNow();
     },
-    [controller, disarmEsc, quitNow],
+    [controller, quitNow],
   );
 
   const armEscOrInterrupt = useCallback(() => armEsc('interrupt'), [armEsc]);
@@ -507,6 +570,8 @@ export function RealApp({
     clearLocalOutput('reset');
     setOptimisticEntries([]);
     setHiddenBefore(0);
+    setToolExpanded({});
+    autoApprovedIdsRef.current.clear();
     setSteeringNotices([]);
     setPicker(null);
     setConfirmLogout(false);
@@ -586,6 +651,9 @@ export function RealApp({
         setHiddenBefore(stateRef.current.transcript.length);
         clearLocalOutput('reset');
         setOptimisticEntries([]);
+      } else if (effect?.type === 'auto-approve') {
+        autoApprovedIdsRef.current.clear();
+        setAutoApprove(effect.enabled);
       } else if (effect?.type === 'confirm-logout') {
         setConfirmLogout(true);
         return;
@@ -616,8 +684,17 @@ export function RealApp({
     async (invocation: SlashInvocation) => {
       setLocalOutput((current) => reduceLocalOutput(current, { type: 'reset' }));
       try {
-        const result = await dispatcher.dispatch(invocation);
-        await applyCommandResult(result, invocation);
+        const effectiveInvocation =
+          invocation.name.toLowerCase() === 'auto' && invocation.args.length === 0
+            ? {
+                ...invocation,
+                args: [autoApproveRef.current ? 'off' : 'on'],
+                argText: autoApproveRef.current ? 'off' : 'on',
+                raw: `/auto ${autoApproveRef.current ? 'off' : 'on'}`,
+              }
+            : invocation;
+        const result = await dispatcher.dispatch(effectiveInvocation);
+        await applyCommandResult(result, effectiveInvocation);
       } catch (error) {
         appendLocal(
           [`Command failed: ${sanitizeModelText(error instanceof Error ? error.message : String(error), [stateRef.current.model])}`],
@@ -813,13 +890,14 @@ export function RealApp({
         return true;
       }
       if (action?.type === 'escape') {
-        armEscOrInterrupt();
+        disarmEsc();
+        controller.approve(id, 'deny');
         return true;
       }
       if (action && applyEdit(action)) return true;
       return true;
     },
-    [applyEdit, approvalSelection, armEscOrInterrupt, submitCurrentInput],
+    [applyEdit, approvalSelection, controller, disarmEsc, submitCurrentInput],
   );
 
   const handleKey = useCallback(
@@ -830,27 +908,8 @@ export function RealApp({
         return;
       }
       if (action?.type === 'ctrl-c') {
-        const activeNow =
-          controller.getState().status === 'streaming' ||
-          controller.getState().status === 'awaiting_approval';
-        if (activeNow) {
-          const now = Date.now();
-          if (ctrlCArmedAtRef.current > 0 && now - ctrlCArmedAtRef.current <= 1500) {
-            quitNow();
-            return;
-          }
-          ctrlCArmedAtRef.current = now;
-          setCtrlCArmed(true);
-          if (ctrlCTimerRef.current !== null) clearTimeout(ctrlCTimerRef.current);
-          ctrlCTimerRef.current = setTimeout(() => {
-            ctrlCArmedAtRef.current = 0;
-            ctrlCTimerRef.current = null;
-            setCtrlCArmed(false);
-          }, 1500);
-          controller.interrupt();
-          return;
-        }
-        quitNow();
+        const result = ctrlCGateRef.current?.press('quit');
+        if (result === 'fire') quitNow();
         return;
       }
       if (action?.type === 'transcript-toggle') {
@@ -859,6 +918,7 @@ export function RealApp({
       }
       if (action?.type === 'ctrl-o' || action?.type === 'ctrl-r') {
         setExpanded((value) => !value);
+        setToolExpanded({});
         return;
       }
       if (action?.type === 'ctrl-u') {
@@ -870,7 +930,7 @@ export function RealApp({
         return;
       }
 
-      if (stateRef.current.pendingApproval) {
+      if (stateRef.current.pendingApproval && !autoApproveRef.current) {
         handleApprovalKey(key, action);
         return;
       }
@@ -891,6 +951,7 @@ export function RealApp({
           return;
         }
         if (action?.type === 'escape') {
+          disarmEsc();
           setPicker(null);
           return;
         }
@@ -912,6 +973,7 @@ export function RealApp({
 
       if (confirmLogout) {
         if (action?.type === 'escape') {
+          disarmEsc();
           setConfirmLogout(false);
           return;
         }
@@ -943,6 +1005,7 @@ export function RealApp({
           return;
         }
         if (action?.type === 'escape') {
+          disarmEsc();
           setPaletteDismissed(true);
           return;
         }
@@ -981,6 +1044,7 @@ export function RealApp({
           return;
         }
         if (action?.type === 'escape') {
+          disarmEsc();
           setMentionDismissedKey(mentionKey);
           return;
         }
@@ -1031,14 +1095,18 @@ export function RealApp({
 
       if (action?.type === 'escape') {
         if (draftStashRef.current) {
+          disarmEsc();
           const stashed = draftStashRef.current;
           draftStashRef.current = null;
           replaceEditor(createEditor(stashed.text));
           return;
         }
         if (active) armEscOrInterrupt();
-        else if (showPalette) setPaletteDismissed(true);
-        else if (editorRef.current.input.text === '') armEscOrQuit();
+        else if (showPalette) {
+          disarmEsc();
+          setPaletteDismissed(true);
+        } else if (editorRef.current.input.text === '') armEscOrQuit();
+        else disarmEsc();
         return;
       }
 
@@ -1141,7 +1209,16 @@ export function RealApp({
 
   const homeWidth = Math.min(Math.max(20, width), HOME_VIEW_MAX_WIDTH);
   const contentWidth = Math.max(8, width - 2);
+  const todos = state.todos ?? [];
+  const todoMaxItems = height < 16 ? 2 : height < 24 ? 3 : height < 32 ? 4 : 5;
+  const todoPanelRows =
+    todos.length > 0
+      ? renderTodoPanelLines(todos, Math.max(8, homeWidth - 2), theme, {
+          maxItems: todoMaxItems,
+        }).length
+      : 0;
   const hasTranscript = allEntries.length > 0 || active;
+  const inputWidth = hasTranscript ? width : homeWidth;
   const overlayWidth = hasTranscript ? Math.max(20, width - 2) : homeWidth;
   const now = Date.now();
   const liveId = active ? allEntries[allEntries.length - 1]?.id ?? null : null;
@@ -1149,12 +1226,24 @@ export function RealApp({
   const steeringLines = steeringPreviewLines(steeringNotices, theme);
   const paletteSpecs = paletteMatches(editor.input.text);
   const candidates = mentionCandidates;
+  const inputHeight = inputBarHeight(inputWidth, editor.input, expandedPastes);
+  const idleFooterRows = 2;
+  const activeBelowRows = (active ? 1 : 0) + (updateNotice && !active ? 1 : 0) + 2;
+  const aboveMiscRows = steeringLines.length + queuePreview.length + (toast ? 1 : 0);
+  const popupSpace = hasTranscript
+    ? Math.max(0, height - inputHeight - activeBelowRows - aboveMiscRows)
+    : Math.max(0, height - inputHeight - idleFooterRows);
 
-  let overlay: React.ReactNode = null;
-  let overlayRows = 0;
-  if (state.pendingApproval) {
-    overlayRows = overlayHeight('approval', 0) + 1;
-    overlay = (
+  let modalOverlay: React.ReactNode = null;
+  let modalRows = 0;
+  let anchoredOverlay: React.ReactNode = null;
+  let anchoredRows = 0;
+  let anchoredPlacement: 'above' | 'below' = 'above';
+  let anchoredMaxRows = 8;
+
+  if (state.pendingApproval && !autoApprove) {
+    modalRows = overlayHeight('approval', 0) + 1;
+    modalOverlay = (
       <ApprovalPanel
         request={state.pendingApproval}
         selectedIndex={approvalSelection}
@@ -1163,8 +1252,8 @@ export function RealApp({
       />
     );
   } else if (picker) {
-    overlayRows = overlayHeight('picker', picker.sessions.length) + 1;
-    overlay = (
+    modalRows = overlayHeight('picker', picker.sessions.length) + 1;
+    modalOverlay = (
       <SessionPicker
         sessions={picker.sessions}
         selectedIndex={picker.selected}
@@ -1173,8 +1262,8 @@ export function RealApp({
       />
     );
   } else if (confirmLogout) {
-    overlayRows = overlayHeight('logout', 0) + 1;
-    overlay = (
+    modalRows = overlayHeight('logout', 0) + 1;
+    modalOverlay = (
       <box
         flexDirection="column"
         width={overlayWidth}
@@ -1193,28 +1282,50 @@ export function RealApp({
       </box>
     );
   } else if (showPalette) {
-    overlayRows = overlayHeight('palette', paletteSpecs.length) + 1;
-    overlay = (
+    const desiredHeight = paletteOverlayHeight(paletteSpecs.length);
+    if (popupSpace >= desiredHeight) {
+      anchoredPlacement = 'above';
+      anchoredMaxRows = 8;
+      anchoredRows = desiredHeight;
+    } else {
+      anchoredPlacement = 'below';
+      anchoredMaxRows = Math.max(1, Math.min(8, popupSpace - 2));
+      anchoredRows = paletteOverlayHeight(paletteSpecs.length, anchoredMaxRows);
+    }
+    anchoredOverlay = (
       <CommandPalette
         query={editor.input.text}
         selectedIndex={paletteSelection}
-        width={overlayWidth}
+        width={inputWidth}
         theme={theme}
         matches={paletteSpecs}
+        maxRows={anchoredMaxRows}
       />
     );
   } else if (showMention) {
-    overlayRows = overlayHeight('mention', candidates.length) + 1;
-    overlay = (
+    const desiredHeight = mentionOverlayHeight(candidates.length);
+    if (popupSpace >= desiredHeight) {
+      anchoredPlacement = 'above';
+      anchoredMaxRows = 8;
+      anchoredRows = desiredHeight;
+    } else {
+      anchoredPlacement = 'below';
+      anchoredMaxRows = Math.max(1, Math.min(8, popupSpace - 2));
+      anchoredRows = mentionOverlayHeight(candidates.length, anchoredMaxRows);
+    }
+    anchoredOverlay = (
       <MentionPopup
         candidates={candidates}
         selectedIndex={mentionSelection}
-        width={overlayWidth}
+        width={inputWidth}
         theme={theme}
         query={mentionQuery?.query ?? ''}
+        maxRows={anchoredMaxRows}
       />
     );
   }
+
+  const inputFocused = !modalOverlay && !anchoredOverlay;
 
   const queueView =
     queuePreview.length > 0 ? (
@@ -1244,6 +1355,15 @@ export function RealApp({
       </box>
     ) : null;
 
+  const toastView =
+    toast ? (
+      <box width="100%" paddingX={1} flexShrink={0} height={1}>
+        <text fg={roleHex(theme, 'muted')} attributes={2} height={1} wrapMode="none">
+          {toast}
+        </text>
+      </box>
+    ) : null;
+
   const noticeView =
     updateNotice && !active ? (
       <box width="100%" paddingX={1} flexShrink={0} height={1}>
@@ -1254,15 +1374,10 @@ export function RealApp({
     ) : null;
 
   if (!hasTranscript) {
-    const inputRows = homeWidth >= 40 ? 3 : 1;
-    const footerChromeRows =
-      2 +
-      (overlay ? overlayRows + 1 : 0) +
-      steeringLines.length +
-      queuePreview.length +
-      (noticeView ? 1 : 0);
-    const heroHeight = Math.max(1, height - footerChromeRows);
-    const launchAvailableHeight = Math.max(1, heroHeight - inputRows);
+    const launchAvailableHeight = Math.max(
+      1,
+      height - inputHeight - idleFooterRows - todoPanelRows - anchoredRows - modalRows - aboveMiscRows,
+    );
     return (
       <box
         flexDirection="column"
@@ -1292,28 +1407,52 @@ export function RealApp({
               env={environment}
               cursor={mascotMouse.cursor}
             />
-            <box width="100%" alignItems="center">
-              <InputBar
+            {modalOverlay ? (
+              <box width={homeWidth} flexShrink={0} marginBottom={1}>
+                {modalOverlay}
+              </box>
+            ) : null}
+            {anchoredOverlay && anchoredPlacement === 'above' ? (
+              <box width={homeWidth} flexShrink={0}>
+                {anchoredOverlay}
+              </box>
+            ) : null}
+            <InputBar
+              width={homeWidth}
+              theme={theme}
+              input={editor.input}
+              home
+              expandedPastes={expandedPastes}
+              focused={inputFocused}
+            />
+            {anchoredOverlay && anchoredPlacement === 'below' ? (
+              <box width={homeWidth} flexShrink={0}>
+                {anchoredOverlay}
+              </box>
+            ) : null}
+            {steeringView}
+            {queueView}
+            <TodoPanel todos={todos} width={homeWidth} theme={theme} maxItems={todoMaxItems} />
+            {toastView}
+            {noticeView}
+            <box width={homeWidth} flexDirection="column" flexShrink={0}>
+              <StatusBar
                 width={homeWidth}
                 theme={theme}
-                input={editor.input}
-                home
-                expandedPastes={expandedPastes}
+                agent={state}
+                autoApprove={autoApprove}
+                compact
+              />
+              <HintsRow
+                width={homeWidth}
+                theme={theme}
+                agent={state}
+                hasDraft={editor.input.text.length > 0}
+                escArmed={escArmed}
+                ctrlCArmed={ctrlCArmed}
               />
             </box>
           </box>
-        </box>
-        <box width="100%" flexDirection="column" flexShrink={0}>
-          {overlay ? (
-            <box width="100%" alignItems="center" marginBottom={1}>
-              {overlay}
-            </box>
-          ) : null}
-          {steeringView}
-          {queueView}
-          {noticeView}
-          <StatusBar width={width} theme={theme} agent={state} />
-          <HintsRow width={width} theme={theme} agent={state} hasDraft={editor.input.text.length > 0} escArmed={escArmed} />
         </box>
       </box>
     );
@@ -1355,8 +1494,13 @@ export function RealApp({
                   live={live || toolLive}
                   tick={clockTick}
                   reasoningElapsedMs={reasoningElapsedMs}
-                  expanded={expanded}
+                  expanded={
+                    entry.kind === 'tool' && entry.id in toolExpanded
+                      ? toolExpanded[entry.id] === true
+                      : expanded
+                  }
                   terminalRows={height}
+                  onToggleTool={entry.kind === 'tool' ? toggleToolExpanded : undefined}
                 />
               );
             })}
@@ -1364,13 +1508,32 @@ export function RealApp({
         </scrollbox>
       </box>
       <box width="100%" flexDirection="column" flexShrink={0}>
-        {overlay ? (
+        {modalOverlay ? (
           <box width="100%" paddingX={1} marginBottom={1}>
-            {overlay}
+            {modalOverlay}
           </box>
         ) : null}
         {steeringView}
         {queueView}
+        <TodoPanel todos={todos} width={width} theme={theme} maxItems={todoMaxItems} />
+        {toastView}
+        {anchoredOverlay && anchoredPlacement === 'above' ? (
+          <box width="100%" flexShrink={0}>
+            {anchoredOverlay}
+          </box>
+        ) : null}
+        <InputBar
+          width={width}
+          theme={theme}
+          input={editor.input}
+          expandedPastes={expandedPastes}
+          focused={inputFocused}
+        />
+        {anchoredOverlay && anchoredPlacement === 'below' ? (
+          <box width="100%" flexShrink={0}>
+            {anchoredOverlay}
+          </box>
+        ) : null}
         <ActivityBar
           width={width}
           theme={theme}
@@ -1378,12 +1541,12 @@ export function RealApp({
           startedAt={startedAt}
           now={now}
           tick={clockTick}
+          label={activityLabel}
           escArmed={escArmed}
         />
         {noticeView}
-        <InputBar width={width} theme={theme} input={editor.input} expandedPastes={expandedPastes} />
-        <StatusBar width={width} theme={theme} agent={state} />
-        <HintsRow width={width} theme={theme} agent={state} hasDraft={editor.input.text.length > 0} />
+        <StatusBar width={width} theme={theme} agent={state} autoApprove={autoApprove} />
+        <HintsRow width={width} theme={theme} agent={state} hasDraft={editor.input.text.length > 0} escArmed={escArmed} ctrlCArmed={ctrlCArmed} />
       </box>
     </box>
   );

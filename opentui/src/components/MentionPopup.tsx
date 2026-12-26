@@ -3,8 +3,9 @@ import type { MentionCandidate } from '../../../src/ui/mentions.js';
 import { displayWidth, truncateMiddleDisplay } from '../../../src/ui/width.js';
 import type { Theme } from '../../../src/ui/theme.js';
 import { role } from '../theme.js';
+import { MAX_MENTION_ROWS, mentionOverlayHeight } from '../layoutMetrics.js';
 
-export const MAX_MENTION_ROWS = 8;
+export { MAX_MENTION_ROWS, mentionOverlayHeight } from '../layoutMetrics.js';
 
 export function MentionPopup({
   candidates,
@@ -12,12 +13,14 @@ export function MentionPopup({
   width,
   theme,
   query,
+  maxRows = MAX_MENTION_ROWS,
 }: {
   candidates: readonly (string | MentionCandidate)[];
   selectedIndex: number;
   width: number;
   theme: Theme;
   query: string;
+  maxRows?: number;
 }) {
   const innerWidth = Math.max(12, width - 4);
   const count = candidates.length;
@@ -44,12 +47,13 @@ export function MentionPopup({
     );
   }
 
+  const limit = Math.max(1, Math.min(maxRows, MAX_MENTION_ROWS));
   const selected = clamp(selectedIndex, 0, Math.max(0, count - 1));
   const windowStart = Math.max(
     0,
-    Math.min(selected - Math.floor(MAX_MENTION_ROWS / 2), count - MAX_MENTION_ROWS),
+    Math.min(selected - Math.floor(limit / 2), count - limit),
   );
-  const visible = candidates.slice(windowStart, windowStart + MAX_MENTION_ROWS);
+  const visible = candidates.slice(windowStart, windowStart + limit);
 
   return (
     <box

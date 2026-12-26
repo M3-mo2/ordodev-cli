@@ -14,6 +14,7 @@ export function EntryView({
   reasoningTokens,
   expanded = false,
   terminalRows,
+  onToggleTool,
 }: {
   entry: TranscriptEntry;
   theme: Theme;
@@ -24,6 +25,7 @@ export function EntryView({
   reasoningTokens?: number;
   expanded?: boolean;
   terminalRows?: number;
+  onToggleTool?: (entryId: string) => void;
 }) {
   const options: EntryRenderOptions = {
     live,
@@ -34,9 +36,13 @@ export function EntryView({
     reasoningTokens,
   };
   const lines: StyledLine[] = renderEntryLines(entry, width, theme, options);
+  const interactive =
+    entry.kind === 'tool' && onToggleTool
+      ? () => onToggleTool(entry.id)
+      : undefined;
   return (
     <box flexDirection="column" width="100%">
-      <StyledLines lines={lines} theme={theme} />
+      <StyledLines lines={lines} theme={theme} onInteractiveLineClick={interactive} />
     </box>
   );
 }

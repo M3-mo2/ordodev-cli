@@ -3,7 +3,7 @@ import { runOpenTuiWelcome } from '../../dist/opentui/app.mjs';
 
 let cancelled = false;
 const services = {
-  version: '0.20.1',
+  version: '0.20.3',
   io: {
     outLine: (text) => console.log(text),
     errLine: (text) => console.error(text),

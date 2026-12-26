@@ -249,6 +249,7 @@ async function startInteractive(
     yolo: input.options.yolo === true,
     token,
     autoApprove,
+    autoApproveEnabled: services.config.autoApprove,
     cwd: input.cwd,
     showBanner,
   });

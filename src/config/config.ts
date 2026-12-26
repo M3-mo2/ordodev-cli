@@ -20,9 +20,19 @@ export interface ResolvedConfig {
   tokenOverride: string | null;
   debug: boolean;
   theme: ConfigTheme;
+  autoApprove: boolean;
   maxToolRounds?: number;
   tlsPins?: string[];
   raw: StoredConfig;
+}
+
+export function parseAutoApproveFlag(value: unknown): boolean | undefined {
+  if (typeof value === 'boolean') return value;
+  if (typeof value !== 'string') return undefined;
+  const normalized = value.trim().toLowerCase();
+  if (['1', 'true', 'on', 'yes'].includes(normalized)) return true;
+  if (['0', 'false', 'off', 'no'].includes(normalized)) return false;
+  return undefined;
 }
 
 export function normalizeConfigTheme(value: unknown): ConfigTheme {
@@ -58,6 +68,7 @@ export async function resolveConfig(env: RawEnv = readEnv(), paths: AppPaths = r
     tokenOverride: env.token ?? null,
     debug: env.debug,
     theme,
+    autoApprove: env.autoApprove ?? parseAutoApproveFlag(stored.autoApprove) ?? false,
     maxToolRounds: env.maxToolRounds ?? 0,
     tlsPins: env.tlsPins ?? [],
     raw: stored,
@@ -81,6 +92,7 @@ export async function saveStoredConfig(paths: AppPaths, config: StoredConfig): P
 export function getConfigValue(config: ResolvedConfig, key: string): string | undefined {
   if (key.trim().toLowerCase() === 'apibase') return undefined;
   if (key === 'theme') return config.theme;
+  if (key.trim().toLowerCase() === 'autoapprove') return config.autoApprove ? 'on' : 'off';
   const value = config.raw[key];
   return value === undefined ? undefined : typeof value === 'string' ? value : JSON.stringify(value);
 }

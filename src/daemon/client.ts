@@ -934,6 +934,7 @@ function baseAgentState(cwd: string, sessionId = ''): AgentState {
     transcript: [],
     pendingApproval: null,
     error: null,
+    todos: [],
   };
 }
 

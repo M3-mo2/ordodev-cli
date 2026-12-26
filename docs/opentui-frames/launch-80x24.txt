@@ -12,13 +12,13 @@
 
                                  ▰  OrdoDev  ▰
 
-                     v0.20.1 · your terminal agent for Ordo
+                     v0.20.2 · your terminal agent for Ordo
 
              Welcome to OrdoDev — ask anything, / commands, @ files
 
               ● model Ordo   ● balance 18.50 cr   ● ctx 1200 / 128k
       ────────────────────────────────────────────────────────────────────
-       ›  What can I do for you?
+       ❯  ▏What can I do for you?
       ────────────────────────────────────────────────────────────────────
- Ordo · …/work/ordodev-otui-home · 1.2k / 128k ctx · 1% used ▰▱▱▱ · 18.50 cr
- ? for shortcuts · / commands · Ctrl+T transcript · esc ×2 to quit
+       Ordo · ctx 1% · 18.50 cr
+       ? for shortcuts · / commands · Ctrl+O expand · Esc×2/Ctrl+C×2 quit

@@ -2,14 +2,10 @@ import type { AgentState } from '../../../src/core/types.js';
 import { displayModel } from '../../../src/core/modelLabel.js';
 import { formatFooterHint } from '../../../src/ui/layout.js';
 import {
-  activityFrame,
-  animatedEllipsis,
   contextPercentUsed,
   formatActivityLine,
   formatBalance,
   formatContextBar,
-  formatElapsed,
-  formatTokenCount,
   formatUsageSummary,
   shortenCwd,
 } from '../../../src/ui/spinner.js';
@@ -28,6 +24,7 @@ function buildMetaParts(
   agent: AgentState,
   width: number,
   theme: Theme,
+  autoApprove = false,
 ): MetaPart[] {
   const ascii = theme.ascii;
   const sep = ascii ? ' | ' : ' · ';
@@ -38,7 +35,9 @@ function buildMetaParts(
   const active = agent.status === 'streaming' || agent.status === 'awaiting_approval';
   const sepPart: MetaPart = { text: sep, color: muted, dim: true };
   const session = agent.sessionId.slice(0, 8) || '-';
-  const cwdMax = Math.max(10, Math.min(28, Math.floor((width || 80) * 0.3)));
+  const cwdMax = autoApprove
+    ? Math.max(8, Math.min(10, Math.floor((width || 80) * 0.14)))
+    : Math.max(10, Math.min(28, Math.floor((width || 80) * 0.3)));
   const cwd = shortenCwd(agent.cwd, cwdMax).replace(/…/g, ascii ? '...' : '…');
   const usage = formatUsageSummary(agent, undefined, ascii);
   const bar = formatContextBar(agent, undefined, { ascii });
@@ -46,11 +45,15 @@ function buildMetaParts(
   const percent = contextPercentUsed(agent) ?? 0;
   const barColor = percent >= 50 ? warning : success;
 
+  const autoPart: MetaPart | null = autoApprove
+    ? { text: 'auto-approve', color: warning, bold: true }
+    : null;
   if (width < 50) {
     const parts: MetaPart[] = [
       { text: displayModel(), color: active ? accent : muted, bold: active },
       sepPart,
     ];
+    if (autoPart) parts.push(autoPart, sepPart);
     if (bar) parts.push({ text: bar, color: barColor }, { text: ' ' });
     parts.push({ text: `ctx ${percent}%`, color: muted }, sepPart, { text: balance, color: muted });
     return parts;
@@ -59,6 +62,7 @@ function buildMetaParts(
   const parts: MetaPart[] = [
     { text: displayModel(), color: active ? accent : muted, bold: active },
     sepPart,
+    ...(autoPart ? [autoPart, sepPart] : []),
     { text: cwd, color: muted },
     sepPart,
     { text: usage, color: muted },
@@ -67,6 +71,35 @@ function buildMetaParts(
   parts.push(sepPart, { text: balance, color: muted });
   if (width >= 86) parts.push(sepPart, { text: `sess ${session}`, color: muted });
   return parts;
+}
+
+function buildCompactMetaParts(
+  agent: AgentState,
+  width: number,
+  theme: Theme,
+  autoApprove = false,
+): MetaPart[] {
+  const ascii = theme.ascii;
+  const sep = ascii ? ' | ' : ' · ';
+  const muted = role(theme, 'muted');
+  const warning = role(theme, 'warning');
+  const percent = contextPercentUsed(agent) ?? 0;
+  const balance = formatBalance(agent.balanceCredits, ascii);
+  const sepPart: MetaPart = { text: sep, color: muted, dim: true };
+
+  const head: MetaPart[] = [{ text: displayModel(), color: muted }];
+  if (autoApprove) {
+    head.push(sepPart, { text: 'auto-approve', color: warning, bold: true });
+  }
+  const withCtx: MetaPart[] = [
+    ...head,
+    sepPart,
+    { text: `ctx ${percent}%`, color: muted },
+    sepPart,
+    { text: balance, color: muted },
+  ];
+  if (displayWidth(withCtx.map((part) => part.text).join('')) <= width) return withCtx;
+  return [...head, sepPart, { text: balance, color: muted }];
 }
 
 function fitParts(parts: MetaPart[], width: number): MetaPart[] {
@@ -91,16 +124,24 @@ export function StatusBar({
   width,
   theme,
   agent,
+  autoApprove = false,
+  compact = false,
 }: {
   width: number;
   theme: Theme;
   agent: AgentState;
+  autoApprove?: boolean;
+  compact?: boolean;
 }) {
-  const parts = fitParts(buildMetaParts(agent, width, theme), Math.max(1, width - 2));
+  const innerWidth = Math.max(1, width - 2);
+  const parts = compact
+    ? buildCompactMetaParts(agent, innerWidth, theme, autoApprove)
+    : buildMetaParts(agent, width, theme, autoApprove);
+  const fitted = fitParts(parts, innerWidth);
   return (
     <box width={width} paddingX={1} height={1}>
       <text height={1} wrapMode="none">
-        {parts.map((part, index) => (
+        {fitted.map((part, index) => (
           <span
             key={index}
             fg={part.color}
@@ -120,12 +161,14 @@ export function HintsRow({
   agent,
   hasDraft,
   escArmed = false,
+  ctrlCArmed = false,
 }: {
   width: number;
   theme: Theme;
   agent: AgentState;
   hasDraft: boolean;
   escArmed?: boolean;
+  ctrlCArmed?: boolean;
 }) {
   const active = agent.status === 'streaming' || agent.status === 'awaiting_approval';
   const rawHint = formatFooterHint(Math.max(20, width), {
@@ -139,14 +182,24 @@ export function HintsRow({
     : theme.ascii
       ? 'esc x2 to interrupt'
       : 'esc ×2 to interrupt';
-  const hintText =
-    escArmed && !active
+  const quitHints = theme.ascii ? ' | Esc x2 / Ctrl+C x2 quit' : ' · Esc×2/Ctrl+C×2 quit';
+  const expandHint = theme.ascii ? ' | Ctrl+O expand' : ' · Ctrl+O expand';
+  const compactIdleHint = theme.ascii
+    ? '? shortcuts | / cmds | Ctrl+O expand | ^C x2 quit'
+    : '? shortcuts · / cmds · Ctrl+O expand · ^C×2 quit';
+  const idleHint =
+    width >= 96
+      ? `${rawHint}${expandHint}${quitHints}`
+      : width >= 60
+        ? `${theme.ascii ? '? for shortcuts | / commands' : '? for shortcuts · / commands'}${expandHint}${quitHints}`
+        : compactIdleHint;
+  const hintText = ctrlCArmed
+    ? 'Ctrl+C again to quit'
+    : escArmed && !active
       ? 'esc again to quit'
       : active
         ? rawHint.replace('esc to interrupt', escHint)
-        : width >= 60
-          ? `${rawHint}${theme.ascii ? ' | esc x2 to quit' : ' · esc ×2 to quit'}`
-          : rawHint;
+        : idleHint;
   const hint = truncateDisplay(
     hintText,
     Math.max(1, width - 2),
@@ -173,6 +226,7 @@ export function ActivityBar({
   startedAt,
   now,
   tick,
+  label,
   escArmed = false,
 }: {
   width: number;
@@ -181,30 +235,29 @@ export function ActivityBar({
   startedAt: number | null;
   now: number;
   tick: number;
+  label?: string;
   escArmed?: boolean;
 }) {
   const active = agent.status === 'streaming' || agent.status === 'awaiting_approval';
   if (!active) return null;
-  const ascii = theme.ascii;
-  const label =
-    agent.status === 'awaiting_approval' ? 'Waiting for approval' : 'Working';
-  const elapsedMs = startedAt === null ? 0 : Math.max(0, now - startedAt);
-  const glyph = activityFrame(tick, ascii, false);
-  const ellipsis = animatedEllipsis(tick, ascii);
-  const tokens =
-    (agent.lastPromptTokens ?? agent.promptTokens ?? 0) +
-    (agent.lastCompletionTokens ?? agent.completionTokens ?? 0);
-  const tokenPart = tokens > 0 ? `${ascii ? ' | ' : ' · '}${ascii ? '^' : '↑'}${formatTokenCount(tokens)}` : '';
-  const sep = ascii ? ' | ' : ' · ';
-  const line = `${glyph} ${label}${ellipsis} (${formatElapsed(elapsedMs)}${tokenPart}${sep}${escArmed ? 'esc again to interrupt' : 'esc twice to interrupt'})${sep}${displayModel()}`;
+  const line = formatActivityLine(agent, {
+    startedAt,
+    now,
+    tick,
+    ascii: theme.ascii,
+    label,
+    model: displayModel(),
+    interruptHint: escArmed ? 'esc again to interrupt' : 'esc twice to interrupt',
+  });
+  const glyph = line.slice(0, 1);
   const shown = truncateDisplay(line, Math.max(1, width - 2), theme.glyphs.ellipsis);
   const rest = shown.slice(glyph.length);
-  void formatActivityLine;
+  const leadingGlyph = shown.startsWith(glyph) ? glyph : shown.slice(0, 1);
   return (
     <box width={width} paddingX={1} height={1}>
       <text height={1} wrapMode="none">
         <span fg={role(theme, 'accent')} attributes={1}>
-          {shown.startsWith(glyph) ? glyph : shown.slice(0, 1)}
+          {leadingGlyph}
         </span>
         <span fg={role(theme, 'assistant')}>
           {shown.startsWith(glyph) ? rest : shown.slice(1)}

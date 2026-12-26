@@ -2,12 +2,12 @@
   › hello
 
 
- ⠙ Thinking. (0s · ↑5)
+ ⠋ Thinking (0s · ↑2)
 
 
 
 
-                                                         Py ﻒﻠﻣ ﺀﺎﺸﻧﺇ ﻲﻓ ﺮﻜﻓﺃ
+                                                                      ﻲﻓ ﺮﻜﻓﺃ
 
 
 
@@ -16,9 +16,9 @@
 
 
 
- ⠙ Working. (0s · ↑1.3k · esc twice to interrupt) · Ordo
 ────────────────────────────────────────────────────────────────────────────────
- ›  What can I do for you?
+ ❯  ▏What can I do for you?
 ────────────────────────────────────────────────────────────────────────────────
- Ordo · …/work/ordod…otui-launch · 1.2k / 128k ctx · 1% used ▰▱▱▱ · 18.50 cr
+ ⠋ Working (0s · ↑1.3k · esc twice to interrupt) · Ordo
+ Ordo · …/work/ordod…-layout-ux2 · 1.2k / 128k ctx · 1% used ▰▱▱▱ · 18.50 cr
  esc ×2 to interrupt

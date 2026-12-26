@@ -14,7 +14,7 @@
    ╰──────────────────────────────────╯
 
 ────────────────────────────────────────
- ›  What can I do for you?
+ ❯  ▏What can I do for you?
 ────────────────────────────────────────
  Ordo · ▰▱▱▱ ctx 1% · 18.50 cr
- ? shortcuts · / cmds · ^C cancel
+ ? shortcuts · / cmds · Ctrl+O expand …

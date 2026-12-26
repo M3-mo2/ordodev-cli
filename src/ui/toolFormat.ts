@@ -1,8 +1,50 @@
 /** Compact formatting helpers for tool calls and results. */
 
+import { todoProgressSummary, todosFromArguments } from '../core/todo.js';
 import type { JsonValue, TranscriptEntry, ToolResult } from '../core/types.js';
 import type { Glyphs } from './theme.js';
 import { truncateEnd } from './layout.js';
+
+/** Single source of truth for user-facing tool labels (never show internal ids). */
+export const TOOL_DISPLAY_LABELS: Readonly<Record<string, string>> = {
+  run_command: 'Run',
+  read_file: 'Read',
+  write_file: 'Write',
+  edit_file: 'Edit',
+  list_files: 'List',
+  grep: 'Search',
+  todowrite: 'Tasks',
+  todoread: 'Tasks',
+};
+
+export const INTERNAL_TOOL_IDS: readonly string[] = Object.keys(TOOL_DISPLAY_LABELS);
+
+export function toolDisplayLabel(toolName: string): string {
+  const trimmed = (toolName ?? '').trim();
+  if (!trimmed) return 'Tool';
+  const known = TOOL_DISPLAY_LABELS[trimmed.toLowerCase()];
+  if (known) return known;
+  const words = trimmed
+    .split(/[_\-\s]+/)
+    .filter((word) => word.length > 0)
+    .map((word) => `${word[0]!.toUpperCase()}${word.slice(1)}`);
+  return words.length > 0 ? words.join(' ') : 'Tool';
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/** Replace known internal tool ids in prose/notices with their friendly labels. */
+export function humanizeToolNames(text: string): string {
+  let result = text;
+  for (const id of INTERNAL_TOOL_IDS) {
+    const label = TOOL_DISPLAY_LABELS[id]!;
+    const pattern = new RegExp(`(?<![A-Za-z0-9_])${escapeRegExp(id)}(?![A-Za-z0-9_])`, 'g');
+    result = result.replace(pattern, label);
+  }
+  return result;
+}
 
 export function asArgsRecord(args: JsonValue): Record<string, JsonValue> | null {
   let value: unknown = args;
@@ -38,6 +80,12 @@ export function formatToolSummary(toolName: string, args: JsonValue, width = 60)
         summary = pattern ? `"${pattern}"` : '';
         if (typeof record.path === 'string' && record.path) summary += ` ${record.path}`;
         if (typeof record.glob === 'string' && record.glob) summary += ` ${record.glob}`;
+        break;
+      case 'todowrite':
+        summary = todoProgressSummary(todosFromArguments(record));
+        break;
+      case 'todoread':
+        summary = 'current list';
         break;
       default: {
         const firstString = Object.values(record).find((value) => typeof value === 'string');

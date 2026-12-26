@@ -23,15 +23,17 @@ class BoundedMemo<T> {
 }
 
 const markdownMemo = new BoundedMemo<MarkdownBlock[]>(16, 200_000);
-const inlineMemo = new BoundedMemo<InlineToken[]>(256, 16_384);
+const inlineMemo = new BoundedMemo<InlineToken[]>(512, 32_768);
 const codeMemo = new BoundedMemo<CodeLine[]>(32, 200_000);
 
 export type InlineToken =
   | { type: 'text'; text: string }
   | { type: 'bold'; text: string }
   | { type: 'italic'; text: string }
+  | { type: 'strikethrough'; text: string }
   | { type: 'code'; text: string }
-  | { type: 'link'; text: string; href: string };
+  | { type: 'link'; text: string; href: string }
+  | { type: 'url'; text: string; href: string };
 
 export type TableAlignment = 'left' | 'center' | 'right' | null;
 
@@ -245,10 +247,24 @@ function parseMarkdownUncached(source: string): MarkdownBlock[] {
 }
 
 export function parseInline(text: string): InlineToken[] {
-  return inlineMemo.getOrCompute(text, () => parseInlineUncached(text));
+  return inlineMemo.getOrCompute(text, () => parseInlineUncached(text, false));
 }
 
-function parseInlineUncached(text: string): InlineToken[] {
+/** Streaming variant: styles trailing unclosed emphasis/code/link markers instead of dropping them. */
+export function parseInlineStreaming(text: string): InlineToken[] {
+  return inlineMemo.getOrCompute(`\u0001${text}`, () => parseInlineUncached(text, true));
+}
+
+const BARE_URL_RE = /^(?:https?:\/\/[^\s<>"'`]+|www\.[^\s<>"'`]+)/i;
+const TRIM_URL_TAIL = /[.,;:!?)\]}]+$/;
+
+function isUrlStartBoundary(text: string, index: number): boolean {
+  if (index === 0) return true;
+  const previous = text[index - 1]!;
+  return /[\s(\[<{>"']/.test(previous);
+}
+
+function parseInlineUncached(text: string, streaming: boolean): InlineToken[] {
   const trace = traceStart();
   const tokens: InlineToken[] = [];
   let plain = '';
@@ -264,12 +280,29 @@ function parseInlineUncached(text: string): InlineToken[] {
   while (index < text.length) {
     const ch = text[index]!;
 
+    if (ch === '\\' && index + 1 < text.length) {
+      plain += text[index + 1]!;
+      index += 2;
+      continue;
+    }
+
     if (ch === '`') {
-      const end = text.indexOf('`', index + 1);
-      if (end !== -1 && end > index + 1) {
+      let fence = 1;
+      while (text[index + fence] === '`') fence += 1;
+      const marker = '`'.repeat(fence);
+      const end = text.indexOf(marker, index + fence);
+      if (end !== -1) {
         flush();
-        tokens.push({ type: 'code', text: text.slice(index + 1, end) });
-        index = end + 1;
+        const value = text.slice(index + fence, end);
+        if (value.length > 0) tokens.push({ type: 'code', text: value });
+        index = end + fence;
+        continue;
+      }
+      if (streaming) {
+        flush();
+        const value = text.slice(index + fence);
+        if (value.length > 0) tokens.push({ type: 'code', text: value });
+        index = text.length;
         continue;
       }
     }
@@ -281,6 +314,30 @@ function parseInlineUncached(text: string): InlineToken[] {
         flush();
         tokens.push({ type: 'bold', text: text.slice(index + 2, end) });
         index = end + 2;
+        continue;
+      }
+      if (streaming) {
+        flush();
+        const value = text.slice(index + 2);
+        if (value.length > 0) tokens.push({ type: 'bold', text: value });
+        index = text.length;
+        continue;
+      }
+    }
+
+    if (text.startsWith('~~', index)) {
+      const end = text.indexOf('~~', index + 2);
+      if (end !== -1 && end > index + 2) {
+        flush();
+        tokens.push({ type: 'strikethrough', text: text.slice(index + 2, end) });
+        index = end + 2;
+        continue;
+      }
+      if (streaming) {
+        flush();
+        const value = text.slice(index + 2);
+        if (value.length > 0) tokens.push({ type: 'strikethrough', text: value });
+        index = text.length;
         continue;
       }
     }
@@ -300,6 +357,16 @@ function parseInlineUncached(text: string): InlineToken[] {
       }
     }
 
+    if (ch === '<') {
+      const autolink = /^<((?:https?:\/\/|mailto:)[^\s>]+)>/i.exec(text.slice(index));
+      if (autolink) {
+        flush();
+        tokens.push({ type: 'url', text: autolink[1]!, href: autolink[1]! });
+        index += autolink[0].length;
+        continue;
+      }
+    }
+
     if (ch === '[') {
       const close = text.indexOf(']', index + 1);
       if (close !== -1 && text[close + 1] === '(') {
@@ -307,8 +374,40 @@ function parseInlineUncached(text: string): InlineToken[] {
         if (end !== -1) {
           flush();
           const label = text.slice(index + 1, close);
-          tokens.push({ type: 'link', text: label, href: text.slice(close + 2, end) });
+          const href = text.slice(close + 2, end);
+          tokens.push({ type: 'link', text: label.length > 0 ? label : href, href });
           index = end + 1;
+          continue;
+        }
+        if (streaming) {
+          flush();
+          const label = text.slice(index + 1, close);
+          if (label.length > 0) tokens.push({ type: 'link', text: label, href: '' });
+          index = text.length;
+          continue;
+        }
+      } else if (streaming && close === text.length - 1) {
+        flush();
+        const label = text.slice(index + 1, close);
+        if (label.length > 0) tokens.push({ type: 'text', text: label });
+        index = close + 1;
+        continue;
+      }
+    }
+
+    if ((ch === 'h' || ch === 'H' || ch === 'w' || ch === 'W') && isUrlStartBoundary(text, index)) {
+      const match = BARE_URL_RE.exec(text.slice(index));
+      if (match) {
+        let url = match[0];
+        let consumed = url.length;
+        const trimmed = url.replace(TRIM_URL_TAIL, '');
+        consumed -= url.length - trimmed.length;
+        url = trimmed;
+        if (url.length > 0) {
+          flush();
+          const href = /^www\./i.test(url) ? `http://${url}` : url;
+          tokens.push({ type: 'url', text: url, href });
+          index += consumed;
           continue;
         }
       }
@@ -318,7 +417,7 @@ function parseInlineUncached(text: string): InlineToken[] {
     index += 1;
   }
   flush();
-  traceEnd(trace, 'markdown.inline', { chars: text.length, tokens: tokens.length });
+  traceEnd(trace, 'markdown.inline', { chars: text.length, tokens: tokens.length, streaming });
   return tokens;
 }
 
@@ -331,7 +430,13 @@ export type CodeTokenType =
   | 'punct'
   | 'operator'
   | 'function'
-  | 'type';
+  | 'type'
+  | 'variable'
+  | 'property'
+  | 'constant'
+  | 'tag'
+  | 'attribute'
+  | 'escape';
 
 export interface CodeToken {
   type: CodeTokenType;
@@ -460,17 +565,112 @@ const SLASH_COMMENT_LANGS = new Set([
 export function normalizeCodeLanguage(lang: string): string {
   const language = lang.trim().toLowerCase();
   if (language === 'py') return 'python';
-  if (language === 'js' || language === 'jsx') return 'javascript';
-  if (language === 'ts' || language === 'tsx') return 'typescript';
-  if (language === 'sh' || language === 'zsh' || language === 'shell') return 'bash';
+  if (language === 'js' || language === 'jsx' || language === 'mjs' || language === 'cjs') return 'javascript';
+  if (language === 'ts' || language === 'tsx' || language === 'mts' || language === 'cts') return 'typescript';
+  if (language === 'sh' || language === 'zsh' || language === 'shell' || language === 'console') return 'bash';
+  if (language === 'rb') return 'ruby';
+  if (language === 'rs') return 'rust';
+  if (language === 'yml') return 'yaml';
+  if (language === 'htm' || language === 'xhtml' || language === 'svg') return 'html';
+  if (language === 'md') return 'markdown';
   return language;
 }
 
-export function tokenizeCodeLine(line: string, lang = ''): CodeToken[] {
+const MARKUP_LANGS = new Set(['html', 'xml', 'vue', 'svelte']);
+const CSS_LANGS = new Set(['css', 'scss', 'less']);
+const SHELL_LANGS = new Set(['bash']);
+const KEY_VALUE_LANGS = new Set(['yaml']);
+
+function tokenizeMarkupLine(line: string): CodeToken[] {
   const tokens: CodeToken[] = [];
+  let index = 0;
+  let plain = '';
+  const flush = () => {
+    if (plain.length > 0) {
+      tokens.push({ type: 'plain', text: plain });
+      plain = '';
+    }
+  };
+  while (index < line.length) {
+    const ch = line[index]!;
+    if (ch === '<') {
+      flush();
+      if (line.startsWith('<!--', index)) {
+        tokens.push({ type: 'comment', text: line.slice(index) });
+        break;
+      }
+      let cursor = index + 1;
+      if (line[cursor] === '/' || line[cursor] === '!' || line[cursor] === '?') cursor += 1;
+      tokens.push({ type: 'punct', text: line.slice(index, cursor) });
+      const nameMatch = /^[A-Za-z][\w:.-]*/.exec(line.slice(cursor));
+      if (nameMatch) {
+        tokens.push({ type: 'tag', text: nameMatch[0] });
+        cursor += nameMatch[0].length;
+      }
+      while (cursor < line.length) {
+        const rest = line.slice(cursor);
+        if (rest.startsWith('/>')) {
+          tokens.push({ type: 'punct', text: '/>' });
+          cursor += 2;
+          break;
+        }
+        if (rest.startsWith('>')) {
+          tokens.push({ type: 'punct', text: '>' });
+          cursor += 1;
+          break;
+        }
+        const attr = /^\s*([A-Za-z_:][\w:.-]*)/.exec(rest);
+        if (attr) {
+          if (attr[0].startsWith(' ') || attr[0].startsWith('\t')) {
+            tokens.push({ type: 'plain', text: attr[0].match(/^\s*/)![0] });
+          }
+          tokens.push({ type: 'attribute', text: attr[1]! });
+          cursor += attr[0].length;
+          continue;
+        }
+        const ws = /^\s+/.exec(rest);
+        if (ws) {
+          tokens.push({ type: 'plain', text: ws[0] });
+          cursor += ws[0].length;
+          continue;
+        }
+        if (rest.startsWith('=')) {
+          tokens.push({ type: 'operator', text: '=' });
+          cursor += 1;
+          continue;
+        }
+        if (rest[0] === '"' || rest[0] === "'") {
+          const quote = rest[0];
+          const endQuote = rest.indexOf(quote, 1);
+          const raw = endQuote === -1 ? rest : rest.slice(0, endQuote + 1);
+          tokens.push({ type: 'string', text: raw });
+          cursor += raw.length;
+          continue;
+        }
+        plain += rest[0]!;
+        cursor += 1;
+        flush();
+      }
+      index = cursor;
+      continue;
+    }
+    plain += ch;
+    index += 1;
+  }
+  flush();
+  return tokens.length > 0 ? tokens : [{ type: 'plain', text: line }];
+}
+
+export function tokenizeCodeLine(line: string, lang = ''): CodeToken[] {
   const language = normalizeCodeLanguage(lang);
+  if (MARKUP_LANGS.has(language)) return tokenizeMarkupLine(line);
+  const tokens: CodeToken[] = [];
   const hashComment = HASH_COMMENT_LANGS.has(language) || language === '';
   const slashComment = SLASH_COMMENT_LANGS.has(language) || language === '';
+  const shell = SHELL_LANGS.has(language) || language === '';
+  const css = CSS_LANGS.has(language);
+  const keyValue = KEY_VALUE_LANGS.has(language);
+  const typed = language === 'javascript' || language === 'typescript' || language === '';
   let index = 0;
   let plain = '';
 
@@ -481,14 +681,50 @@ export function tokenizeCodeLine(line: string, lang = ''): CodeToken[] {
     }
   };
 
+  const previousSignificant = (at: number): string => {
+    for (let cursor = at - 1; cursor >= 0; cursor -= 1) {
+      const candidate = line[cursor]!;
+      if (!/\s/.test(candidate)) return candidate;
+    }
+    return '';
+  };
+
+  const nextSignificant = (at: number): string => {
+    for (let cursor = at; cursor < line.length; cursor += 1) {
+      const candidate = line[cursor]!;
+      if (!/\s/.test(candidate)) return candidate;
+    }
+    return '';
+  };
+
   while (index < line.length) {
     const ch = line[index]!;
+
+    if (css && ch === '#' && /^#[0-9a-fA-F]{3,8}\b/.test(line.slice(index))) {
+      const match = /^#[0-9a-fA-F]{3,8}/.exec(line.slice(index))![0];
+      flush();
+      tokens.push({ type: 'constant', text: match });
+      index += match.length;
+      continue;
+    }
 
     if ((slashComment && line.startsWith('//', index)) || (hashComment && ch === '#')) {
       flush();
       tokens.push({ type: 'comment', text: line.slice(index) });
       index = line.length;
       continue;
+    }
+
+    if (shell && ch === '$') {
+      const variable = /^\$(?:\{[A-Za-z_][A-Za-z0-9_]*\}|[A-Za-z_][A-Za-z0-9_]*|[?@#*!$0-9])/.exec(
+        line.slice(index),
+      );
+      if (variable) {
+        flush();
+        tokens.push({ type: 'variable', text: variable[0] });
+        index += variable[0].length;
+        continue;
+      }
     }
 
     if (ch === '"' || ch === "'" || ch === '`') {
@@ -522,19 +758,27 @@ export function tokenizeCodeLine(line: string, lang = ''): CodeToken[] {
 
     if (/[A-Za-z_$]/.test(ch)) {
       let end = index + 1;
-      while (end < line.length && /[\w$]/.test(line[end]!)) end += 1;
+      while (end < line.length && (/[\w$]/.test(line[end]!) || (css && line[end] === '-'))) end += 1;
       const word = line.slice(index, end);
-      let after = end;
-      while (after < line.length && line[after] === ' ') after += 1;
+      const next = nextSignificant(end);
+      const previous = previousSignificant(index);
+      let type: CodeTokenType | null = null;
       if (KEYWORDS.has(word)) {
-        flush();
-        tokens.push({ type: 'keyword', text: word });
+        type = 'keyword';
+      } else if (css && next === ':') {
+        type = 'property';
+      } else if (keyValue && next === ':' && (previous === '' || /[\s-]/.test(previous))) {
+        type = 'property';
+      } else if (typed && next === ':' && (previous === '{' || previous === ',')) {
+        type = 'property';
       } else if (line[end] === '(') {
-        flush();
-        tokens.push({ type: 'function', text: word });
+        type = 'function';
       } else if (/^[A-Z]/.test(word) && word.length > 1) {
+        type = 'type';
+      }
+      if (type) {
         flush();
-        tokens.push({ type: 'type', text: word });
+        tokens.push({ type, text: word });
       } else {
         plain += word;
       }

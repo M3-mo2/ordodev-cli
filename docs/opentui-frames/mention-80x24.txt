@@ -1,11 +1,11 @@
 
-
                                  ▰  OrdoDev  ▰
-                     v0.20.0 · your terminal agent for Ordo
+
+                     v0.20.2 · your terminal agent for Ordo
+
              Welcome to OrdoDev — ask anything, / commands, @ files
+
               ● model Ordo   ● balance 18.50 cr   ● ctx 1200 / 128k
-
-
       ╭──────────────────────────────────────────────────────────────────╮
       │ › @src/                                                          │
       │   @src/ui/                                                       │
@@ -16,9 +16,9 @@
       │   @src/config/                                                   │
       │   @src/daemon/                                                   │
       ╰──────────────────────────────────────────────────────────────────╯
+      ────────────────────────────────────────────────────────────────────
+       ❯  hello @src
+      ────────────────────────────────────────────────────────────────────
+       Ordo · ctx 1% · 18.50 cr
+       ? for shortcuts · / commands · Ctrl+O expand · Esc×2/Ctrl+C×2 quit
 
-      ────────────────────────────────────────────────────────────────────
-       › hello @src
-      ────────────────────────────────────────────────────────────────────
- Ordo · …/work/ordod…otui-launch · 1.2k / 128k ctx · 1% used ▰▱▱▱ · 18.50 cr
- ? for shortcuts · / commands · Ctrl+T transcript

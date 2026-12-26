@@ -20,6 +20,12 @@ import {
 } from '../core/transcript.js';
 import type { ApiClient, Clock, SessionStore, ToolExecutor } from '../core/interfaces.js';
 import { deriveSessionTitle } from '../core/title.js';
+import {
+  deriveTodosFromMessages,
+  isTodoReminderMessage,
+  parseTodosLoose,
+  validateTodoArguments,
+} from '../core/todo.js';
 import type {
   AgentController,
   AgentState,
@@ -32,6 +38,8 @@ import type {
   ServerEvent,
   SessionRecord,
   SubmitOptions,
+  TodoAccess,
+  TodoItem,
   TranscriptEntry,
   Usage,
 } from '../core/types.js';
@@ -112,6 +120,16 @@ export class OrdoAgentController implements AgentController {
     if (this.record?.notices?.length && !this.record.noticeAnchors) {
       this.record.noticeAnchors = this.record.notices.map(() => this.record!.messages.length);
     }
+    const initialTodos = this.record
+      ? this.record.todos !== undefined
+        ? parseTodosLoose(this.record.todos)
+        : deriveTodosFromMessages(this.record.messages)
+      : [];
+    if (this.record) {
+      if (this.record.todos !== undefined || initialTodos.length > 0) {
+        this.record.todos = initialTodos;
+      }
+    }
     const transcript = this.record
       ? this.reconstructTranscript(this.record.messages, this.record.notices, this.record.noticeAnchors)
       : [];
@@ -129,6 +147,7 @@ export class OrdoAgentController implements AgentController {
       transcript,
       pendingApproval: null,
       error: null,
+      todos: initialTodos,
       balanceCredits:
         typeof this.record?.balanceCredits === 'number' ? this.record.balanceCredits : null,
       costCredits: this.record?.usage.costCredits ?? 0,
@@ -275,6 +294,8 @@ export class OrdoAgentController implements AgentController {
               cwd: record.cwd,
               signal: abort.signal,
               maxToolRounds: this.maxToolRounds,
+              todos: this.todoAccess(record),
+              remindUnfinishedTodos: true,
               steering: {
                 take: () => {
                   if (this.pendingSteers.length === 0) return [];
@@ -589,6 +610,7 @@ export class OrdoAgentController implements AgentController {
       transcript: [],
       pendingApproval: null,
       error: null,
+      todos: [],
       activity: null,
       loading: false,
     });
@@ -636,6 +658,28 @@ export class OrdoAgentController implements AgentController {
 
   shutdown(): Promise<void> {
     return this.quitSavePromise ?? this.saveChain;
+  }
+
+  private todoAccess(record: SessionRecord): TodoAccess {
+    return {
+      read: () => (record.todos ?? []).map((todo) => ({ ...todo })),
+      write: (todos) => this.applyTodos(record, todos),
+    };
+  }
+
+  private applyTodos(record: SessionRecord | null, todos: readonly TodoItem[]): void {
+    const clean = parseTodosLoose(todos);
+    const current = this.state.todos ?? [];
+    if (record) {
+      record.todos = clean;
+      record.updatedAt = this.clock.now().toISOString();
+    }
+    if (JSON.stringify(current) !== JSON.stringify(clean)) {
+      this.setState({ todos: clean });
+    }
+    if (record) {
+      void this.queueSave(record).catch(() => undefined);
+    }
   }
 
   private setState(patch: Partial<AgentState>): void {
@@ -738,6 +782,20 @@ export class OrdoAgentController implements AgentController {
   private handleToolUpdate(update: ToolUpdate): void {
     this.clearActivity();
     this.flushLivePending();
+    if (update.call.name === 'todowrite' && update.status === 'done') {
+      let args: unknown = update.call.arguments;
+      if (typeof args === 'string') {
+        try {
+          args = JSON.parse(args);
+        } catch {
+          args = null;
+        }
+      }
+      if (args && typeof args === 'object' && !Array.isArray(args)) {
+        const parsed = validateTodoArguments(args as Record<string, unknown>);
+        if (parsed.ok) this.applyTodos(this.record, parsed.todos);
+      }
+    }
     const entryId = `tool:${update.id}`;
     const existingIndex = this.state.transcript.findIndex((entry) => entry.id === entryId);
     if (existingIndex === -1) {
@@ -984,6 +1042,7 @@ export class OrdoAgentController implements AgentController {
       if (message.role === 'system') {
         entries.push({ id: this.makeId('system'), kind: 'system', text: message.content });
       } else if (message.role === 'user') {
+        if (isTodoReminderMessage(message.content)) continue;
         entries.push({ id: this.makeId('user'), kind: 'user', text: message.content });
       } else if (message.role === 'assistant') {
         if (message.content) {

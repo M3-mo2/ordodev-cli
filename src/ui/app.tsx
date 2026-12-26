@@ -68,6 +68,7 @@ import { composerRowCount } from './composer.js';
 import { expandMentions, findMentionQuery, type MentionCandidate } from './mentions.js';
 import { createMentionResolver, listMentionCandidates } from './mentionFs.js';
 import { ActivityBar, ConfirmLogoutPanel, CONFIRM_LOGOUT_ROWS, StatusBar } from './components/StatusBar.js';
+import { TodoPanel } from './components/TodoPanel.js';
 import { formatBannerLines } from './banner.js';
 import { CLEAR_SCREEN_AND_SCROLLBACK } from './terminal.js';
 import { resolveStickyFooter } from './stickyFooter.js';
@@ -79,6 +80,7 @@ import {
   AssistantStream,
   clipStyledLines,
   renderEntryLines,
+  renderTodoPanelLines,
   type EntryRenderOptions,
   type StyledLine,
 } from './entryLines.js';
@@ -129,6 +131,7 @@ export interface AppProps {
   animateBanner?: boolean;
   showBanner?: boolean;
   updateCheck?: () => Promise<string | null>;
+  initialAutoApprove?: boolean;
   onOutcome?: (outcome: InkOutcome) => void;
   onSuspend?: () => void;
 }
@@ -151,6 +154,7 @@ export function App({
   animateBanner = false,
   showBanner = true,
   updateCheck,
+  initialAutoApprove,
   onOutcome,
   onSuspend,
 }: AppProps) {
@@ -171,6 +175,10 @@ export function App({
   const [historyNav, setHistoryNav] = useState<HistoryNav>(() => createHistoryNav());
   const [ctrlCArmed, setCtrlCArmed] = useState(false);
   const [expanded, setExpanded] = useState(false);
+  const [autoApprove, setAutoApprove] = useState(initialAutoApprove === true);
+  const autoApproveRef = useRef(autoApprove);
+  autoApproveRef.current = autoApprove;
+  const autoApprovedIdsRef = useRef(new Set<string>());
   const [hiddenBefore, setHiddenBefore] = useState(0);
   const [extras, setExtras] = useState<TranscriptEntry[]>([]);
   const [optimisticEntries, setOptimisticEntries] = useState<TranscriptEntry[]>([]);
@@ -258,6 +266,7 @@ export function App({
   };
 
   const active = state.status === 'streaming' || state.status === 'awaiting_approval';
+  const todos = state.todos ?? [];
   const multiSession = isMultiSessionController(controller);
   const backgroundStatus = useMemo(() => {
     if (!liveSessions) return undefined;
@@ -428,15 +437,24 @@ export function App({
     composerRowCount(displayInput, composerInnerWidth) + (displayInput.notice ? 1 : 0),
   );
   let rawOverlayRows = 0;
-  if (state.pendingApproval) rawOverlayRows = APPROVAL_OVERLAY_ROWS;
+  if (state.pendingApproval && !autoApprove) rawOverlayRows = APPROVAL_OVERLAY_ROWS;
   else if (picker) rawOverlayRows = sessionPickerOverlayRows(picker.sessions.length);
   else if (confirmLogout) rawOverlayRows = CONFIRM_LOGOUT_ROWS;
   else if (showPalette) rawOverlayRows = paletteOverlayRows(input.text);
   else if (showMention) rawOverlayRows = mentionOverlayRows(mentionCandidates.length);
+  const terminalHeight = Math.max(6, Math.floor(rows) || 24);
+  const todoMaxItems = terminalHeight < 20 ? 3 : terminalHeight < 32 ? 4 : 5;
+  const todoPanelLines = renderTodoPanelLines(
+    todos,
+    Math.max(8, Math.max(20, Math.floor(columns) || 80) - 2),
+    theme,
+    { maxItems: todoMaxItems },
+  );
+  const todoPanelRows = todoPanelLines.length;
   const provisionalLayout = computeLayout({ columns, rows, inputLines: inputRowsCount, overlayRows: rawOverlayRows });
   const cappedOverlayRows = Math.min(
     rawOverlayRows,
-    Math.max(0, provisionalLayout.height - 1 - provisionalLayout.inputRows - STATUS_ROWS - 1),
+    Math.max(0, provisionalLayout.height - 1 - provisionalLayout.inputRows - STATUS_ROWS - 1 - todoPanelRows),
   );
   const layout = computeLayout({ columns, rows, inputLines: inputRowsCount, overlayRows: cappedOverlayRows });
   const streamThemeKey = `${theme.color ? 1 : 0}:${theme.colorDepth}:${theme.mode}:${theme.scheme}:${theme.ascii ? 1 : 0}`;
@@ -494,7 +512,7 @@ export function App({
   const queueRows = queuePreview.length;
   const transcriptViewHeight = Math.max(
     1,
-    layout.height - layout.inputRows - STATUS_ROWS - cappedOverlayRows - queueRows - 4,
+    layout.height - layout.inputRows - STATUS_ROWS - cappedOverlayRows - queueRows - todoPanelRows - 4,
   );
   const pageHeight = mode === 'fullscreen' ? layout.viewportHeight : transcriptViewHeight;
   const transcriptLinesCacheRef = useRef<{
@@ -726,6 +744,13 @@ export function App({
   useEffect(() => {
     setApprovalSelection(0);
   }, [state.pendingApproval?.id]);
+
+  useEffect(() => {
+    const pending = state.pendingApproval;
+    if (!pending || !autoApprove || autoApprovedIdsRef.current.has(pending.id)) return;
+    autoApprovedIdsRef.current.add(pending.id);
+    controller.approve(pending.id, 'once');
+  }, [autoApprove, controller, state.pendingApproval]);
 
   useEffect(() => {
     const lastEntry = state.transcript[state.transcript.length - 1];
@@ -1002,6 +1027,7 @@ export function App({
     setHiddenBefore(0);
     setSteeringNotices([]);
     setTranscriptState(createTranscriptState());
+    autoApprovedIdsRef.current.clear();
     setPicker(null);
     setConfirmLogout(false);
     disarmCtrlC();
@@ -1053,6 +1079,9 @@ export function App({
       setOptimisticEntries([]);
       setTranscriptState((prev) => (prev.mode === 'live' ? prev : resetOnMessage(prev)));
       if (mode === 'inline') resetStatic();
+    } else if (effect?.type === 'auto-approve') {
+      autoApprovedIdsRef.current.clear();
+      setAutoApprove(effect.enabled);
     } else if (effect?.type === 'confirm-logout') {
       setConfirmLogout(true);
       return;
@@ -1084,8 +1113,17 @@ export function App({
 
   const runInvocation = async (invocation: SlashInvocation) => {
     try {
-      const result = await dispatcher.dispatch(invocation);
-      await applyCommandResult(result, invocation);
+      const effectiveInvocation =
+        invocation.name.toLowerCase() === 'auto' && invocation.args.length === 0
+          ? {
+              ...invocation,
+              args: [autoApproveRef.current ? 'off' : 'on'],
+              argText: autoApproveRef.current ? 'off' : 'on',
+              raw: `/auto ${autoApproveRef.current ? 'off' : 'on'}`,
+            }
+          : invocation;
+      const result = await dispatcher.dispatch(effectiveInvocation);
+      await applyCommandResult(result, effectiveInvocation);
     } catch (error) {
       appendLocal(
         [`Command failed: ${sanitizeModelText(error instanceof Error ? error.message : String(error), [stateRef.current.model])}`],
@@ -1296,7 +1334,7 @@ export function App({
       return;
     }
 
-    if (state.pendingApproval) {
+    if (state.pendingApproval && !autoApprove) {
       const id = state.pendingApproval.id;
       if (key.type === 'text') {
         if (inputRef.current.text === '' && key.text.length === 1) {
@@ -1665,7 +1703,7 @@ export function App({
 
   const overlay = (
     <>
-      {state.pendingApproval && (
+      {state.pendingApproval && !autoApprove && (
         <ApprovalPanel
           request={state.pendingApproval}
           theme={theme}
@@ -1737,12 +1775,16 @@ export function App({
 
   const rule = <Box height={1} />;
 
+  const todoView = todos.length > 0 ? (
+    <TodoPanel todos={todos} width={layout.contentWidth} theme={theme} maxItems={todoMaxItems} />
+  ) : null;
+
   const inputBox = (
     <InputBox
       state={displayInput}
       width={layout.width}
       theme={theme}
-      focused={!state.pendingApproval && !picker && !confirmLogout}
+      focused={(!state.pendingApproval || autoApprove) && !picker && !confirmLogout}
       active={active}
       expandedPastes={expandedPastes}
       home={homeView}
@@ -1778,7 +1820,7 @@ export function App({
   ) : null;
 
   const overlayState = {
-    pendingApproval: state.pendingApproval,
+    pendingApproval: autoApprove ? null : state.pendingApproval,
     approvalSelection,
     picker,
     confirmLogout,
@@ -1884,6 +1926,7 @@ export function App({
               queueRows -
               (activityBar ? 1 : 0) -
               (steeringLines.length > 0 ? 1 : 0) -
+              todoPanelRows -
               3,
           );
           const bounded =
@@ -1900,6 +1943,7 @@ export function App({
         {overlay}
         {steeringView}
         {queueView}
+        {todoView}
         {rule}
         {inputBox}
         {statusBar}

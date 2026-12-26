@@ -6,12 +6,11 @@ import {
   parseInline,
   parseMarkdown,
   tokenizeCode,
-  type CodeTokenType,
   type InlineToken,
   type MarkdownBlock,
 } from '../markdown.js';
 import { layoutStyledRuns, type StyledGrapheme, type TextStyle } from '../textLayout.js';
-import { renderMarkdownTableLines, type StyledLine } from '../entryLines.js';
+import { codeTokenStyle, renderMarkdownTableLines, type StyledLine } from '../entryLines.js';
 import { colorName, roleColor, roleHex, type Theme } from '../theme.js';
 import { displayWidth } from '../width.js';
 
@@ -31,16 +30,20 @@ function inlineRuns(tokens: InlineToken[], theme: Theme, base: TextStyle = {}): 
   for (const token of tokens) {
     switch (token.type) {
       case 'bold':
-        runs.push({ text: token.text, style: { ...base, bold: true } });
+        runs.push({ text: token.text, style: { ...base, bold: true, color: roleHex(theme, 'heading') } });
         break;
       case 'italic':
-        runs.push({ text: token.text, style: { ...base, italic: true } });
+        runs.push({ text: token.text, style: { ...base, italic: true, color: roleHex(theme, 'markdownItalic') } });
+        break;
+      case 'strikethrough':
+        runs.push({ text: token.text, style: { ...base, strikethrough: true } });
         break;
       case 'code':
-        runs.push({ text: token.text, style: { ...base, color: roleHex(theme, 'codeInline'), dim: true } });
+        runs.push({ text: token.text, style: { ...base, color: roleHex(theme, 'codeInline') } });
         break;
       case 'link':
-        runs.push({ text: token.text, style: { ...base, color: roleHex(theme, 'accentAlt') } });
+      case 'url':
+        runs.push({ text: token.text, style: { ...base, color: roleHex(theme, 'link'), underline: true, href: token.href } });
         break;
       default:
         runs.push({ text: token.text, style: base });
@@ -58,6 +61,8 @@ function renderGraphemes(line: readonly StyledGrapheme[], theme: Theme) {
       dimColor={grapheme.style.dim}
       bold={grapheme.style.bold}
       italic={grapheme.style.italic}
+      underline={grapheme.style.underline}
+      strikethrough={grapheme.style.strikethrough || grapheme.style.strike}
       inverse={grapheme.style.inverse}
     >
       {grapheme.text}
@@ -101,7 +106,7 @@ function Block({ block, theme, width }: { block: MarkdownBlock; theme: Theme; wi
   if (block.type === 'heading') {
     const base: TextStyle = {
       bold: true,
-      color: block.level <= 2 ? roleHex(theme, 'accent') : undefined,
+      color: roleHex(theme, 'heading'),
     };
     return <LayoutRuns runs={inlineRuns(parseInline(block.text), theme, base)} width={width} theme={theme} />;
   }
@@ -110,7 +115,7 @@ function Block({ block, theme, width }: { block: MarkdownBlock; theme: Theme; wi
   }
   if (block.type === 'quote') {
     const prefix = theme.ascii ? '| ' : '│ ';
-    const base: TextStyle = { dim: true, italic: true };
+    const base: TextStyle = { color: roleHex(theme, 'markdownMuted'), italic: true };
     const runs = [
       { text: prefix, style: base },
       ...inlineRuns(parseInline(block.text), theme, base),
@@ -141,6 +146,8 @@ function Block({ block, theme, width }: { block: MarkdownBlock; theme: Theme; wi
                 dimColor={segment.dim}
                 bold={segment.bold}
                 italic={segment.italic}
+                underline={segment.underline}
+                strikethrough={segment.strikethrough || segment.strike}
                 inverse={segment.inverse}
               >
                 {segment.text}
@@ -208,15 +215,23 @@ function Block({ block, theme, width }: { block: MarkdownBlock; theme: Theme; wi
         const tokens =
           line.tokens.length === 0
             ? [<Text key="empty"> </Text>]
-            : line.tokens.map((token, tokenIndex) => (
-                <Text
-                  key={tokenIndex}
-                  color={colorName(theme, codeColor(token.type, theme))}
-                  dimColor={token.type === 'comment'}
-                >
-                  {token.text}
-                </Text>
-              ));
+            : line.tokens.map((token, tokenIndex) => {
+                const style = codeTokenStyle(theme, token.type);
+                return (
+                  <Text
+                    key={tokenIndex}
+                    color={colorName(theme, style.color)}
+                    backgroundColor={colorName(theme, style.bg)}
+                    dimColor={style.dim}
+                    bold={style.bold}
+                    italic={style.italic}
+                    underline={style.underline}
+                    strikethrough={style.strikethrough}
+                  >
+                    {token.text}
+                  </Text>
+                );
+              });
         const lineText = line.tokens.map((token) => token.text).join('');
         const pad = Math.max(0, inner - displayWidth(lineText));
         return (
@@ -236,33 +251,4 @@ function Block({ block, theme, width }: { block: MarkdownBlock; theme: Theme; wi
       </Text>
     </Box>
   );
-}
-
-function codeColor(type: CodeTokenType, theme: Theme): string | undefined {
-  switch (type) {
-    case 'keyword':
-      return roleHex(theme, 'codeKeyword');
-    case 'string':
-      return roleHex(theme, 'codeString');
-    case 'number':
-      return roleHex(theme, 'codeNumber');
-    case 'comment':
-      return roleHex(theme, 'codeComment');
-    case 'punct':
-      return roleHex(theme, 'codePunct');
-    case 'operator':
-      return roleHex(theme, 'codeOperator');
-    case 'function':
-      return roleHex(theme, 'codeFunction');
-    case 'type':
-      return roleHex(theme, 'codeType');
-    case 'operator':
-      return roleHex(theme, 'codeOperator');
-    case 'function':
-      return roleHex(theme, 'codeFunction');
-    case 'type':
-      return roleHex(theme, 'codeType');
-    default:
-      return undefined;
-  }
 }

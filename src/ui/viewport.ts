@@ -1,7 +1,7 @@
 /** Line-based viewport math for inline transcript mode (wrap, slice, resize). */
 
 import type { TranscriptEntry } from '../core/types.js';
-import { dedupeTranscriptEntries } from '../core/transcript.js';
+import { dedupeTranscriptEntries, isAutoApproveTraceEntry } from '../core/transcript.js';
 import {
   renderEntryLines,
   styledLineText,
@@ -65,10 +65,15 @@ function flattenEntryLines(
   options: EntryRenderOptions & { expandedIds?: ReadonlySet<string> } = {},
 ): StyledLine[] {
   const lines: StyledLine[] = [];
-  entries.forEach((entry, index) => {
-    if (index > 0) lines.push({ segments: [{ text: '' }] });
+  let emitted = 0;
+  entries.forEach((entry) => {
+    if (isAutoApproveTraceEntry(entry)) return;
     const expanded = options.expanded === true || options.expandedIds?.has(entry.id) === true;
-    lines.push(...renderEntryLines(entry, width, theme, { ...options, expanded }));
+    const rendered = renderEntryLines(entry, width, theme, { ...options, expanded });
+    if (rendered.length === 0) return;
+    if (emitted > 0) lines.push({ segments: [{ text: '' }] });
+    lines.push(...rendered);
+    emitted += 1;
   });
   return lines;
 }

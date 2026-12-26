@@ -1,9 +1,9 @@
 
- ✓ write_file hello.py · +2 -0 lines
+ ✓ Write hello.py · +2 -0 lines
    │ 1 +def greeting(name: str) -> str:
    │ 2 +    return f"مرحباً {name}!"
 
- ? run_command "python hello.py"
+ ? Run "python hello.py"
 
  ╭────────────────────────────────────────────────────────────────────────────╮
  │ Would you like to run the following command?                               │

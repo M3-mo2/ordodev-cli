@@ -51,10 +51,35 @@ capture() {
   tmux capture-pane -t "$name" -p > "$OUT/$file"
 }
 
+capture_ansi() {
+  local name="$1" file="$2"
+  tmux capture-pane -t "$name" -e -p > "$OUT/$file"
+}
+
 assert_contains() {
   local file="$1" needle="$2"
   if ! grep -q -F -- "$needle" "$OUT/$file"; then
     echo "FAIL: $file missing '$needle'" >&2
+    cat "$OUT/$file" >&2
+    FAILED=1
+  fi
+}
+
+
+assert_no_internal_tools() {
+  local file="$1"
+  if grep -Eq 'run_command|read_file|write_file|edit_file|list_files|todowrite|todoread|(^|[^A-Za-z_])grep([^A-Za-z_]|$)' "$OUT/$file"; then
+    echo "FAIL: $file leaked an internal tool name" >&2
+    grep -En 'run_command|read_file|write_file|edit_file|list_files|todowrite|todoread|(^|[^A-Za-z_])grep([^A-Za-z_]|$)' "$OUT/$file" >&2 || true
+    FAILED=1
+  fi
+}
+
+
+assert_matches() {
+  local file="$1" pattern="$2"
+  if ! grep -Eq -- "$pattern" "$OUT/$file"; then
+    echo "FAIL: $file does not match /$pattern/" >&2
     cat "$OUT/$file" >&2
     FAILED=1
   fi
@@ -74,16 +99,23 @@ new_session "$S" 80 24 "node tests/opentui/fakeApp.mjs"
 wait_for "$S" "Welcome to OrdoDev"
 sleep 0.15
 capture "$S" "launch-80x24.txt"
+capture_ansi "$S" "launch-80x24.ans"
 assert_contains "launch-80x24.txt" "What can I do for you?"
 assert_contains "launch-80x24.txt" "Welcome to OrdoDev"
 assert_contains "launch-80x24.txt" "▒"
 assert_contains "launch-80x24.txt" "? for shortcuts"
+assert_contains "launch-80x24.txt" "❯  ▏What can I do for you?"
+assert_contains "launch-80x24.txt" "Ordo · ctx 1% · 18.50 cr"
+assert_not_contains "launch-80x24.txt" "sess cli-"
 tmux send-keys -t "$S" -l '/'
 wait_for "$S" "Show commands and keybindings"
+sleep 0.1
 capture "$S" "palette-80x24.txt"
+capture_ansi "$S" "palette-80x24.ans"
 assert_contains "palette-80x24.txt" "/sessions"
 assert_contains "palette-80x24.txt" "/usage"
 assert_not_contains "palette-80x24.txt" "/context"
+assert_not_contains "palette-80x24.txt" "▏"
 tmux send-keys -t "$S" Escape
 sleep 0.1
 tmux send-keys -t "$S" BSpace
@@ -93,10 +125,10 @@ wait_for "$S" "@src/"
 sleep 0.1
 capture "$S" "mention-80x24.txt"
 assert_contains "mention-80x24.txt" "@src/"
-tmux send-keys -t "$S" C-c
+tmux send-keys -t "$S" C-q
 sleep 0.2
 
-# 1b) Launch frames at 120x40 and 40x20 (full robot + compact robot, pinned footer)
+# 1b) Launch frames at 120x40 and 40x20 (full robot + compact robot, attached compact footer)
 S="e2e-launch120-$$"
 new_session "$S" 120 40 "ORDODEV_NO_ANIMATION=1 node tests/opentui/fakeApp.mjs"
 wait_for "$S" "Welcome to OrdoDev"
@@ -104,7 +136,21 @@ sleep 0.15
 capture "$S" "launch-120x40.txt"
 assert_contains "launch-120x40.txt" "What can I do for you?"
 assert_contains "launch-120x40.txt" "Welcome to OrdoDev"
-tmux send-keys -t "$S" C-c
+tmux send-keys -t "$S" -l '/'
+wait_for "$S" "Show commands and keybindings"
+sleep 0.1
+capture "$S" "palette-120x40.txt"
+assert_contains "palette-120x40.txt" "/usage"
+tmux send-keys -t "$S" Escape
+sleep 0.1
+tmux send-keys -t "$S" BSpace
+sleep 0.1
+tmux resize-window -t "$S" -x 80 -y 24
+sleep 0.5
+capture "$S" "launch-resized-80x24.txt"
+assert_contains "launch-resized-80x24.txt" "What can I do for you?"
+assert_contains "launch-resized-80x24.txt" "? for shortcuts"
+tmux send-keys -t "$S" C-q
 sleep 0.1
 tmux kill-session -t "$S" 2>/dev/null || true
 
@@ -115,9 +161,50 @@ sleep 0.15
 capture "$S" "launch-40x20.txt"
 assert_contains "launch-40x20.txt" "What can I do for you?"
 assert_contains "launch-40x20.txt" "? shortcuts"
-tmux send-keys -t "$S" C-c
+tmux send-keys -t "$S" C-q
 sleep 0.1
 tmux kill-session -t "$S" 2>/dev/null || true
+
+# 1c) Prompt glyph, line caret (LTR + RTL Arabic draft) at 80x24
+S="e2e-caret-$$"
+new_session "$S" 80 24 "ORDODEV_NO_ANIMATION=1 node tests/opentui/fakeApp.mjs"
+wait_for "$S" "Welcome to OrdoDev"
+tmux send-keys -t "$S" -l 'hello'
+wait_for "$S" "hello"
+sleep 0.1
+capture "$S" "cursor-80x24.txt"
+assert_contains "cursor-80x24.txt" "❯  hello▏"
+tmux send-keys -t "$S" Left Left
+sleep 0.1
+capture "$S" "cursor-moved-80x24.txt"
+assert_contains "cursor-moved-80x24.txt" "❯  hel▏lo"
+tmux send-keys -t "$S" End
+tmux send-keys -t "$S" BSpace BSpace BSpace BSpace BSpace
+sleep 0.1
+tmux send-keys -t "$S" -l 'ده شمال'
+wait_for "$S" "لامش هد"
+sleep 0.1
+capture "$S" "arabic-draft-80x24.txt"
+assert_contains "arabic-draft-80x24.txt" "▏لامش هد"
+tmux send-keys -t "$S" C-q
+sleep 0.2
+
+# 1d) Palette anchored above the input in an active conversation at 80x24
+S="e2e-palette-active-$$"
+new_session "$S" 80 24 "FAKE_PREFILL=1 ORDODEV_NO_ANIMATION=1 node tests/opentui/fakeApp.mjs"
+wait_for "$S" "hello.py"
+tmux send-keys -t "$S" -l '/'
+wait_for "$S" "Show commands and keybindings"
+sleep 0.1
+capture "$S" "palette-active-80x24.txt"
+assert_contains "palette-active-80x24.txt" "/usage"
+assert_contains "palette-active-80x24.txt" "Ordo · …"
+tmux send-keys -t "$S" Escape
+sleep 0.1
+tmux send-keys -t "$S" BSpace
+sleep 0.1
+tmux send-keys -t "$S" C-q
+sleep 0.2
 
 # 2) Arabic chat + tools + approval + final table/code at 80x24
 S="e2e-chat-$$"
@@ -133,16 +220,18 @@ sleep 0.1
 capture "$S" "approval-80x24.txt"
 assert_contains "approval-80x24.txt" "python hello.py"
 assert_contains "approval-80x24.txt" "Yes, proceed (y)"
-assert_contains "approval-80x24.txt" "write_file"
+assert_contains "approval-80x24.txt" "Write hello.py"
 tmux send-keys -t "$S" -l 'y'
 wait_for "$S" "print(greeting"
 wait_for "$S" "? for shortcuts"
 sleep 0.15
 capture "$S" "chat-80x24.txt"
+assert_no_internal_tools "approval-80x24.txt"
+assert_no_internal_tools "chat-80x24.txt"
 assert_contains "chat-80x24.txt" "┌"
 assert_contains "chat-80x24.txt" "python"
 assert_contains "chat-80x24.txt" "hello.py"
-tmux send-keys -t "$S" C-c
+tmux send-keys -t "$S" C-q
 sleep 0.6
 
 # 2b) Local command output is transient: /usage clears when the next AI message is sent
@@ -168,7 +257,7 @@ assert_contains "after-usage-80x24.txt" "hello"
 assert_not_contains "after-usage-80x24.txt" "Usage"
 assert_not_contains "after-usage-80x24.txt" "Balance   18.50"
 assert_not_contains "after-usage-80x24.txt" "Session   1200"
-tmux send-keys -t "$S" C-c
+tmux send-keys -t "$S" C-q
 sleep 0.4
 
 # 2c) Idle Esc is arm-only: single Esc shows hint, double Esc quits, expired window re-arms
@@ -196,6 +285,227 @@ capture "$S" "esc-twice-80x24.txt"
 assert_contains "esc-twice-80x24.txt" "ESC_EXIT:0"
 tmux kill-session -t "$S" 2>/dev/null || true
 
+
+# 2d) Double Ctrl+C quits (idle), never interrupts on first press
+S="e2e-ctrlc-$$"
+new_session "$S" 80 24 "node tests/opentui/fakeApp.mjs; code=\$?; sleep 0.2; echo CTRLC_EXIT:\$code; sleep 5"
+wait_for "$S" "Welcome to OrdoDev"
+tmux send-keys -t "$S" C-c
+sleep 0.25
+capture "$S" "ctrlc-once-80x24.txt"
+assert_contains "ctrlc-once-80x24.txt" "Ctrl+C again to quit"
+assert_not_contains "ctrlc-once-80x24.txt" "CTRLC_EXIT:"
+tmux send-keys -t "$S" C-c
+wait_for "$S" "CTRLC_EXIT:0"
+capture "$S" "ctrlc-twice-80x24.txt"
+assert_contains "ctrlc-twice-80x24.txt" "CTRLC_EXIT:0"
+tmux kill-session -t "$S" 2>/dev/null || true
+
+# 2e) First Ctrl+C during an active turn arms quit but keeps the turn running
+S="e2e-ctrlc-active-$$"
+new_session "$S" 80 24 "FAKE_SPEED=0.25 node tests/opentui/fakeApp.mjs; code=\$?; sleep 0.2; echo ACTIVE_CTRLC_EXIT:\$code; sleep 5"
+wait_for "$S" "Welcome to OrdoDev"
+tmux send-keys -t "$S" -l 'hello'
+sleep 0.15
+tmux send-keys -t "$S" Enter
+wait_for "$S" "Thinking"
+tmux send-keys -t "$S" C-c
+sleep 0.25
+capture "$S" "ctrlc-active-once-80x24.txt"
+assert_contains "ctrlc-active-once-80x24.txt" "Ctrl+C again to quit"
+assert_contains "ctrlc-active-once-80x24.txt" "esc twice to interrupt"
+assert_not_contains "ctrlc-active-once-80x24.txt" "ACTIVE_CTRLC_EXIT:"
+tmux send-keys -t "$S" C-c
+wait_for "$S" "ACTIVE_CTRLC_EXIT:0"
+tmux kill-session -t "$S" 2>/dev/null || true
+
+# 2e2) Double Ctrl+C quits while an Arabic draft is being typed
+S="e2e-ctrlc-arabic-$$"
+new_session "$S" 80 24 "node tests/opentui/fakeApp.mjs; code=\$?; sleep 0.2; echo ARABIC_CTRLC_EXIT:\$code; sleep 5"
+wait_for "$S" "Welcome to OrdoDev"
+tmux send-keys -t "$S" -l 'مرحبا كيف الحال'
+sleep 0.2
+tmux send-keys -t "$S" C-c
+sleep 0.25
+capture "$S" "ctrlc-arabic-once-80x24.txt"
+assert_contains "ctrlc-arabic-once-80x24.txt" "Ctrl+C again to quit"
+assert_not_contains "ctrlc-arabic-once-80x24.txt" "ARABIC_CTRLC_EXIT:"
+tmux send-keys -t "$S" C-c
+wait_for "$S" "ARABIC_CTRLC_EXIT:0"
+capture "$S" "ctrlc-arabic-twice-80x24.txt"
+assert_contains "ctrlc-arabic-twice-80x24.txt" "ARABIC_CTRLC_EXIT:0"
+tmux kill-session -t "$S" 2>/dev/null || true
+
+# 2e3) Double Ctrl+C during streaming also works with an Arabic draft
+S="e2e-ctrlc-arabic-active-$$"
+new_session "$S" 80 24 "FAKE_SPEED=0.25 node tests/opentui/fakeApp.mjs; code=\$?; sleep 0.2; echo ARABIC_ACTIVE_CTRLC_EXIT:\$code; sleep 5"
+wait_for "$S" "Welcome to OrdoDev"
+tmux send-keys -t "$S" -l 'hello'
+sleep 0.15
+tmux send-keys -t "$S" Enter
+wait_for "$S" "Thinking"
+tmux send-keys -t "$S" -l 'مرحبا كيف الحال'
+sleep 0.15
+tmux send-keys -t "$S" C-c
+sleep 0.25
+capture "$S" "ctrlc-arabic-active-once-80x24.txt"
+assert_contains "ctrlc-arabic-active-once-80x24.txt" "Ctrl+C again to quit"
+assert_contains "ctrlc-arabic-active-once-80x24.txt" "esc twice to interrupt"
+assert_not_contains "ctrlc-arabic-active-once-80x24.txt" "ARABIC_ACTIVE_CTRLC_EXIT:"
+tmux send-keys -t "$S" C-c
+wait_for "$S" "ARABIC_ACTIVE_CTRLC_EXIT:0"
+capture "$S" "ctrlc-arabic-active-twice-80x24.txt"
+assert_contains "ctrlc-arabic-active-twice-80x24.txt" "ARABIC_ACTIVE_CTRLC_EXIT:0"
+tmux kill-session -t "$S" 2>/dev/null || true
+
+# 2f) Auto-approve via env: no approval overlay, status chip, silent tool row (no trace marker)
+S="e2e-auto-$$"
+new_session "$S" 80 24 "ORDODEV_AUTO_APPROVE=1 node tests/opentui/fakeApp.mjs"
+wait_for "$S" "Welcome to OrdoDev"
+sleep 0.15
+capture "$S" "auto-launch-80x24.txt"
+assert_contains "auto-launch-80x24.txt" "auto-approve"
+tmux send-keys -t "$S" -l 'hello'
+sleep 0.15
+tmux send-keys -t "$S" Enter
+wait_for "$S" 'Run "python hello.py"' 400
+sleep 0.05
+capture "$S" "auto-tool-80x24.txt"
+assert_contains "auto-tool-80x24.txt" 'Run "python hello.py"'
+assert_not_contains "auto-tool-80x24.txt" "Auto-approved"
+assert_not_contains "auto-tool-80x24.txt" "Would you like to run"
+wait_for "$S" "print(greeting" 400
+wait_for "$S" "? for shortcuts" 400
+sleep 0.15
+capture "$S" "auto-approve-80x24.txt"
+assert_contains "auto-approve-80x24.txt" "auto-approve"
+assert_not_contains "auto-approve-80x24.txt" "Auto-approved"
+assert_contains "auto-approve-80x24.txt" "python hello.py"
+assert_not_contains "auto-approve-80x24.txt" "Would you like to run"
+assert_not_contains "auto-approve-80x24.txt" "┬╖"
+assert_not_contains "auto-approve-80x24.txt" "╖"
+assert_no_internal_tools "auto-approve-80x24.txt"
+tmux send-keys -t "$S" C-q
+sleep 0.2
+
+# 2g) /auto slash command toggles + persists notice and chip
+S="e2e-auto-toggle-$$"
+new_session "$S" 80 24 "FAKE_SPEED=2 node tests/opentui/fakeApp.mjs"
+wait_for "$S" "Welcome to OrdoDev"
+tmux send-keys -t "$S" -l '/auto'
+sleep 0.15
+tmux send-keys -t "$S" Enter
+wait_for "$S" "Auto-approve on"
+sleep 0.15
+capture "$S" "auto-toggle-80x24.txt"
+assert_contains "auto-toggle-80x24.txt" "Auto-approve on"
+assert_contains "auto-toggle-80x24.txt" "auto-approve"
+tmux send-keys -t "$S" C-q
+sleep 0.2
+
+# 2h) Expand/collapse hidden tool output (Ctrl+O and mouse click)
+S="e2e-expand-$$"
+new_session "$S" 80 24 "FAKE_TOOL_PREFILL=1 node tests/opentui/fakeApp.mjs"
+wait_for "$S" "lines hidden"
+sleep 0.15
+capture "$S" "expand-collapsed-80x24.txt"
+assert_contains "expand-collapsed-80x24.txt" "Run \"python hello.py\""
+assert_contains "expand-collapsed-80x24.txt" "▸ 2 lines hidden"
+assert_no_internal_tools "expand-collapsed-80x24.txt"
+tmux send-keys -t "$S" C-o
+wait_for "$S" "▾ hide"
+wait_for "$S" "line 1"
+sleep 0.15
+capture "$S" "expand-ctrl-o-80x24.txt"
+assert_contains "expand-ctrl-o-80x24.txt" "line 1"
+assert_contains "expand-ctrl-o-80x24.txt" "▾ hide"
+assert_not_contains "expand-ctrl-o-80x24.txt" "lines hidden"
+tmux send-keys -t "$S" C-o
+wait_for "$S" "lines hidden"
+sleep 0.15
+ROW=$(grep -n "lines hidden" "$OUT/expand-collapsed-80x24.txt" | head -1 | cut -d: -f1)
+COL=7
+tmux send-keys -t "$S" -l "$(printf '\033[<0;%d;%dM' "$COL" "$ROW")"
+sleep 0.05
+tmux send-keys -t "$S" -l "$(printf '\033[<0;%d;%dm' "$COL" "$ROW")"
+wait_for "$S" "▾ hide"
+sleep 0.15
+capture "$S" "expand-clicked-80x24.txt"
+assert_contains "expand-clicked-80x24.txt" "line 1"
+assert_contains "expand-clicked-80x24.txt" "▾ hide"
+tmux send-keys -t "$S" C-q
+sleep 0.2
+
+
+# 2i) Mouse drag selection copies text to clipboard (toast Copied N chars / Clipboard unavailable)
+S="e2e-copy-$$"
+new_session "$S" 80 24 "FAKE_TOOL_PREFILL=1 node tests/opentui/fakeApp.mjs"
+wait_for "$S" "lines hidden"
+sleep 0.15
+ROW=$(tmux capture-pane -t "$S" -p | grep -n "line 3" | head -1 | cut -d: -f1)
+tmux send-keys -t "$S" -l "$(printf '\033[<0;8;%dM' "$ROW")"
+sleep 0.05
+tmux send-keys -t "$S" -l "$(printf '\033[<32;14;%dM' "$ROW")"
+sleep 0.05
+tmux send-keys -t "$S" -l "$(printf '\033[<0;14;%dm' "$ROW")"
+sleep 0.5
+capture "$S" "copy-80x24.txt"
+assert_matches "copy-80x24.txt" 'Copied [0-9]+ chars|Clipboard unavailable'
+assert_contains "copy-80x24.txt" "lines hidden"
+tmux send-keys -t "$S" C-q
+sleep 0.2
+
+# 2j) Todo panel + transcript tool row (prefilled plan, 80x24)
+S="e2e-todo-$$"
+new_session "$S" 80 24 "FAKE_TODO_PREFILL=1 node tests/opentui/fakeApp.mjs"
+wait_for "$S" "Render live todo panel"
+sleep 0.15
+capture "$S" "todo-80x24.txt"
+assert_contains "todo-80x24.txt" "Tasks"
+assert_contains "todo-80x24.txt" "1/4 completed"
+assert_contains "todo-80x24.txt" "[✓]"
+assert_contains "todo-80x24.txt" "[•]"
+assert_contains "todo-80x24.txt" "[ ]"
+assert_contains "todo-80x24.txt" "[-]"
+assert_contains "todo-80x24.txt" "Design todo schema"
+assert_contains "todo-80x24.txt" "Write tests"
+assert_no_internal_tools "todo-80x24.txt"
+assert_not_contains "todo-80x24.txt" "todowrite"
+assert_not_contains "todo-80x24.txt" "todoread"
+tmux send-keys -t "$S" C-q
+sleep 0.2
+
+# 2k) Live todowrite update during a turn + wide 120x40 layout
+S="e2e-todo-live-$$"
+new_session "$S" 80 24 "FAKE_SPEED=2 node tests/opentui/fakeApp.mjs"
+wait_for "$S" "Welcome to OrdoDev"
+tmux send-keys -t "$S" -l 'todo'
+sleep 0.15
+tmux send-keys -t "$S" Enter
+wait_for "$S" "2/4 completed"
+wait_for "$S" "Write tests"
+sleep 0.15
+capture "$S" "todo-live-80x24.txt"
+assert_contains "todo-live-80x24.txt" "Tasks"
+assert_contains "todo-live-80x24.txt" "Write tests"
+assert_contains "todo-live-80x24.txt" "2/4 completed"
+assert_no_internal_tools "todo-live-80x24.txt"
+assert_not_contains "todo-live-80x24.txt" "todowrite"
+tmux send-keys -t "$S" C-q
+sleep 0.2
+
+S="e2e-todo-wide-$$"
+new_session "$S" 120 40 "FAKE_TODO_PREFILL=1 node tests/opentui/fakeApp.mjs"
+wait_for "$S" "Render live todo panel"
+sleep 0.15
+capture "$S" "todo-120x40.txt"
+assert_contains "todo-120x40.txt" "Tasks"
+assert_contains "todo-120x40.txt" "Design todo schema"
+assert_contains "todo-120x40.txt" "[✓]"
+assert_no_internal_tools "todo-120x40.txt"
+tmux send-keys -t "$S" C-q
+sleep 0.2
+
 # 3) Palette + chat at 40x20
 S="e2e-40-$$"
 new_session "$S" 40 20 "node tests/opentui/fakeApp.mjs"
@@ -217,8 +527,9 @@ wait_for "$S" "print(greeting"
 wait_for "$S" "? shortcuts"
 sleep 0.15
 capture "$S" "chat-40x20.txt"
+assert_no_internal_tools "chat-40x20.txt"
 assert_contains "chat-40x20.txt" "python"
-tmux send-keys -t "$S" C-c
+tmux send-keys -t "$S" C-q
 sleep 0.2
 
 # 4) Resize 120x40 -> 40x20 and quit restores terminal
@@ -236,7 +547,7 @@ tmux resize-window -t "$S" -x 80 -y 24
 sleep 0.5
 capture "$S" "resize-80x24.txt"
 assert_contains "resize-80x24.txt" "What can I do for you?"
-tmux send-keys -t "$S" C-c
+tmux send-keys -t "$S" C-q
 wait_for "$S" "RESTORED:0"
 capture "$S" "after-quit.txt"
 assert_contains "after-quit.txt" "RESTORED:0"
@@ -272,7 +583,7 @@ wait_for "$S" "? for shortcuts" 300
 sleep 0.15
 capture "$S" "chat-cli-80x24.txt"
 assert_contains "chat-cli-80x24.txt" "Hello from the Ordo mock server!"
-tmux send-keys -t "$S" C-c
+tmux send-keys -t "$S" C-q
 wait_for "$S" "CLI_EXIT:0" 300
 sleep 0.2
 capture "$S" "after-cli-exit.txt"

@@ -6,6 +6,7 @@ export interface RawEnv {
   token: string | undefined;
   debug: boolean;
   theme?: string;
+  autoApprove?: boolean;
   maxToolRounds?: number;
   daemonSocket?: string;
   noDaemon?: boolean;
@@ -22,6 +23,7 @@ export function readEnv(): RawEnv {
     token: process.env.ORDODEV_TOKEN?.trim() || undefined,
     debug: process.env.ORDODEV_DEBUG === '1' || process.env.ORDODEV_DEBUG === 'true',
     theme: process.env.ORDODEV_THEME?.trim() || undefined,
+    autoApprove: parseOptionalBool(process.env.ORDODEV_AUTO_APPROVE),
     maxToolRounds: parseNonNegativeInt(process.env.ORDODEV_MAX_TOOL_ROUNDS),
     daemonSocket: process.env.ORDODEV_DAEMON_SOCKET?.trim() || undefined,
     noDaemon: process.env.ORDODEV_NO_DAEMON === '1' || process.env.ORDODEV_NO_DAEMON === 'true',
@@ -32,6 +34,14 @@ export function readEnv(): RawEnv {
       process.env.ORDODEV_NO_UPDATE_CHECK === '1' || process.env.ORDODEV_NO_UPDATE_CHECK === 'true',
     tlsPins: parseList(process.env.ORDODEV_TLS_PINS),
   };
+}
+
+function parseOptionalBool(value: string | undefined): boolean | undefined {
+  if (value === undefined) return undefined;
+  const normalized = value.trim().toLowerCase();
+  if (['1', 'true', 'on', 'yes'].includes(normalized)) return true;
+  if (['0', 'false', 'off', 'no'].includes(normalized)) return false;
+  return undefined;
 }
 
 function parseNonNegativeInt(value: string | undefined): number {

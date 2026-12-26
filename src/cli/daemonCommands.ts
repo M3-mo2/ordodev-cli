@@ -327,6 +327,7 @@ async function runLocalFallback(
     yolo: options.yolo === true,
     token,
     autoApprove,
+    autoApproveEnabled: services.config.autoApprove,
     cwd,
     showBanner: options.showBanner,
   });
@@ -408,6 +409,7 @@ export async function startDaemonInteractive(
       yolo: options.yolo === true,
       token,
       autoApprove,
+      autoApproveEnabled: services.config.autoApprove,
       cwd: options.cwd,
       dispatcher,
       showBanner: options.showBanner,

@@ -1,6 +1,7 @@
 /** CLI implementation of CommandDispatcher: maps slash commands to shared handlers. */
 
 import { sanitizeModelText } from '../../core/modelLabel.js';
+import { parseAutoApproveFlag } from '../../config/config.js';
 import type { AgentState } from '../../core/types.js';
 import type { CliServices } from '../context.js';
 import { findCommand } from '../slashCommands.js';
@@ -93,6 +94,22 @@ export class CliCommandDispatcher implements CommandDispatcher {
         return { lines: [], effect: { type: 'new' } };
       case 'clear':
         return { lines: ['Transcript cleared (session continues).'], effect: { type: 'clear' } };
+      case 'auto': {
+        const arg = (args[0] ?? '').trim().toLowerCase();
+        let enabled: boolean;
+        if (arg === '') {
+          const current = await this.services.getConfig('autoApprove');
+          enabled = parseAutoApproveFlag(current) !== true;
+        } else {
+          const parsed = parseAutoApproveFlag(arg);
+          if (parsed === undefined) {
+            return { lines: ['Usage: /auto [on|off]'], error: true };
+          }
+          enabled = parsed;
+        }
+        await this.services.setConfig('autoApprove', enabled ? 'on' : 'off');
+        return { lines: [`Auto-approve ${enabled ? 'on' : 'off'}`], effect: { type: 'auto-approve', enabled } };
+      }
       case 'whoami': {
         const result = await whoamiHandler(this.services);
         return {

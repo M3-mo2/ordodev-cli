@@ -3,7 +3,7 @@
    │ 5 +    print(greeting("OrdoDev"))
 
 
- ? run_command "python hello.py"
+ ? Run "python hello.py"
 
  ╭────────────────────────────────────────────────────────────────────────────╮
  │ Would you like to run the following command?                               │
@@ -20,5 +20,5 @@
 ────────────────────────────────────────────────────────────────────────────────
  ›  What can I do for you?
 ────────────────────────────────────────────────────────────────────────────────
- Ordo · …/work/ordod…otui-launch · 420 / 128k ctx · 0% used ▱▱▱▱ · 18.50 cr
+ Ordo · …/work/ordodev-otui-ux · 420 / 128k ctx · 0% used ▱▱▱▱ · 18.50 cr
  esc ×2 to interrupt

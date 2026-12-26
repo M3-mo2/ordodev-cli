@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { Box, Text, useInput } from 'ink';
 import type { ApprovalDecision, ApprovalRequest } from '../../core/types.js';
 import { layoutStyledRuns, type StyledGrapheme } from '../textLayout.js';
+import { toolDisplayLabel } from '../toolFormat.js';
 import { colorName, roleColor, roleHex, selectionColors, type Theme } from '../theme.js';
 
 export const APPROVAL_OPTIONS: readonly ApprovalDecision[] = ['once', 'always', 'deny'];
@@ -113,7 +114,7 @@ export function ApprovalPanel({
       ? 'Would you like to run the following command?'
       : isEdit
         ? 'Would you like to make the following edits?'
-        : `Would you like to use ${request.tool} on ${request.target}?`;
+        : `Would you like to use ${toolDisplayLabel(request.tool)} on ${request.target}?`;
   const subject =
     request.tool === 'run_command'
       ? `$ ${request.target}`
