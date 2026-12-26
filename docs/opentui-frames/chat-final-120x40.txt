@@ -1,4 +1,4 @@
- ✓ write_file hello.py · +5 -0 lines
+ ✓ Write hello.py · +5 -0 lines
    │ 1 +def greeting(name: str) -> str:
    │ 2 +    return f"مرحباً {name}!"
    │ 3 +
@@ -6,7 +6,7 @@
    │ 5 +    print(greeting("OrdoDev"))
 
 
- ✓ run_command "python hello.py" · 1 line
+ ✓ Run "python hello.py" · 1 line
                                                                                                      !OrdoDev ﺎًﺒﺣﺭﻣ └
 
 
@@ -36,5 +36,5 @@
 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
  ›  What can I do for you?
 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
- Ordo · …/work/ordodev-otui-launch · 1.2k / 128k ctx · 1% used ▰▱▱▱ · 18.50 cr · sess cli-1a2b
- ? for shortcuts · / commands · Ctrl+T transcript
+ Ordo · …/work/ordodev-otui-ux · 1.2k / 128k ctx · 1% used ▰▱▱▱ · 18.50 cr · sess cli-1a2b
+ ? for shortcuts · / commands · Ctrl+T transcript · Ctrl+O expand · Esc×2/Ctrl+C×2 quit

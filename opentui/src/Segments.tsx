@@ -35,12 +35,14 @@ export function StyledLines({
   selectable = true,
   textAlign = 'left',
   width = '100%',
+  onInteractiveLineClick,
 }: {
   lines: readonly StyledLine[];
   theme: Theme;
   selectable?: boolean;
   textAlign?: 'left' | 'center' | 'right';
   width?: number | `${number}%` | '100%';
+  onInteractiveLineClick?: (line: StyledLine) => void;
 }) {
   return (
     <box flexDirection="column" width={width}>
@@ -48,13 +50,23 @@ export function StyledLines({
         const empty =
           line.segments.length === 0 ||
           line.segments.every((segment) => segment.text === '');
+        const interactive = line.interactive === true && onInteractiveLineClick !== undefined;
         return (
           <text
             key={lineIndex}
             height={1}
             wrapMode="none"
             textAlign={textAlign}
-            selectable={selectable}
+            selectable={selectable && !interactive}
+            onMouseDown={
+              interactive
+                ? (event) => {
+                    event.stopPropagation();
+                    event.preventDefault();
+                    onInteractiveLineClick(line);
+                  }
+                : undefined
+            }
           >
             {empty
               ? ' '

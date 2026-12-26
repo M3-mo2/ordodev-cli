@@ -16,6 +16,7 @@ export interface RunInteractiveOptions {
   dispatcher?: CommandDispatcher;
   showBanner?: boolean;
   updateCheck?: () => Promise<string | null>;
+  autoApproveEnabled?: boolean;
 }
 
 export async function runInteractive(
@@ -43,6 +44,8 @@ export async function runInteractive(
       env,
       isTTY,
     });
+  const autoApproveEnabled =
+    options.autoApproveEnabled ?? services.config?.autoApprove ?? false;
   let current = controller;
   for (;;) {
     const dispatcher =
@@ -58,6 +61,7 @@ export async function runInteractive(
       ...(services.terminal?.stdout ? { stdout: services.terminal.stdout } : {}),
       ...(services.terminal?.stdin ? { stdin: services.terminal.stdin } : {}),
       ...(services.terminal?.env ? { env: services.terminal.env } : {}),
+      autoApproveEnabled,
     };
     const openTuiOutcome = await maybeRunOpenTuiApp(services, {
       controller: current,
@@ -68,6 +72,7 @@ export async function runInteractive(
       showBanner: options.showBanner,
       updateCheck,
       env: services.terminal?.env ?? process.env,
+      autoApprove: autoApproveEnabled,
     });
     const outcome = openTuiOutcome ?? (await runInkApp(current, inkOptions));
     if (outcome.type === 'quit') {

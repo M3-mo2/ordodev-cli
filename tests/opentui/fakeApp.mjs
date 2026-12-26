@@ -7,7 +7,7 @@ const speed = Math.max(0.1, Number(process.env.FAKE_SPEED ?? '1') || 1);
 const SCRIPT_USER =
   'اعمل ملف hello.py يطبع تحية، ثم شغّله واشرح النتيجة بالعربي. Also add a summary table and a short code block.';
 const SCRIPT_REASONING =
-  'أفكر في إنشاء ملف Python بسيط يحتوي دالة greeting() تطبع مرحباً، ثم تشغيله عبر run_command والتأكد من الخرج قبل كتابة الملخص بالعربي مع جدول ومقطع كود.';
+  'أفكر في إنشاء ملف Python بسيط يحتوي دالة greeting() تطبع مرحباً، ثم تشغيله والتأكد من الخرج قبل كتابة الملخص بالعربي مع جدول ومقطع كود.';
 const SCRIPT_ASSISTANT = [
   'تم إنشاء الملف وتشغيله بنجاح ✅',
   '',
@@ -156,7 +156,7 @@ class FakeController {
         tool: {
           ...this.state.transcript.find((entry) => entry.id === runId).tool,
           status: 'done',
-          result: 'ok: مرحباً OrdoDev!',
+          result: 'ok: مرحباً OrdoDev!\nline 2 of output\nline 3 of output\nline 4 of output\nline 5 of output',
         },
       });
     }
@@ -221,6 +221,11 @@ class FakeDispatcher {
       };
     }
     if (invocation.name === 'resume') return { lines: [`Resumed ${invocation.args[0] ?? ''}`] };
+    if (invocation.name === 'auto') {
+      const arg = (invocation.args[0] ?? 'on').toLowerCase();
+      const enabled = arg !== 'off';
+      return { lines: [`Auto-approve ${enabled ? 'on' : 'off'}`], effect: { type: 'auto-approve', enabled } };
+    }
     return { lines: [`/${invocation.name}: ok`] };
   }
 }
@@ -234,11 +239,29 @@ if (process.env.FAKE_PREFILL === '1') {
     ],
   });
 }
+if (process.env.FAKE_TOOL_PREFILL === '1') {
+  controller.emit({
+    transcript: [
+      { id: 'u-tool-pre', kind: 'user', text: 'run hello.py' },
+      {
+        id: 't-tool-pre',
+        kind: 'tool',
+        text: '',
+        tool: {
+          name: 'run_command',
+          arguments: { command: 'python hello.py' },
+          status: 'done',
+          result: 'ok: line 1\nline 2\nline 3\nline 4\nline 5',
+        },
+      },
+    ],
+  });
+}
 const dispatcher = new FakeDispatcher();
 const outcome = await runOpenTuiApp({
   controller,
   dispatcher,
-  version: '0.20.1',
+  version: '0.20.2',
   env: process.env,
 });
 process.stdout.write(`OUTCOME ${outcome.type}\n`);

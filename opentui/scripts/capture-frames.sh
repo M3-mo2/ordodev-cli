@@ -145,7 +145,7 @@ capture "$S" "chat-reasoning-80x24.txt"
 wait_for "$S" "Would you like to run the following command?"
 sleep 0.1
 capture "$S" "approval-scripted-80x24.txt"
-wait_for "$S" "write_file"
+wait_for "$S" "Write hello.py"
 sleep 0.3
 capture "$S" "chat-tools-80x24.txt"
 wait_for "$S" "Demo complete" 250

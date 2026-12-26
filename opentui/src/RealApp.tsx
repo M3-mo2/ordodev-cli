@@ -1,4 +1,4 @@
-import { decodePasteBytes, type KeyEvent, type ScrollBoxRenderable } from '@opentui/core';
+import { CliRenderEvents, decodePasteBytes, type KeyEvent, type ScrollBoxRenderable } from '@opentui/core';
 import { useKeyboard, usePaste, useRenderer, useTerminalDimensions } from '@opentui/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { randomUUID } from 'node:crypto';
@@ -43,6 +43,7 @@ import { createMentionResolver, listMentionCandidates } from '../../src/ui/menti
 import type { MentionCandidate } from '../../src/ui/mentions.js';
 import { displayWidth } from '../../src/ui/width.js';
 import { reduceLocalOutput } from '../../src/ui/localOutput.js';
+import { clipboardToastText, copyToClipboard } from '../../src/ui/clipboard.js';
 import {
   APPROVAL_OPTIONS,
   applyEditorAction,
@@ -70,6 +71,8 @@ import { MentionPopup } from './components/MentionPopup.js';
 import { ApprovalPanel } from './components/ApprovalPanel.js';
 import { SessionPicker } from './components/SessionPicker.js';
 import { StyledLines } from './Segments.js';
+import { parseAutoApproveFlag } from '../../src/config/config.js';
+import { toolDisplayLabel } from '../../src/ui/toolFormat.js';
 import { useMascotCursor } from './hooks/useMascotCursor.js';
 
 export type OpenTuiOutcome = { type: 'quit' } | { type: 'resume'; record: SessionRecord };
@@ -83,6 +86,7 @@ export interface RealAppProps {
   showBanner?: boolean;
   updateCheck?: () => Promise<string | null>;
   env?: NodeJS.ProcessEnv;
+  initialAutoApprove?: boolean;
   onOutcome: (outcome: OpenTuiOutcome) => void;
 }
 
@@ -103,6 +107,7 @@ export function RealApp({
   showBanner = true,
   updateCheck,
   env,
+  initialAutoApprove,
   onOutcome,
 }: RealAppProps) {
   const renderer = useRenderer();
@@ -138,6 +143,25 @@ export function RealApp({
   const escArmedActionRef = useRef<'interrupt' | 'quit' | null>(null);
   const escTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [expanded, setExpanded] = useState(false);
+  const [toolExpanded, setToolExpanded] = useState<Record<string, boolean>>({});
+  const [autoApprove, setAutoApprove] = useState(() => {
+    if (initialAutoApprove !== undefined) return initialAutoApprove;
+    return parseAutoApproveFlag(environment.ORDODEV_AUTO_APPROVE) === true;
+  });
+  const autoApproveRef = useRef(autoApprove);
+  autoApproveRef.current = autoApprove;
+  const autoApprovedIdsRef = useRef(new Set<string>());
+  const [toast, setToast] = useState<string | null>(null);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const showToast = useCallback((text: string) => {
+    setToast(text);
+    if (toastTimerRef.current !== null) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => {
+      toastTimerRef.current = null;
+      setToast(null);
+    }, 2000);
+    if (typeof toastTimerRef.current.unref === 'function') toastTimerRef.current.unref();
+  }, []);
   const [hiddenBefore, setHiddenBefore] = useState(0);
   const [localOutput, setLocalOutput] = useState<TranscriptEntry | null>(null);
   const [optimisticEntries, setOptimisticEntries] = useState<TranscriptEntry[]>([]);
@@ -324,6 +348,47 @@ export function RealApp({
   }, [state.pendingApproval?.id]);
 
   useEffect(() => {
+    const pending = state.pendingApproval;
+    if (!pending || !autoApprove || autoApprovedIdsRef.current.has(pending.id)) return;
+    autoApprovedIdsRef.current.add(pending.id);
+    const detail = pending.target ? ` ${pending.target}` : '';
+    setOptimisticEntries((current) => {
+      const id = `auto-approved-${pending.id}`;
+      if (current.some((entry) => entry.id === id)) return current;
+      return [...current, { id, kind: 'system', text: `Auto-approved · ${toolDisplayLabel(pending.tool)}${detail}` }];
+    });
+    controller.approve(pending.id, 'once');
+  }, [autoApprove, controller, state.pendingApproval]);
+
+  useEffect(() => {
+    const handler = (selection: {
+      getSelectedText?: () => string;
+      bounds?: { width: number; height: number };
+    }) => {
+      let text = '';
+      try {
+        text = selection.getSelectedText?.() ?? '';
+      } catch {
+        return;
+      }
+      if (!text.trim()) return;
+      if (selection.bounds && selection.bounds.width <= 1 && selection.bounds.height <= 1) return;
+      void copyToClipboard(text, {
+        env: environment,
+        platform: process.platform,
+        renderer,
+        write: (data) => process.stdout.write(data),
+      })
+        .then((result) => showToast(clipboardToastText(result)))
+        .catch(() => showToast('Clipboard unavailable'));
+    };
+    renderer.on(CliRenderEvents.SELECTION, handler);
+    return () => {
+      renderer.off(CliRenderEvents.SELECTION, handler);
+    };
+  }, [environment, renderer, showToast]);
+
+  useEffect(() => {
     const lastEntry = state.transcript[state.transcript.length - 1];
     if (lastEntry && lastEntry.kind === 'reasoning') {
       const now = Date.now();
@@ -356,6 +421,10 @@ export function RealApp({
       if (ctrlCTimerRef.current !== null) {
         clearTimeout(ctrlCTimerRef.current);
         ctrlCTimerRef.current = null;
+      }
+      if (toastTimerRef.current !== null) {
+        clearTimeout(toastTimerRef.current);
+        toastTimerRef.current = null;
       }
     },
     [],
@@ -444,6 +513,13 @@ export function RealApp({
     appendLocal([`Cleared ${count} queued message${count === 1 ? '' : 's'}.`], 'system');
   }, [appendLocal, updateQueue]);
 
+  const toggleToolExpanded = useCallback((entryId: string) => {
+    setToolExpanded((current) => {
+      const wasExpanded = entryId in current ? current[entryId] === true : expanded;
+      return { ...current, [entryId]: !wasExpanded };
+    });
+  }, [expanded]);
+
   const disarmCtrlC = useCallback(() => {
     ctrlCArmedAtRef.current = 0;
     if (ctrlCTimerRef.current !== null) {
@@ -507,6 +583,8 @@ export function RealApp({
     clearLocalOutput('reset');
     setOptimisticEntries([]);
     setHiddenBefore(0);
+    setToolExpanded({});
+    autoApprovedIdsRef.current.clear();
     setSteeringNotices([]);
     setPicker(null);
     setConfirmLogout(false);
@@ -586,6 +664,9 @@ export function RealApp({
         setHiddenBefore(stateRef.current.transcript.length);
         clearLocalOutput('reset');
         setOptimisticEntries([]);
+      } else if (effect?.type === 'auto-approve') {
+        autoApprovedIdsRef.current.clear();
+        setAutoApprove(effect.enabled);
       } else if (effect?.type === 'confirm-logout') {
         setConfirmLogout(true);
         return;
@@ -616,8 +697,17 @@ export function RealApp({
     async (invocation: SlashInvocation) => {
       setLocalOutput((current) => reduceLocalOutput(current, { type: 'reset' }));
       try {
-        const result = await dispatcher.dispatch(invocation);
-        await applyCommandResult(result, invocation);
+        const effectiveInvocation =
+          invocation.name.toLowerCase() === 'auto' && invocation.args.length === 0
+            ? {
+                ...invocation,
+                args: [autoApproveRef.current ? 'off' : 'on'],
+                argText: autoApproveRef.current ? 'off' : 'on',
+                raw: `/auto ${autoApproveRef.current ? 'off' : 'on'}`,
+              }
+            : invocation;
+        const result = await dispatcher.dispatch(effectiveInvocation);
+        await applyCommandResult(result, effectiveInvocation);
       } catch (error) {
         appendLocal(
           [`Command failed: ${sanitizeModelText(error instanceof Error ? error.message : String(error), [stateRef.current.model])}`],
@@ -830,27 +920,20 @@ export function RealApp({
         return;
       }
       if (action?.type === 'ctrl-c') {
-        const activeNow =
-          controller.getState().status === 'streaming' ||
-          controller.getState().status === 'awaiting_approval';
-        if (activeNow) {
-          const now = Date.now();
-          if (ctrlCArmedAtRef.current > 0 && now - ctrlCArmedAtRef.current <= 1500) {
-            quitNow();
-            return;
-          }
-          ctrlCArmedAtRef.current = now;
-          setCtrlCArmed(true);
-          if (ctrlCTimerRef.current !== null) clearTimeout(ctrlCTimerRef.current);
-          ctrlCTimerRef.current = setTimeout(() => {
-            ctrlCArmedAtRef.current = 0;
-            ctrlCTimerRef.current = null;
-            setCtrlCArmed(false);
-          }, 1500);
-          controller.interrupt();
+        const now = Date.now();
+        if (ctrlCArmedAtRef.current > 0 && now - ctrlCArmedAtRef.current <= 1500) {
+          quitNow();
           return;
         }
-        quitNow();
+        ctrlCArmedAtRef.current = now;
+        setCtrlCArmed(true);
+        if (ctrlCTimerRef.current !== null) clearTimeout(ctrlCTimerRef.current);
+        ctrlCTimerRef.current = setTimeout(() => {
+          ctrlCArmedAtRef.current = 0;
+          ctrlCTimerRef.current = null;
+          setCtrlCArmed(false);
+        }, 1500);
+        if (typeof ctrlCTimerRef.current.unref === 'function') ctrlCTimerRef.current.unref();
         return;
       }
       if (action?.type === 'transcript-toggle') {
@@ -859,6 +942,7 @@ export function RealApp({
       }
       if (action?.type === 'ctrl-o' || action?.type === 'ctrl-r') {
         setExpanded((value) => !value);
+        setToolExpanded({});
         return;
       }
       if (action?.type === 'ctrl-u') {
@@ -870,7 +954,7 @@ export function RealApp({
         return;
       }
 
-      if (stateRef.current.pendingApproval) {
+      if (stateRef.current.pendingApproval && !autoApproveRef.current) {
         handleApprovalKey(key, action);
         return;
       }
@@ -1152,7 +1236,7 @@ export function RealApp({
 
   let overlay: React.ReactNode = null;
   let overlayRows = 0;
-  if (state.pendingApproval) {
+  if (state.pendingApproval && !autoApprove) {
     overlayRows = overlayHeight('approval', 0) + 1;
     overlay = (
       <ApprovalPanel
@@ -1244,6 +1328,15 @@ export function RealApp({
       </box>
     ) : null;
 
+  const toastView =
+    toast ? (
+      <box width="100%" paddingX={1} flexShrink={0} height={1}>
+        <text fg={roleHex(theme, 'muted')} attributes={2} height={1} wrapMode="none">
+          {toast}
+        </text>
+      </box>
+    ) : null;
+
   const noticeView =
     updateNotice && !active ? (
       <box width="100%" paddingX={1} flexShrink={0} height={1}>
@@ -1260,6 +1353,7 @@ export function RealApp({
       (overlay ? overlayRows + 1 : 0) +
       steeringLines.length +
       queuePreview.length +
+      (toastView ? 1 : 0) +
       (noticeView ? 1 : 0);
     const heroHeight = Math.max(1, height - footerChromeRows);
     const launchAvailableHeight = Math.max(1, heroHeight - inputRows);
@@ -1311,9 +1405,10 @@ export function RealApp({
           ) : null}
           {steeringView}
           {queueView}
+          {toastView}
           {noticeView}
-          <StatusBar width={width} theme={theme} agent={state} />
-          <HintsRow width={width} theme={theme} agent={state} hasDraft={editor.input.text.length > 0} escArmed={escArmed} />
+          <StatusBar width={width} theme={theme} agent={state} autoApprove={autoApprove} />
+          <HintsRow width={width} theme={theme} agent={state} hasDraft={editor.input.text.length > 0} escArmed={escArmed} ctrlCArmed={ctrlCArmed} />
         </box>
       </box>
     );
@@ -1355,8 +1450,13 @@ export function RealApp({
                   live={live || toolLive}
                   tick={clockTick}
                   reasoningElapsedMs={reasoningElapsedMs}
-                  expanded={expanded}
+                  expanded={
+                    entry.kind === 'tool' && entry.id in toolExpanded
+                      ? toolExpanded[entry.id] === true
+                      : expanded
+                  }
                   terminalRows={height}
+                  onToggleTool={entry.kind === 'tool' ? toggleToolExpanded : undefined}
                 />
               );
             })}
@@ -1371,6 +1471,7 @@ export function RealApp({
         ) : null}
         {steeringView}
         {queueView}
+        {toastView}
         <ActivityBar
           width={width}
           theme={theme}
@@ -1382,8 +1483,8 @@ export function RealApp({
         />
         {noticeView}
         <InputBar width={width} theme={theme} input={editor.input} expandedPastes={expandedPastes} />
-        <StatusBar width={width} theme={theme} agent={state} />
-        <HintsRow width={width} theme={theme} agent={state} hasDraft={editor.input.text.length > 0} />
+        <StatusBar width={width} theme={theme} agent={state} autoApprove={autoApprove} />
+        <HintsRow width={width} theme={theme} agent={state} hasDraft={editor.input.text.length > 0} escArmed={escArmed} ctrlCArmed={ctrlCArmed} />
       </box>
     </box>
   );

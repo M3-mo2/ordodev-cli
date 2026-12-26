@@ -35,6 +35,16 @@ describe('OpenTUI PTY/tmux e2e', () => {
         'esc-expired-80x24.txt',
         'esc-rearmed-80x24.txt',
         'esc-twice-80x24.txt',
+        'ctrlc-once-80x24.txt',
+        'ctrlc-twice-80x24.txt',
+        'ctrlc-active-once-80x24.txt',
+        'auto-launch-80x24.txt',
+        'auto-approve-80x24.txt',
+        'auto-toggle-80x24.txt',
+        'expand-collapsed-80x24.txt',
+        'expand-ctrl-o-80x24.txt',
+        'expand-clicked-80x24.txt',
+        'copy-80x24.txt',
         'after-cli-exit.txt',
         'palette-80x24.txt',
         'mention-80x24.txt',
@@ -73,8 +83,42 @@ describe('OpenTUI PTY/tmux e2e', () => {
       expect(readFileSync(join(out, 'esc-expired-80x24.txt'), 'utf8')).not.toContain('esc again to quit');
       expect(readFileSync(join(out, 'esc-rearmed-80x24.txt'), 'utf8')).toContain('esc again to quit');
       expect(readFileSync(join(out, 'esc-twice-80x24.txt'), 'utf8')).toContain('ESC_EXIT:0');
+      expect(readFileSync(join(out, 'ctrlc-once-80x24.txt'), 'utf8')).toContain('Ctrl+C again to quit');
+      expect(readFileSync(join(out, 'ctrlc-once-80x24.txt'), 'utf8')).not.toContain('CTRLC_EXIT:');
+      expect(readFileSync(join(out, 'ctrlc-twice-80x24.txt'), 'utf8')).toContain('CTRLC_EXIT:0');
+      const activeCtrlC = readFileSync(join(out, 'ctrlc-active-once-80x24.txt'), 'utf8');
+      expect(activeCtrlC).toContain('Ctrl+C again to quit');
+      expect(activeCtrlC).toContain('esc twice to interrupt');
+      expect(activeCtrlC).not.toContain('ACTIVE_CTRLC_EXIT:');
+      expect(readFileSync(join(out, 'auto-launch-80x24.txt'), 'utf8')).toContain('auto-approve');
+      const autoFrame = readFileSync(join(out, 'auto-approve-80x24.txt'), 'utf8');
+      expect(autoFrame).toContain('auto-approve');
+      expect(autoFrame).toContain('Auto-approved');
+      expect(autoFrame).toContain('python hello.py');
+      expect(autoFrame).not.toContain('Would you like to run');
+      const autoToggle = readFileSync(join(out, 'auto-toggle-80x24.txt'), 'utf8');
+      expect(autoToggle).toContain('Auto-approve on');
+      expect(autoToggle).toContain('auto-approve');
+      const collapsed = readFileSync(join(out, 'expand-collapsed-80x24.txt'), 'utf8');
+      expect(collapsed).toContain('Run "python hello.py"');
+      expect(collapsed).toContain('▸ 2 lines hidden');
+      const expandedByKey = readFileSync(join(out, 'expand-ctrl-o-80x24.txt'), 'utf8');
+      expect(expandedByKey).toContain('line 1');
+      expect(expandedByKey).toContain('▾ hide');
+      expect(expandedByKey).not.toContain('lines hidden');
+      const expandedByClick = readFileSync(join(out, 'expand-clicked-80x24.txt'), 'utf8');
+      expect(expandedByClick).toContain('line 1');
+      expect(expandedByClick).toContain('▾ hide');
+      const copyFrame = readFileSync(join(out, 'copy-80x24.txt'), 'utf8');
+      expect(copyFrame).toContain('lines hidden');
+      expect(copyFrame).toMatch(/Copied [0-9]+ chars|Clipboard unavailable/);
+      for (const file of ['approval-80x24.txt', 'chat-80x24.txt', 'auto-approve-80x24.txt', 'expand-collapsed-80x24.txt']) {
+        const frame = readFileSync(join(out, file), 'utf8');
+        expect(frame, file).not.toMatch(/run_command|read_file|write_file|edit_file|list_files|\bgrep\b/);
+      }
       expect(readFileSync(join(out, 'after-cli-exit.txt'), 'utf8')).not.toContain('ExperimentalWarning: FFI');
       expect(readFileSync(join(out, 'approval-80x24.txt'), 'utf8')).toContain('Yes, proceed (y)');
+      expect(readFileSync(join(out, 'approval-80x24.txt'), 'utf8')).toContain('Write hello.py');
       expect(readFileSync(join(out, 'chat-80x24.txt'), 'utf8')).toContain('hello.py');
       const usageFrame = readFileSync(join(out, 'usage-80x24.txt'), 'utf8');
       expect(usageFrame).toContain('Usage');

@@ -96,7 +96,7 @@ function makeHarness(options: { token?: string | null; records?: SessionRecord[]
     },
     cwd: '/work',
     debug: false,
-    config: { apiBase: 'http://test', tokenOverride: null, debug: false, theme: 'vivid', raw: {} },
+    config: { apiBase: 'http://test', tokenOverride: null, debug: false, theme: 'vivid', autoApprove: false, raw: {} },
     io,
     credentials: credentials as CredentialStore,
     api,

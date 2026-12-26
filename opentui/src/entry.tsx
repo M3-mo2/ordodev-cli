@@ -36,6 +36,7 @@ export interface RunOpenTuiAppOptions {
   showBanner?: boolean;
   updateCheck?: () => Promise<string | null>;
   env?: NodeJS.ProcessEnv;
+  autoApprove?: boolean;
 }
 
 export interface RunOpenTuiWelcomeOptions {
@@ -156,6 +157,7 @@ export async function runOpenTuiApp(options: RunOpenTuiAppOptions): Promise<Open
       showBanner={options.showBanner}
       updateCheck={options.updateCheck}
       env={options.env}
+      initialAutoApprove={options.autoApprove}
       onOutcome={finish}
     />,
   );

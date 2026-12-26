@@ -28,6 +28,7 @@ function buildMetaParts(
   agent: AgentState,
   width: number,
   theme: Theme,
+  autoApprove = false,
 ): MetaPart[] {
   const ascii = theme.ascii;
   const sep = ascii ? ' | ' : ' · ';
@@ -38,7 +39,9 @@ function buildMetaParts(
   const active = agent.status === 'streaming' || agent.status === 'awaiting_approval';
   const sepPart: MetaPart = { text: sep, color: muted, dim: true };
   const session = agent.sessionId.slice(0, 8) || '-';
-  const cwdMax = Math.max(10, Math.min(28, Math.floor((width || 80) * 0.3)));
+  const cwdMax = autoApprove
+    ? Math.max(8, Math.min(10, Math.floor((width || 80) * 0.14)))
+    : Math.max(10, Math.min(28, Math.floor((width || 80) * 0.3)));
   const cwd = shortenCwd(agent.cwd, cwdMax).replace(/…/g, ascii ? '...' : '…');
   const usage = formatUsageSummary(agent, undefined, ascii);
   const bar = formatContextBar(agent, undefined, { ascii });
@@ -46,11 +49,15 @@ function buildMetaParts(
   const percent = contextPercentUsed(agent) ?? 0;
   const barColor = percent >= 50 ? warning : success;
 
+  const autoPart: MetaPart | null = autoApprove
+    ? { text: 'auto-approve', color: warning, bold: true }
+    : null;
   if (width < 50) {
     const parts: MetaPart[] = [
       { text: displayModel(), color: active ? accent : muted, bold: active },
       sepPart,
     ];
+    if (autoPart) parts.push(autoPart, sepPart);
     if (bar) parts.push({ text: bar, color: barColor }, { text: ' ' });
     parts.push({ text: `ctx ${percent}%`, color: muted }, sepPart, { text: balance, color: muted });
     return parts;
@@ -59,6 +66,7 @@ function buildMetaParts(
   const parts: MetaPart[] = [
     { text: displayModel(), color: active ? accent : muted, bold: active },
     sepPart,
+    ...(autoPart ? [autoPart, sepPart] : []),
     { text: cwd, color: muted },
     sepPart,
     { text: usage, color: muted },
@@ -91,12 +99,14 @@ export function StatusBar({
   width,
   theme,
   agent,
+  autoApprove = false,
 }: {
   width: number;
   theme: Theme;
   agent: AgentState;
+  autoApprove?: boolean;
 }) {
-  const parts = fitParts(buildMetaParts(agent, width, theme), Math.max(1, width - 2));
+  const parts = fitParts(buildMetaParts(agent, width, theme, autoApprove), Math.max(1, width - 2));
   return (
     <box width={width} paddingX={1} height={1}>
       <text height={1} wrapMode="none">
@@ -120,12 +130,14 @@ export function HintsRow({
   agent,
   hasDraft,
   escArmed = false,
+  ctrlCArmed = false,
 }: {
   width: number;
   theme: Theme;
   agent: AgentState;
   hasDraft: boolean;
   escArmed?: boolean;
+  ctrlCArmed?: boolean;
 }) {
   const active = agent.status === 'streaming' || agent.status === 'awaiting_approval';
   const rawHint = formatFooterHint(Math.max(20, width), {
@@ -139,14 +151,24 @@ export function HintsRow({
     : theme.ascii
       ? 'esc x2 to interrupt'
       : 'esc ×2 to interrupt';
-  const hintText =
-    escArmed && !active
+  const quitHints = theme.ascii ? ' | Esc x2 / Ctrl+C x2 quit' : ' · Esc×2/Ctrl+C×2 quit';
+  const expandHint = theme.ascii ? ' | Ctrl+O expand' : ' · Ctrl+O expand';
+  const compactIdleHint = theme.ascii
+    ? '? shortcuts | / cmds | Ctrl+O expand | ^C x2 quit'
+    : '? shortcuts · / cmds · Ctrl+O expand · ^C×2 quit';
+  const idleHint =
+    width >= 96
+      ? `${rawHint}${expandHint}${quitHints}`
+      : width >= 60
+        ? `${theme.ascii ? '? for shortcuts | / commands' : '? for shortcuts · / commands'}${expandHint}${quitHints}`
+        : compactIdleHint;
+  const hintText = ctrlCArmed
+    ? 'Ctrl+C again to quit'
+    : escArmed && !active
       ? 'esc again to quit'
       : active
         ? rawHint.replace('esc to interrupt', escHint)
-        : width >= 60
-          ? `${rawHint}${theme.ascii ? ' | esc x2 to quit' : ' · esc ×2 to quit'}`
-          : rawHint;
+        : idleHint;
   const hint = truncateDisplay(
     hintText,
     Math.max(1, width - 2),

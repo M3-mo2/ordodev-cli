@@ -166,8 +166,8 @@ describe('parallel tool rows in the UI', () => {
     );
     await wait(40);
     let frame = view.lastFrame() ?? '';
-    expect(frame).toContain('read_file a.txt');
-    expect(frame).toContain('read_file b.txt');
+    expect(frame).toContain('Read a.txt');
+    expect(frame).toContain('Read b.txt');
 
     controller.setState({
       transcript: running.map((entry) => ({
@@ -178,8 +178,8 @@ describe('parallel tool rows in the UI', () => {
     });
     await wait(60);
     frame = view.lastFrame() ?? '';
-    expect(frame).toContain('read_file a.txt');
-    expect(frame).toContain('read_file b.txt');
+    expect(frame).toContain('Read a.txt');
+    expect(frame).toContain('Read b.txt');
     view.unmount();
   });
 });
@@ -315,7 +315,7 @@ describe('terminal resize', () => {
     const view = render(<EntryView entry={entry} width={100} theme={theme} />);
     const frame = view.lastFrame() ?? '';
     expect(frame).toContain('full output: /tmp/ordodev-output-c1.txt');
-    expect(frame).toContain('read_file big.txt');
+    expect(frame).toContain('Read big.txt');
     view.unmount();
   });
 });

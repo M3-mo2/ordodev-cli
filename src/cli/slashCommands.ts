@@ -13,6 +13,7 @@ export const SLASH_COMMANDS: readonly SlashCommandSpec[] = [
   { name: 'new', description: 'Start a fresh session (previous keeps running until exit)' },
   { name: 'resume', args: '[id]', description: 'Resume a session by id (picker if omitted)' },
   { name: 'clear', description: 'Clear the visible transcript (session continues)' },
+  { name: 'auto', args: '[on|off]', description: 'Auto-approve tool calls' },
   { name: 'whoami', aliases: ['me'], description: 'Show signed-in user and balance (credits)' },
   { name: 'usage', aliases: ['useage'], description: 'Show current balance and this session’s usage' },
   { name: 'logout', description: 'Log out and delete stored credentials' },

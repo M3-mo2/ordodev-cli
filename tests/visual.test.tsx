@@ -196,7 +196,7 @@ describe('syntax highlighter and diff colours', () => {
       vivid,
     );
     expect(lines[0]!.segments.some((segment) => segment.bold)).toBe(true);
-    expect(styledLinesText([lines[0]!])).toContain('✓ edit_file src/a.ts');
+    expect(styledLinesText([lines[0]!])).toContain('✓ Edit src/a.ts');
     expect(styledLinesText([lines[0]!])).toContain('+2 -2 lines');
     const added = lines.find((line) => styledLinesText([line]).includes('+TWO'));
     expect(added).toBeDefined();

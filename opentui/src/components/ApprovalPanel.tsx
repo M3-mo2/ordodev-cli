@@ -1,6 +1,7 @@
 import type { ApprovalDecision, ApprovalRequest } from '../../../src/core/types.js';
 import { displayWidth, truncateDisplay } from '../../../src/ui/width.js';
 import type { Theme } from '../../../src/ui/theme.js';
+import { toolDisplayLabel } from '../../../src/ui/toolFormat.js';
 import { role } from '../theme.js';
 
 export const APPROVAL_OPTIONS: readonly ApprovalDecision[] = ['once', 'always', 'deny'];
@@ -44,7 +45,7 @@ export function ApprovalPanel({
       ? 'Would you like to run the following command?'
       : isEdit
         ? 'Would you like to make the following edits?'
-        : `Would you like to use ${request.tool} on ${request.target}?`;
+        : `Would you like to use ${toolDisplayLabel(request.tool)} on ${request.target}?`;
   const subject = request.tool === 'run_command' ? `$ ${request.target}` : `Target: ${request.target}`;
   const innerWidth = Math.max(10, width - 4);
   const selected = Math.max(0, Math.min(APPROVAL_OPTIONS.length - 1, selectedIndex));

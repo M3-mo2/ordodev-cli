@@ -9,7 +9,7 @@ import { renderContextLines } from './contextView.js';
 import { animatedEllipsis, formatElapsed, formatTokenCount, spinnerFrame } from './spinner.js';
 import { ansiColorCode, shimmerSegments } from './gradient.js';
 import { colorName, roleColor, roleHex, type Theme } from './theme.js';
-import { formatToolSummary, summarizeToolResult } from './toolFormat.js';
+import { formatToolSummary, humanizeToolNames, summarizeToolResult, toolDisplayLabel } from './toolFormat.js';
 import { displayWidth, graphemeWidth, splitGraphemes, truncateDisplay } from './width.js';
 
 import { traceEnd, traceStart } from '../system/perfTrace.js';
@@ -19,6 +19,8 @@ export interface StyledSegment extends TextStyle {
 
 export interface StyledLine {
   segments: StyledSegment[];
+  /** Interactive affordance rendered as clickable (e.g. expand/collapse a tool row). */
+  interactive?: boolean;
 }
 
 export interface EntryRenderOptions {
@@ -944,7 +946,7 @@ function renderReasoning(entry: TranscriptEntry, width: number, theme: Theme, op
   const showBody = expanded || short;
   if (!showBody) return headerLines;
   const wrappedBody = wrapStyledSegments(
-    [segment('  '), segment(entry.text, { dim: true, italic: true })],
+    [segment('  '), segment(humanizeToolNames(entry.text), { dim: true, italic: true })],
     width,
     { continuationIndent: 2 },
   );
@@ -983,7 +985,7 @@ export function renderReasoningTicker(
     rows = MAX_REASONING_WINDOW_ROWS - 1;
   }
   const wrappedBody = wrapStyledSegments(
-    [segment('  '), segment(entry.text, { dim: true, italic: true })],
+    [segment('  '), segment(humanizeToolNames(entry.text), { dim: true, italic: true })],
     width,
     { continuationIndent: 2 },
   );
@@ -1054,16 +1056,24 @@ function toolStatusColor(theme: Theme, status: NonNullable<TranscriptEntry['tool
 }
 
 function renderTool(entry: TranscriptEntry, width: number, theme: Theme, options: EntryRenderOptions): StyledLine[] {
-  if (!entry.tool) return [lineFromText(entry.text, { dim: true })];
+  if (!entry.tool) return wrapStyledSegments([segment(humanizeToolNames(entry.text), { dim: true })], Math.max(8, width));
   const tool = entry.tool;
+  const label = toolDisplayLabel(tool.name);
   const safeWidth = Math.max(8, width);
   const statusColor = toolStatusColor(theme, tool.status);
   const glyph = toolStatusGlyph(tool.status, theme, options.live === true, options.tick);
   const failed = tool.status === 'error' || tool.status === 'denied' || tool.status === 'cancelled';
-  const diff = buildDiff(tool.name, tool.arguments, { maxLines: options.expanded ? 30 : 8 });
-  const summary = formatToolSummary(tool.name, tool.arguments, Math.max(12, safeWidth - displayWidth(tool.name) - 10));
+  const expanded = options.expanded === true;
+  const COLLAPSED_DIFF_LINES = 8;
+  const COLLAPSED_RESULT_LINES = tool.status === 'running' ? 20 : 3;
+  const diff = buildDiff(tool.name, tool.arguments, {
+    maxLines: expanded ? Number.MAX_SAFE_INTEGER : COLLAPSED_DIFF_LINES,
+  });
+  const diffHasHidden = diff ? diff.added + diff.removed > COLLAPSED_DIFF_LINES : false;
+  const summary = formatToolSummary(tool.name, tool.arguments, Math.max(12, safeWidth - displayWidth(label) - 10));
   const cleanResult = tool.result ? tool.result.replace(/^ok:\s?/, '').replace(/\r\n?/g, '\n') : '';
   const resultLines = cleanResult ? cleanResult.split('\n').length : 0;
+  const resultHasHidden = resultLines > COLLAPSED_RESULT_LINES;
   const meta = diff
     ? `+${diff.added} -${diff.removed} ${theme.ascii ? 'lines' : 'lines'}`
     : resultLines > 0
@@ -1071,13 +1081,19 @@ function renderTool(entry: TranscriptEntry, width: number, theme: Theme, options
       : '';
   const headerSegments: StyledSegment[] = [
     segment(`${glyph} `, { color: statusColor, bold: true }),
-    segment(tool.name, { bold: true, color: roleHex(theme, 'assistant') }),
+    segment(label, { bold: true, color: roleHex(theme, 'assistant') }),
     ...(summary ? [segment(` ${summary}`, { color: roleHex(theme, 'description') })] : []),
     ...(meta ? [segment(` ${theme.ascii ? '|' : '·'} ${meta}`, { color: roleHex(theme, 'muted'), dim: true })] : []),
   ];
   const lines: StyledLine[] = wrapStyledSegments(headerSegments, safeWidth, {
     continuationIndent: 2,
   });
+  const addAffordance = (text: string) => {
+    lines.push({
+      segments: [segment(text, { color: roleHex(theme, 'muted'), dim: true })],
+      interactive: true,
+    });
+  };
 
   if (diff) {
     const numberWidth = diffNumberWidth(diff.lines);
@@ -1093,13 +1109,10 @@ function renderTool(entry: TranscriptEntry, width: number, theme: Theme, options
         }),
       );
     }
-    if (diff.hidden > 0) {
-      lines.push(
-        lineFromText(`  ${theme.ascii ? '>' : '▸'} ${diff.hidden} lines hidden`, {
-          color: roleHex(theme, 'muted'),
-          dim: true,
-        }),
-      );
+    if (!expanded && diff.hidden > 0) {
+      addAffordance(`  ${theme.ascii ? '>' : '▸'} ${diff.hidden} lines hidden`);
+    } else if (expanded && diffHasHidden) {
+      addAffordance(`  ${theme.ascii ? 'v' : '▾'} hide`);
     }
   }
 
@@ -1108,13 +1121,15 @@ function renderTool(entry: TranscriptEntry, width: number, theme: Theme, options
     const resultHidden = Math.max(0, result.length - MAX_ENTRY_CHARS);
     const cappedResult = resultHidden > 0 ? result.slice(0, MAX_ENTRY_CHARS) : result;
     const summarized = summarizeToolResult(cappedResult, {
-      expanded: options.expanded || tool.status === 'running',
+      expanded,
+      maxLines: expanded ? Number.MAX_SAFE_INTEGER : COLLAPSED_RESULT_LINES,
       width: Math.max(10, safeWidth - 6),
       ellipsis: theme.glyphs.ellipsis,
       fromEnd: tool.name === 'run_command',
     });
     const connector = theme.glyphs.connector;
-    summarized.lines.forEach((lineText, index) => {
+    summarized.lines.forEach((rawLineText, index) => {
+      const lineText = humanizeToolNames(rawLineText);
       const prefix = index === 0 ? `  ${connector} ` : '    ';
       const prefixWidth = displayWidth(prefix);
       const shown = truncateDisplay(lineText, Math.max(4, safeWidth - prefixWidth), theme.glyphs.ellipsis);
@@ -1136,13 +1151,10 @@ function renderTool(entry: TranscriptEntry, width: number, theme: Theme, options
             ];
       lines.push(...wrapStyledSegments(resultSegments, safeWidth, { continuationIndent: prefixWidth }));
     });
-    if (summarized.hidden > 0) {
-      lines.push(
-        lineFromText(`    ${theme.ascii ? '>' : '▸'} ${summarized.hidden} lines hidden`, {
-          color: roleHex(theme, 'muted'),
-          dim: true,
-        }),
-      );
+    if (!expanded && summarized.hidden > 0) {
+      addAffordance(`    ${theme.ascii ? '>' : '▸'} ${summarized.hidden} lines hidden`);
+    } else if (expanded && resultHasHidden) {
+      addAffordance(`    ${theme.ascii ? 'v' : '▾'} hide`);
     }
     if (resultHidden > 0) {
       lines.push(lineFromText(`    ${theme.glyphs.ellipsis} +${resultHidden} chars`, { dim: true }));
@@ -1286,7 +1298,7 @@ function renderEntryLinesUncached(
 
 function renderErrorEntry(text: string, width: number, theme: Theme): StyledLine[] {
   const errorColor = roleHex(theme, 'error');
-  const message = sanitizeModelText(text);
+  const message = humanizeToolNames(sanitizeModelText(text));
   const safeWidth = Math.max(8, width);
   const cardWidth = Math.min(safeWidth, 78);
   const box = theme.glyphs.box;
@@ -1382,7 +1394,7 @@ function renderCardEntry(
 }
 
 function renderSystemEntry(entry: TranscriptEntry, width: number, theme: Theme): StyledLine[] {
-  const sanitized = sanitizeModelText(entry.text);
+  const sanitized = humanizeToolNames(sanitizeModelText(entry.text));
   const rawLines = sanitized.split('\n');
   const isUsageCard = rawLines.some((line) => /^(?:Balance|Session)\s{2,}/.test(line));
   if (isUsageCard) {

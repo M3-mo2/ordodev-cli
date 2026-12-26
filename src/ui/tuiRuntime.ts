@@ -32,6 +32,7 @@ export interface OpenTuiAppOptions {
   showBanner?: boolean;
   updateCheck?: () => Promise<string | null>;
   env?: NodeJS.ProcessEnv;
+  autoApprove?: boolean;
 }
 
 interface OpenTuiBundleModule {

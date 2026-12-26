@@ -1,9 +1,9 @@
- ✓ write_file hello.py · +2 -0 lines
+ ✓ Write hello.py · +2 -0 lines
    │ 1 +def greeting(name: str) -> str:
    │ 2 +    return f"مرحباً {name}!"
 
 
- ? run_command "python hello.py"
+ ? Run "python hello.py"
 
  ╭────────────────────────────────────────────────────────────────────────────╮
  │ Would you like to run the following command?                               │
@@ -16,9 +16,9 @@
  │ Press enter to confirm or esc to cancel                                    │
  ╰────────────────────────────────────────────────────────────────────────────╯
 
- ⠧ Waiting for approval. (1s · ↑1.3k · esc twice to interrupt) · Ordo
+ ⠹ Waiting for approval (1s · ↑1.3k · esc twice to interrupt) · Ordo
 ────────────────────────────────────────────────────────────────────────────────
  ›  What can I do for you?
 ────────────────────────────────────────────────────────────────────────────────
- Ordo · …/work/ordod…otui-launch · 1.2k / 128k ctx · 1% used ▰▱▱▱ · 18.50 cr
+ Ordo · …/work/ordodev-otui-ux · 1.2k / 128k ctx · 1% used ▰▱▱▱ · 18.50 cr
  esc ×2 to interrupt

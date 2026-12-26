@@ -129,6 +129,7 @@ export interface AppProps {
   animateBanner?: boolean;
   showBanner?: boolean;
   updateCheck?: () => Promise<string | null>;
+  initialAutoApprove?: boolean;
   onOutcome?: (outcome: InkOutcome) => void;
   onSuspend?: () => void;
 }
@@ -151,6 +152,7 @@ export function App({
   animateBanner = false,
   showBanner = true,
   updateCheck,
+  initialAutoApprove,
   onOutcome,
   onSuspend,
 }: AppProps) {
@@ -171,6 +173,10 @@ export function App({
   const [historyNav, setHistoryNav] = useState<HistoryNav>(() => createHistoryNav());
   const [ctrlCArmed, setCtrlCArmed] = useState(false);
   const [expanded, setExpanded] = useState(false);
+  const [autoApprove, setAutoApprove] = useState(initialAutoApprove === true);
+  const autoApproveRef = useRef(autoApprove);
+  autoApproveRef.current = autoApprove;
+  const autoApprovedIdsRef = useRef(new Set<string>());
   const [hiddenBefore, setHiddenBefore] = useState(0);
   const [extras, setExtras] = useState<TranscriptEntry[]>([]);
   const [optimisticEntries, setOptimisticEntries] = useState<TranscriptEntry[]>([]);
@@ -428,7 +434,7 @@ export function App({
     composerRowCount(displayInput, composerInnerWidth) + (displayInput.notice ? 1 : 0),
   );
   let rawOverlayRows = 0;
-  if (state.pendingApproval) rawOverlayRows = APPROVAL_OVERLAY_ROWS;
+  if (state.pendingApproval && !autoApprove) rawOverlayRows = APPROVAL_OVERLAY_ROWS;
   else if (picker) rawOverlayRows = sessionPickerOverlayRows(picker.sessions.length);
   else if (confirmLogout) rawOverlayRows = CONFIRM_LOGOUT_ROWS;
   else if (showPalette) rawOverlayRows = paletteOverlayRows(input.text);
@@ -728,6 +734,13 @@ export function App({
   }, [state.pendingApproval?.id]);
 
   useEffect(() => {
+    const pending = state.pendingApproval;
+    if (!pending || !autoApprove || autoApprovedIdsRef.current.has(pending.id)) return;
+    autoApprovedIdsRef.current.add(pending.id);
+    controller.approve(pending.id, 'once');
+  }, [autoApprove, controller, state.pendingApproval]);
+
+  useEffect(() => {
     const lastEntry = state.transcript[state.transcript.length - 1];
     if (lastEntry && lastEntry.kind === 'reasoning') {
       const now = Date.now();
@@ -1002,6 +1015,7 @@ export function App({
     setHiddenBefore(0);
     setSteeringNotices([]);
     setTranscriptState(createTranscriptState());
+    autoApprovedIdsRef.current.clear();
     setPicker(null);
     setConfirmLogout(false);
     disarmCtrlC();
@@ -1053,6 +1067,9 @@ export function App({
       setOptimisticEntries([]);
       setTranscriptState((prev) => (prev.mode === 'live' ? prev : resetOnMessage(prev)));
       if (mode === 'inline') resetStatic();
+    } else if (effect?.type === 'auto-approve') {
+      autoApprovedIdsRef.current.clear();
+      setAutoApprove(effect.enabled);
     } else if (effect?.type === 'confirm-logout') {
       setConfirmLogout(true);
       return;
@@ -1084,8 +1101,17 @@ export function App({
 
   const runInvocation = async (invocation: SlashInvocation) => {
     try {
-      const result = await dispatcher.dispatch(invocation);
-      await applyCommandResult(result, invocation);
+      const effectiveInvocation =
+        invocation.name.toLowerCase() === 'auto' && invocation.args.length === 0
+          ? {
+              ...invocation,
+              args: [autoApproveRef.current ? 'off' : 'on'],
+              argText: autoApproveRef.current ? 'off' : 'on',
+              raw: `/auto ${autoApproveRef.current ? 'off' : 'on'}`,
+            }
+          : invocation;
+      const result = await dispatcher.dispatch(effectiveInvocation);
+      await applyCommandResult(result, effectiveInvocation);
     } catch (error) {
       appendLocal(
         [`Command failed: ${sanitizeModelText(error instanceof Error ? error.message : String(error), [stateRef.current.model])}`],
@@ -1296,7 +1322,7 @@ export function App({
       return;
     }
 
-    if (state.pendingApproval) {
+    if (state.pendingApproval && !autoApprove) {
       const id = state.pendingApproval.id;
       if (key.type === 'text') {
         if (inputRef.current.text === '' && key.text.length === 1) {
@@ -1665,7 +1691,7 @@ export function App({
 
   const overlay = (
     <>
-      {state.pendingApproval && (
+      {state.pendingApproval && !autoApprove && (
         <ApprovalPanel
           request={state.pendingApproval}
           theme={theme}
@@ -1742,7 +1768,7 @@ export function App({
       state={displayInput}
       width={layout.width}
       theme={theme}
-      focused={!state.pendingApproval && !picker && !confirmLogout}
+      focused={(!state.pendingApproval || autoApprove) && !picker && !confirmLogout}
       active={active}
       expandedPastes={expandedPastes}
       home={homeView}
@@ -1778,7 +1804,7 @@ export function App({
   ) : null;
 
   const overlayState = {
-    pendingApproval: state.pendingApproval,
+    pendingApproval: autoApprove ? null : state.pendingApproval,
     approvalSelection,
     picker,
     confirmLogout,

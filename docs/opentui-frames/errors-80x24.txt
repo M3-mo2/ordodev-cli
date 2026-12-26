@@ -20,5 +20,5 @@
 ────────────────────────────────────────────────────────────────────────────────
  ›  What can I do for you?
 ────────────────────────────────────────────────────────────────────────────────
- Ordo · …/work/ordod…otui-launch · 0 / 128k ctx · 0% used ▱▱▱▱ · 18.50 cr
- ? for shortcuts · / commands · Ctrl+T transcript
+ Ordo · …/work/ordodev-otui-ux · 0 / 128k ctx · 0% used ▱▱▱▱ · 18.50 cr
+ ? for shortcuts · / commands · Ctrl+O expand · Esc×2/Ctrl+C×2 quit

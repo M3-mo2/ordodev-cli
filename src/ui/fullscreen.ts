@@ -31,6 +31,7 @@ import type { QueueState } from './queue.js';
 import { queuePreviewLines, steeringPreviewLines } from './queue.js';
 import type { TranscriptState } from './transcript.js';
 import { layoutStyledRuns } from './textLayout.js';
+import { toolDisplayLabel } from './toolFormat.js';
 import {
   activityFrame,
   formatActivityLine,
@@ -788,7 +789,7 @@ function renderApprovalOverlay(
       ? 'Would you like to run the following command?'
       : isEdit
         ? 'Would you like to make the following edits?'
-        : `Would you like to use ${request.tool} on ${request.target}?`;
+        : `Would you like to use ${toolDisplayLabel(request.tool)} on ${request.target}?`;
   const subject = request.tool === 'run_command' ? `$ ${request.target}` : `Target: ${request.target}`;
   const inner = Math.max(1, width - 4);
   const full: StyledLine[] = [];

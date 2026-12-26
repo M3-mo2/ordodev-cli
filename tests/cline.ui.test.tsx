@@ -318,7 +318,7 @@ describe('Cline-inspired message rendering', () => {
       tool: { name: 'read_file', arguments: { path: 'src/app.ts' }, status: 'done', result: 'ok: a\nb\nc\nd\ne' },
     };
     const doneText = styledLinesText(renderEntryLines(done, 80, vivid));
-    expect(doneText).toContain('✓ read_file src/app.ts');
+    expect(doneText).toContain('✓ Read src/app.ts');
     expect(doneText).toContain('5 lines');
     expect(doneText).toContain('▸ 2 lines hidden');
     expect(doneText).not.toContain('a\nb\nc');
@@ -330,7 +330,8 @@ describe('Cline-inspired message rendering', () => {
       tool: { name: 'run_command', arguments: { command: 'npm test' }, status: 'running' },
     };
     const runningLines = renderEntryLines(running, 80, vivid, { live: true, tick: 0 });
-    expect(styledLinesText(runningLines)).toContain('run_command');
+    expect(styledLinesText(runningLines)).toContain('Run');
+    expect(styledLinesText(runningLines)).not.toContain('run_command');
     expect(['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏']).toContain(styledLinesText(runningLines)[0]);
 
     const failed: TranscriptEntry = {
@@ -340,7 +341,7 @@ describe('Cline-inspired message rendering', () => {
       tool: { name: 'run_command', arguments: { command: 'false' }, status: 'error', result: 'error: boom' },
     };
     const failedText = styledLinesText(renderEntryLines(failed, 80, vivid));
-    expect(failedText).toContain('✗ run_command');
+    expect(failedText).toContain('✗ Run');
     expect(failedLinesHaveColor(renderEntryLines(failed, 80, vivid), vivid.roles.error)).toBe(true);
   });
 
@@ -416,7 +417,8 @@ describe('Cline-inspired message rendering', () => {
     expect(assistant).toContain('print("hi")');
     expect(assistant).toContain('12');
     const tool = styledLinesText(renderEntryLines(entries[3]!, 48, plain));
-    expect(tool).toContain('write_file');
+    expect(tool).toContain('Write');
+    expect(tool).not.toContain('write_file');
     expect(tool).toContain('+1 -0 lines');
   });
 });

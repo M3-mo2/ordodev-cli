@@ -8,7 +8,7 @@
 
                 OrdoDev
 
-    v0.20.1 · terminal agent for Ordo
+    v0.20.2 · terminal agent for Ordo
 
            Welcome to OrdoDev
 
@@ -17,4 +17,4 @@
  ›  What can I do for you?
 ────────────────────────────────────────
  Ordo · ▰▱▱▱ ctx 1% · 18.50 cr
- ? shortcuts · / cmds · ^C cancel
+ ? shortcuts · / cmds · Ctrl+O expand …
