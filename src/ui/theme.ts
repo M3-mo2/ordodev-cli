@@ -100,6 +100,10 @@ export interface ThemeRoles {
   codeNumber: string;
   codePunct: string;
   codeInline: string;
+  markdownItalic: string;
+  markdownMuted: string;
+  heading: string;
+  link: string;
   codeFunction: string;
   codeOperator: string;
   codeType: string;
@@ -204,6 +208,10 @@ export function paletteToRoles(palette: UiPalette, terminalBg = '#000000'): Them
     codeNumber: palette.codeNumber,
     codePunct: palette.codePunct,
     codeInline: palette.codeInline,
+    markdownItalic: palette.markdownItalic,
+    markdownMuted: palette.markdownMuted,
+    heading: palette.accent,
+    link: palette.accent,
     codeFunction: palette.codeFunction,
     codeOperator: palette.codeOperator,
     codeType: palette.codeType,
@@ -261,6 +269,10 @@ export function getRoles(
       codeNumber: 'yellow',
       codePunct: 'gray',
       codeInline: 'gray',
+      markdownItalic: 'yellow',
+      markdownMuted: 'gray',
+      heading: 'cyan',
+      link: 'cyan',
       codeFunction: 'cyan',
       codeOperator: 'gray',
       codeType: 'yellow',

@@ -27,8 +27,9 @@ export function StyledLineView({ line, theme }: { line: StyledLine; theme: Theme
           dimColor={segment.dim}
           bold={segment.bold}
           italic={segment.italic}
+          underline={segment.underline}
+          strikethrough={segment.strikethrough || segment.strike}
           inverse={segment.inverse}
-          strikethrough={segment.strike}
         >
           {segment.text}
         </Text>

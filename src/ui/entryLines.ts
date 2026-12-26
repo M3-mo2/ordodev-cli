@@ -6,7 +6,7 @@ import type { TodoItem, TranscriptEntry } from '../core/types.js';
 import { isAutoApproveTraceEntry } from '../core/transcript.js';
 import { layoutStyledRuns, stripBidiMarks, hasRtl, type TextStyle } from './textLayout.js';
 import { buildDiff, diffLineBackground, diffLineColor, diffNumberWidth, formatDiffLine } from './diff.js';
-import { normalizeCodeLanguage, parseInline, parseMarkdown, tokenizeCode, tokenizeCodeLine, type InlineToken, type MarkdownBlock } from './markdown.js';
+import { parseInline, parseInlineStreaming, parseMarkdown, tokenizeCode, tokenizeCodeLine, type CodeToken, type CodeTokenType, type InlineToken, type MarkdownBlock } from './markdown.js';
 import { renderContextLines } from './contextView.js';
 import { formatElapsed, formatTokenCount, spinnerFrame } from './spinner.js';
 import { ansiColorCode, shimmerSegments } from './gradient.js';
@@ -103,6 +103,9 @@ function mergeSegments(segments: StyledSegment[]): StyledSegment[] {
       previous.dim === seg.dim &&
       previous.bold === seg.bold &&
       previous.italic === seg.italic &&
+      previous.underline === seg.underline &&
+      previous.strikethrough === seg.strikethrough &&
+      previous.href === seg.href &&
       previous.inverse === seg.inverse &&
       previous.strike === seg.strike
     ) {
@@ -117,10 +120,13 @@ function mergeSegments(segments: StyledSegment[]): StyledSegment[] {
 function styleOf(seg: StyledSegment): TextStyle {
   return {
     color: seg.color,
+    href: seg.href,
     bg: seg.bg,
     dim: seg.dim,
     bold: seg.bold,
     italic: seg.italic,
+    underline: seg.underline,
+    strikethrough: seg.strikethrough,
     inverse: seg.inverse,
     strike: seg.strike,
   };
@@ -139,6 +145,9 @@ function graphemesToLine(graphemes: readonly { text: string; style: TextStyle }[
       previous.dim === style.dim &&
       previous.bold === style.bold &&
       previous.italic === style.italic &&
+      previous.underline === style.underline &&
+      previous.strikethrough === style.strikethrough &&
+      previous.href === style.href &&
       previous.inverse === style.inverse &&
       previous.strike === style.strike
     ) {
@@ -223,30 +232,93 @@ export function clipStyledLines(lines: StyledLine[], maxLines: number, theme: Th
   ];
 }
 
-function inlineSegments(tokens: InlineToken[], theme: Theme): StyledSegment[] {
+function inlineSegments(tokens: InlineToken[], theme: Theme, base: TextStyle = {}): StyledSegment[] {
   const segments: StyledSegment[] = [];
   const foreground = theme.roles.foreground;
-  const base = foreground ? { color: foreground } : {};
+  const baseStyle: TextStyle = {
+    ...(foreground ? { color: foreground } : {}),
+    ...base,
+  };
+  const linkStyle = (href?: string): Omit<StyledSegment, 'text'> => ({
+    color: roleHex(theme, 'link'),
+    underline: true,
+    ...(href ? { href } : {}),
+  });
   for (const token of tokens) {
     switch (token.type) {
       case 'bold':
-        segments.push(segment(token.text, { ...base, bold: true }));
+        segments.push(
+          segment(token.text, {
+            ...baseStyle,
+            color: roleHex(theme, 'heading'),
+            bold: true,
+          }),
+        );
         break;
       case 'italic':
-        segments.push(segment(token.text, { ...base, italic: true }));
+        segments.push(
+          segment(token.text, {
+            ...baseStyle,
+            color: roleHex(theme, 'markdownItalic'),
+            italic: true,
+          }),
+        );
+        break;
+      case 'strikethrough':
+        segments.push(segment(token.text, { ...baseStyle, strikethrough: true }));
         break;
       case 'code':
-        segments.push(segment(token.text, { color: roleHex(theme, 'codeInline'), dim: true }));
+        segments.push(segment(token.text, { ...baseStyle, color: roleHex(theme, 'codeInline') }));
         break;
       case 'link':
-        segments.push(segment(token.text, { color: roleHex(theme, 'accentAlt') }));
+      case 'url':
+        segments.push(segment(token.text, { ...baseStyle, ...linkStyle(token.href) }));
         break;
       default:
-        segments.push(segment(token.text, base));
+        segments.push(segment(token.text, baseStyle));
     }
   }
   if (segments.length === 0) segments.push(segment(''));
   return segments;
+}
+
+export function codeTokenStyle(theme: Theme, type: CodeTokenType): Omit<StyledSegment, 'text'> {
+  switch (type) {
+    case 'keyword':
+      return { color: roleHex(theme, 'codeKeyword'), bold: true };
+    case 'string':
+      return { color: roleHex(theme, 'codeString') };
+    case 'number':
+      return { color: roleHex(theme, 'codeNumber') };
+    case 'comment':
+      return { color: roleHex(theme, 'codeComment'), italic: true };
+    case 'punct':
+      return { color: roleHex(theme, 'codePunct') };
+    case 'operator':
+      return { color: roleHex(theme, 'codeOperator') };
+    case 'function':
+      return { color: roleHex(theme, 'codeFunction') };
+    case 'type':
+      return { color: roleHex(theme, 'codeType') };
+    case 'variable':
+      return { color: roleHex(theme, 'codeVariable') };
+    case 'property':
+      return { color: roleHex(theme, 'codeProperty') };
+    case 'constant':
+      return { color: roleHex(theme, 'codeConstant') };
+    case 'tag':
+      return { color: roleHex(theme, 'codeTag') };
+    case 'attribute':
+      return { color: roleHex(theme, 'codeAttribute') };
+    case 'escape':
+      return { color: roleHex(theme, 'codeOperator') };
+    default:
+      return theme.roles.foreground ? { color: theme.roles.foreground } : {};
+  }
+}
+
+function codeTokenSegments(tokens: readonly CodeToken[], theme: Theme): StyledSegment[] {
+  return tokens.map((token) => segment(token.text, codeTokenStyle(theme, token.type)));
 }
 
 const NUMERIC_CELL = /^[+-]?[$€£]?\s*[\d٠-٩]+(?:[.,٬\s][\d٠-٩]+)*(?:%|[$€£])?$/u;
@@ -574,11 +646,14 @@ function renderMarkdownLines(
     if (lines.length > 0) lines.push(lineFromText(''));
     switch (block.type) {
       case 'heading': {
-        const base = { bold: true, color: block.level <= 2 ? roleHex(theme, 'accent') : theme.roles.foreground };
+        const base: TextStyle = {
+          bold: true,
+          color: roleHex(theme, 'heading'),
+        };
         const pre = takePrefix();
         const segments = [
           ...pre.segments,
-          ...inlineSegments(parseInline(block.text), theme).map((seg) => ({ ...seg, ...base })),
+          ...inlineSegments(parseInline(block.text), theme, base),
         ];
         lines.push(
           ...wrapStyledSegments(segments, safeWidth, {
@@ -602,13 +677,13 @@ function renderMarkdownLines(
       case 'quote': {
         const prefix = theme.ascii ? '| ' : '│ ';
         const pre = takePrefix();
-        const inner = inlineSegments(parseInline(block.text), theme).map((seg) => ({
-          ...seg,
-          dim: true,
+        const quoteBase: TextStyle = {
+          color: roleHex(theme, 'markdownMuted'),
           italic: true,
-        }));
+        };
+        const inner = inlineSegments(parseInline(block.text), theme, quoteBase);
         const wrapped = wrapStyledSegments(
-          [...pre.segments, segment(prefix, { dim: true, italic: true }), ...inner],
+          [...pre.segments, segment(prefix, { color: roleHex(theme, 'codePunct') }), ...inner],
           safeWidth,
           { continuationIndent: pre.indent + displayWidth(prefix) },
         );
@@ -617,7 +692,12 @@ function renderMarkdownLines(
       }
       case 'hr': {
         const pre = takePrefix();
-        lines.push({ segments: mergeSegments([...pre.segments, segment(theme.ascii ? '---' : '────', { dim: true })]) });
+        lines.push({
+          segments: mergeSegments([
+            ...pre.segments,
+            segment(theme.ascii ? '---' : '────', { color: roleHex(theme, 'markdownMuted') }),
+          ]),
+        });
         break;
       }
       case 'list': {
@@ -669,7 +749,7 @@ function renderMarkdownLines(
                   [
                     ...restPre.segments,
                     segment('  '),
-                    segment(nestedMarker, { color: roleHex(theme, 'accentAlt') }),
+                    segment(nestedMarker, { color: roleHex(theme, 'accent') }),
                     ...nestedSegments,
                   ],
                   safeWidth,
@@ -728,38 +808,7 @@ function renderMarkdownLines(
           });
           const inner = Math.max(2, boxWidth - 4);
           for (const codeLine of codeLines) {
-            const segments: StyledSegment[] = [];
-            for (const token of codeLine.tokens) {
-              const text = token.text;
-              switch (token.type) {
-                case 'keyword':
-                  segments.push(segment(text, { color: roleHex(theme, 'codeKeyword') }));
-                  break;
-                case 'string':
-                  segments.push(segment(text, { color: roleHex(theme, 'codeString') }));
-                  break;
-                case 'number':
-                  segments.push(segment(text, { color: roleHex(theme, 'codeNumber') }));
-                  break;
-                case 'comment':
-                  segments.push(segment(text, { color: roleHex(theme, 'codeComment'), dim: true }));
-                  break;
-                case 'punct':
-                  segments.push(segment(text, { color: roleHex(theme, 'codePunct') }));
-                  break;
-                case 'operator':
-                  segments.push(segment(text, { color: roleHex(theme, 'codeOperator') }));
-                  break;
-                case 'function':
-                  segments.push(segment(text, { color: roleHex(theme, 'codeFunction') }));
-                  break;
-                case 'type':
-                  segments.push(segment(text, { color: roleHex(theme, 'codeType') }));
-                  break;
-                default:
-                  segments.push(segment(text, theme.roles.foreground ? { color: theme.roles.foreground } : {}));
-              }
-            }
+            const segments: StyledSegment[] = codeTokenSegments(codeLine.tokens, theme);
             const raw: StyledLine = { segments: mergeSegments(segments) };
             const truncated = truncateStyledLine(raw, inner, theme.glyphs.ellipsis);
             const used = displayWidth(styledLineText(truncated));
@@ -785,35 +834,7 @@ function renderMarkdownLines(
           });
         } else {
           for (const codeLine of codeLines) {
-            const segments: StyledSegment[] = [];
-            for (const token of codeLine.tokens) {
-              const text = token.text;
-              switch (token.type) {
-                case 'keyword':
-                  segments.push(segment(text, { color: roleHex(theme, 'codeKeyword') }));
-                  break;
-                case 'string':
-                  segments.push(segment(text, { color: roleHex(theme, 'codeString') }));
-                  break;
-                case 'number':
-                  segments.push(segment(text, { color: roleHex(theme, 'codeNumber') }));
-                  break;
-                case 'comment':
-                  segments.push(segment(text, { color: roleHex(theme, 'codeComment'), dim: true }));
-                  break;
-                case 'operator':
-                  segments.push(segment(text, { color: roleHex(theme, 'codeOperator') }));
-                  break;
-                case 'function':
-                  segments.push(segment(text, { color: roleHex(theme, 'codeFunction') }));
-                  break;
-                case 'type':
-                  segments.push(segment(text, { color: roleHex(theme, 'codeType') }));
-                  break;
-                default:
-                  segments.push(segment(text, { color: roleHex(theme, 'codePunct') }));
-              }
-            }
+            const segments: StyledSegment[] = codeTokenSegments(codeLine.tokens, theme);
             const raw: StyledLine = { segments: mergeSegments(segments) };
             const available = Math.max(4, safeWidth - reserved - 2);
             const pre = takePrefix();
@@ -825,7 +846,6 @@ function renderMarkdownLines(
               ],
             });
           }
-          void normalizeCodeLanguage;
         }
         break;
       }
@@ -1557,97 +1577,8 @@ function renderSystemEntry(entry: TranscriptEntry, width: number, theme: Theme):
 }
 
 
-function streamingInlineSegments(text: string, theme: Theme): StyledSegment[] {
-  const base = theme.roles.foreground ? { color: theme.roles.foreground } : {};
-  const segments: StyledSegment[] = [];
-  let plain = '';
-  const flush = () => {
-    if (plain.length > 0) {
-      segments.push(segment(plain, base));
-      plain = '';
-    }
-  };
-  let index = 0;
-  while (index < text.length) {
-    const ch = text[index]!;
-    if (ch === '`') {
-      const end = text.indexOf('`', index + 1);
-      flush();
-      if (end !== -1) {
-        const value = text.slice(index + 1, end);
-        if (value.length > 0) {
-          segments.push(segment(value, { color: roleHex(theme, 'codeInline'), dim: true }));
-        }
-        index = end + 1;
-      } else {
-        const value = text.slice(index + 1);
-        if (value.length > 0) {
-          segments.push(segment(value, { color: roleHex(theme, 'codeInline'), dim: true }));
-        }
-        index = text.length;
-      }
-      continue;
-    }
-    if (text.startsWith('**', index) || text.startsWith('__', index)) {
-      const marker = text.slice(index, index + 2);
-      const end = text.indexOf(marker, index + 2);
-      flush();
-      if (end !== -1) {
-        const value = text.slice(index + 2, end);
-        if (value.length > 0) segments.push(segment(value, { ...base, bold: true }));
-        index = end + 2;
-      } else {
-        const value = text.slice(index + 2);
-        if (value.length > 0) segments.push(segment(value, { ...base, bold: true }));
-        index = text.length;
-      }
-      continue;
-    }
-    if (ch === '*' || ch === '_') {
-      const end = text.indexOf(ch, index + 1);
-      const before = index === 0 ? ' ' : text[index - 1]!;
-      const after = end === -1 ? ' ' : end + 1 >= text.length ? ' ' : text[end + 1]!;
-      const validBoundary =
-        end !== -1 && (ch === '*' || (!/\w/.test(before) && !/\w/.test(after)));
-      if (!validBoundary) {
-        plain += ch;
-        index += 1;
-        continue;
-      }
-      flush();
-      const value = text.slice(index + 1, end);
-      if (value.length > 0) segments.push(segment(value, { ...base, italic: true }));
-      index = end + 1;
-      continue;
-    }
-    if (ch === '[') {
-      const close = text.indexOf(']', index + 1);
-      if (close !== -1) {
-        const label = text.slice(index + 1, close);
-        if (text[close + 1] === '(') {
-          const end = text.indexOf(')', close + 2);
-          flush();
-          if (label.length > 0) segments.push(segment(label, { color: roleHex(theme, 'accentAlt') }));
-          index = end !== -1 ? end + 1 : text.length;
-          continue;
-        }
-        if (close === text.length - 1) {
-          flush();
-          if (label.length > 0) segments.push(segment(label, base));
-          index = close + 1;
-          continue;
-        }
-        plain += text.slice(index, close + 1);
-        index = close + 1;
-        continue;
-      }
-    }
-    plain += ch;
-    index += 1;
-  }
-  flush();
-  if (segments.length === 0) segments.push(segment('', base));
-  return mergeSegments(segments);
+function streamingInlineSegments(text: string, theme: Theme, base: TextStyle = {}): StyledSegment[] {
+  return mergeSegments(inlineSegments(parseInlineStreaming(text), theme, base));
 }
 
 function hasUnclosedInlineMarker(text: string): boolean {
@@ -1685,21 +1616,25 @@ function renderAssistantActiveLine(
   if (line.trim() === '') return [lineFromText('')];
   const heading = /^\s{0,3}(#{1,6})\s+(.*)$/.exec(line);
   if (heading) {
-    const base = {
+    const base: TextStyle = {
       bold: true,
-      color: heading[1]!.length <= 2 ? roleHex(theme, 'accent') : theme.roles.foreground,
+      color: roleHex(theme, 'heading'),
     };
-    const inner = streamingInlineSegments(heading[2] ?? '', theme).map((seg) => ({
-      ...seg,
-      ...base,
-    }));
+    const inner = streamingInlineSegments(heading[2] ?? '', theme, base);
     return wrapStyledSegments([gutterSeg, ...inner], safeWidth, {
       alignRtl: true,
       continuationIndent: 2,
     });
   }
   if (/^\s{0,3}([-*_])(\s*\1){2,}\s*$/.test(line)) {
-    return [{ segments: mergeSegments([gutterSeg, segment(theme.ascii ? '---' : '────', { dim: true })]) }];
+    return [
+      {
+        segments: mergeSegments([
+          gutterSeg,
+          segment(theme.ascii ? '---' : '────', { color: roleHex(theme, 'markdownMuted') }),
+        ]),
+      },
+    ];
   }
   const listMatch = /^(\s{0,3})([-*+]|\d+[.)])\s+(.*)$/.exec(line);
   if (listMatch) {
@@ -1717,13 +1652,13 @@ function renderAssistantActiveLine(
   const quoteMatch = /^\s{0,3}>\s?(.*)$/.exec(line);
   if (quoteMatch) {
     const prefix = theme.ascii ? '| ' : '│ ';
-    const inner = streamingInlineSegments(quoteMatch[1] ?? '', theme).map((seg) => ({
-      ...seg,
-      dim: true,
+    const quoteBase: TextStyle = {
+      color: roleHex(theme, 'markdownMuted'),
       italic: true,
-    }));
+    };
+    const inner = streamingInlineSegments(quoteMatch[1] ?? '', theme, quoteBase);
     return wrapStyledSegments(
-      [gutterSeg, segment(prefix, { dim: true, italic: true }), ...inner],
+      [gutterSeg, segment(prefix, { color: roleHex(theme, 'codePunct') }), ...inner],
       safeWidth,
       { continuationIndent: 2 + displayWidth(prefix) },
     );
@@ -1778,37 +1713,7 @@ function renderAssistantCodeRow(
   const borderColor = roleHex(theme, 'codeBorder');
   const inner = Math.max(2, boxWidth - 4);
   const tokens = tokenizeCodeLine(text, lang);
-  const segments: StyledSegment[] = [];
-  for (const token of tokens) {
-    switch (token.type) {
-      case 'keyword':
-        segments.push(segment(token.text, { color: roleHex(theme, 'codeKeyword') }));
-        break;
-      case 'string':
-        segments.push(segment(token.text, { color: roleHex(theme, 'codeString') }));
-        break;
-      case 'number':
-        segments.push(segment(token.text, { color: roleHex(theme, 'codeNumber') }));
-        break;
-      case 'comment':
-        segments.push(segment(token.text, { color: roleHex(theme, 'codeComment'), dim: true }));
-        break;
-      case 'punct':
-        segments.push(segment(token.text, { color: roleHex(theme, 'codePunct') }));
-        break;
-      case 'operator':
-        segments.push(segment(token.text, { color: roleHex(theme, 'codeOperator') }));
-        break;
-      case 'function':
-        segments.push(segment(token.text, { color: roleHex(theme, 'codeFunction') }));
-        break;
-      case 'type':
-        segments.push(segment(token.text, { color: roleHex(theme, 'codeType') }));
-        break;
-      default:
-        segments.push(segment(token.text, theme.roles.foreground ? { color: theme.roles.foreground } : {}));
-    }
-  }
+  const segments = codeTokenSegments(tokens, theme);
   const raw: StyledLine = { segments: mergeSegments(segments) };
   const truncated = truncateStyledLine(raw, inner, theme.glyphs.ellipsis);
   const used = displayWidth(styledLineText(truncated));
@@ -2258,6 +2163,8 @@ function segmentToAnsi(seg: StyledSegment, theme: Theme): string {
   if (seg.bold) codes.push('1');
   if (seg.dim) codes.push('2');
   if (seg.italic) codes.push('3');
+  if (seg.underline) codes.push('4');
+  if (seg.strikethrough) codes.push('9');
   if (seg.inverse) codes.push('7');
   if (seg.strike) codes.push('9');
   const depth = theme.colorDepth;

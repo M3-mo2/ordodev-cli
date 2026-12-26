@@ -224,7 +224,11 @@ entry point therefore defaults `ORDODEV_SHAPING=on` before any layout; the share
 `src/ui/composer.ts` provide shaped, bidi-reordered transcript/input rows and visual caret
 mapping. `ORDODEV_SHAPING=off`, `ORDODEV_BIDI=off`, `ORDODEV_THEME=minimal`,
 `ORDODEV_SCHEME=light|dark`, `ORDODEV_BG=#rrggbb`, `NO_COLOR=1` and `ORDODEV_ASCII=1` are
-honored through the same theme/palette tokens as Ink.
+honored through the same theme/palette tokens as Ink. Assistant markdown renders token-level
+styled runs (colors + bold/italic/dim/underline/strikethrough) through the same shared
+`renderEntryLines` path as Ink, with the OpenTUI attribute mapping in
+`opentui/src/segmentAttributes.ts`; see [`TEXT-COLORS.md`](TEXT-COLORS.md) for the Cline
+research, token→color table and before/after frames.
 
 ## Build, demo, tests
 
