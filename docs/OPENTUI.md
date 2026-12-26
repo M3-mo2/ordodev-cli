@@ -1,4 +1,4 @@
-# OrdoDev OpenTUI UI (v0.20.0, desktop beta)
+# OrdoDev OpenTUI UI (v0.20.1, desktop beta)
 
 `ordo` ships two interactive UIs sharing the same headless controller, daemon client,
 command dispatcher, history store, session store, transcript renderer and theme tokens:
@@ -76,18 +76,29 @@ Entry point: `opentui/src/entry.tsx` (`runOpenTuiApp`, `runOpenTuiWelcome`) ->
   (`src/cli/deviceLogin.ts`) in the OpenTUI welcome screen (link, device code, spinner/elapsed,
   refresh/retry, Esc/Ctrl+C cancel, auto-continue when approved). Signed in starts the normal
   daemon/controller path; OpenTUI subscribes to the same `AgentController` API as Ink.
-- **Launch screen (v0.20.0):** centered Cline-style home capped at 68 columns (full width when
-  narrower): a shaded block-glyph mascot (lit accent shell `█`, muted shadow `▓`, accentAlt visor
-  `▛▀▜▙▄▟▌▐`, front-facing `◉` eyes) sits above the gradient `OrdoDev` wordmark, `v0.20.0` tagline,
-  welcome line, status chips (`model`, `balance`, `ctx`) and the Cline-style input bar plus the
-  shared status/hints rows. Idle animation runs at ~3 Hz (`333 ms` tick): eyes scan
-  center/left/right, occasional blink and a subtle 1-row bob — cheap and flicker-free. It is
-  static when `ORDODEV_NO_ANIMATION=1`, `NO_COLOR`, or `ORDODEV_ASCII=1` (ASCII art variant).
-  Full art appears at ≥52×17 available rows, a compact 4-row mascot at ≥28×14, hidden below that
-  (e.g. 40×20 keeps the compact figure; 30×12 keeps the wordmark/title). The sign-in welcome
-  screen (`WelcomeApp` / shared `buildWelcomeScreen`) uses the same mascot art and theme tokens.
-  Mascot art is pure glyph cells (never sent through bidi/Arabic shaping); launch text stays
-  LTR.
+- **Launch screen (v0.20.1):** full-height home layout capped at 68 columns of content (full
+  width when narrower). The hero block — pixel robot mascot, gradient `OrdoDev` wordmark, `v0.20.1`
+  tagline, welcome line, status chips (`model`, `balance`, `ctx`) and the Cline-style input bar —
+  is vertically and horizontally centered in the terminal. The **status bar + hints row are a
+  separate footer block pinned to the very bottom edge, left-aligned with 1-column padding**
+  (same position as in chat view), with live resize at 120×40, 80×24, 40×20 and smaller terminals.
+  The **pixel/block-art robot mascot** (`src/ui/mascot.ts`) is our own design in the OrdoDev
+  palette (26×11 full: antennas, rounded shell with accent/rim/shade, 4-row visor and 2×2 glowing
+  eyes; 18×6 compact; hidden below 32×16/30×12). It follows the mouse cursor when the terminal
+  reports mouse moves (`onMouseMove` on the home/welcome surface + `enableMouseMovement: true`
+  already set on the OpenTUI renderer): cursor offsets map to a 3×3 gaze direction
+  (`up-left`…`down-right`, dead zone in the middle) and the eyes shift inside the visor. When no
+  mouse events arrive (keyboard-only / tmux default) a gentle ~3 Hz idle cycle scans
+  center/left/right/up/down and blinks every ~6 s. The cursor-tracking concept is inspired by
+  Cline's `tracked-robot` (Apache-2.0); the frames, palette mapping and animation cycle are
+  original to OrdoDev. `ORDODEV_NO_ANIMATION=1` renders the static resting pose (no timers);
+  `NO_COLOR` / `ORDODEV_ASCII=1` use the ASCII-safe robot variant and stay static; light/dark and
+  vivid/minimal themes use the shared role colors. Mouse tracking is enabled by OpenTUI's terminal
+  mouse mode, so drag-selection is handled by the terminal's own modifier (e.g. Shift+drag) in
+  terminals that capture mouse input; keyboard, paste and bracketed paste are unaffected and the
+  same path works in tmux and Windows Terminal. The sign-in welcome screen (`WelcomeApp` / shared
+  `buildWelcomeScreen`) uses the same mascot/hero and a bottom-left footer row. Mascot art is pure
+  glyph cells (never sent through bidi/Arabic shaping); launch text stays LTR.
 - **Streaming chat:** SSE deltas, reasoning ticker, tool rows (`✓/✗/?/spinner` + args + diff),
   approvals (`once/always/deny`, `y/a/n/d` only when the draft is empty and single-char),
   context/usage updates, errors → error card, notices, balance/credits, update notice, `/new`
@@ -117,10 +128,20 @@ Entry point: `opentui/src/entry.tsx` (`runOpenTuiApp`, `runOpenTuiWelcome`) ->
   (markdown, grid tables, code fences, diffs, reasoning, tool rows, error cards,
   compaction/system notices); ScrollBox with sticky bottom, PgUp/PgDn, Home/End (when
   draft is empty or `Ctrl+T`), scroll to end, `/clear` (hides current transcript), `/new`.
-- **Exit:** `Ctrl+Q` or idle `Ctrl+C`/`Esc` (no overlay) quits cleanly; while streaming the
-  first `Ctrl+C` arms + interrupts and a second within 1.5s exits (same as Ink). The renderer is
+- **Exit (v0.20.1):** `Ctrl+Q` or idle `Ctrl+C` quits immediately. Idle `Esc` with an empty
+  draft is arm-only: the first press arms a 1.5 s quit window and shows `esc again to quit` in the
+  hints row; a second `Esc` within 1.5 s quits, and after the timer expires the next `Esc` simply
+  re-arms. Palette / mention / picker / approval `Esc` behaviour is unchanged (palette still closes
+  on single `Esc`; an active turn still needs double `Esc` to interrupt). While streaming the
+  first `Ctrl+C` arms + interrupts and a second within 1.5 s exits (same as Ink). The renderer is
   destroyed and the terminal restored; daemon shutdown semantics are unchanged. Fatal errors
   still go through `src/system/errorLog.ts` (`~/.ordodev/logs/error-*.log`).
+- **FFI warning suppression (v0.20.1):** the CLI installs a `process.on('warning')` filter at the
+  very top of `src/main.ts` (before any dynamic OpenTUI import). It removes Node's default warning
+  printer and swallows only `ExperimentalWarning` messages about FFI (`@opentui/core` native
+  loading); all other warnings are re-logged in Node's normal `(node:PID) Name: message` format.
+  Works for `ordo`, `ordo doctor`, `--version`, the TUI path, Linux and Windows without a
+  `--disable-warning` flag.
 
 ## Keyboard map
 
@@ -129,7 +150,7 @@ Entry point: `opentui/src/entry.tsx` (`runOpenTuiApp`, `runOpenTuiWelcome`) ->
 | `Enter` | Submit (while streaming: steer the active turn) |
 | `Shift+Enter`, `Ctrl+J`, `Alt+Enter` | Insert newline |
 | `Tab` | Complete palette/mention; otherwise queue while streaming, send when idle |
-| `Esc` | Close overlay / dismiss mention/palette; interrupt active turn; quit when idle with no overlay |
+| `Esc` | Close overlay / dismiss mention/palette; active turn: arm then interrupt (double within 1.5 s); idle empty draft: arm then quit (double within 1.5 s, hint `esc again to quit`) |
 | `Ctrl+C` | Idle: quit. Active: first arms + interrupts, second within 1.5s quits |
 | `Ctrl+Q` | Quit immediately |
 | `↑/↓` | History (single-line) / move lines (multi-line) |
@@ -157,7 +178,7 @@ honored through the same theme/palette tokens as Ink.
 
 ```bash
 npm run build            # root CLI + OpenTUI bundle + obfuscation + dist check
-npm test                 # 551 tests (Ink + pure OpenTUI selection/model/mascot/local-output tests)
+npm test                 # 556 tests (Ink + pure OpenTUI selection/model/mascot/local-output tests)
 npm run test:opentui     # pure OpenTUI tests + PTY/tmux e2e (requires tmux)
 npm run e2e:opentui      # standalone PTY/tmux e2e script
 npm run opentui:demo     # original offline spike demo (opentui/src/demo.tsx)
@@ -171,7 +192,7 @@ controllers (`tests/opentui/fakeApp.mjs`, `tests/opentui/welcomeHarness.mjs`), c
 welcome/login, clean quit/restore) and also boots the real `ordo` CLI against
 `scripts/mock-server.mjs` and `tests/opentui/pendingServer.mjs`. Captured frames live in
 [`opentui-frames/`](opentui-frames/) (`launch-120x40.txt`, `launch-80x24.txt`,
-`launch-40x20.txt`, `.ans`/`.png` renders, `launch-ascii-80x24.txt`,
+`launch-40x20.txt`, `.ans`/`.png` renders, `launch-ascii-80x24.txt`, `launch-light-80x24.txt`,
 `usage-80x24.txt`/`after-usage-80x24.txt`) with the original Phase 1 set in
 [`opentui-frames/phase1/`](opentui-frames/phase1/).
 `opentui/scripts/capture-frames.sh` regenerates the static launch/chat frames with

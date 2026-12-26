@@ -5,10 +5,13 @@ import { formatBalanceCredits } from '../../../src/core/credits.js';
 import { renderBrandLine } from '../../../src/ui/logo.js';
 import { contextPercentUsed } from '../../../src/ui/spinner.js';
 import {
+  mascotHeight,
+  mascotLookFromCursor,
   mascotVariantFor,
   mascotWidth,
   renderMascotLines,
   shouldAnimateMascot,
+  type MascotVariant,
 } from '../../../src/ui/mascot.js';
 import type { Theme } from '../../../src/ui/theme.js';
 import { role } from '../theme.js';
@@ -16,20 +19,37 @@ import { StyledLines } from '../Segments.js';
 
 const MASCOT_FRAME_MS = 333;
 
+function heroRows(
+  variant: MascotVariant,
+  gap: number,
+  showTagline: boolean,
+  showChips: boolean,
+): number {
+  const mascot = mascotHeight(variant);
+  const items = (mascot > 0 ? 1 : 0) + 1 + (showTagline ? 1 : 0) + 1 + (showChips ? 1 : 0);
+  return mascot + 1 + (showTagline ? 1 : 0) + 1 + (showChips ? 1 : 0) + Math.max(0, items - 1) * gap;
+}
+
 export function LaunchView({
   width,
   height,
+  terminalWidth,
+  availableHeight,
   theme,
   version,
   agent,
   env,
+  cursor,
 }: {
   width: number;
   height: number;
+  terminalWidth?: number;
+  availableHeight?: number;
   theme: Theme;
   version: string;
   agent: AgentState;
   env?: NodeJS.ProcessEnv;
+  cursor?: { x: number; y: number } | null;
 }) {
   const environment = env ?? process.env;
   const animate = shouldAnimateMascot(theme, environment);
@@ -42,8 +62,8 @@ export function LaunchView({
     return () => clearInterval(timer);
   }, [animate]);
 
+  const screenWidth = terminalWidth ?? width;
   const brand = renderBrandLine(width, theme);
-  const accent = role(theme, 'accent');
   const accentAlt = role(theme, 'accentAlt');
   const muted = role(theme, 'muted');
   const description = role(theme, 'description');
@@ -52,6 +72,7 @@ export function LaunchView({
   const balance = formatBalanceCredits(agent.balanceCredits ?? null, theme.ascii);
   const narrow = width < 52;
   const dense = height < 12;
+  const gap = dense ? 0 : 1;
   const showTagline = height >= 3;
   const showChips = height >= 4;
   const model = displayModel(agent.model);
@@ -63,24 +84,45 @@ export function LaunchView({
         )}k ctx`
       : `ctx ${percent}%`;
 
-  const variant = mascotVariantFor(width, height);
+  let variant = mascotVariantFor(screenWidth, height);
+  if (availableHeight !== undefined) {
+    while (
+      variant !== 'none' &&
+      heroRows(variant, gap, showTagline, showChips) > availableHeight
+    ) {
+      variant = variant === 'full' ? 'compact' : 'none';
+    }
+  }
   const mWidth = mascotWidth(variant);
+  const look =
+    animate && cursor
+      ? mascotLookFromCursor(
+          cursor,
+          {
+            x: Math.floor(screenWidth / 2),
+            y: Math.max(1, Math.floor(height / 2) - 3),
+          },
+          { deadZoneX: Math.max(3, Math.floor(screenWidth * 0.06)), deadZoneY: 2 },
+        )
+      : null;
   const mascotLines = renderMascotLines({
     theme,
     variant,
     tick: animate ? mascotTick : 0,
-    width,
+    look,
+    animate,
+    width: screenWidth,
     height,
   });
 
   const chips: Array<{ label: string; value: string; color?: string }> = narrow
     ? [
-        { label: '', value: model, color: accent },
+        { label: '', value: model, color: role(theme, 'accent') },
         { label: '', value: balance, color: muted },
         { label: '', value: `ctx ${percent}%`, color: muted },
       ]
     : [
-        { label: 'model ', value: model, color: accent },
+        { label: 'model ', value: model, color: role(theme, 'accent') },
         { label: 'balance ', value: balance, color: muted },
         { label: 'ctx ', value: usageSummary.replace(/ ctx$/, ''), color: muted },
       ];
@@ -90,27 +132,25 @@ export function LaunchView({
     <box
       flexDirection="column"
       alignItems="center"
-      justifyContent="center"
       width="100%"
-      height="100%"
-      gap={dense ? 0 : 1}
+      gap={gap}
     >
       {mascotLines.length > 0 ? (
-        <box flexDirection="column" alignItems="center">
+        <box flexDirection="column" alignItems="center" flexShrink={0}>
           <StyledLines
             lines={mascotLines}
             theme={theme}
             width={mWidth}
-            textAlign="center"
+            textAlign="left"
             selectable={false}
           />
         </box>
       ) : null}
-      <box width={width} alignItems="center">
+      <box width={width} alignItems="center" flexShrink={0}>
         <StyledLines lines={[brand]} theme={theme} textAlign="center" selectable={false} />
       </box>
       {showTagline ? (
-        <box width={width} alignItems="center">
+        <box width={width} alignItems="center" flexShrink={0}>
           <text height={1} wrapMode="none">
             <span fg={accentAlt}>
               <strong>v{version}</strong>
@@ -122,12 +162,12 @@ export function LaunchView({
           </text>
         </box>
       ) : null}
-      <box width={width} alignItems="center">
+      <box width={width} alignItems="center" flexShrink={0}>
         <text height={1} wrapMode="none">
           <span>
             <strong>Welcome to </strong>
           </span>
-          <span fg={accent}>
+          <span fg={role(theme, 'accent')}>
             <strong>OrdoDev</strong>
           </span>
           {narrow ? null : (
@@ -140,7 +180,7 @@ export function LaunchView({
         </text>
       </box>
       {showChips ? (
-        <box width={width} alignItems="center">
+        <box width={width} alignItems="center" flexShrink={0}>
           <text height={1} wrapMode="none" fg={muted}>
             {chips.map((chip, index) => (
               <span key={index}>

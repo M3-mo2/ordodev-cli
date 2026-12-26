@@ -5,7 +5,9 @@ import type { DeviceLoginFlow, DeviceLoginState } from '../../src/cli/deviceLogi
 import type { WelcomeReason } from '../../src/ui/welcomeView.js';
 import { buildWelcomeScreen, type WelcomeFlowView } from '../../src/ui/welcomeView.js';
 import { resolveTheme } from '../../src/ui/theme.js';
-import { shouldAnimateMascot } from '../../src/ui/mascot.js';
+import { role } from './theme.js';
+import { useMascotCursor } from './hooks/useMascotCursor.js';
+import { mascotLookFromCursor, shouldAnimateMascot } from '../../src/ui/mascot.js';
 import { StyledLines } from './Segments.js';
 
 export interface WelcomeAppProps {
@@ -55,6 +57,7 @@ export function WelcomeApp({ flow, reason, env, onCancel }: WelcomeAppProps) {
   const environment = env ?? process.env;
   const theme = resolveTheme(environment, true);
   const animateMascot = shouldAnimateMascot(theme, environment);
+  const mascotMouse = useMascotCursor(animateMascot);
   const [view, setView] = useState<WelcomeFlowView>(() => viewFromState(flow.getState(), { phase: 'requesting' }));
   const [elapsedMs, setElapsedMs] = useState(0);
   const startRef = useRef(Date.now());
@@ -83,22 +86,60 @@ export function WelcomeApp({ flow, reason, env, onCancel }: WelcomeAppProps) {
     renderer.setTerminalTitle('OrdoDev · Sign in');
   }, [renderer]);
 
+  const heroHeight = Math.max(1, height - 1);
+  const mascotLook =
+    animateMascot && mascotMouse.cursor
+      ? mascotLookFromCursor(
+          mascotMouse.cursor,
+          {
+            x: Math.floor(width / 2),
+            y: Math.max(1, Math.floor(height / 2) - 3),
+          },
+          { deadZoneX: Math.max(3, Math.floor(width * 0.06)), deadZoneY: 2 },
+        )
+      : null;
   const lines = buildWelcomeScreen({
     width,
-    height,
+    height: heroHeight,
     theme,
     flow: view,
     reason,
     elapsedMs,
     spinnerTick: Math.floor(elapsedMs / 100),
     mascotTick: animateMascot ? Math.floor(elapsedMs / 333) : 0,
+    mascotLook,
+    mascotAnimate: animateMascot,
   }).map((item) => ({
     segments: item.segments.map((segment) => ({ ...segment })),
   }));
+  const footerHint = theme.ascii
+    ? 'Esc cancel | Ctrl+C cancel | link opens in Telegram'
+    : 'Esc cancel · Ctrl+C cancel · link opens in Telegram';
 
   return (
-    <box flexDirection="column" width="100%" height="100%" alignItems="center" justifyContent="center">
-      <StyledLines lines={lines} theme={theme} textAlign="left" selectable={false} />
+    <box
+      flexDirection="column"
+      width="100%"
+      height="100%"
+      onMouseMove={mascotMouse.onMouseMove}
+    >
+      <box
+        flexGrow={1}
+        flexShrink={1}
+        flexBasis={0}
+        width="100%"
+        minHeight={0}
+        alignItems="center"
+        justifyContent="center"
+        overflow="hidden"
+      >
+        <StyledLines lines={lines} theme={theme} textAlign="left" selectable={false} />
+      </box>
+      <box width="100%" paddingX={1} height={1} flexShrink={0}>
+        <text height={1} wrapMode="none" fg={role(theme, 'muted')} attributes={2}>
+          {footerHint}
+        </text>
+      </box>
     </box>
   );
 }

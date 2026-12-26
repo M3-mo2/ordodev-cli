@@ -484,7 +484,9 @@ export function App() {
 
   if (!hasTranscript) {
     const inputRows = homeWidth >= 40 ? 3 : 1;
-    const launchHeight = Math.max(1, height - (inputRows + 1 + 1) - overlayRows);
+    const footerChromeRows = 2 + (overlay ? overlayRows + 1 : 0);
+    const heroHeight = Math.max(1, height - footerChromeRows);
+    const launchAvailableHeight = Math.max(1, heroHeight - inputRows);
     return (
       <box flexDirection="column" width="100%" height="100%">
         <box
@@ -493,9 +495,25 @@ export function App() {
           flexBasis={0}
           width="100%"
           minHeight={0}
+          alignItems="center"
+          justifyContent="center"
           overflow="hidden"
         >
-          <LaunchView width={homeWidth} height={launchHeight} theme={theme} version={VERSION} agent={state.agent} env={process.env} />
+          <box flexDirection="column" alignItems="center" width="100%">
+            <LaunchView
+              width={homeWidth}
+              height={height}
+              terminalWidth={width}
+              availableHeight={launchAvailableHeight}
+              theme={theme}
+              version={VERSION}
+              agent={state.agent}
+              env={process.env}
+            />
+            <box width="100%" alignItems="center">
+              <InputBar width={homeWidth} theme={theme} draft={state.draft} />
+            </box>
+          </box>
         </box>
         <box width="100%" flexDirection="column" flexShrink={0}>
           {overlay ? (
@@ -503,9 +521,6 @@ export function App() {
               {overlay}
             </box>
           ) : null}
-          <box width="100%" alignItems="center">
-            <InputBar width={homeWidth} theme={theme} draft={state.draft} />
-          </box>
           <StatusBar width={width} theme={theme} agent={state.agent} />
           <HintsRow
             width={width}

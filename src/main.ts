@@ -7,6 +7,9 @@ import type { CliServices } from './cli/context.js';
 import { readEnv } from './config/env.js';
 import { redactString } from './core/redact.js';
 import { VERSION } from './version.js';
+import { installWarningFilter } from './system/warningFilter.js';
+
+installWarningFilter();
 
 const rawArgs = process.argv.slice(2);
 

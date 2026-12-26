@@ -2,7 +2,7 @@
 
 import type { StyledLine, StyledSegment } from './entryLines.js';
 import { renderLogoLines } from './logo.js';
-import { mascotVariantFor, renderMascotLines } from './mascot.js';
+import { mascotVariantFor, renderMascotLines, type MascotLook } from './mascot.js';
 import { roleColor, type Theme } from './theme.js';
 import { layoutStyledRuns, type TextStyle } from './textLayout.js';
 import { displayWidth, splitGraphemes, graphemeWidth } from './width.js';
@@ -37,6 +37,10 @@ export interface WelcomeViewInput {
   logoLines?: readonly StyledLine[];
   /** Idle mascot animation tick (~3 Hz); static when omitted. */
   mascotTick?: number;
+  /** Cursor-derived look override for the mascot. */
+  mascotLook?: MascotLook | null;
+  /** Set false to force the static resting pose. */
+  mascotAnimate?: boolean;
 }
 
 export const WELCOME_SUBTITLE = 'Sign in to Ordo to start — it takes a tap.';
@@ -329,10 +333,19 @@ export function buildWelcomeScreen(input: WelcomeViewInput): WelcomeLine[] {
   const contentWidth = Math.max(1, width - 2);
   const reason = input.reason ?? 'first-run';
 
+  const baseVariant = mascotVariantFor(width, height);
+  const mascotVariant =
+    baseVariant === 'full' && height <= 24
+      ? width >= 32 && height >= 16
+        ? 'compact'
+        : 'none'
+      : baseVariant;
   const mascotSource = renderMascotLines({
     theme,
-    variant: mascotVariantFor(width, height),
+    variant: mascotVariant,
     tick: input.mascotTick ?? 0,
+    look: input.mascotLook ?? null,
+    animate: input.mascotAnimate !== false,
   });
   const mascotLines = mascotSource.map((item) =>
     centerWelcomeLine(

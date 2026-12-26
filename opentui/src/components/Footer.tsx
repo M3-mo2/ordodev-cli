@@ -139,8 +139,16 @@ export function HintsRow({
     : theme.ascii
       ? 'esc x2 to interrupt'
       : 'esc ×2 to interrupt';
+  const hintText =
+    escArmed && !active
+      ? 'esc again to quit'
+      : active
+        ? rawHint.replace('esc to interrupt', escHint)
+        : width >= 60
+          ? `${rawHint}${theme.ascii ? ' | esc x2 to quit' : ' · esc ×2 to quit'}`
+          : rawHint;
   const hint = truncateDisplay(
-    active ? rawHint.replace('esc to interrupt', escHint) : rawHint,
+    hintText,
     Math.max(1, width - 2),
     theme.glyphs.ellipsis,
   );
