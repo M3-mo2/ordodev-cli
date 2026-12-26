@@ -45,6 +45,12 @@ import { displayWidth } from '../../src/ui/width.js';
 import { reduceLocalOutput } from '../../src/ui/localOutput.js';
 import { clipboardToastText, copyToClipboard } from '../../src/ui/clipboard.js';
 import {
+  CTRL_C_QUIT_WINDOW_MS,
+  DoublePressGate,
+  ESC_INTERRUPT_WINDOW_MS,
+} from '../../src/ui/doublePress.js';
+import { SPINNER_FRAME_MS } from '../../src/ui/spinner.js';
+import {
   APPROVAL_OPTIONS,
   applyEditorAction,
   approvalShortcutDecision,
@@ -135,12 +141,21 @@ export function RealApp({
   historyNavRef.current = historyNav;
 
   const [ctrlCArmed, setCtrlCArmed] = useState(false);
-  const ctrlCArmedAtRef = useRef(0);
-  const ctrlCTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const ctrlCGateRef = useRef<DoublePressGate<'quit'> | null>(null);
+  if (ctrlCGateRef.current === null) {
+    ctrlCGateRef.current = new DoublePressGate<'quit'>({
+      windowMs: CTRL_C_QUIT_WINDOW_MS,
+      onArmedChange: setCtrlCArmed,
+    });
+  }
   const [escArmed, setEscArmed] = useState(false);
-  const escArmedAtRef = useRef(0);
-  const escArmedActionRef = useRef<'interrupt' | 'quit' | null>(null);
-  const escTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const escGateRef = useRef<DoublePressGate<'interrupt' | 'quit'> | null>(null);
+  if (escGateRef.current === null) {
+    escGateRef.current = new DoublePressGate<'interrupt' | 'quit'>({
+      windowMs: ESC_INTERRUPT_WINDOW_MS,
+      onArmedChange: setEscArmed,
+    });
+  }
   const [expanded, setExpanded] = useState(false);
   const [toolExpanded, setToolExpanded] = useState<Record<string, boolean>>({});
   const [autoApprove, setAutoApprove] = useState(() => {
@@ -337,7 +352,7 @@ export function RealApp({
 
   useEffect(() => {
     if (!active) return;
-    const timer = setInterval(() => setClockTick((value) => value + 1), 100);
+    const timer = setInterval(() => setClockTick((value) => value + 1), SPINNER_FRAME_MS);
     if (typeof timer.unref === 'function') timer.unref();
     return () => clearInterval(timer);
   }, [active]);
@@ -411,10 +426,8 @@ export function RealApp({
 
   useEffect(
     () => () => {
-      if (ctrlCTimerRef.current !== null) {
-        clearTimeout(ctrlCTimerRef.current);
-        ctrlCTimerRef.current = null;
-      }
+      ctrlCGateRef.current?.dispose();
+      escGateRef.current?.dispose();
       if (toastTimerRef.current !== null) {
         clearTimeout(toastTimerRef.current);
         toastTimerRef.current = null;
@@ -514,59 +527,32 @@ export function RealApp({
   }, [expanded]);
 
   const disarmCtrlC = useCallback(() => {
-    ctrlCArmedAtRef.current = 0;
-    if (ctrlCTimerRef.current !== null) {
-      clearTimeout(ctrlCTimerRef.current);
-      ctrlCTimerRef.current = null;
-    }
-    setCtrlCArmed(false);
+    ctrlCGateRef.current?.reset();
   }, []);
 
   const disarmEsc = useCallback(() => {
-    escArmedAtRef.current = 0;
-    escArmedActionRef.current = null;
-    if (escTimerRef.current !== null) {
-      clearTimeout(escTimerRef.current);
-      escTimerRef.current = null;
-    }
-    setEscArmed(false);
+    escGateRef.current?.reset();
   }, []);
 
   const quitNow = useCallback(() => {
     disarmCtrlC();
+    disarmEsc();
     clearQueueWithNote();
     controller.quit();
     finish({ type: 'quit' });
-  }, [clearQueueWithNote, controller, disarmCtrlC, finish]);
+  }, [clearQueueWithNote, controller, disarmCtrlC, disarmEsc, finish]);
 
-  // A deliberate double press (within 1.5s) is required for both interrupting an
-  // active turn and quitting from an idle home screen: one Esc arms the window
-  // and shows a hint, the second performs the action.
+  // Two presses within the same second (inclusive) are required for both
+  // interrupting an active turn and quitting from an idle home screen: one Esc
+  // arms the window and shows a hint, the second performs the action.
   const armEsc = useCallback(
     (action: 'interrupt' | 'quit') => {
-      const now = Date.now();
-      if (
-        escArmedAtRef.current > 0 &&
-        now - escArmedAtRef.current <= 1500 &&
-        escArmedActionRef.current === action
-      ) {
-        disarmEsc();
-        if (action === 'interrupt') controller.interrupt();
-        else quitNow();
-        return;
-      }
-      escArmedAtRef.current = now;
-      escArmedActionRef.current = action;
-      setEscArmed(true);
-      if (escTimerRef.current !== null) clearTimeout(escTimerRef.current);
-      escTimerRef.current = setTimeout(() => {
-        escArmedAtRef.current = 0;
-        escArmedActionRef.current = null;
-        escTimerRef.current = null;
-        setEscArmed(false);
-      }, 1500);
+      const result = escGateRef.current?.press(action);
+      if (result !== 'fire') return;
+      if (action === 'interrupt') controller.interrupt();
+      else quitNow();
     },
-    [controller, disarmEsc, quitNow],
+    [controller, quitNow],
   );
 
   const armEscOrInterrupt = useCallback(() => armEsc('interrupt'), [armEsc]);
@@ -896,13 +882,14 @@ export function RealApp({
         return true;
       }
       if (action?.type === 'escape') {
-        armEscOrInterrupt();
+        disarmEsc();
+        controller.approve(id, 'deny');
         return true;
       }
       if (action && applyEdit(action)) return true;
       return true;
     },
-    [applyEdit, approvalSelection, armEscOrInterrupt, submitCurrentInput],
+    [applyEdit, approvalSelection, controller, disarmEsc, submitCurrentInput],
   );
 
   const handleKey = useCallback(
@@ -913,20 +900,8 @@ export function RealApp({
         return;
       }
       if (action?.type === 'ctrl-c') {
-        const now = Date.now();
-        if (ctrlCArmedAtRef.current > 0 && now - ctrlCArmedAtRef.current <= 1500) {
-          quitNow();
-          return;
-        }
-        ctrlCArmedAtRef.current = now;
-        setCtrlCArmed(true);
-        if (ctrlCTimerRef.current !== null) clearTimeout(ctrlCTimerRef.current);
-        ctrlCTimerRef.current = setTimeout(() => {
-          ctrlCArmedAtRef.current = 0;
-          ctrlCTimerRef.current = null;
-          setCtrlCArmed(false);
-        }, 1500);
-        if (typeof ctrlCTimerRef.current.unref === 'function') ctrlCTimerRef.current.unref();
+        const result = ctrlCGateRef.current?.press('quit');
+        if (result === 'fire') quitNow();
         return;
       }
       if (action?.type === 'transcript-toggle') {
@@ -968,6 +943,7 @@ export function RealApp({
           return;
         }
         if (action?.type === 'escape') {
+          disarmEsc();
           setPicker(null);
           return;
         }
@@ -989,6 +965,7 @@ export function RealApp({
 
       if (confirmLogout) {
         if (action?.type === 'escape') {
+          disarmEsc();
           setConfirmLogout(false);
           return;
         }
@@ -1020,6 +997,7 @@ export function RealApp({
           return;
         }
         if (action?.type === 'escape') {
+          disarmEsc();
           setPaletteDismissed(true);
           return;
         }
@@ -1058,6 +1036,7 @@ export function RealApp({
           return;
         }
         if (action?.type === 'escape') {
+          disarmEsc();
           setMentionDismissedKey(mentionKey);
           return;
         }
@@ -1108,14 +1087,18 @@ export function RealApp({
 
       if (action?.type === 'escape') {
         if (draftStashRef.current) {
+          disarmEsc();
           const stashed = draftStashRef.current;
           draftStashRef.current = null;
           replaceEditor(createEditor(stashed.text));
           return;
         }
         if (active) armEscOrInterrupt();
-        else if (showPalette) setPaletteDismissed(true);
-        else if (editorRef.current.input.text === '') armEscOrQuit();
+        else if (showPalette) {
+          disarmEsc();
+          setPaletteDismissed(true);
+        } else if (editorRef.current.input.text === '') armEscOrQuit();
+        else disarmEsc();
         return;
       }
 
@@ -1472,6 +1455,7 @@ export function RealApp({
           startedAt={startedAt}
           now={now}
           tick={clockTick}
+          label={activityLabel}
           escArmed={escArmed}
         />
         {noticeView}
