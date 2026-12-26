@@ -2,14 +2,10 @@ import type { AgentState } from '../../../src/core/types.js';
 import { displayModel } from '../../../src/core/modelLabel.js';
 import { formatFooterHint } from '../../../src/ui/layout.js';
 import {
-  activityFrame,
-  animatedEllipsis,
   contextPercentUsed,
   formatActivityLine,
   formatBalance,
   formatContextBar,
-  formatElapsed,
-  formatTokenCount,
   formatUsageSummary,
   shortenCwd,
 } from '../../../src/ui/spinner.js';
@@ -195,6 +191,7 @@ export function ActivityBar({
   startedAt,
   now,
   tick,
+  label,
   escArmed = false,
 }: {
   width: number;
@@ -203,30 +200,29 @@ export function ActivityBar({
   startedAt: number | null;
   now: number;
   tick: number;
+  label?: string;
   escArmed?: boolean;
 }) {
   const active = agent.status === 'streaming' || agent.status === 'awaiting_approval';
   if (!active) return null;
-  const ascii = theme.ascii;
-  const label =
-    agent.status === 'awaiting_approval' ? 'Waiting for approval' : 'Working';
-  const elapsedMs = startedAt === null ? 0 : Math.max(0, now - startedAt);
-  const glyph = activityFrame(tick, ascii, false);
-  const ellipsis = animatedEllipsis(tick, ascii);
-  const tokens =
-    (agent.lastPromptTokens ?? agent.promptTokens ?? 0) +
-    (agent.lastCompletionTokens ?? agent.completionTokens ?? 0);
-  const tokenPart = tokens > 0 ? `${ascii ? ' | ' : ' · '}${ascii ? '^' : '↑'}${formatTokenCount(tokens)}` : '';
-  const sep = ascii ? ' | ' : ' · ';
-  const line = `${glyph} ${label}${ellipsis} (${formatElapsed(elapsedMs)}${tokenPart}${sep}${escArmed ? 'esc again to interrupt' : 'esc twice to interrupt'})${sep}${displayModel()}`;
+  const line = formatActivityLine(agent, {
+    startedAt,
+    now,
+    tick,
+    ascii: theme.ascii,
+    label,
+    model: displayModel(),
+    interruptHint: escArmed ? 'esc again to interrupt' : 'esc twice to interrupt',
+  });
+  const glyph = line.slice(0, 1);
   const shown = truncateDisplay(line, Math.max(1, width - 2), theme.glyphs.ellipsis);
   const rest = shown.slice(glyph.length);
-  void formatActivityLine;
+  const leadingGlyph = shown.startsWith(glyph) ? glyph : shown.slice(0, 1);
   return (
     <box width={width} paddingX={1} height={1}>
       <text height={1} wrapMode="none">
         <span fg={role(theme, 'accent')} attributes={1}>
-          {shown.startsWith(glyph) ? glyph : shown.slice(0, 1)}
+          {leadingGlyph}
         </span>
         <span fg={role(theme, 'assistant')}>
           {shown.startsWith(glyph) ? rest : shown.slice(1)}

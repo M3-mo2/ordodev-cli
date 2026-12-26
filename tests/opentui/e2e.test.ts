@@ -38,6 +38,10 @@ describe('OpenTUI PTY/tmux e2e', () => {
         'ctrlc-once-80x24.txt',
         'ctrlc-twice-80x24.txt',
         'ctrlc-active-once-80x24.txt',
+        'ctrlc-arabic-once-80x24.txt',
+        'ctrlc-arabic-twice-80x24.txt',
+        'ctrlc-arabic-active-once-80x24.txt',
+        'ctrlc-arabic-active-twice-80x24.txt',
         'auto-launch-80x24.txt',
         'auto-tool-80x24.txt',
         'auto-approve-80x24.txt',
@@ -91,6 +95,22 @@ describe('OpenTUI PTY/tmux e2e', () => {
       expect(activeCtrlC).toContain('Ctrl+C again to quit');
       expect(activeCtrlC).toContain('esc twice to interrupt');
       expect(activeCtrlC).not.toContain('ACTIVE_CTRLC_EXIT:');
+      const arabicCtrlC = readFileSync(join(out, 'ctrlc-arabic-once-80x24.txt'), 'utf8');
+      expect(arabicCtrlC).toContain('Ctrl+C again to quit');
+      expect(arabicCtrlC).not.toContain('ARABIC_CTRLC_EXIT:');
+      expect(readFileSync(join(out, 'ctrlc-arabic-twice-80x24.txt'), 'utf8')).toContain(
+        'ARABIC_CTRLC_EXIT:0',
+      );
+      const arabicActiveCtrlC = readFileSync(
+        join(out, 'ctrlc-arabic-active-once-80x24.txt'),
+        'utf8',
+      );
+      expect(arabicActiveCtrlC).toContain('Ctrl+C again to quit');
+      expect(arabicActiveCtrlC).toContain('esc twice to interrupt');
+      expect(arabicActiveCtrlC).not.toContain('ARABIC_ACTIVE_CTRLC_EXIT:');
+      expect(
+        readFileSync(join(out, 'ctrlc-arabic-active-twice-80x24.txt'), 'utf8'),
+      ).toContain('ARABIC_ACTIVE_CTRLC_EXIT:0');
       const autoLaunch = readFileSync(join(out, 'auto-launch-80x24.txt'), 'utf8');
       expect(autoLaunch).toContain('auto-approve');
       const autoToolFrame = readFileSync(join(out, 'auto-tool-80x24.txt'), 'utf8');

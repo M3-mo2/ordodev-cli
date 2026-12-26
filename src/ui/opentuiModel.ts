@@ -26,11 +26,14 @@ import { displayWidth, splitGraphemes } from './width.js';
 export interface KeyLike {
   name?: string;
   sequence?: string;
+  raw?: string;
   ctrl?: boolean;
   shift?: boolean;
   meta?: boolean;
   option?: boolean;
   super?: boolean;
+  baseCode?: number;
+  code?: string | number;
 }
 
 export type KeyAction =
@@ -83,17 +86,40 @@ function isPrintable(sequence: string | undefined): sequence is string {
   );
 }
 
+const ARABIC_CTRL_C_NAMES = new Set(['ؤ', 'ء']);
+
 /** Map an OpenTUI KeyEvent-ish object to a deterministic editor/UI action. */
 export function mapKey(key: KeyLike): KeyAction | null {
   const name = (key.name ?? '').toLowerCase();
+  const sequence = key.sequence ?? '';
+  const rawSequence = key.raw ?? '';
   const ctrl = key.ctrl === true;
   const shift = key.shift === true;
   const meta = key.meta === true || key.option === true;
 
+  const controlByte =
+    sequence === '\x03' ||
+    rawSequence === '\x03' ||
+    name === '\x03' ||
+    (typeof key.code === 'number' ? key.code === 3 : key.code === '\x03');
+  if (
+    controlByte ||
+    (ctrl &&
+      (name === 'c' ||
+        sequence === 'c' ||
+        sequence === 'C' ||
+        key.baseCode === 99 ||
+        ARABIC_CTRL_C_NAMES.has(name)))
+  ) {
+    // Ctrl+Shift+C is terminal copy on Windows Terminal/iTerm; never arm quit.
+    if (shift) return null;
+    return { type: 'ctrl-c' };
+  }
+
   if (ctrl) {
     switch (name) {
       case 'c':
-        return { type: 'ctrl-c' };
+        return null;
       case 'q':
         return { type: 'quit' };
       case 'p':

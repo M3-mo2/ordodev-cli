@@ -252,6 +252,45 @@ tmux send-keys -t "$S" C-c
 wait_for "$S" "ACTIVE_CTRLC_EXIT:0"
 tmux kill-session -t "$S" 2>/dev/null || true
 
+# 2e2) Double Ctrl+C quits while an Arabic draft is being typed
+S="e2e-ctrlc-arabic-$$"
+new_session "$S" 80 24 "node tests/opentui/fakeApp.mjs; code=\$?; sleep 0.2; echo ARABIC_CTRLC_EXIT:\$code; sleep 5"
+wait_for "$S" "Welcome to OrdoDev"
+tmux send-keys -t "$S" -l 'مرحبا كيف الحال'
+sleep 0.2
+tmux send-keys -t "$S" C-c
+sleep 0.25
+capture "$S" "ctrlc-arabic-once-80x24.txt"
+assert_contains "ctrlc-arabic-once-80x24.txt" "Ctrl+C again to quit"
+assert_not_contains "ctrlc-arabic-once-80x24.txt" "ARABIC_CTRLC_EXIT:"
+tmux send-keys -t "$S" C-c
+wait_for "$S" "ARABIC_CTRLC_EXIT:0"
+capture "$S" "ctrlc-arabic-twice-80x24.txt"
+assert_contains "ctrlc-arabic-twice-80x24.txt" "ARABIC_CTRLC_EXIT:0"
+tmux kill-session -t "$S" 2>/dev/null || true
+
+# 2e3) Double Ctrl+C during streaming also works with an Arabic draft
+S="e2e-ctrlc-arabic-active-$$"
+new_session "$S" 80 24 "FAKE_SPEED=0.25 node tests/opentui/fakeApp.mjs; code=\$?; sleep 0.2; echo ARABIC_ACTIVE_CTRLC_EXIT:\$code; sleep 5"
+wait_for "$S" "Welcome to OrdoDev"
+tmux send-keys -t "$S" -l 'hello'
+sleep 0.15
+tmux send-keys -t "$S" Enter
+wait_for "$S" "Thinking"
+tmux send-keys -t "$S" -l 'مرحبا كيف الحال'
+sleep 0.15
+tmux send-keys -t "$S" C-c
+sleep 0.25
+capture "$S" "ctrlc-arabic-active-once-80x24.txt"
+assert_contains "ctrlc-arabic-active-once-80x24.txt" "Ctrl+C again to quit"
+assert_contains "ctrlc-arabic-active-once-80x24.txt" "esc twice to interrupt"
+assert_not_contains "ctrlc-arabic-active-once-80x24.txt" "ARABIC_ACTIVE_CTRLC_EXIT:"
+tmux send-keys -t "$S" C-c
+wait_for "$S" "ARABIC_ACTIVE_CTRLC_EXIT:0"
+capture "$S" "ctrlc-arabic-active-twice-80x24.txt"
+assert_contains "ctrlc-arabic-active-twice-80x24.txt" "ARABIC_ACTIVE_CTRLC_EXIT:0"
+tmux kill-session -t "$S" 2>/dev/null || true
+
 # 2f) Auto-approve via env: no approval overlay, status chip, silent tool row (no trace marker)
 S="e2e-auto-$$"
 new_session "$S" 80 24 "ORDODEV_AUTO_APPROVE=1 node tests/opentui/fakeApp.mjs"

@@ -301,7 +301,7 @@ describe('ActivityBar and StatusBar', () => {
     const activity = render(
       <ActivityBar state={state} startedAt={1000} now={8000} tick={0} theme={theme} width={80} />,
     );
-    expect(activity.lastFrame()).toMatch(/⠋ Working \(7s · ↑1\.5k · esc to interrupt\)/);
+    expect(activity.lastFrame()).toMatch(/✻ Working… \(7s · ↑1\.5k · esc to interrupt\)/);
     activity.unmount();
     const view = render(
       <StatusBar state={state} startedAt={1000} now={8000} tick={0} theme={theme} width={80} hasDraft />,

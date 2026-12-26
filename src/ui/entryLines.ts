@@ -7,7 +7,7 @@ import { layoutStyledRuns, stripBidiMarks, hasRtl, type TextStyle } from './text
 import { buildDiff, diffLineBackground, diffLineColor, diffNumberWidth, formatDiffLine } from './diff.js';
 import { normalizeCodeLanguage, parseInline, parseMarkdown, tokenizeCode, tokenizeCodeLine, type InlineToken, type MarkdownBlock } from './markdown.js';
 import { renderContextLines } from './contextView.js';
-import { animatedEllipsis, formatElapsed, formatTokenCount, spinnerFrame } from './spinner.js';
+import { formatElapsed, formatTokenCount, spinnerFrame } from './spinner.js';
 import { ansiColorCode, shimmerSegments } from './gradient.js';
 import { colorName, roleColor, roleHex, type Theme } from './theme.js';
 import { formatToolSummary, humanizeToolNames, summarizeToolResult, toolDisplayLabel } from './toolFormat.js';
@@ -923,9 +923,7 @@ function renderReasoning(entry: TranscriptEntry, width: number, theme: Theme, op
     elapsed === undefined
       ? `${theme.glyphs.scrollUp}${tokenCount}`
       : `${formatElapsed(elapsed)}${theme.ascii ? ' | ' : ' · '}${theme.glyphs.scrollUp}${tokenCount}`;
-  const label = live
-    ? `Thinking${animatedEllipsis(options.tick ?? 0, theme.ascii)}`
-    : 'Thought';
+  const label = live ? `Thinking${theme.ascii ? '...' : '…'}` : 'Thought';
   const liveGlyph = spinnerFrame(options.tick ?? 0, theme.ascii);
   const headerSegments: StyledSegment[] = [
     segment(`${live ? liveGlyph : theme.glyphs.assistant} `, {
@@ -1005,7 +1003,7 @@ export function renderReasoningTicker(
           color: roleHex(theme, 'accent'),
           dim: true,
         }),
-        segment(`Thinking${animatedEllipsis(options.tick ?? 0, theme.ascii)}`, {
+        segment(`Thinking${theme.ascii ? '...' : '…'}`, {
           color: roleHex(theme, 'assistant'),
           dim: true,
         }),
