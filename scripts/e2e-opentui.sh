@@ -252,7 +252,7 @@ tmux send-keys -t "$S" C-c
 wait_for "$S" "ACTIVE_CTRLC_EXIT:0"
 tmux kill-session -t "$S" 2>/dev/null || true
 
-# 2f) Auto-approve via env: no approval overlay, status chip, auto marker
+# 2f) Auto-approve via env: no approval overlay, status chip, silent tool row (no trace marker)
 S="e2e-auto-$$"
 new_session "$S" 80 24 "ORDODEV_AUTO_APPROVE=1 node tests/opentui/fakeApp.mjs"
 wait_for "$S" "Welcome to OrdoDev"
@@ -262,14 +262,22 @@ assert_contains "auto-launch-80x24.txt" "auto-approve"
 tmux send-keys -t "$S" -l 'hello'
 sleep 0.15
 tmux send-keys -t "$S" Enter
+wait_for "$S" 'Run "python hello.py"' 400
+sleep 0.05
+capture "$S" "auto-tool-80x24.txt"
+assert_contains "auto-tool-80x24.txt" 'Run "python hello.py"'
+assert_not_contains "auto-tool-80x24.txt" "Auto-approved"
+assert_not_contains "auto-tool-80x24.txt" "Would you like to run"
 wait_for "$S" "print(greeting" 400
 wait_for "$S" "? for shortcuts" 400
 sleep 0.15
 capture "$S" "auto-approve-80x24.txt"
 assert_contains "auto-approve-80x24.txt" "auto-approve"
-assert_contains "auto-approve-80x24.txt" "Auto-approved"
+assert_not_contains "auto-approve-80x24.txt" "Auto-approved"
 assert_contains "auto-approve-80x24.txt" "python hello.py"
 assert_not_contains "auto-approve-80x24.txt" "Would you like to run"
+assert_not_contains "auto-approve-80x24.txt" "┬╖"
+assert_not_contains "auto-approve-80x24.txt" "╖"
 assert_no_internal_tools "auto-approve-80x24.txt"
 tmux send-keys -t "$S" C-q
 sleep 0.2

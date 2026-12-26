@@ -39,6 +39,7 @@ describe('OpenTUI PTY/tmux e2e', () => {
         'ctrlc-twice-80x24.txt',
         'ctrlc-active-once-80x24.txt',
         'auto-launch-80x24.txt',
+        'auto-tool-80x24.txt',
         'auto-approve-80x24.txt',
         'auto-toggle-80x24.txt',
         'expand-collapsed-80x24.txt',
@@ -90,15 +91,30 @@ describe('OpenTUI PTY/tmux e2e', () => {
       expect(activeCtrlC).toContain('Ctrl+C again to quit');
       expect(activeCtrlC).toContain('esc twice to interrupt');
       expect(activeCtrlC).not.toContain('ACTIVE_CTRLC_EXIT:');
-      expect(readFileSync(join(out, 'auto-launch-80x24.txt'), 'utf8')).toContain('auto-approve');
+      const autoLaunch = readFileSync(join(out, 'auto-launch-80x24.txt'), 'utf8');
+      expect(autoLaunch).toContain('auto-approve');
+      const autoToolFrame = readFileSync(join(out, 'auto-tool-80x24.txt'), 'utf8');
+      expect(autoToolFrame).toContain('Run "python hello.py"');
+      expect(autoToolFrame).not.toContain('Auto-approved');
+      expect(autoToolFrame).not.toContain('Would you like to run');
       const autoFrame = readFileSync(join(out, 'auto-approve-80x24.txt'), 'utf8');
       expect(autoFrame).toContain('auto-approve');
-      expect(autoFrame).toContain('Auto-approved');
+      expect(autoFrame).not.toContain('Auto-approved');
       expect(autoFrame).toContain('python hello.py');
       expect(autoFrame).not.toContain('Would you like to run');
+      expect(autoFrame).not.toMatch(/┬╖|╖/);
       const autoToggle = readFileSync(join(out, 'auto-toggle-80x24.txt'), 'utf8');
       expect(autoToggle).toContain('Auto-approve on');
       expect(autoToggle).toContain('auto-approve');
+      for (const [file, frame] of [
+        ['launch-80x24.txt', readFileSync(join(out, 'launch-80x24.txt'), 'utf8')],
+        ['auto-launch-80x24.txt', autoLaunch],
+        ['auto-toggle-80x24.txt', autoToggle],
+      ] as const) {
+        expect(frame, file).not.toMatch(/┬|╖|├|┤/);
+        expect(frame, file).toContain('·');
+        expect(frame, file).not.toContain('Auto-approved');
+      }
       const collapsed = readFileSync(join(out, 'expand-collapsed-80x24.txt'), 'utf8');
       expect(collapsed).toContain('Run "python hello.py"');
       expect(collapsed).toContain('▸ 2 lines hidden');

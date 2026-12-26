@@ -131,9 +131,9 @@ Entry point: `opentui/src/entry.tsx` (`runOpenTuiApp`, `runOpenTuiWelcome`) ->
   tool calls`) toggles auto-approval and persists `autoApprove: "on"|"off"` in
   `~/.ordodev/config.json`; `ORDODEV_AUTO_APPROVE=1` (or `true`/`on`/`yes`) enables it for a run
   with env precedence. When ON, pending approvals are resolved automatically as `once` (local and
-  daemon sessions), the approval panel is not shown, a dim `Auto-approved · Run <detail>` marker is
-  appended to the transcript, and the status bar shows an `auto-approve` chip. Default is OFF.
-  `/auto` shows an `Auto-approve on/off` notice.
+  daemon sessions), the approval panel is not shown, nothing is appended to the transcript
+  (auto-approval is silent; legacy `Auto-approved …` trace entries are hidden), and the status bar
+  shows an `auto-approve` chip. Default is OFF. `/auto` shows an `Auto-approve on/off` notice.
 - **Mouse text selection → clipboard (v0.20.2):** dragging over transcript text uses OpenTUI's
   built-in selection; on release the selected text is copied. Backends are tried in order: Windows
   `clip`, macOS `pbcopy`, Linux `wl-copy`/`xclip`/`xsel` when present, then OSC 52 through the

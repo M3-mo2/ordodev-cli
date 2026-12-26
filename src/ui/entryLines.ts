@@ -2,6 +2,7 @@
 
 import { sanitizeModelText } from '../core/modelLabel.js';
 import type { TranscriptEntry } from '../core/types.js';
+import { isAutoApproveTraceEntry } from '../core/transcript.js';
 import { layoutStyledRuns, stripBidiMarks, hasRtl, type TextStyle } from './textLayout.js';
 import { buildDiff, diffLineBackground, diffLineColor, diffNumberWidth, formatDiffLine } from './diff.js';
 import { normalizeCodeLanguage, parseInline, parseMarkdown, tokenizeCode, tokenizeCodeLine, type InlineToken, type MarkdownBlock } from './markdown.js';
@@ -2025,6 +2026,7 @@ function renderEntryLinesByKind(
     case 'error':
       return renderErrorEntry(entry.text, safeWidth, theme);
     case 'system':
+      if (isAutoApproveTraceEntry(entry)) return [];
       return renderSystemEntry(entry, safeWidth, theme);
     default: {
       const segments = [segment(entry.text)];

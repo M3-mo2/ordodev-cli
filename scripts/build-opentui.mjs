@@ -78,6 +78,7 @@ await build({
   platform: 'node',
   format: 'esm',
   target: 'node20',
+  charset: 'utf8',
   jsx: 'automatic',
   jsxImportSource: '@opentui/react',
   sourcemap: false,

@@ -14,6 +14,13 @@ function isNoticeKind(kind: TranscriptEntry['kind']): boolean {
   return kind === 'system' || kind === 'error';
 }
 
+/** Legacy auto-approve trace entries are never part of the visible transcript. */
+export function isAutoApproveTraceEntry(entry: TranscriptEntry): boolean {
+  if (entry.kind !== 'system') return false;
+  if (entry.id.startsWith('auto-approved-')) return true;
+  return /^\s*Auto-approved\b/i.test(entry.text);
+}
+
 export function isSameNoticeEntry(a: TranscriptEntry, b: TranscriptEntry): boolean {
   if (a.kind !== b.kind || !isNoticeKind(a.kind)) return false;
   if (a.text === b.text) return true;
@@ -38,6 +45,7 @@ export function collapseAdjacentNoticeEntries(
 ): TranscriptEntry[] {
   const out: TranscriptEntry[] = [];
   for (const entry of entries) {
+    if (isAutoApproveTraceEntry(entry)) continue;
     const previous = out[out.length - 1];
     if (previous && isSameNoticeEntry(previous, entry)) continue;
     out.push(entry);
@@ -309,6 +317,7 @@ export class TranscriptProjection {
     const indexByKey = new Map(base.indexByKey);
     for (let index = start; index < entries.length; index += 1) {
       const entry = entries[index]!;
+      if (isAutoApproveTraceEntry(entry)) continue;
       const keys = entryIdentityKeys(entry);
       let target: number | undefined;
       for (const key of keys) {
