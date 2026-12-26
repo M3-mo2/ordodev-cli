@@ -72,9 +72,9 @@ export function LaunchView({
   const balance = formatBalanceCredits(agent.balanceCredits ?? null, theme.ascii);
   const narrow = width < 52;
   const dense = height < 12;
-  const gap = dense ? 0 : 1;
-  const showTagline = height >= 3;
-  const showChips = height >= 4;
+  let gap = dense ? 0 : 1;
+  let showTagline = height >= 3;
+  let showChips = height >= 4;
   const model = displayModel(agent.model);
   const percent = contextPercentUsed(agent) ?? 0;
   const usageSummary =
@@ -91,6 +91,15 @@ export function LaunchView({
       heroRows(variant, gap, showTagline, showChips) > availableHeight
     ) {
       variant = variant === 'full' ? 'compact' : 'none';
+    }
+    if (heroRows(variant, gap, showTagline, showChips) > availableHeight && showChips) {
+      showChips = false;
+    }
+    if (heroRows(variant, gap, showTagline, showChips) > availableHeight && showTagline) {
+      showTagline = false;
+    }
+    if (heroRows(variant, gap, showTagline, showChips) > availableHeight && gap > 0) {
+      gap = 0;
     }
   }
   const mWidth = mascotWidth(variant);

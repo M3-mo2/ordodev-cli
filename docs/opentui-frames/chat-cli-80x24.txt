@@ -6,7 +6,7 @@
    Thinking about the request...
 
 
- ⠙ Hello from the Ordo mock server!
+ ⠋ Hello from the Ordo mock server!
 
 
 
@@ -18,7 +18,7 @@
 
 
 ────────────────────────────────────────────────────────────────────────────────
- ›  What can I do for you?
+ ❯  ▏What can I do for you?
 ────────────────────────────────────────────────────────────────────────────────
- Ordo · …/work/ordodev-otui-ux · 10 tok · 49.85 cr
+ Ordo · …/work/ordod…-layout-ux2 · 10 tok · 49.85 cr
  ? for shortcuts · / commands · Ctrl+O expand · Esc×2/Ctrl+C×2 quit

@@ -71,6 +71,7 @@ import {
 import { LaunchView } from './components/LaunchView.js';
 import { EntryView } from './components/EntryView.js';
 import { InputBar } from './components/InputBar.js';
+import { inputBarHeight, mentionOverlayHeight, paletteOverlayHeight } from './layoutMetrics.js';
 import { ActivityBar, HintsRow, StatusBar } from './components/Footer.js';
 import { CommandPalette } from './components/CommandPalette.js';
 import { MentionPopup } from './components/MentionPopup.js';
@@ -126,6 +127,10 @@ export function RealApp({
     [environment, themeProp],
   );
   const mascotMouse = useMascotCursor(true);
+  useEffect(() => {
+    if (renderer.isDestroyed) return;
+    renderer.setCursorStyle({ style: 'line', blinking: true });
+  }, [renderer]);
   const state = useAgentState(controller, { throttleMs: 20 });
   const stateRef = useRef(state);
   stateRef.current = state;
@@ -1213,6 +1218,7 @@ export function RealApp({
         }).length
       : 0;
   const hasTranscript = allEntries.length > 0 || active;
+  const inputWidth = hasTranscript ? width : homeWidth;
   const overlayWidth = hasTranscript ? Math.max(20, width - 2) : homeWidth;
   const now = Date.now();
   const liveId = active ? allEntries[allEntries.length - 1]?.id ?? null : null;
@@ -1220,12 +1226,24 @@ export function RealApp({
   const steeringLines = steeringPreviewLines(steeringNotices, theme);
   const paletteSpecs = paletteMatches(editor.input.text);
   const candidates = mentionCandidates;
+  const inputHeight = inputBarHeight(inputWidth, editor.input, expandedPastes);
+  const idleFooterRows = 2;
+  const activeBelowRows = (active ? 1 : 0) + (updateNotice && !active ? 1 : 0) + 2;
+  const aboveMiscRows = steeringLines.length + queuePreview.length + (toast ? 1 : 0);
+  const popupSpace = hasTranscript
+    ? Math.max(0, height - inputHeight - activeBelowRows - aboveMiscRows)
+    : Math.max(0, height - inputHeight - idleFooterRows);
 
-  let overlay: React.ReactNode = null;
-  let overlayRows = 0;
+  let modalOverlay: React.ReactNode = null;
+  let modalRows = 0;
+  let anchoredOverlay: React.ReactNode = null;
+  let anchoredRows = 0;
+  let anchoredPlacement: 'above' | 'below' = 'above';
+  let anchoredMaxRows = 8;
+
   if (state.pendingApproval && !autoApprove) {
-    overlayRows = overlayHeight('approval', 0) + 1;
-    overlay = (
+    modalRows = overlayHeight('approval', 0) + 1;
+    modalOverlay = (
       <ApprovalPanel
         request={state.pendingApproval}
         selectedIndex={approvalSelection}
@@ -1234,8 +1252,8 @@ export function RealApp({
       />
     );
   } else if (picker) {
-    overlayRows = overlayHeight('picker', picker.sessions.length) + 1;
-    overlay = (
+    modalRows = overlayHeight('picker', picker.sessions.length) + 1;
+    modalOverlay = (
       <SessionPicker
         sessions={picker.sessions}
         selectedIndex={picker.selected}
@@ -1244,8 +1262,8 @@ export function RealApp({
       />
     );
   } else if (confirmLogout) {
-    overlayRows = overlayHeight('logout', 0) + 1;
-    overlay = (
+    modalRows = overlayHeight('logout', 0) + 1;
+    modalOverlay = (
       <box
         flexDirection="column"
         width={overlayWidth}
@@ -1264,28 +1282,50 @@ export function RealApp({
       </box>
     );
   } else if (showPalette) {
-    overlayRows = overlayHeight('palette', paletteSpecs.length) + 1;
-    overlay = (
+    const desiredHeight = paletteOverlayHeight(paletteSpecs.length);
+    if (popupSpace >= desiredHeight) {
+      anchoredPlacement = 'above';
+      anchoredMaxRows = 8;
+      anchoredRows = desiredHeight;
+    } else {
+      anchoredPlacement = 'below';
+      anchoredMaxRows = Math.max(1, Math.min(8, popupSpace - 2));
+      anchoredRows = paletteOverlayHeight(paletteSpecs.length, anchoredMaxRows);
+    }
+    anchoredOverlay = (
       <CommandPalette
         query={editor.input.text}
         selectedIndex={paletteSelection}
-        width={overlayWidth}
+        width={inputWidth}
         theme={theme}
         matches={paletteSpecs}
+        maxRows={anchoredMaxRows}
       />
     );
   } else if (showMention) {
-    overlayRows = overlayHeight('mention', candidates.length) + 1;
-    overlay = (
+    const desiredHeight = mentionOverlayHeight(candidates.length);
+    if (popupSpace >= desiredHeight) {
+      anchoredPlacement = 'above';
+      anchoredMaxRows = 8;
+      anchoredRows = desiredHeight;
+    } else {
+      anchoredPlacement = 'below';
+      anchoredMaxRows = Math.max(1, Math.min(8, popupSpace - 2));
+      anchoredRows = mentionOverlayHeight(candidates.length, anchoredMaxRows);
+    }
+    anchoredOverlay = (
       <MentionPopup
         candidates={candidates}
         selectedIndex={mentionSelection}
-        width={overlayWidth}
+        width={inputWidth}
         theme={theme}
         query={mentionQuery?.query ?? ''}
+        maxRows={anchoredMaxRows}
       />
     );
   }
+
+  const inputFocused = !modalOverlay && !anchoredOverlay;
 
   const queueView =
     queuePreview.length > 0 ? (
@@ -1334,17 +1374,10 @@ export function RealApp({
     ) : null;
 
   if (!hasTranscript) {
-    const inputRows = homeWidth >= 40 ? 3 : 1;
-    const footerChromeRows =
-      2 +
-      (overlay ? overlayRows + 1 : 0) +
-      steeringLines.length +
-      queuePreview.length +
-      todoPanelRows +
-      (toastView ? 1 : 0) +
-      (noticeView ? 1 : 0);
-    const heroHeight = Math.max(1, height - footerChromeRows);
-    const launchAvailableHeight = Math.max(1, heroHeight - inputRows);
+    const launchAvailableHeight = Math.max(
+      1,
+      height - inputHeight - idleFooterRows - todoPanelRows - anchoredRows - modalRows - aboveMiscRows,
+    );
     return (
       <box
         flexDirection="column"
@@ -1374,30 +1407,52 @@ export function RealApp({
               env={environment}
               cursor={mascotMouse.cursor}
             />
-            <box width="100%" alignItems="center">
-              <InputBar
+            {modalOverlay ? (
+              <box width={homeWidth} flexShrink={0} marginBottom={1}>
+                {modalOverlay}
+              </box>
+            ) : null}
+            {anchoredOverlay && anchoredPlacement === 'above' ? (
+              <box width={homeWidth} flexShrink={0}>
+                {anchoredOverlay}
+              </box>
+            ) : null}
+            <InputBar
+              width={homeWidth}
+              theme={theme}
+              input={editor.input}
+              home
+              expandedPastes={expandedPastes}
+              focused={inputFocused}
+            />
+            {anchoredOverlay && anchoredPlacement === 'below' ? (
+              <box width={homeWidth} flexShrink={0}>
+                {anchoredOverlay}
+              </box>
+            ) : null}
+            {steeringView}
+            {queueView}
+            <TodoPanel todos={todos} width={homeWidth} theme={theme} maxItems={todoMaxItems} />
+            {toastView}
+            {noticeView}
+            <box width={homeWidth} flexDirection="column" flexShrink={0}>
+              <StatusBar
                 width={homeWidth}
                 theme={theme}
-                input={editor.input}
-                home
-                expandedPastes={expandedPastes}
+                agent={state}
+                autoApprove={autoApprove}
+                compact
+              />
+              <HintsRow
+                width={homeWidth}
+                theme={theme}
+                agent={state}
+                hasDraft={editor.input.text.length > 0}
+                escArmed={escArmed}
+                ctrlCArmed={ctrlCArmed}
               />
             </box>
           </box>
-        </box>
-        <box width="100%" flexDirection="column" flexShrink={0}>
-          {overlay ? (
-            <box width="100%" alignItems="center" marginBottom={1}>
-              {overlay}
-            </box>
-          ) : null}
-          {steeringView}
-          {queueView}
-          <TodoPanel todos={todos} width={width} theme={theme} maxItems={todoMaxItems} />
-          {toastView}
-          {noticeView}
-          <StatusBar width={width} theme={theme} agent={state} autoApprove={autoApprove} />
-          <HintsRow width={width} theme={theme} agent={state} hasDraft={editor.input.text.length > 0} escArmed={escArmed} ctrlCArmed={ctrlCArmed} />
         </box>
       </box>
     );
@@ -1453,15 +1508,32 @@ export function RealApp({
         </scrollbox>
       </box>
       <box width="100%" flexDirection="column" flexShrink={0}>
-        {overlay ? (
+        {modalOverlay ? (
           <box width="100%" paddingX={1} marginBottom={1}>
-            {overlay}
+            {modalOverlay}
           </box>
         ) : null}
         {steeringView}
         {queueView}
         <TodoPanel todos={todos} width={width} theme={theme} maxItems={todoMaxItems} />
         {toastView}
+        {anchoredOverlay && anchoredPlacement === 'above' ? (
+          <box width="100%" flexShrink={0}>
+            {anchoredOverlay}
+          </box>
+        ) : null}
+        <InputBar
+          width={width}
+          theme={theme}
+          input={editor.input}
+          expandedPastes={expandedPastes}
+          focused={inputFocused}
+        />
+        {anchoredOverlay && anchoredPlacement === 'below' ? (
+          <box width="100%" flexShrink={0}>
+            {anchoredOverlay}
+          </box>
+        ) : null}
         <ActivityBar
           width={width}
           theme={theme}
@@ -1473,7 +1545,6 @@ export function RealApp({
           escArmed={escArmed}
         />
         {noticeView}
-        <InputBar width={width} theme={theme} input={editor.input} expandedPastes={expandedPastes} />
         <StatusBar width={width} theme={theme} agent={state} autoApprove={autoApprove} />
         <HintsRow width={width} theme={theme} agent={state} hasDraft={editor.input.text.length > 0} escArmed={escArmed} ctrlCArmed={ctrlCArmed} />
       </box>
