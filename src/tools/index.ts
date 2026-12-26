@@ -10,6 +10,7 @@ import { grepTool } from './impl/grep.js';
 import { listFilesTool } from './impl/list_files.js';
 import { readFileTool } from './impl/read_file.js';
 import { runCommandTool } from './impl/run_command.js';
+import { todoReadTool, todoWriteTool } from './impl/todo.js';
 import { writeFileTool } from './impl/write_file.js';
 
 export const ALL_TOOLS: Tool[] = [
@@ -19,4 +20,6 @@ export const ALL_TOOLS: Tool[] = [
   writeFileTool,
   editFileTool,
   runCommandTool,
+  todoWriteTool,
+  todoReadTool,
 ];

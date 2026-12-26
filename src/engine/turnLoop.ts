@@ -12,11 +12,16 @@ import {
 import { readEnv } from '../config/env.js';
 import { resolveCredits } from '../core/credits.js';
 import type { ApiClient, Approver, ToolExecutor } from '../core/interfaces.js';
+import {
+  hasUnfinishedTodos,
+  todoReminderText,
+} from '../core/todo.js';
 import type {
   FinishReason,
   JsonValue,
   Message,
   ServerEvent,
+  TodoAccess,
   ToolCall,
   ToolResult,
   Usage,
@@ -44,6 +49,12 @@ export interface RunTurnOptions {
   maxToolRounds?: number;
   /** Mid-turn steering: drain queued user messages and cancel the in-flight model stream. */
   steering?: SteeringHooks;
+  /** Session-scoped todo access passed through to tool execution. */
+  todos?: TodoAccess;
+  /** Inject a bounded reminder when a turn ends with unfinished todos and no update. */
+  remindUnfinishedTodos?: boolean;
+  /** Maximum reminder injections per turn (default 1, 0 disables). */
+  todoReminderLimit?: number;
 }
 
 export interface SteeringHooks {
@@ -79,6 +90,10 @@ export interface RunTurnCallbacks {
 
 export async function runTurn(options: RunTurnOptions, callbacks: RunTurnCallbacks = {}): Promise<void> {
   const maxRounds = options.maxToolRounds ?? readEnv().maxToolRounds ?? 0;
+  const reminderLimit =
+    options.todoReminderLimit ?? (options.remindUnfinishedTodos === false ? 0 : options.todos ? 1 : 0);
+  let remindersUsed = 0;
+  let todosUpdatedThisTurn = false;
   let round = 0;
 
   const drainSteers = (): string[] => {
@@ -205,6 +220,7 @@ export async function runTurn(options: RunTurnOptions, callbacks: RunTurnCallbac
 
       if (calls.length > 0) {
         await executeToolBatch(options, calls, callbacks);
+        if (calls.some((call) => call.name === 'todowrite')) todosUpdatedThisTurn = true;
       }
       callbacks.onRoundRestart?.();
       continue;
@@ -220,6 +236,19 @@ export async function runTurn(options: RunTurnOptions, callbacks: RunTurnCallbac
     if (drainSteers().length > 0) {
       callbacks.onRoundRestart?.();
       continue;
+    }
+    if (
+      options.todos &&
+      !todosUpdatedThisTurn &&
+      remindersUsed < reminderLimit
+    ) {
+      const currentTodos = options.todos.read();
+      if (hasUnfinishedTodos(currentTodos)) {
+        remindersUsed += 1;
+        options.messages.push({ role: 'user', content: todoReminderText(currentTodos) });
+        callbacks.onRoundRestart?.();
+        continue;
+      }
     }
     return;
   }
@@ -376,7 +405,12 @@ async function executeApproved(
   call: ToolCall,
   options: RunTurnOptions,
 ): Promise<ToolResult> {
-  return tools.execute(call, { cwd: options.cwd, signal: options.signal });
+  return tools.execute(call, {
+    cwd: options.cwd,
+    signal: options.signal,
+    sessionId: options.sessionId,
+    ...(options.todos ? { todos: options.todos } : {}),
+  });
 }
 
 async function resolvePathKey(

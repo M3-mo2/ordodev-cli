@@ -56,6 +56,9 @@ describe('OpenTUI PTY/tmux e2e', () => {
         'chat-40x20.txt',
         'resize-120x40.txt',
         'resize-40x20.txt',
+        'todo-80x24.txt',
+        'todo-live-80x24.txt',
+        'todo-120x40.txt',
         'welcome-80x24.txt',
         'after-quit.txt',
       ];
@@ -114,7 +117,7 @@ describe('OpenTUI PTY/tmux e2e', () => {
       expect(copyFrame).toMatch(/Copied [0-9]+ chars|Clipboard unavailable/);
       for (const file of ['approval-80x24.txt', 'chat-80x24.txt', 'auto-approve-80x24.txt', 'expand-collapsed-80x24.txt']) {
         const frame = readFileSync(join(out, file), 'utf8');
-        expect(frame, file).not.toMatch(/run_command|read_file|write_file|edit_file|list_files|\bgrep\b/);
+        expect(frame, file).not.toMatch(/run_command|read_file|write_file|edit_file|list_files|todowrite|todoread|\bgrep\b/);
       }
       expect(readFileSync(join(out, 'after-cli-exit.txt'), 'utf8')).not.toContain('ExperimentalWarning: FFI');
       expect(readFileSync(join(out, 'approval-80x24.txt'), 'utf8')).toContain('Yes, proceed (y)');
@@ -128,6 +131,24 @@ describe('OpenTUI PTY/tmux e2e', () => {
       expect(afterUsage).not.toContain('Usage');
       expect(afterUsage).not.toContain('Balance   18.50');
       expect(readFileSync(join(out, 'after-quit.txt'), 'utf8')).toContain('RESTORED:0');
+      const todoFrame = readFileSync(join(out, 'todo-80x24.txt'), 'utf8');
+      expect(todoFrame).toContain('Tasks');
+      expect(todoFrame).toContain('[✓]');
+      expect(todoFrame).toContain('[•]');
+      expect(todoFrame).toContain('[ ]');
+      expect(todoFrame).toContain('[-]');
+      expect(todoFrame).toContain('Design todo schema');
+      expect(todoFrame).toContain('Write tests');
+      expect(todoFrame).not.toMatch(/todowrite|todoread/);
+      const todoLive = readFileSync(join(out, 'todo-live-80x24.txt'), 'utf8');
+      expect(todoLive).toContain('Tasks');
+      expect(todoLive).toContain('Write tests');
+      expect(todoLive).toContain('2/4 completed');
+      expect(todoLive).not.toMatch(/todowrite|todoread/);
+      const todoWide = readFileSync(join(out, 'todo-120x40.txt'), 'utf8');
+      expect(todoWide).toContain('Tasks');
+      expect(todoWide).toContain('Design todo schema');
+      expect(todoWide).not.toMatch(/todowrite|todoread/);
     } finally {
       rmSync(out, { recursive: true, force: true });
     }

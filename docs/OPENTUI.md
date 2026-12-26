@@ -1,4 +1,4 @@
-# OrdoDev OpenTUI UI (v0.20.2, desktop beta)
+# OrdoDev OpenTUI UI (v0.20.3, desktop beta)
 
 `ordo` ships two interactive UIs sharing the same headless controller, daemon client,
 command dispatcher, history store, session store, transcript renderer and theme tokens:
@@ -127,6 +127,17 @@ Entry point: `opentui/src/entry.tsx` (`runOpenTuiApp`, `runOpenTuiWelcome`) ->
   approval panel keeps `$ <command>`/`Target: <path>` but uses the friendly label in generic
   prompts; running/error rows, `full output saved …` result text, notices and error cards humanize
   any internal ids.
+- **Todo panel (v0.20.3):** `todowrite`/`todoread` map to the friendly `Tasks` label and a pinned
+  compact `TodoPanel` sits above the input bar in chat and home views (`opentui/src/components/
+  TodoPanel.tsx`). It shows the OpenCode-style `Tasks` header with progress counts, status glyphs
+  `[✓] [•] [ ] [-]` (warning colour for `in_progress`, muted pending/completed, struck/faint
+  cancelled), RTL/Arabic shaping via the shared bidi layout, height-aware item limits, and
+  click-to-collapse for lists longer than 2 with `(N remaining)`. It updates live from
+  `AgentState.todos` while `todowrite` runs and survives resize (80×24, 120×40 and narrow). The
+  transcript tool row is `✓ Tasks <summary>` with up to 4 items and `▸ N more tasks` / `▾ hide`
+  expansion (Ctrl+O or click, same as other tool rows); internal ids never appear. Captured frames:
+  `docs/opentui-frames/todo-80x24.txt`, `todo-live-80x24.txt`, `todo-120x40.txt`. The Ink fallback
+  renders the same panel/row via `src/ui/components/TodoPanel.tsx` and `renderTodoPanelLines()`.
 - **Auto-approve mode (v0.20.2):** `/auto [on|off]` (palette entry `auto [on|off] — auto-approve
   tool calls`) toggles auto-approval and persists `autoApprove: "on"|"off"` in
   `~/.ordodev/config.json`; `ORDODEV_AUTO_APPROVE=1` (or `true`/`on`/`yes`) enables it for a run

@@ -44,8 +44,16 @@ function initialState() {
     transcript: [],
     pendingApproval: null,
     error: null,
+    todos: [],
   };
 }
+
+const TODO_PLAN = [
+  { content: 'Design todo schema', status: 'completed' },
+  { content: 'Render live todo panel', status: 'in_progress' },
+  { content: 'Write tests', status: 'pending' },
+  { content: 'راجع الخطة العربية', status: 'cancelled' },
+];
 
 class FakeController {
   constructor() {
@@ -93,6 +101,45 @@ class FakeController {
       return;
     }
     if (text.trim() === '/usage' || text.trim() === '/help') return;
+    if (text.toLowerCase().includes('todo')) {
+      this.emit({ status: 'streaming', error: null });
+      const todoId = `t-todo-${this.entrySeq}`;
+      this.append({
+        id: todoId,
+        kind: 'tool',
+        text: '',
+        tool: { name: 'todowrite', arguments: { todos: TODO_PLAN }, status: 'running' },
+      });
+      this.emit({ todos: TODO_PLAN });
+      await sleep(140 / speed);
+      const updated = [
+        { content: 'Design todo schema', status: 'completed' },
+        { content: 'Render live todo panel', status: 'completed' },
+        { content: 'Write tests', status: 'in_progress' },
+        { content: 'راجع الخطة العربية', status: 'cancelled' },
+      ];
+      this.updateEntry(todoId, {
+        tool: {
+          ...this.state.transcript.find((entry) => entry.id === todoId).tool,
+          arguments: { todos: updated },
+          status: 'done',
+          result: 'ok: Todos updated: 2/4 completed, 1 in progress, 1 cancelled. In progress: "Write tests"',
+        },
+      });
+      this.emit({ todos: updated });
+      await sleep(100 / speed);
+      const assistantId = `a-${this.entrySeq}`;
+      this.append({ id: assistantId, kind: 'assistant', text: '' });
+      await this.stream(
+        assistantId,
+        'assistant',
+        'تم تحديث قائمة المهام: اكتملت خطوتان والمهمة التالية قيد التنفيذ.',
+        3,
+        14,
+      );
+      this.emit({ status: 'idle', lastPromptTokens: 1400, lastCompletionTokens: 120 });
+      return;
+    }
     this.emit({ status: 'streaming', error: null });
     const reasoningId = `r-${this.entrySeq}`;
     this.append({ id: reasoningId, kind: 'reasoning', text: '' });
@@ -236,6 +283,26 @@ if (process.env.FAKE_PREFILL === '1') {
     transcript: [
       { id: 'u-pre', kind: 'user', text: 'اعمل ملف hello.py واختبره' },
       { id: 'a-pre', kind: 'assistant', text: 'تم إنشاء الملف بنجاح.\n\n| الملف | الحالة |\n| --- | --- |\n| hello.py | ✓ |\n\n```python\nprint("مرحباً")\n```' },
+    ],
+  });
+}
+if (process.env.FAKE_TODO_PREFILL === '1') {
+  controller.emit({
+    todos: TODO_PLAN,
+    transcript: [
+      { id: 'u-todo-pre', kind: 'user', text: 'رتّب خطة العمل' },
+      {
+        id: 't-todo-pre',
+        kind: 'tool',
+        text: '',
+        tool: {
+          name: 'todowrite',
+          arguments: { todos: TODO_PLAN },
+          status: 'done',
+          result: 'ok: Todos updated: 1/4 completed, 1 in progress, 1 pending, 1 cancelled. In progress: "Render live todo panel"',
+        },
+      },
+      { id: 'a-todo-pre', kind: 'assistant', text: 'تم تحديث قائمة المهام.' },
     ],
   });
 }

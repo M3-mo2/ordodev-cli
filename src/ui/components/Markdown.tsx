@@ -59,6 +59,7 @@ function renderGraphemes(line: readonly StyledGrapheme[], theme: Theme) {
       bold={grapheme.style.bold}
       italic={grapheme.style.italic}
       inverse={grapheme.style.inverse}
+      strikethrough={grapheme.style.strike}
     >
       {grapheme.text}
     </Text>
@@ -142,6 +143,7 @@ function Block({ block, theme, width }: { block: MarkdownBlock; theme: Theme; wi
                 bold={segment.bold}
                 italic={segment.italic}
                 inverse={segment.inverse}
+                strikethrough={segment.strike}
               >
                 {segment.text}
               </Text>

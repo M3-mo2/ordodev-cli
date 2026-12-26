@@ -70,9 +70,11 @@ import { CommandPalette } from './components/CommandPalette.js';
 import { MentionPopup } from './components/MentionPopup.js';
 import { ApprovalPanel } from './components/ApprovalPanel.js';
 import { SessionPicker } from './components/SessionPicker.js';
+import { TodoPanel } from './components/TodoPanel.js';
 import { StyledLines } from './Segments.js';
 import { parseAutoApproveFlag } from '../../src/config/config.js';
 import { toolDisplayLabel } from '../../src/ui/toolFormat.js';
+import { renderTodoPanelLines } from '../../src/ui/entryLines.js';
 import { useMascotCursor } from './hooks/useMascotCursor.js';
 
 export type OpenTuiOutcome = { type: 'quit' } | { type: 'resume'; record: SessionRecord };
@@ -1225,6 +1227,14 @@ export function RealApp({
 
   const homeWidth = Math.min(Math.max(20, width), HOME_VIEW_MAX_WIDTH);
   const contentWidth = Math.max(8, width - 2);
+  const todos = state.todos ?? [];
+  const todoMaxItems = height < 16 ? 2 : height < 24 ? 3 : height < 32 ? 4 : 5;
+  const todoPanelRows =
+    todos.length > 0
+      ? renderTodoPanelLines(todos, Math.max(8, homeWidth - 2), theme, {
+          maxItems: todoMaxItems,
+        }).length
+      : 0;
   const hasTranscript = allEntries.length > 0 || active;
   const overlayWidth = hasTranscript ? Math.max(20, width - 2) : homeWidth;
   const now = Date.now();
@@ -1353,6 +1363,7 @@ export function RealApp({
       (overlay ? overlayRows + 1 : 0) +
       steeringLines.length +
       queuePreview.length +
+      todoPanelRows +
       (toastView ? 1 : 0) +
       (noticeView ? 1 : 0);
     const heroHeight = Math.max(1, height - footerChromeRows);
@@ -1405,6 +1416,7 @@ export function RealApp({
           ) : null}
           {steeringView}
           {queueView}
+          <TodoPanel todos={todos} width={width} theme={theme} maxItems={todoMaxItems} />
           {toastView}
           {noticeView}
           <StatusBar width={width} theme={theme} agent={state} autoApprove={autoApprove} />
@@ -1471,6 +1483,7 @@ export function RealApp({
         ) : null}
         {steeringView}
         {queueView}
+        <TodoPanel todos={todos} width={width} theme={theme} maxItems={todoMaxItems} />
         {toastView}
         <ActivityBar
           width={width}
