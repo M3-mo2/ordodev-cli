@@ -43,7 +43,7 @@ import { createMentionResolver, listMentionCandidates } from '../../src/ui/menti
 import type { MentionCandidate } from '../../src/ui/mentions.js';
 import { displayWidth } from '../../src/ui/width.js';
 import { reduceLocalOutput } from '../../src/ui/localOutput.js';
-import { clipboardToastText, copyToClipboard } from '../../src/ui/clipboard.js';
+import { buildOsc52Sequence } from '../../src/ui/clipboard.js';
 import {
   CTRL_C_QUIT_WINDOW_MS,
   DoublePressGate,
@@ -83,6 +83,7 @@ import { parseAutoApproveFlag } from '../../src/config/config.js';
 import { toolDisplayLabel } from '../../src/ui/toolFormat.js';
 import { renderTodoPanelLines } from '../../src/ui/entryLines.js';
 import { useMascotCursor } from './hooks/useMascotCursor.js';
+import { copyTextToSystemClipboard, createSelectionCopyHandler, type SelectionLike } from './selectionCopy.js';
 
 export type OpenTuiOutcome = { type: 'quit' } | { type: 'resume'; record: SessionRecord };
 
@@ -130,6 +131,13 @@ export function RealApp({
   useEffect(() => {
     if (renderer.isDestroyed) return;
     renderer.setCursorStyle({ style: 'line', blinking: true });
+  }, [renderer]);
+  const clearSelection = useCallback(() => {
+    try {
+      renderer.clearSelection?.();
+    } catch {
+      // Selection clearing must never break keyboard input.
+    }
   }, [renderer]);
   const state = useAgentState(controller, { throttleMs: 20 });
   const stateRef = useRef(state);
@@ -258,6 +266,20 @@ export function RealApp({
     [mergedEntries, localOutput],
   );
 
+  const outputSignature = useMemo(
+    () => allEntries.map((entry) => entry.id).join('\u0000'),
+    [allEntries],
+  );
+  const lastOutputSignatureRef = useRef(outputSignature);
+
+  useEffect(() => {
+    if (lastOutputSignatureRef.current === outputSignature) return;
+    lastOutputSignatureRef.current = outputSignature;
+    const activeSelection = renderer.getSelection?.();
+    if (activeSelection?.isDragging) return;
+    clearSelection();
+  }, [clearSelection, outputSignature, renderer]);
+
   const clearLocalOutput = useCallback((event: 'submit' | 'stream-start' | 'reset') => {
     setLocalOutput((current) => reduceLocalOutput(current, { type: event }));
   }, []);
@@ -377,29 +399,45 @@ export function RealApp({
   }, [autoApprove, controller, state.pendingApproval]);
 
   useEffect(() => {
-    const handler = (selection: {
-      getSelectedText?: () => string;
-      bounds?: { width: number; height: number };
-    }) => {
-      let text = '';
+    const copyOsc52 = (text: string): boolean => {
       try {
-        text = selection.getSelectedText?.() ?? '';
+        if (
+          (typeof renderer.isOsc52Supported !== 'function' || renderer.isOsc52Supported() !== false) &&
+          typeof renderer.copyToClipboardOSC52 === 'function' &&
+          renderer.copyToClipboardOSC52(text)
+        ) {
+          return true;
+        }
       } catch {
-        return;
+        // Fall through to the raw OSC 52 writer.
       }
-      if (!text.trim()) return;
-      if (selection.bounds && selection.bounds.width <= 1 && selection.bounds.height <= 1) return;
-      void copyToClipboard(text, {
-        env: environment,
-        platform: process.platform,
-        renderer,
-        write: (data) => process.stdout.write(data),
-      })
-        .then((result) => showToast(clipboardToastText(result)))
-        .catch(() => showToast('Clipboard unavailable'));
+      try {
+        process.stdout.write(buildOsc52Sequence(text, { tmux: Boolean(environment.TMUX) }));
+        return true;
+      } catch {
+        return false;
+      }
+    };
+    const { handleSelection, dispose } = createSelectionCopyHandler({
+      copyToClipboardOSC52: copyOsc52,
+      showToast: (message) => showToast(message),
+      copyTextToSystemClipboardImpl: (text, options) =>
+        copyTextToSystemClipboard(text, {
+          env: environment,
+          platform: process.platform,
+          signal: options?.signal,
+        }),
+    });
+    const handler = (selection: SelectionLike) => {
+      try {
+        handleSelection(selection);
+      } catch {
+        // Never crash on an empty or malformed selection.
+      }
     };
     renderer.on(CliRenderEvents.SELECTION, handler);
     return () => {
+      dispose();
       renderer.off(CliRenderEvents.SELECTION, handler);
     };
   }, [environment, renderer, showToast]);
@@ -903,6 +941,7 @@ export function RealApp({
   const handleKey = useCallback(
     (key: KeyEvent) => {
       const action = mapKey(key);
+      if (action?.type === 'escape') clearSelection();
       if (action?.type === 'quit') {
         quitNow();
         return;
@@ -1158,6 +1197,7 @@ export function RealApp({
       allEntries.length,
       applyEdit,
       clearLocalOutput,
+      clearSelection,
       applyMention,
       active,
       armEscOrInterrupt,
@@ -1273,10 +1313,10 @@ export function RealApp({
         borderColor={roleHex(theme, 'warning')}
         backgroundColor={roleHex(theme, 'dialogBg')}
       >
-        <text fg={roleHex(theme, 'warning')} attributes={1} height={1} wrapMode="none">
+        <text selectable={false} fg={roleHex(theme, 'warning')} attributes={1} height={1} wrapMode="none">
           Log out of Ordo? This revokes and deletes the saved token.
         </text>
-        <text fg={roleHex(theme, 'muted')} attributes={2} height={1} wrapMode="none">
+        <text selectable={false} fg={roleHex(theme, 'muted')} attributes={2} height={1} wrapMode="none">
           {theme.ascii ? '[y] yes | [n] cancel | Esc cancel' : '[y] yes · [n] cancel · Esc cancel'}
         </text>
       </box>
@@ -1335,6 +1375,7 @@ export function RealApp({
             key={index}
             height={1}
             wrapMode="none"
+            selectable={false}
             fg={line.kind === 'header' ? roleHex(theme, 'accent') : line.kind === 'item' ? roleHex(theme, 'assistant') : roleHex(theme, 'muted')}
             attributes={line.kind === 'item' ? 3 : line.kind === 'header' ? 1 : 2}
           >
@@ -1348,7 +1389,7 @@ export function RealApp({
     steeringLines.length > 0 ? (
       <box flexDirection="column" width="100%" paddingX={1} flexShrink={0}>
         {steeringLines.map((line, index) => (
-          <text key={index} height={1} wrapMode="none" fg={roleHex(theme, 'accent')} attributes={3}>
+          <text selectable={false} key={index} height={1} wrapMode="none" fg={roleHex(theme, 'accent')} attributes={3}>
             {line.text}
           </text>
         ))}
@@ -1358,7 +1399,7 @@ export function RealApp({
   const toastView =
     toast ? (
       <box width="100%" paddingX={1} flexShrink={0} height={1}>
-        <text fg={roleHex(theme, 'muted')} attributes={2} height={1} wrapMode="none">
+        <text selectable={false} fg={roleHex(theme, 'muted')} attributes={2} height={1} wrapMode="none">
           {toast}
         </text>
       </box>
@@ -1367,7 +1408,7 @@ export function RealApp({
   const noticeView =
     updateNotice && !active ? (
       <box width="100%" paddingX={1} flexShrink={0} height={1}>
-        <text fg={roleHex(theme, 'muted')} attributes={2} height={1} wrapMode="none">
+        <text selectable={false} fg={roleHex(theme, 'muted')} attributes={2} height={1} wrapMode="none">
           {updateNotice}
         </text>
       </box>

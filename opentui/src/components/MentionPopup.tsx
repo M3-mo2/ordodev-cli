@@ -40,7 +40,7 @@ export function MentionPopup({
         borderColor={borderColor}
         backgroundColor={role(theme, 'dialogBg')}
       >
-        <text fg={role(theme, 'muted')} attributes={3}>
+        <text selectable={false} fg={role(theme, 'muted')} attributes={3}>
           {query ? `no matching paths for @${query}` : 'no paths'}
         </text>
       </box>
@@ -84,7 +84,7 @@ export function MentionPopup({
             height={1}
             backgroundColor={isSelected ? selectionBg : undefined}
           >
-            <text height={1} wrapMode="none">
+            <text selectable={false} height={1} wrapMode="none">
               <span fg={accent} attributes={isSelected ? 1 : 0}>
                 {isSelected ? `${theme.glyphs.user} ` : '  '}
               </span>

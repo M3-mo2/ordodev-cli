@@ -4,7 +4,7 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['tests/opentui/**/*.test.ts', 'tests/opentui.*.test.ts'],
-    testTimeout: 120000,
-    hookTimeout: 120000,
+    testTimeout: 180000,
+    hookTimeout: 180000,
   },
 });

@@ -60,10 +60,10 @@ export function ApprovalPanel({
       borderColor={warning}
       backgroundColor={role(theme, 'dialogBg')}
     >
-      <text fg={warning} attributes={1} height={1} wrapMode="none">
+      <text selectable={false} fg={warning} attributes={1} height={1} wrapMode="none">
         {truncateDisplay(question, innerWidth, theme.glyphs.ellipsis)}
       </text>
-      <text
+      <text selectable={false}
         fg={isEdit ? role(theme, 'foreground') : muted}
         attributes={isEdit ? 0 : 2}
         height={1}
@@ -71,7 +71,7 @@ export function ApprovalPanel({
       >
         {truncateDisplay(subject, innerWidth, theme.glyphs.ellipsis)}
       </text>
-      <text height={1}> </text>
+      <text selectable={false} height={1}> </text>
       {APPROVAL_OPTIONS.map((decision, index) => {
         const isSelected = index === selected;
         const color =
@@ -86,7 +86,7 @@ export function ApprovalPanel({
             height={1}
             backgroundColor={isSelected ? selectionBg : undefined}
           >
-            <text height={1} wrapMode="none">
+            <text selectable={false} height={1} wrapMode="none">
               <span fg={isSelected ? accent : color} attributes={isSelected ? 1 : 0}>
                 {isSelected ? `${theme.glyphs.user} ` : '  '}
               </span>
@@ -100,8 +100,8 @@ export function ApprovalPanel({
           </box>
         );
       })}
-      <text height={1}> </text>
-      <text>
+      <text selectable={false} height={1}> </text>
+      <text selectable={false}>
         <span fg={muted} attributes={2}>
           Press{' '}
         </span>

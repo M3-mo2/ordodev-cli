@@ -24,7 +24,7 @@ describe('OpenTUI PTY/tmux e2e', () => {
         cwd: root,
         env: { ...process.env, CAPTURE_DIR: out },
         encoding: 'utf8',
-        timeout: 110000,
+        timeout: 180000,
       });
       expect(result).toContain('OpenTUI e2e passed');
       const expected = [
@@ -55,6 +55,15 @@ describe('OpenTUI PTY/tmux e2e', () => {
         'expand-ctrl-o-80x24.txt',
         'expand-clicked-80x24.txt',
         'copy-80x24.txt',
+        'selection-prefill-100x40.txt',
+        'selection-single-click-100x40.txt',
+        'selection-highlight.ans',
+        'selection-wrap-expected.txt',
+        'selection-arabic-expected.txt',
+        'selection-scrolled-80x24.txt',
+        'selection-resize-wrap-expected.txt',
+        'selection-clamp-expected.txt',
+        'selection-streaming-80x24.txt',
         'after-cli-exit.txt',
         'palette-80x24.txt',
         'palette-80x24.ans',
@@ -240,7 +249,12 @@ describe('OpenTUI PTY/tmux e2e', () => {
       expect(expandedByClick).toContain('▾ hide');
       const copyFrame = readFileSync(join(out, 'copy-80x24.txt'), 'utf8');
       expect(copyFrame).toContain('lines hidden');
-      expect(copyFrame).toMatch(/Copied [0-9]+ chars|Clipboard unavailable/);
+      expect(copyFrame).toMatch(/Copied to clipboard|Unable to copy selection/);
+      const wrapExpected = readFileSync(join(out, 'selection-wrap-expected.txt'), 'utf8');
+      expect(wrapExpected).toContain('SELECT_WRAP');
+      expect(wrapExpected).toContain('END_WRAP');
+      expect(wrapExpected).not.toMatch(/\n$/);
+      expect(readFileSync(join(out, 'selection-arabic-expected.txt'), 'utf8')).toContain('SELECT_ARABIC');
       for (const file of ['approval-80x24.txt', 'chat-80x24.txt', 'auto-approve-80x24.txt', 'expand-collapsed-80x24.txt']) {
         const frame = readFileSync(join(out, file), 'utf8');
         expect(frame, file).not.toMatch(/run_command|read_file|write_file|edit_file|list_files|todowrite|todoread|\bgrep\b/);

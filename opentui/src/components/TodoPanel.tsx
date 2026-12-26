@@ -34,7 +34,7 @@ export function TodoPanel({
           : undefined
       }
     >
-      <StyledLines lines={lines} theme={theme} selectable={!collapsible} />
+      <StyledLines lines={lines} theme={theme} selectable={false} />
     </box>
   );
 }

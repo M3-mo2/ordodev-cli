@@ -101,6 +101,21 @@ class FakeController {
       return;
     }
     if (text.trim() === '/usage' || text.trim() === '/help') return;
+    if (process.env.FAKE_SELECTION_STREAM === '1') {
+      this.emit({ status: 'streaming', error: null });
+      const streamId = `stream-${this.entrySeq}`;
+      this.append({ id: streamId, kind: 'assistant', text: '' });
+      await this.stream(
+        streamId,
+        'assistant',
+        'STREAM_SELECT_ALPHA streaming words stay selectable mid-turn STREAM_SELECT_OMEGA',
+        2,
+        90,
+      );
+      await sleep(400);
+      this.emit({ status: 'idle', lastPromptTokens: 1200, lastCompletionTokens: 40 });
+      return;
+    }
     if (text.toLowerCase().includes('todo')) {
       this.emit({ status: 'streaming', error: null });
       const todoId = `t-todo-${this.entrySeq}`;
@@ -303,6 +318,38 @@ if (process.env.FAKE_TODO_PREFILL === '1') {
         },
       },
       { id: 'a-todo-pre', kind: 'assistant', text: 'تم تحديث قائمة المهام.' },
+    ],
+  });
+}
+if (process.env.FAKE_SELECTION_PREFILL === '1') {
+  controller.emit({
+    transcript: [
+      { id: 'u-sel', kind: 'user', text: 'SELECT_USER_LINE' },
+      {
+        id: 'a-sel',
+        kind: 'assistant',
+        text: [
+          'SELECT_WRAP one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty END_WRAP',
+          '',
+          'SELECT_ARABIC_START عربي ✅ SELECT_ARABIC_END',
+          '',
+          '```ts',
+          'const SELECT_CODE = "SELECT_CODE_VALUE";',
+          '```',
+        ].join('\n'),
+      },
+    ],
+  });
+}
+if (process.env.FAKE_SELECTION_SCROLL === '1') {
+  controller.emit({
+    transcript: [
+      {
+        id: 'u-scroll',
+        kind: 'user',
+        text: Array.from({ length: 30 }, (_, index) => `SCROLL_LINE_${String(index + 1).padStart(2, '0')}`).join('\n'),
+      },
+      { id: 'a-scroll', kind: 'assistant', text: 'SELECT_SCROLL_TAIL' },
     ],
   });
 }

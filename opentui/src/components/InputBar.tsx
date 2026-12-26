@@ -114,10 +114,10 @@ export function InputBar({
     if (caretAtEnd) cells.push([caretSpan(`caret-${globalRow}`)]);
     return (
       <box key={globalRow} flexDirection="row" width={innerWidth + promptWidth} height={1}>
-        <text fg={globalRow === 0 ? accent : muted} attributes={globalRow === 0 ? TextAttributes.BOLD : 0} height={1} wrapMode="none">
+        <text selectable={false} fg={globalRow === 0 ? accent : muted} attributes={globalRow === 0 ? TextAttributes.BOLD : 0} height={1} wrapMode="none">
           {prefix}
         </text>
-        <text height={1} wrapMode="none">
+        <text selectable={false} height={1} wrapMode="none">
           {padLeft > 0 ? ' '.repeat(padLeft) : ''}
           {cells}
         </text>
@@ -128,10 +128,10 @@ export function InputBar({
   const rows =
     state.text === '' ? (
       <box flexDirection="row" width={innerWidth + promptWidth} height={1}>
-        <text fg={accent} attributes={TextAttributes.BOLD} height={1} wrapMode="none">
+        <text selectable={false} fg={accent} attributes={TextAttributes.BOLD} height={1} wrapMode="none">
           {promptText}
         </text>
-        <text height={1} wrapMode="none">
+        <text selectable={false} height={1} wrapMode="none">
           {caretSpan('caret-empty')}
           <span fg={placeholderColor}>
             {truncateDisplay(placeholder, Math.max(1, innerWidth - CARET_RESERVE), theme.glyphs.ellipsis)}
@@ -142,20 +142,20 @@ export function InputBar({
       <>
         {state.notice ? (
           <box flexDirection="row" width={innerWidth + promptWidth} height={1}>
-            <text fg={warning} height={1} wrapMode="none">
+            <text selectable={false} fg={warning} height={1} wrapMode="none">
               {continuation}
             </text>
-            <text fg={warning} height={1} wrapMode="none">
+            <text selectable={false} fg={warning} height={1} wrapMode="none">
               {truncateDisplay(state.notice, innerWidth, theme.glyphs.ellipsis)}
             </text>
           </box>
         ) : null}
         {layout.hiddenAbove > 0 && layout.hiddenBelow === 0 ? (
           <box flexDirection="row" width={innerWidth + promptWidth} height={1}>
-            <text fg={muted} height={1} wrapMode="none">
+            <text selectable={false} fg={muted} height={1} wrapMode="none">
               {continuation}
             </text>
-            <text fg={muted} attributes={TextAttributes.DIM} height={1} wrapMode="none">
+            <text selectable={false} fg={muted} attributes={TextAttributes.DIM} height={1} wrapMode="none">
               {overflowText}
             </text>
           </box>
@@ -163,20 +163,20 @@ export function InputBar({
         {visibleRows.map((row, offset) => renderRow(row, layout.visibleStart + offset))}
         {layout.hiddenBelow > 0 || (layout.hiddenAbove > 0 && layout.hiddenBelow > 0) ? (
           <box flexDirection="row" width={innerWidth + promptWidth} height={1}>
-            <text fg={muted} height={1} wrapMode="none">
+            <text selectable={false} fg={muted} height={1} wrapMode="none">
               {continuation}
             </text>
-            <text fg={muted} attributes={TextAttributes.DIM} height={1} wrapMode="none">
+            <text selectable={false} fg={muted} attributes={TextAttributes.DIM} height={1} wrapMode="none">
               {overflowText}
             </text>
           </box>
         ) : null}
         {expandedPastes && (state.pastes?.length ?? 0) > 0 ? (
           <box flexDirection="row" width={innerWidth + promptWidth} height={1}>
-            <text fg={role(theme, 'accentAlt')} height={1} wrapMode="none">
+            <text selectable={false} fg={role(theme, 'accentAlt')} height={1} wrapMode="none">
               {continuation}
             </text>
-            <text fg={role(theme, 'accentAlt')} attributes={TextAttributes.DIM | TextAttributes.ITALIC} height={1} wrapMode="none">
+            <text selectable={false} fg={role(theme, 'accentAlt')} attributes={TextAttributes.DIM | TextAttributes.ITALIC} height={1} wrapMode="none">
               {truncateDisplay(
                 `${state.pastes![0]!.text.split('\n').slice(0, 3).join(' ⏎ ')}${state.pastes![0]!.lines > 3 ? ' …' : ''}`,
                 innerWidth,

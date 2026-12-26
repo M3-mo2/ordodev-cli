@@ -136,7 +136,7 @@ export function WelcomeApp({ flow, reason, env, onCancel }: WelcomeAppProps) {
         <StyledLines lines={lines} theme={theme} textAlign="left" selectable={false} />
       </box>
       <box width="100%" paddingX={1} height={1} flexShrink={0}>
-        <text height={1} wrapMode="none" fg={role(theme, 'muted')} attributes={2}>
+        <text height={1} wrapMode="none" fg={role(theme, 'muted')} attributes={2} selectable={false}>
           {footerHint}
         </text>
       </box>
