@@ -34,6 +34,28 @@ describe('OpenTUI key routing and editor model', () => {
     expect(mapKey({ sequence: '\x1b' })).toBeNull();
   });
 
+  it('recognises Ctrl+C across raw bytes and Arabic keyboard layouts without breaking Arabic paste', () => {
+    expect(mapKey({ name: 'c', ctrl: true })).toEqual({ type: 'ctrl-c' });
+    expect(mapKey({ name: 'C', ctrl: true })).toEqual({ type: 'ctrl-c' });
+    expect(mapKey({ sequence: '\x03' })).toEqual({ type: 'ctrl-c' });
+    expect(mapKey({ sequence: '\x03', raw: '\x03', ctrl: true })).toEqual({ type: 'ctrl-c' });
+    expect(mapKey({ name: 'ؤ', ctrl: true })).toEqual({ type: 'ctrl-c' });
+    expect(mapKey({ name: 'ء', ctrl: true })).toEqual({ type: 'ctrl-c' });
+    expect(mapKey({ name: 'ج', ctrl: true, baseCode: 99 })).toEqual({ type: 'ctrl-c' });
+    expect(mapKey({ name: 'c', ctrl: true, sequence: 'c' })).toEqual({ type: 'ctrl-c' });
+    expect(mapKey({ name: 'c', ctrl: true, shift: true })).toBeNull();
+    expect(mapKey({ sequence: '\x03', shift: true })).toBeNull();
+    expect(mapKey({ sequence: 'مرحبا كيف الحال' })).toEqual({
+      type: 'text',
+      text: 'مرحبا كيف الحال',
+    });
+    expect(mapKey({ type: 'paste', text: 'مرحبا' } as never)).toBeNull();
+    let arabic = createEditor();
+    arabic = applyEditorAction(arabic, { type: 'text', text: 'مرحبا' });
+    arabic = applyEditorAction(arabic, { type: 'paste', text: ' كيف الحال' });
+    expect(arabic.input.text).toBe('مرحبا كيف الحال');
+  });
+
   it('supports multi-line editing, word ops, kill line, selection and undo/redo', () => {
     let ed = createEditor('hello world\nsecond line');
     ed = applyEditorAction(ed, { type: 'end' });

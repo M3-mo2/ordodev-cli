@@ -332,7 +332,7 @@ describe('Cline-inspired message rendering', () => {
     const runningLines = renderEntryLines(running, 80, vivid, { live: true, tick: 0 });
     expect(styledLinesText(runningLines)).toContain('Run');
     expect(styledLinesText(runningLines)).not.toContain('run_command');
-    expect(['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏']).toContain(styledLinesText(runningLines)[0]);
+    expect(['✻', '✽', '✶', '✢', '·']).toContain(styledLinesText(runningLines)[0]);
 
     const failed: TranscriptEntry = {
       id: 't3',

@@ -328,7 +328,7 @@ const dispatcher = new FakeDispatcher();
 const outcome = await runOpenTuiApp({
   controller,
   dispatcher,
-  version: '0.20.2',
+  version: '0.20.3',
   env: process.env,
 });
 process.stdout.write(`OUTCOME ${outcome.type}\n`);

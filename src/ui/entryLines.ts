@@ -3,11 +3,12 @@
 import { sanitizeModelText } from '../core/modelLabel.js';
 import { parseTodosLoose, todoMarker, todoProgressSummary, todosFromArguments } from '../core/todo.js';
 import type { TodoItem, TranscriptEntry } from '../core/types.js';
+import { isAutoApproveTraceEntry } from '../core/transcript.js';
 import { layoutStyledRuns, stripBidiMarks, hasRtl, type TextStyle } from './textLayout.js';
 import { buildDiff, diffLineBackground, diffLineColor, diffNumberWidth, formatDiffLine } from './diff.js';
 import { normalizeCodeLanguage, parseInline, parseMarkdown, tokenizeCode, tokenizeCodeLine, type InlineToken, type MarkdownBlock } from './markdown.js';
 import { renderContextLines } from './contextView.js';
-import { animatedEllipsis, formatElapsed, formatTokenCount, spinnerFrame } from './spinner.js';
+import { formatElapsed, formatTokenCount, spinnerFrame } from './spinner.js';
 import { ansiColorCode, shimmerSegments } from './gradient.js';
 import { colorName, roleColor, roleHex, type Theme } from './theme.js';
 import { formatToolSummary, humanizeToolNames, summarizeToolResult, toolDisplayLabel } from './toolFormat.js';
@@ -926,9 +927,7 @@ function renderReasoning(entry: TranscriptEntry, width: number, theme: Theme, op
     elapsed === undefined
       ? `${theme.glyphs.scrollUp}${tokenCount}`
       : `${formatElapsed(elapsed)}${theme.ascii ? ' | ' : ' · '}${theme.glyphs.scrollUp}${tokenCount}`;
-  const label = live
-    ? `Thinking${animatedEllipsis(options.tick ?? 0, theme.ascii)}`
-    : 'Thought';
+  const label = live ? `Thinking${theme.ascii ? '...' : '…'}` : 'Thought';
   const liveGlyph = spinnerFrame(options.tick ?? 0, theme.ascii);
   const headerSegments: StyledSegment[] = [
     segment(`${live ? liveGlyph : theme.glyphs.assistant} `, {
@@ -1008,7 +1007,7 @@ export function renderReasoningTicker(
           color: roleHex(theme, 'accent'),
           dim: true,
         }),
-        segment(`Thinking${animatedEllipsis(options.tick ?? 0, theme.ascii)}`, {
+        segment(`Thinking${theme.ascii ? '...' : '…'}`, {
           color: roleHex(theme, 'assistant'),
           dim: true,
         }),
@@ -2161,6 +2160,7 @@ function renderEntryLinesByKind(
     case 'error':
       return renderErrorEntry(entry.text, safeWidth, theme);
     case 'system':
+      if (isAutoApproveTraceEntry(entry)) return [];
       return renderSystemEntry(entry, safeWidth, theme);
     default: {
       const segments = [segment(entry.text)];

@@ -11,6 +11,7 @@ import {
   parseSlash,
   type SlashCommandSpec,
 } from '../../src/cli/slashCommands.js';
+import { isAutoApproveTraceEntry } from '../../src/core/transcript.js';
 import { splitGraphemes } from '../../src/ui/width.js';
 import {
   DEMO_APPROVAL_REQUEST,
@@ -173,6 +174,7 @@ export function createInitialState(): DemoState {
 }
 
 function appendEntry(state: DemoState, entry: TranscriptEntry): DemoState {
+  if (isAutoApproveTraceEntry(entry)) return state;
   return {
     ...state,
     agent: { ...state.agent, transcript: [...state.agent.transcript, entry] },
