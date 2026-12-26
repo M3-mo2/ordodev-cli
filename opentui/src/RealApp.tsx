@@ -70,6 +70,7 @@ import { MentionPopup } from './components/MentionPopup.js';
 import { ApprovalPanel } from './components/ApprovalPanel.js';
 import { SessionPicker } from './components/SessionPicker.js';
 import { StyledLines } from './Segments.js';
+import { useMascotCursor } from './hooks/useMascotCursor.js';
 
 export type OpenTuiOutcome = { type: 'quit' } | { type: 'resume'; record: SessionRecord };
 
@@ -111,6 +112,7 @@ export function RealApp({
     () => resolveTheme(environment, true, { theme: themeProp }),
     [environment, themeProp],
   );
+  const mascotMouse = useMascotCursor(true);
   const state = useAgentState(controller, { throttleMs: 20 });
   const stateRef = useRef(state);
   stateRef.current = state;
@@ -133,6 +135,7 @@ export function RealApp({
   const ctrlCTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [escArmed, setEscArmed] = useState(false);
   const escArmedAtRef = useRef(0);
+  const escArmedActionRef = useRef<'interrupt' | 'quit' | null>(null);
   const escTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [hiddenBefore, setHiddenBefore] = useState(0);
@@ -452,6 +455,7 @@ export function RealApp({
 
   const disarmEsc = useCallback(() => {
     escArmedAtRef.current = 0;
+    escArmedActionRef.current = null;
     if (escTimerRef.current !== null) {
       clearTimeout(escTimerRef.current);
       escTimerRef.current = null;
@@ -459,31 +463,45 @@ export function RealApp({
     setEscArmed(false);
   }, []);
 
-  // Esc interrupts a running turn only on a deliberate double press (within 1.5s):
-  // one Esc arms the window, the second cancels the stream / approval.
-  const armEscOrInterrupt = useCallback(() => {
-    const now = Date.now();
-    if (escArmedAtRef.current > 0 && now - escArmedAtRef.current <= 1500) {
-      disarmEsc();
-      controller.interrupt();
-      return;
-    }
-    escArmedAtRef.current = now;
-    setEscArmed(true);
-    if (escTimerRef.current !== null) clearTimeout(escTimerRef.current);
-    escTimerRef.current = setTimeout(() => {
-      escArmedAtRef.current = 0;
-      escTimerRef.current = null;
-      setEscArmed(false);
-    }, 1500);
-  }, [controller, disarmEsc]);
-
   const quitNow = useCallback(() => {
     disarmCtrlC();
     clearQueueWithNote();
     controller.quit();
     finish({ type: 'quit' });
   }, [clearQueueWithNote, controller, disarmCtrlC, finish]);
+
+  // A deliberate double press (within 1.5s) is required for both interrupting an
+  // active turn and quitting from an idle home screen: one Esc arms the window
+  // and shows a hint, the second performs the action.
+  const armEsc = useCallback(
+    (action: 'interrupt' | 'quit') => {
+      const now = Date.now();
+      if (
+        escArmedAtRef.current > 0 &&
+        now - escArmedAtRef.current <= 1500 &&
+        escArmedActionRef.current === action
+      ) {
+        disarmEsc();
+        if (action === 'interrupt') controller.interrupt();
+        else quitNow();
+        return;
+      }
+      escArmedAtRef.current = now;
+      escArmedActionRef.current = action;
+      setEscArmed(true);
+      if (escTimerRef.current !== null) clearTimeout(escTimerRef.current);
+      escTimerRef.current = setTimeout(() => {
+        escArmedAtRef.current = 0;
+        escArmedActionRef.current = null;
+        escTimerRef.current = null;
+        setEscArmed(false);
+      }, 1500);
+    },
+    [controller, disarmEsc, quitNow],
+  );
+
+  const armEscOrInterrupt = useCallback(() => armEsc('interrupt'), [armEsc]);
+  const armEscOrQuit = useCallback(() => armEsc('quit'), [armEsc]);
 
   const resetForSessionSwitch = useCallback(() => {
     clearLocalOutput('reset');
@@ -1020,7 +1038,7 @@ export function RealApp({
         }
         if (active) armEscOrInterrupt();
         else if (showPalette) setPaletteDismissed(true);
-        else if (editorRef.current.input.text === '') quitNow();
+        else if (editorRef.current.input.text === '') armEscOrQuit();
         return;
       }
 
@@ -1075,6 +1093,7 @@ export function RealApp({
       applyMention,
       active,
       armEscOrInterrupt,
+      armEscOrQuit,
       controller,
       disarmCtrlC,
       disarmEsc,
@@ -1236,19 +1255,53 @@ export function RealApp({
 
   if (!hasTranscript) {
     const inputRows = homeWidth >= 40 ? 3 : 1;
-    const launchHeight = Math.max(
-      1,
-      height -
-        (inputRows + 1 + 1) -
-        overlayRows -
-        steeringLines.length -
-        queuePreview.length -
-        (noticeView ? 1 : 0),
-    );
+    const footerChromeRows =
+      2 +
+      (overlay ? overlayRows + 1 : 0) +
+      steeringLines.length +
+      queuePreview.length +
+      (noticeView ? 1 : 0);
+    const heroHeight = Math.max(1, height - footerChromeRows);
+    const launchAvailableHeight = Math.max(1, heroHeight - inputRows);
     return (
-      <box flexDirection="column" width="100%" height="100%">
-        <box flexGrow={1} flexShrink={1} flexBasis={0} width="100%" minHeight={0} overflow="hidden">
-          <LaunchView width={homeWidth} height={launchHeight} theme={theme} version={version} agent={state} env={environment} />
+      <box
+        flexDirection="column"
+        width="100%"
+        height="100%"
+        onMouseMove={mascotMouse.onMouseMove}
+      >
+        <box
+          flexGrow={1}
+          flexShrink={1}
+          flexBasis={0}
+          width="100%"
+          minHeight={0}
+          alignItems="center"
+          justifyContent="center"
+          overflow="hidden"
+        >
+          <box flexDirection="column" alignItems="center" width="100%">
+            <LaunchView
+              width={homeWidth}
+              height={height}
+              terminalWidth={width}
+              availableHeight={launchAvailableHeight}
+              theme={theme}
+              version={version}
+              agent={state}
+              env={environment}
+              cursor={mascotMouse.cursor}
+            />
+            <box width="100%" alignItems="center">
+              <InputBar
+                width={homeWidth}
+                theme={theme}
+                input={editor.input}
+                home
+                expandedPastes={expandedPastes}
+              />
+            </box>
+          </box>
         </box>
         <box width="100%" flexDirection="column" flexShrink={0}>
           {overlay ? (
@@ -1259,15 +1312,6 @@ export function RealApp({
           {steeringView}
           {queueView}
           {noticeView}
-          <box width="100%" alignItems="center">
-            <InputBar
-              width={homeWidth}
-              theme={theme}
-              input={editor.input}
-              home
-              expandedPastes={expandedPastes}
-            />
-          </box>
           <StatusBar width={width} theme={theme} agent={state} />
           <HintsRow width={width} theme={theme} agent={state} hasDraft={editor.input.text.length > 0} escArmed={escArmed} />
         </box>

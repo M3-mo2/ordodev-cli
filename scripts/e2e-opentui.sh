@@ -75,6 +75,9 @@ wait_for "$S" "Welcome to OrdoDev"
 sleep 0.15
 capture "$S" "launch-80x24.txt"
 assert_contains "launch-80x24.txt" "What can I do for you?"
+assert_contains "launch-80x24.txt" "Welcome to OrdoDev"
+assert_contains "launch-80x24.txt" "▒"
+assert_contains "launch-80x24.txt" "? for shortcuts"
 tmux send-keys -t "$S" -l '/'
 wait_for "$S" "Show commands and keybindings"
 capture "$S" "palette-80x24.txt"
@@ -92,6 +95,29 @@ capture "$S" "mention-80x24.txt"
 assert_contains "mention-80x24.txt" "@src/"
 tmux send-keys -t "$S" C-c
 sleep 0.2
+
+# 1b) Launch frames at 120x40 and 40x20 (full robot + compact robot, pinned footer)
+S="e2e-launch120-$$"
+new_session "$S" 120 40 "ORDODEV_NO_ANIMATION=1 node tests/opentui/fakeApp.mjs"
+wait_for "$S" "Welcome to OrdoDev"
+sleep 0.15
+capture "$S" "launch-120x40.txt"
+assert_contains "launch-120x40.txt" "What can I do for you?"
+assert_contains "launch-120x40.txt" "Welcome to OrdoDev"
+tmux send-keys -t "$S" C-c
+sleep 0.1
+tmux kill-session -t "$S" 2>/dev/null || true
+
+S="e2e-launch40-$$"
+new_session "$S" 40 20 "ORDODEV_NO_ANIMATION=1 node tests/opentui/fakeApp.mjs"
+wait_for "$S" "Welcome to OrdoDev"
+sleep 0.15
+capture "$S" "launch-40x20.txt"
+assert_contains "launch-40x20.txt" "What can I do for you?"
+assert_contains "launch-40x20.txt" "? shortcuts"
+tmux send-keys -t "$S" C-c
+sleep 0.1
+tmux kill-session -t "$S" 2>/dev/null || true
 
 # 2) Arabic chat + tools + approval + final table/code at 80x24
 S="e2e-chat-$$"
@@ -144,6 +170,31 @@ assert_not_contains "after-usage-80x24.txt" "Balance   18.50"
 assert_not_contains "after-usage-80x24.txt" "Session   1200"
 tmux send-keys -t "$S" C-c
 sleep 0.4
+
+# 2c) Idle Esc is arm-only: single Esc shows hint, double Esc quits, expired window re-arms
+S="e2e-esc-$$"
+new_session "$S" 80 24 "node tests/opentui/fakeApp.mjs; code=\$?; sleep 0.2; echo ESC_EXIT:\$code; sleep 5"
+wait_for "$S" "Welcome to OrdoDev"
+sleep 0.15
+tmux send-keys -t "$S" Escape
+sleep 0.25
+capture "$S" "esc-once-80x24.txt"
+assert_contains "esc-once-80x24.txt" "esc again to quit"
+assert_not_contains "esc-once-80x24.txt" "ESC_EXIT:"
+sleep 1.7
+capture "$S" "esc-expired-80x24.txt"
+assert_contains "esc-expired-80x24.txt" "Welcome to OrdoDev"
+assert_not_contains "esc-expired-80x24.txt" "esc again to quit"
+tmux send-keys -t "$S" Escape
+sleep 0.25
+capture "$S" "esc-rearmed-80x24.txt"
+assert_contains "esc-rearmed-80x24.txt" "esc again to quit"
+assert_not_contains "esc-rearmed-80x24.txt" "ESC_EXIT:"
+tmux send-keys -t "$S" Escape
+wait_for "$S" "ESC_EXIT:0"
+capture "$S" "esc-twice-80x24.txt"
+assert_contains "esc-twice-80x24.txt" "ESC_EXIT:0"
+tmux kill-session -t "$S" 2>/dev/null || true
 
 # 3) Palette + chat at 40x20
 S="e2e-40-$$"
@@ -223,6 +274,9 @@ capture "$S" "chat-cli-80x24.txt"
 assert_contains "chat-cli-80x24.txt" "Hello from the Ordo mock server!"
 tmux send-keys -t "$S" C-c
 wait_for "$S" "CLI_EXIT:0" 300
+sleep 0.2
+capture "$S" "after-cli-exit.txt"
+assert_not_contains "after-cli-exit.txt" "ExperimentalWarning: FFI"
 tmux kill-session -t "$S" 2>/dev/null || true
 rm -rf "$HOME_DIR"
 kill "$MOCK_PID" 2>/dev/null || true

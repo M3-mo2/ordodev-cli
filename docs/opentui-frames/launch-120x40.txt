@@ -6,35 +6,35 @@
 
 
 
-
-                                                         ▄▄▄▄▄▄▄
-                                                      ▄▄█████████▄▄
-                                                    ▄██▓▓▓▓▓▓▓▓▓▓▓██▄
-                                                   ███▓▛▀▀▀▀▀▀▀▀▀▜▓███
-                                                   ███▓▌  ◉   ◉  ▐▓███
-                                                   ███▓▌   ▁▁▁   ▐▓███
-                                                   ███▓▙▄▄▄▄▄▄▄▄▄▟▓███
-                                                      ▀▀█████████▀▀
-
+                                               ▄▄            ▄▄
+                                               ▐██▌          ▐██▌
+                                               ▀▀▌  ▄▄▄▄▄▄  ▐▀▀
+                                               ▄▄████████████████▄▄
+                                               ▄██████████████████████▄
+                                               ███▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓███
+                                               ██▓▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▓██
+                                               ██▓▒▒▒▒██▒▒▒▒▒▒██▒▒▒▒▓██
+                                               ██▓▒▒▒▒██▒▒▒▒▒▒██▒▒▒▒▓██
+                                               ██▓▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▓██
+                                               ▀██████████████████████▀
 
                                                      ▰  OrdoDev  ▰
 
-                                         v0.20.0 · your terminal agent for Ordo
+                                         v0.20.1 · your terminal agent for Ordo
 
                                  Welcome to OrdoDev — ask anything, / commands, @ files
 
-                                   ● model Ordo   ● balance 18.50 cr   ● ctx 0 / 128k
-
-
-
-
-
-
-
-
-
+                                  ● model Ordo   ● balance 18.50 cr   ● ctx 1200 / 128k
                           ────────────────────────────────────────────────────────────────────
                            ›  What can I do for you?
                           ────────────────────────────────────────────────────────────────────
- Ordo · …/work/ordodev-otui-launch · 0 / 128k ctx · 0% used ▱▱▱▱ · 18.50 cr · sess cli-1a2b
- ? for shortcuts · / commands · Ctrl+T transcript
+
+
+
+
+
+
+
+
+ Ordo · …/work/ordodev-otui-home · 1.2k / 128k ctx · 1% used ▰▱▱▱ · 18.50 cr · sess cli-fake
+ ? for shortcuts · / commands · Ctrl+T transcript · esc ×2 to quit
