@@ -45,10 +45,13 @@ locales switch to ASCII glyphs. `ORDODEV_THEME=minimal` keeps the named
 | Token / role | Dark (default) | Light | Use |
 | --- | --- | --- | --- |
 | `accent` / act | `#79b8ff` | `#0f72cb` | prompt `›`, assistant `*`, focus accent |
+| `heading` / `link` | `#79b8ff` | `#0f72cb` | markdown headings/strong/list markers and links/URLs (accent alias) |
 | `plan` / `warning` | `#ffea7f` | `#867100` | plan accents, approvals, context bar warning |
 | `success` | `#99e89b` | `#116329` | done glyph, context bar ok |
 | `error` | `red` (ANSI named) | `#b42318` | errors, error tool glyph/card (Cline uses named `red` dark) |
 | `muted` / `description` | `gray` (ANSI named) | `gray` | secondary meta, hints |
+| `markdownMuted` | `#808080` | `#6e7781` | blockquotes, horizontal rules, dimmed markdown punctuation |
+| `markdownItalic` | `#dfca7d` | `#8250df` | italic markdown tokens |
 | `accentAlt` | `#d7a0e3` | `#8250df` | secondary accent, paste chips |
 | `selectionBg` / `selectionFg` | `#79b8ff` / `black` | `#79b8ff` / `black` | selected rows (inverse-ish highlight) |
 | `tableBorder` | `#abb2bf` | `#57606a` | neutral grid table borders |
@@ -96,7 +99,10 @@ block background emits truecolor `\x1b[48;2;30;32;30m`.
 | type | `#dfca7d` | `#953800` |
 | functionName | `#79b8ff` | `#8250df` |
 | variable | `#ee939b` | `#953800` |
-| string / markdownCode | `#99e89b` | `#0a3069` |
+| string | `#99e89b` | `#0a3069` |
+| markdownCode / inline code | `#99e89b` | `#116329` |
+| markdownMuted | `#808080` | `#6e7781` |
+| markdownItalic | `#dfca7d` | `#8250df` |
 | number | `#f0ad7f` | `#0550ae` |
 | comment | `#5c6370` | `#6e7781` |
 | punctuation | `#abb2bf` | `#57606a` |
@@ -104,6 +110,24 @@ block background emits truecolor `\x1b[48;2;30;32;30m`.
 | constant | `#f0ad7f` | `#0550ae` |
 | tag | `#ee939b` | `#116329` |
 | attribute | `#f0ad7f` | `#0550ae` |
+
+### Assistant markdown token styling
+
+Token-level inline runs replace per-block coloring (see [`TEXT-COLORS.md`](TEXT-COLORS.md)
+for Cline source paths/commit, full token→color table and before/after frame):
+
+| Markdown token | Role / color (dark → light) | Attributes |
+| --- | --- | --- |
+| heading H1–H6 | `heading` `#79b8ff` → `#0f72cb` | bold, `#` concealed |
+| bold (`**`) | `heading` `#79b8ff` → `#0f72cb` | bold |
+| italic (`*`) | `markdownItalic` `#dfca7d` → `#8250df` | italic |
+| strikethrough (`~~`) | `foreground` (terminal default → `#1a1a1a`) | strikethrough |
+| inline code (`` ` ``) | `codeInline` `#99e89b` → `#116329` | normal (no dim) |
+| link `[label](url)` / bare URL | `link` `#79b8ff` → `#0f72cb` | underline, clickable href |
+| list marker | `accent` `#79b8ff` → `#0f72cb` | normal |
+| blockquote marker / content | `codePunct` `#abb2bf` → `#57606a` / `markdownMuted` `#808080` → `#6e7781` | content italic |
+| horizontal rule | `markdownMuted` `#808080` → `#6e7781` | normal |
+| code keyword / comment | `codeKeyword` `#d7a0e3` → `#cf222e` / `codeComment` `#5c6370` → `#6e7781` | keyword bold, comment italic |
 
 Diff tokens: dark addedBg `#1a4d1a`, removedBg `#4d1a1a`, addedSign
 `#99e89b`, removedSign `#ef4444`, lineNumberFg `#888888`; light addedBg

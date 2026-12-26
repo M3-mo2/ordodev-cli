@@ -177,6 +177,9 @@ function lineFromSegments(segments: StyledSegment[]): StyledLine {
       previous.dim === item.dim &&
       previous.bold === item.bold &&
       previous.italic === item.italic &&
+      previous.underline === item.underline &&
+      previous.strikethrough === item.strikethrough &&
+      previous.href === item.href &&
       previous.inverse === item.inverse
     ) {
       previous.text += item.text;
@@ -272,6 +275,8 @@ function renderLineAnsi(line: StyledLine, theme: Theme): string {
     if (seg.bold) codes.push('1');
     if (seg.dim) codes.push('2');
     if (seg.italic) codes.push('3');
+    if (seg.underline) codes.push('4');
+    if (seg.strikethrough) codes.push('9');
     if (seg.inverse) codes.push('7');
     const named = seg.color ? colorName(theme, seg.color) : undefined;
     if (named) {
