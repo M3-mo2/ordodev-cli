@@ -72,7 +72,6 @@ import { ApprovalPanel } from './components/ApprovalPanel.js';
 import { SessionPicker } from './components/SessionPicker.js';
 import { StyledLines } from './Segments.js';
 import { parseAutoApproveFlag } from '../../src/config/config.js';
-import { toolDisplayLabel } from '../../src/ui/toolFormat.js';
 import { useMascotCursor } from './hooks/useMascotCursor.js';
 
 export type OpenTuiOutcome = { type: 'quit' } | { type: 'resume'; record: SessionRecord };
@@ -351,12 +350,6 @@ export function RealApp({
     const pending = state.pendingApproval;
     if (!pending || !autoApprove || autoApprovedIdsRef.current.has(pending.id)) return;
     autoApprovedIdsRef.current.add(pending.id);
-    const detail = pending.target ? ` ${pending.target}` : '';
-    setOptimisticEntries((current) => {
-      const id = `auto-approved-${pending.id}`;
-      if (current.some((entry) => entry.id === id)) return current;
-      return [...current, { id, kind: 'system', text: `Auto-approved · ${toolDisplayLabel(pending.tool)}${detail}` }];
-    });
     controller.approve(pending.id, 'once');
   }, [autoApprove, controller, state.pendingApproval]);
 
