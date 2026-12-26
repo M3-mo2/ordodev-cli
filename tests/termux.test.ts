@@ -68,10 +68,14 @@ describe('Termux environment compatibility', () => {
   it('keeps temp output files under $TMPDIR / $PREFIX/tmp and mode 600', async () => {
     const temp = await makeTempDir('ordodev-termux-');
     const previousTmp = process.env.TMPDIR;
+    const previousTmpFallback = process.env.TMP;
+    const previousTemp = process.env.TEMP;
     try {
       const termuxTmp = join(temp.dir, 'tmp');
       await nodeFs.mkdir(termuxTmp, { recursive: true });
       delete process.env.TMPDIR;
+      delete process.env.TMP;
+      delete process.env.TEMP;
       expect(
         resolveTempDir({ PREFIX: '/data/data/com.termux/files/usr' }, 'linux', () => false),
       ).toBe('/data/data/com.termux/files/usr/tmp');
@@ -99,6 +103,10 @@ describe('Termux environment compatibility', () => {
     } finally {
       if (previousTmp === undefined) delete process.env.TMPDIR;
       else process.env.TMPDIR = previousTmp;
+      if (previousTmpFallback === undefined) delete process.env.TMP;
+      else process.env.TMP = previousTmpFallback;
+      if (previousTemp === undefined) delete process.env.TEMP;
+      else process.env.TEMP = previousTemp;
       await temp.cleanup();
     }
   });

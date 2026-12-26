@@ -28,7 +28,12 @@ jobs:
       - name: Install dependencies
         run: npm ci
       - name: Typecheck
-        run: npx tsc --noEmit
+        run: |
+          npx tsc --noEmit
+          if [ "${{ matrix.node-version }}" = "26" ]; then
+            npx tsc --noEmit -p tests/opentui/tsconfig.json
+            npx tsc --noEmit -p opentui/tsconfig.json
+          fi
       - name: Test
         run: npm test
       - name: Build

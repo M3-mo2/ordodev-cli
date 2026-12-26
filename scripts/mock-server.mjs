@@ -252,8 +252,10 @@ if (isMain) {
   const server = createMockServer();
   const port = Number(process.env.MOCK_PORT || DEFAULT_PORT);
   server.listen(port, HOST, () => {
-    console.log(`Ordo mock server listening on http://${HOST}:${server.address().port}`);
-    console.log('Try: ORDODEV_API_BASE=http://' + HOST + ':' + server.address().port + ' node dist/main.js -p "hi"');
+    const address = server.address();
+    const actualPort = typeof address === 'object' && address ? address.port : port;
+    console.log(`Ordo mock server listening on http://${HOST}:${actualPort}`);
+    console.log('Try: ORDODEV_API_BASE=http://' + HOST + ':' + actualPort + ' node dist/main.js -p "hi"');
   });
   const shutdown = () => {
     server.close(() => process.exit(0));

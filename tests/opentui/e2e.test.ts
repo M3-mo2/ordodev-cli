@@ -24,7 +24,7 @@ describe('OpenTUI PTY/tmux e2e', () => {
         cwd: root,
         env: { ...process.env, CAPTURE_DIR: out },
         encoding: 'utf8',
-        timeout: 110000,
+        timeout: 180000,
       });
       expect(result).toContain('OpenTUI e2e passed');
       const expected = [

@@ -32,7 +32,7 @@
     "test": "vitest run",
     "audit:ui": "vitest run --config vitest.audit.config.ts",
     "test:watch": "vitest",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p opentui/tsconfig.json",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tests/opentui/tsconfig.json && tsc --noEmit -p opentui/tsconfig.json",
     "prepack": "npm run build",
     "release:check": "node scripts/release-check.mjs",
     "opentui:demo": "node opentui/scripts/run-demo.mjs",
