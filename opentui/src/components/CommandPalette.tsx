@@ -39,7 +39,7 @@ export function CommandPalette({
         borderColor={border}
         backgroundColor={role(theme, 'dialogBg')}
       >
-        <text fg={role(theme, 'muted')} attributes={3}>
+        <text selectable={false} fg={role(theme, 'muted')} attributes={3}>
           no matches
         </text>
       </box>
@@ -81,7 +81,7 @@ export function CommandPalette({
             height={1}
             backgroundColor={isSelected ? selectionBg : undefined}
           >
-            <text height={1} wrapMode="none">
+            <text selectable={false} height={1} wrapMode="none">
               <span
                 fg={isSelected ? accent : neutral}
                 attributes={isSelected ? 1 : 0}

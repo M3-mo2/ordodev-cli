@@ -23,6 +23,8 @@ export interface StyledLine {
   segments: StyledSegment[];
   /** Interactive affordance rendered as clickable (e.g. expand/collapse a tool row). */
   interactive?: boolean;
+  /** False for rule/border/timer chrome inside content so mouse selection skips it. */
+  selectable?: boolean;
 }
 
 export interface EntryRenderOptions {
@@ -426,7 +428,7 @@ function tableBorder(
     segments.push(segment(table.horizontal.repeat(width + TABLE_CELL_PADDING * 2), style));
   });
   segments.push(segment(right, style));
-  return { segments: mergeSegments(segments) };
+  return { segments: mergeSegments(segments), selectable: false };
 }
 
 function renderTableRow(
@@ -697,6 +699,7 @@ function renderMarkdownLines(
             ...pre.segments,
             segment(theme.ascii ? '---' : '────', { color: roleHex(theme, 'markdownMuted') }),
           ]),
+          selectable: false,
         });
         break;
       }
@@ -779,7 +782,10 @@ function renderMarkdownLines(
             return;
           }
           const pre = index === 0 ? takePrefix() : { segments: [segment(rowPrefix.indentText)], indent: rowPrefix.indent };
-          lines.push({ segments: mergeSegments([...pre.segments, ...tableLine.segments]) });
+          lines.push({
+            segments: mergeSegments([...pre.segments, ...tableLine.segments]),
+            ...(tableLine.selectable === false ? { selectable: false } : {}),
+          });
         });
         break;
       }
@@ -805,6 +811,7 @@ function renderMarkdownLines(
               segment(box.horizontal.repeat(rem), { color: borderColor }),
               segment(box.topRight, { color: borderColor }),
             ]),
+            selectable: false,
           });
           const inner = Math.max(2, boxWidth - 4);
           for (const codeLine of codeLines) {
@@ -831,6 +838,7 @@ function renderMarkdownLines(
               segment(box.horizontal.repeat(Math.max(0, boxWidth - 2)), { color: borderColor }),
               segment(box.bottomRight, { color: borderColor }),
             ]),
+            selectable: false,
           });
         } else {
           for (const codeLine of codeLines) {
@@ -959,8 +967,11 @@ function renderReasoning(entry: TranscriptEntry, width: number, theme: Theme, op
       color: live ? roleHex(theme, 'assistant') : roleHex(theme, 'muted'),
     }),
   ];
-  const headerLines = wrapStyledSegments(headerSegments, width);
-  const header: StyledLine = headerLines[0] ?? { segments: [segment('')] };
+  const headerLines: StyledLine[] = wrapStyledSegments(headerSegments, width).map((line) => ({
+    ...line,
+    selectable: false,
+  }));
+  const header: StyledLine = headerLines[0] ?? { segments: [segment('')], selectable: false };
   if (live) {
     return renderReasoningTicker(entry, width, theme, options, header);
   }
@@ -981,7 +992,7 @@ function renderReasoning(entry: TranscriptEntry, width: number, theme: Theme, op
     lines.push(bodyLine);
   }
   if (hidden > 0) {
-    lines.push(lineFromText(`  ${theme.glyphs.ellipsis} +${hidden} lines`, { dim: true }));
+    lines.push({ ...lineFromText(`  ${theme.glyphs.ellipsis} +${hidden} lines`, { dim: true }), selectable: false });
   }
   return lines;
 }
@@ -1014,27 +1025,29 @@ export function renderReasoningTicker(
   );
   const visible = wrappedBody.length > rows ? wrappedBody.slice(wrappedBody.length - rows) : wrappedBody;
   const body: StyledLine[] = [];
-  const blank: StyledLine = { segments: [segment('')] };
+  const blank: StyledLine = { segments: [segment('')], selectable: true };
   for (let index = 0; index < rows - visible.length; index += 1) body.push(blank);
   body.push(...visible);
   const showHeader = rows > 2 && (options.terminalRows === undefined || options.terminalRows > 8);
   if (!showHeader) return body.slice(-rows);
-  const resolvedHeader =
-    header ??
-    wrapStyledSegments(
-      [
-        segment(`${spinnerFrame(options.tick ?? 0, theme.ascii)} `, {
-          color: roleHex(theme, 'accent'),
-          dim: true,
-        }),
-        segment(`Thinking${theme.ascii ? '...' : '…'}`, {
-          color: roleHex(theme, 'assistant'),
-          dim: true,
-        }),
-      ],
-      width,
-    )[0] ??
-    blank;
+  const resolvedHeader = {
+    ...(header ??
+      wrapStyledSegments(
+        [
+          segment(`${spinnerFrame(options.tick ?? 0, theme.ascii)} `, {
+            color: roleHex(theme, 'accent'),
+            dim: true,
+          }),
+          segment(`Thinking${theme.ascii ? '...' : '…'}`, {
+            color: roleHex(theme, 'assistant'),
+            dim: true,
+          }),
+        ],
+        width,
+      )[0] ??
+      blank),
+    selectable: false,
+  };
   return [resolvedHeader, ...body.slice(-rows)];
 }
 
@@ -1219,6 +1232,7 @@ function renderTool(entry: TranscriptEntry, width: number, theme: Theme, options
     lines.push({
       segments: [segment(text, { color: roleHex(theme, 'muted'), dim: true })],
       interactive: true,
+      selectable: false,
     });
   };
 
@@ -1339,6 +1353,7 @@ function renderHelp(text: string, width: number, theme: Theme): StyledLine[] {
       segment(box.horizontal.repeat(Math.max(0, frameWidth - 3 - displayWidth(topTitle))), { color: borderColor }),
       segment(box.topRight, { color: borderColor }),
     ],
+    selectable: false,
   });
   const pushStyledRow = (line: StyledLine) => {
     const used = displayWidth(styledLineText(line));
@@ -1426,6 +1441,7 @@ function renderHelp(text: string, width: number, theme: Theme): StyledLine[] {
       segment(box.horizontal.repeat(Math.max(0, frameWidth - 2)), { color: borderColor }),
       segment(box.bottomRight, { color: borderColor }),
     ],
+    selectable: false,
   });
   return rows;
 }
@@ -1474,6 +1490,7 @@ function renderErrorEntry(text: string, width: number, theme: Theme): StyledLine
       segment(box.horizontal.repeat(rem), { color: errorColor }),
       segment(box.topRight, { color: errorColor }),
     ]),
+    selectable: false,
   });
   for (const line of wrapped) {
     const textValue = styledLineText(line);
@@ -1494,6 +1511,7 @@ function renderErrorEntry(text: string, width: number, theme: Theme): StyledLine
       segment(box.horizontal.repeat(Math.max(0, cardWidth - 2)), { color: errorColor }),
       segment(box.bottomRight, { color: errorColor }),
     ]),
+    selectable: false,
   });
   return lines;
 }
@@ -1521,6 +1539,7 @@ function renderCardEntry(
       segment(box.horizontal.repeat(rem), { color: borderColor }),
       segment(box.topRight, { color: borderColor }),
     ]),
+    selectable: false,
   });
   const wrapped = contentLines.flatMap((lineText) =>
     wrapStyledSegments([segment(sanitizeModelText(lineText))], inner, { align: 'auto' }),
@@ -1544,6 +1563,7 @@ function renderCardEntry(
       segment(box.horizontal.repeat(Math.max(0, cardWidth - 2)), { color: borderColor }),
       segment(box.bottomRight, { color: borderColor }),
     ]),
+    selectable: false,
   });
   return lines;
 }
@@ -1570,6 +1590,7 @@ function renderSystemEntry(entry: TranscriptEntry, width: number, theme: Theme):
           segment(label, { color: roleHex(theme, 'description') }),
           segment(bar.repeat(right), { color: roleHex(theme, 'muted'), dim: true }),
         ]),
+        selectable: false,
       },
     ];
   }
@@ -1633,6 +1654,7 @@ function renderAssistantActiveLine(
           gutterSeg,
           segment(theme.ascii ? '---' : '────', { color: roleHex(theme, 'markdownMuted') }),
         ]),
+        selectable: false,
       },
     ];
   }
@@ -1695,6 +1717,7 @@ function renderAssistantCodeTop(
         segment(box.horizontal.repeat(rem), { color: borderColor }),
         segment(box.topRight, { color: borderColor }),
       ]),
+      selectable: false,
     },
   ];
 }
@@ -1742,6 +1765,7 @@ function renderAssistantCodeBottom(width: number, theme: Theme): StyledLine {
       segment(box.horizontal.repeat(Math.max(0, boxWidth - 2)), { color: borderColor }),
       segment(box.bottomRight, { color: borderColor }),
     ]),
+    selectable: false,
   };
 }
 

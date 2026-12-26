@@ -100,9 +100,9 @@ Entry point: `opentui/src/entry.tsx` (`runOpenTuiApp`, `runOpenTuiWelcome`) ->
   original to OrdoDev. `ORDODEV_NO_ANIMATION=1` renders the static resting pose (no timers);
   `NO_COLOR` / `ORDODEV_ASCII=1` use the ASCII-safe robot variant and stay static; light/dark and
   vivid/minimal themes use the shared role colors. Mouse tracking is enabled by OpenTUI's terminal
-  mouse mode, so drag-selection is handled by the terminal's own modifier (e.g. Shift+drag) in
-  terminals that capture mouse input; keyboard, paste and bracketed paste are unaffected and the
-  same path works in tmux and Windows Terminal. The sign-in welcome screen (`WelcomeApp` / shared
+  mouse mode; app-level mouse text selection is handled by OpenTUI on transcript content (Shift+drag
+  can still defer to the terminal's own selection in terminals that support it); keyboard, paste
+  and bracketed paste are unaffected and the same path works in tmux and Windows Terminal. The sign-in welcome screen (`WelcomeApp` / shared
   `buildWelcomeScreen`) uses the same mascot/hero and a bottom-left footer row. Mascot art is pure
   glyph cells (never sent through bidi/Arabic shaping); launch text stays LTR.
 - **Streaming chat:** SSE deltas, reasoning ticker, tool rows (`✓/✗/?/spinner` + friendly tool label + args + diff),
@@ -166,16 +166,27 @@ Entry point: `opentui/src/entry.tsx` (`runOpenTuiApp`, `runOpenTuiWelcome`) ->
   ASCII mode (`ORDODEV_ASCII=1`/`NO_COLOR`) falls back to `| / - \` (or `* + x +` for thinking)
   with `...`; the Ink fallback shares the same `src/ui/spinner.ts` formatter and a static first
   frame is shown when animation is disabled (non-TTY/CI/`ORDODEV_NO_ANIMATION`).
-- **Mouse text selection → clipboard (v0.20.3):** dragging over transcript text uses OpenTUI's
-  built-in selection; on release the selected text is copied. Backends are tried in order: Windows
-  `powershell.exe` `Set-Clipboard` reading raw stdin as UTF-8 with a `clip.exe` UTF-16LE+BOM
-  fallback (never raw UTF-8 into `clip`, which Windows decodes with the CP437/CP1256 console
-  codepage and garbles Arabic), macOS `pbcopy`, Linux `wl-copy`/`xclip`/`xsel` when present, then
-  OSC 52 through the renderer/native session (tmux passthrough when `TMUX` is set). All command
-  stdin and OSC 52 base64 payloads are encoded from the exact Unicode string as UTF-8 (no
-  latin1/binary round-trips). Copy failures never crash: a transient toast shows `Copied N chars`
-  or `Clipboard unavailable`. Mouse tracking for the launch mascot, keyboard input and bracketed
-  paste are unchanged.
+- **Mouse text selection → clipboard (Cline-style, v0.20.3):** the selection model is copied from
+  Cline CLI TUI (`cline/cline` commit `9989d143`; research matrix in
+  [`SELECTION.md`](SELECTION.md)). OpenTUI's built-in mouse selection is restricted to the
+  **content layer**: transcript message text, markdown/code/table content and tool output text are
+  selectable; chrome is explicitly non-selectable (`selectable={false}`) — footer/status/hints,
+  spinner/activity timer rows, input prompt/caret/borders, rule/border/code-fence/table-border
+  rows, approval overlay, slash palette, mention popup, session picker, todo panel, queue/steering/
+  toast rows, launch mascot/tagline/chips and welcome screen. Drag anchors on selectable content
+  only, skips non-selectable chrome, maps wrapped visual rows/scroll offsets/resized layout, and
+  clamps at edges; `@opentui/core@0.9.19` also gives double-click word / triple-click line and
+  ScrollBox drag auto-scroll. Selection highlight is OpenTUI's default inverted cells (same as
+  Cline; no color override). **Copy triggers on mouse-up** (not Ctrl+C), so `Ctrl+C Ctrl+C = quit`
+  and `Esc Esc = interrupt` stay intact. Exact payload is `Selection.getSelectedText()` (rows
+  joined with `\n`, no trailing newline, Unicode/Arabic/emoji/box chars preserved). Copy handler
+  (`opentui/src/selectionCopy.ts`) mirrors Cline: empty selection ignored, OSC 52 attempted plus
+  system clipboard (Windows `powershell.exe` `Set-Clipboard` UTF-8 stdout script with `clip.exe`
+  UTF-16LE+BOM fallback, macOS `pbcopy`, Linux `wl-copy`/`xclip`/`xsel`), previous in-flight copy
+  aborted, stale toasts suppressed; toast shows `Copied to clipboard` or `Unable to copy
+  selection`. Selection clears on click elsewhere (OpenTUI), Esc (`renderer.clearSelection`) and
+  new transcript/local-output entry (not on same-entry streaming deltas). Mouse tracking for the
+  launch mascot, keyboard input and bracketed paste are unchanged.
 - **Expand hidden tool output (v0.20.2):** collapsed tool output shows `▸ N lines hidden`; the
   hidden/hide row is marked interactive so a mouse click toggles that tool's output inside the
   transcript ScrollBox. `Ctrl+O`/`Ctrl+R` still toggles all entries (and resets per-tool overrides).
@@ -234,7 +245,7 @@ Entry point: `opentui/src/entry.tsx` (`runOpenTuiApp`, `runOpenTuiWelcome`) ->
 | `Ctrl+O` / `Ctrl+R` | Toggle expanded entries (all tools/reasoning; click a `▸ N lines hidden` / `▾ hide` row toggles one tool) |
 | `Shift+Left` / `Alt+Up` | Edit last queued message |
 | Approval: `y`, `a`, `n`/`d`, `↑↓←→`, `Enter`, `Esc` | Once / always / deny; select/confirm; Esc cancels (denies) the request |
-| Mouse drag on transcript | Select text; releasing copies to clipboard (`Copied N chars` / `Clipboard unavailable`) |
+| Mouse drag on transcript content | Select content (chrome skipped); releasing copies to clipboard (`Copied to clipboard` / `Unable to copy selection`); click elsewhere / Esc / new output clears selection |
 | Mouse click on `▸ N lines hidden` / `▾ hide` | Toggle that tool's hidden output |
 | `Ctrl+P` | Toggle command palette |
 
@@ -256,7 +267,7 @@ research, token→color table and before/after frames.
 
 ```bash
 npm run build            # root CLI + OpenTUI bundle + obfuscation + dist check
-npm test                 # 578 tests (Ink + pure OpenTUI selection/model/mascot/clipboard/tool-label/local-output/layout tests)
+npm test                 # 631 tests (Ink + pure OpenTUI selection/model/mascot/clipboard/tool-label/local-output/layout tests)
 npm run test:opentui     # pure OpenTUI tests + PTY/tmux e2e (requires tmux)
 npm run e2e:opentui      # standalone PTY/tmux e2e script
 npm run opentui:demo     # original offline spike demo (opentui/src/demo.tsx)
@@ -295,9 +306,10 @@ frame ~75 ms after renderer boot (~299 ms since process start); streaming ~23–
 - OpenTUI mouse selection/copy is wired to platform commands + OSC 52 fallback; Arabic/UTF-8
   command-stdin and OSC 52 payload bytes are covered by tests, but real Windows Terminal /
   PowerShell clipboard behavior is unverified on this Linux host (the Windows command path uses
-  UTF-8 stdin to `Set-Clipboard` and a UTF-16LE+BOM `clip.exe` fallback). Overlay/input selection
-  is best-effort while transcript selection is the primary copy surface. The transcript is a
-  retained ScrollBox (no terminal scrollback integration).
+  UTF-8 stdin to `Set-Clipboard` and a UTF-16LE+BOM `clip.exe` fallback). Mouse selection is
+  content-only by design (see [`SELECTION.md`](SELECTION.md)): overlays, input and other chrome are
+  intentionally not selectable, and the custom composer remains keyboard-selected. The transcript
+  is a retained ScrollBox (no terminal scrollback integration).
 - Welcome and chat are two renderer lifetimes (welcome exits, then the TUI opens after daemon
   setup), same transition timing as Ink; a single lifetime hand-off would remove the brief flash.
 - Cross-platform native binary validation is only exercised on linux-x64 here (darwin/win32/

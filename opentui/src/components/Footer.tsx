@@ -140,7 +140,7 @@ export function StatusBar({
   const fitted = fitParts(parts, innerWidth);
   return (
     <box width={width} paddingX={1} height={1}>
-      <text height={1} wrapMode="none">
+      <text height={1} wrapMode="none" selectable={false}>
         {fitted.map((part, index) => (
           <span
             key={index}
@@ -212,6 +212,7 @@ export function HintsRow({
         wrapMode="none"
         fg={role(theme, 'muted')}
         attributes={2}
+        selectable={false}
       >
         {hint}
       </text>
@@ -255,7 +256,7 @@ export function ActivityBar({
   const leadingGlyph = shown.startsWith(glyph) ? glyph : shown.slice(0, 1);
   return (
     <box width={width} paddingX={1} height={1}>
-      <text height={1} wrapMode="none">
+      <text height={1} wrapMode="none" selectable={false}>
         <span fg={role(theme, 'accent')} attributes={1}>
           {leadingGlyph}
         </span>

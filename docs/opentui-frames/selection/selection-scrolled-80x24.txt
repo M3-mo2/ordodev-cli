@@ -1,0 +1,24 @@
+
+  › SCROLL_LINE_01
+    SCROLL_LINE_02
+    SCROLL_LINE_03
+    SCROLL_LINE_04
+    SCROLL_LINE_05
+    SCROLL_LINE_06
+    SCROLL_LINE_07
+    SCROLL_LINE_08
+    SCROLL_LINE_09
+    SCROLL_LINE_10
+    SCROLL_LINE_11
+    SCROLL_LINE_12
+    SCROLL_LINE_13
+    SCROLL_LINE_14
+    SCROLL_LINE_15
+    SCROLL_LINE_16
+    SCROLL_LINE_17
+ Copied to clipboard
+────────────────────────────────────────────────────────────────────────────────
+ ❯  ▏What can I do for you?
+────────────────────────────────────────────────────────────────────────────────
+ Ordo · …/work/ordod…ine-select2 · 1.2k / 128k ctx · 1% used ▰▱▱▱ · 18.50 cr
+ ? for shortcuts · / commands · Ctrl+O expand · Esc×2/Ctrl+C×2 quit

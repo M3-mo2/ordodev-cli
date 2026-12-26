@@ -61,7 +61,7 @@ export function SessionPicker({
       borderColor={accent}
       backgroundColor={role(theme, 'dialogBg')}
     >
-      <text fg={accent} attributes={1}>
+      <text selectable={false} fg={accent} attributes={1}>
         Sessions
       </text>
       {visible.map((session, offset) => {
@@ -85,7 +85,7 @@ export function SessionPicker({
             height={1}
             backgroundColor={isSelected ? selectionBg : undefined}
           >
-            <text height={1} wrapMode="none">
+            <text selectable={false} height={1} wrapMode="none">
               <span fg={accent} attributes={isSelected ? 1 : 0}>
                 {isSelected ? `${theme.glyphs.user} ` : '  '}
               </span>
@@ -99,7 +99,7 @@ export function SessionPicker({
           </box>
         );
       })}
-      <text fg={muted} attributes={2}>
+      <text selectable={false} fg={muted} attributes={2}>
         {theme.ascii ? '^v move | Enter resume | Esc cancel' : '↑↓ move · Enter resume · Esc cancel'}
       </text>
     </box>

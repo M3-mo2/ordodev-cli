@@ -38,9 +38,9 @@ export function resolveTempDir(
   exists: (path: string) => boolean = nodeExistsSync,
 ): string {
   if (platform === 'win32') return osTmpdir();
-  const configured = env.TMPDIR?.trim();
+  const configured = env.TMPDIR?.trim() || env.TMP?.trim() || env.TEMP?.trim();
   if (configured) return configured;
-  const base = osTmpdir();
+  const base = env === process.env ? osTmpdir() : '/tmp';
   if (base === '/tmp' && !exists('/tmp')) {
     const prefix = env.PREFIX?.trim()?.replace(/\/+$/, '');
     if (prefix) return `${prefix}/tmp`;

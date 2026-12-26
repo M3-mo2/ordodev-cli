@@ -160,7 +160,7 @@ export function LaunchView({
       </box>
       {showTagline ? (
         <box width={width} alignItems="center" flexShrink={0}>
-          <text height={1} wrapMode="none">
+          <text height={1} wrapMode="none" selectable={false}>
             <span fg={accentAlt}>
               <strong>v{version}</strong>
             </span>
@@ -172,7 +172,7 @@ export function LaunchView({
         </box>
       ) : null}
       <box width={width} alignItems="center" flexShrink={0}>
-        <text height={1} wrapMode="none">
+        <text height={1} wrapMode="none" selectable={false}>
           <span>
             <strong>Welcome to </strong>
           </span>
@@ -190,7 +190,7 @@ export function LaunchView({
       </box>
       {showChips ? (
         <box width={width} alignItems="center" flexShrink={0}>
-          <text height={1} wrapMode="none" fg={muted}>
+          <text height={1} wrapMode="none" fg={muted} selectable={false}>
             {chips.map((chip, index) => (
               <span key={index}>
                 {index > 0 ? <span fg={border}>   </span> : null}

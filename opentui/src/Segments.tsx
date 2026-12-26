@@ -44,13 +44,14 @@ export function StyledLines({
           line.segments.length === 0 ||
           line.segments.every((segment) => segment.text === '');
         const interactive = line.interactive === true && onInteractiveLineClick !== undefined;
+        const lineSelectable = selectable && line.selectable !== false && !interactive;
         return (
           <text
             key={lineIndex}
             height={1}
             wrapMode="none"
             textAlign={textAlign}
-            selectable={selectable && !interactive}
+            selectable={lineSelectable}
             onMouseDown={
               interactive
                 ? (event) => {
