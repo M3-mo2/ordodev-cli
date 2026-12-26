@@ -1,5 +1,6 @@
 /** Compact formatting helpers for tool calls and results. */
 
+import { todoProgressSummary, todosFromArguments } from '../core/todo.js';
 import type { JsonValue, TranscriptEntry, ToolResult } from '../core/types.js';
 import type { Glyphs } from './theme.js';
 import { truncateEnd } from './layout.js';
@@ -12,6 +13,8 @@ export const TOOL_DISPLAY_LABELS: Readonly<Record<string, string>> = {
   edit_file: 'Edit',
   list_files: 'List',
   grep: 'Search',
+  todowrite: 'Tasks',
+  todoread: 'Tasks',
 };
 
 export const INTERNAL_TOOL_IDS: readonly string[] = Object.keys(TOOL_DISPLAY_LABELS);
@@ -77,6 +80,12 @@ export function formatToolSummary(toolName: string, args: JsonValue, width = 60)
         summary = pattern ? `"${pattern}"` : '';
         if (typeof record.path === 'string' && record.path) summary += ` ${record.path}`;
         if (typeof record.glob === 'string' && record.glob) summary += ` ${record.glob}`;
+        break;
+      case 'todowrite':
+        summary = todoProgressSummary(todosFromArguments(record));
+        break;
+      case 'todoread':
+        summary = 'current list';
         break;
       default: {
         const firstString = Object.values(record).find((value) => typeof value === 'string');

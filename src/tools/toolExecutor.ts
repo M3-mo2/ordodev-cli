@@ -7,6 +7,8 @@ import type {
   FileSystem,
   JsonValue,
   Permission,
+  TodoAccess,
+  TodoItem,
   Tool,
   ToolCall,
   ToolContext,
@@ -20,6 +22,7 @@ import { truncateToolOutput } from './toolOutput.js';
 export class DefaultToolExecutor implements ToolExecutor {
   private readonly tools = new Map<string, Tool>();
   private readonly outputFiles = new Set<string>();
+  private readonly fallbackTodos = new Map<string, TodoItem[]>();
 
   constructor(
     private readonly runtime: ToolRuntime,
@@ -68,10 +71,20 @@ export class DefaultToolExecutor implements ToolExecutor {
     } catch (error) {
       return { ok: false, content: `error: ${errorMessage(error)}` };
     }
+    const todoKey = ctx.sessionId ?? '__default__';
+    const todoAccess: TodoAccess =
+      ctx.todos ?? {
+        read: () => (this.fallbackTodos.get(todoKey) ?? []).map((todo) => ({ ...todo })),
+        write: (todos) => {
+          this.fallbackTodos.set(todoKey, todos.map((todo) => ({ ...todo })));
+        },
+      };
     const toolCtx: ToolContext = {
       cwd: ctx.cwd,
       signal: ctx.signal,
       runtime: this.runtime,
+      ...(ctx.sessionId !== undefined ? { sessionId: ctx.sessionId } : {}),
+      todos: todoAccess,
     };
     try {
       const output = await tool.execute(args, toolCtx);

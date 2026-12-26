@@ -15,6 +15,7 @@ export interface TextStyle {
   bold?: boolean;
   italic?: boolean;
   inverse?: boolean;
+  strike?: boolean;
 }
 
 export interface StyledGrapheme {
@@ -773,6 +774,7 @@ function styleCacheKey(style: TextStyle | undefined): string {
     style.bold ? 1 : 0,
     style.italic ? 1 : 0,
     style.inverse ? 1 : 0,
+    style.strike ? 1 : 0,
   ].join(',');
 }
 

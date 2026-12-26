@@ -1,7 +1,8 @@
 /** Pure entry -> styled display lines renderer shared by live Ink and static stdout output. */
 
 import { sanitizeModelText } from '../core/modelLabel.js';
-import type { TranscriptEntry } from '../core/types.js';
+import { parseTodosLoose, todoMarker, todoProgressSummary, todosFromArguments } from '../core/todo.js';
+import type { TodoItem, TranscriptEntry } from '../core/types.js';
 import { isAutoApproveTraceEntry } from '../core/transcript.js';
 import { layoutStyledRuns, stripBidiMarks, hasRtl, type TextStyle } from './textLayout.js';
 import { buildDiff, diffLineBackground, diffLineColor, diffNumberWidth, formatDiffLine } from './diff.js';
@@ -102,7 +103,8 @@ function mergeSegments(segments: StyledSegment[]): StyledSegment[] {
       previous.dim === seg.dim &&
       previous.bold === seg.bold &&
       previous.italic === seg.italic &&
-      previous.inverse === seg.inverse
+      previous.inverse === seg.inverse &&
+      previous.strike === seg.strike
     ) {
       previous.text += seg.text;
     } else {
@@ -120,6 +122,7 @@ function styleOf(seg: StyledSegment): TextStyle {
     bold: seg.bold,
     italic: seg.italic,
     inverse: seg.inverse,
+    strike: seg.strike,
   };
 }
 
@@ -136,7 +139,8 @@ function graphemesToLine(graphemes: readonly { text: string; style: TextStyle }[
       previous.dim === style.dim &&
       previous.bold === style.bold &&
       previous.italic === style.italic &&
-      previous.inverse === style.inverse
+      previous.inverse === style.inverse &&
+      previous.strike === style.strike
     ) {
       previous.text += grapheme.text;
     } else {
@@ -1054,6 +1058,107 @@ function toolStatusColor(theme: Theme, status: NonNullable<TranscriptEntry['tool
   }
 }
 
+function todoTextStyle(todo: TodoItem, theme: Theme): Omit<StyledSegment, 'text'> {
+  if (todo.status === 'in_progress') {
+    return { color: roleHex(theme, 'warning') };
+  }
+  if (todo.status === 'cancelled') {
+    return { color: roleHex(theme, 'muted'), dim: true, strike: true };
+  }
+  return { color: roleHex(theme, 'muted') };
+}
+
+function todoItemsForTool(tool: NonNullable<TranscriptEntry['tool']>): TodoItem[] | null {
+  if (tool.name === 'todowrite') return todosFromArguments(tool.arguments);
+  if (tool.name === 'todoread') {
+    const fromArgs = todosFromArguments(tool.arguments);
+    if (fromArgs.length > 0) return fromArgs;
+    if (typeof tool.result === 'string') {
+      const clean = tool.result.replace(/^ok:\s?/, '').trim();
+      try {
+        return parseTodosLoose(JSON.parse(clean));
+      } catch {
+        return [];
+      }
+    }
+    return [];
+  }
+  return null;
+}
+
+export interface TodoPanelRenderOptions {
+  open?: boolean;
+  maxItems?: number;
+  title?: string;
+  showHeader?: boolean;
+}
+
+/** Compact pinned todo panel (OpenCode sidebar parity, RTL-safe via shared bidi layout). */
+export function renderTodoPanelLines(
+  todos: readonly TodoItem[],
+  width: number,
+  theme: Theme,
+  options: TodoPanelRenderOptions = {},
+): StyledLine[] {
+  if (todos.length === 0) return [];
+  const safeWidth = Math.max(8, width);
+  const open = options.open !== false;
+  const remaining = todos.filter(
+    (todo) => todo.status === 'pending' || todo.status === 'in_progress',
+  ).length;
+  const maxItems = Math.max(1, options.maxItems ?? 5);
+  const lines: StyledLine[] = [];
+  if (options.showHeader !== false) {
+    const header: StyledSegment[] = [];
+    if (todos.length > 2) {
+      header.push(
+        segment(open ? (theme.ascii ? 'v ' : '▾ ') : (theme.ascii ? '> ' : '▸ '), {
+          color: roleHex(theme, 'muted'),
+          dim: true,
+        }),
+      );
+    } else {
+      header.push(segment(theme.ascii ? '* ' : '● ', { color: roleHex(theme, 'accentAlt') }));
+    }
+    header.push(segment(options.title ?? 'Tasks', { bold: true, color: roleHex(theme, 'accent') }));
+    header.push(
+      segment(
+        todos.length > 2 && !open
+          ? ` (${remaining} remaining)`
+          : ` ${todoProgressSummary(todos)}`,
+        { color: roleHex(theme, 'muted'), dim: true },
+      ),
+    );
+    lines.push(...wrapStyledSegments(header, safeWidth, { align: 'auto' }));
+  }
+  if (!open) return lines;
+  const visible = todos.slice(0, maxItems);
+  for (const todo of visible) {
+    const style = todoTextStyle(todo, theme);
+    lines.push(
+      ...wrapStyledSegments(
+        [
+          segment(todoMarker(todo.status, theme.ascii), style),
+          segment(' '),
+          segment(todo.content, style),
+        ],
+        safeWidth,
+        { align: 'auto', continuationIndent: 1 },
+      ),
+    );
+  }
+  const hidden = todos.length - visible.length;
+  if (hidden > 0) {
+    lines.push(
+      lineFromText(`  ${theme.glyphs.ellipsis} +${hidden} more`, {
+        color: roleHex(theme, 'muted'),
+        dim: true,
+      }),
+    );
+  }
+  return lines;
+}
+
 function renderTool(entry: TranscriptEntry, width: number, theme: Theme, options: EntryRenderOptions): StyledLine[] {
   if (!entry.tool) return wrapStyledSegments([segment(humanizeToolNames(entry.text), { dim: true })], Math.max(8, width));
   const tool = entry.tool;
@@ -1070,14 +1175,17 @@ function renderTool(entry: TranscriptEntry, width: number, theme: Theme, options
   });
   const diffHasHidden = diff ? diff.added + diff.removed > COLLAPSED_DIFF_LINES : false;
   const summary = formatToolSummary(tool.name, tool.arguments, Math.max(12, safeWidth - displayWidth(label) - 10));
+  const todoItems = todoItemsForTool(tool);
   const cleanResult = tool.result ? tool.result.replace(/^ok:\s?/, '').replace(/\r\n?/g, '\n') : '';
   const resultLines = cleanResult ? cleanResult.split('\n').length : 0;
   const resultHasHidden = resultLines > COLLAPSED_RESULT_LINES;
-  const meta = diff
-    ? `+${diff.added} -${diff.removed} ${theme.ascii ? 'lines' : 'lines'}`
-    : resultLines > 0
-      ? `${resultLines} ${resultLines === 1 ? 'line' : 'lines'}`
-      : '';
+  const meta = todoItems !== null
+    ? ''
+    : diff
+      ? `+${diff.added} -${diff.removed} ${theme.ascii ? 'lines' : 'lines'}`
+      : resultLines > 0
+        ? `${resultLines} ${resultLines === 1 ? 'line' : 'lines'}`
+        : '';
   const headerSegments: StyledSegment[] = [
     segment(`${glyph} `, { color: statusColor, bold: true }),
     segment(label, { bold: true, color: roleHex(theme, 'assistant') }),
@@ -1093,6 +1201,34 @@ function renderTool(entry: TranscriptEntry, width: number, theme: Theme, options
       interactive: true,
     });
   };
+
+  if (todoItems !== null && todoItems.length > 0) {
+    const collapsedLimit = 4;
+    const maxItems = expanded ? todoItems.length : collapsedLimit;
+    const visible = todoItems.slice(0, maxItems);
+    for (const todo of visible) {
+      const style = todoTextStyle(todo, theme);
+      lines.push(
+        ...wrapStyledSegments(
+          [
+            segment('  '),
+            segment(todoMarker(todo.status, theme.ascii), style),
+            segment(' '),
+            segment(todo.content, style),
+          ],
+          safeWidth,
+          { align: 'auto', continuationIndent: 5 },
+        ),
+      );
+    }
+    const hidden = todoItems.length - visible.length;
+    if (hidden > 0) {
+      addAffordance(`  ${theme.ascii ? '>' : '▸'} ${hidden} more task${hidden === 1 ? '' : 's'}`);
+    } else if (expanded && todoItems.length > collapsedLimit) {
+      addAffordance(`  ${theme.ascii ? 'v' : '▾'} hide`);
+    }
+    return lines;
+  }
 
   if (diff) {
     const numberWidth = diffNumberWidth(diff.lines);
@@ -2123,6 +2259,7 @@ function segmentToAnsi(seg: StyledSegment, theme: Theme): string {
   if (seg.dim) codes.push('2');
   if (seg.italic) codes.push('3');
   if (seg.inverse) codes.push('7');
+  if (seg.strike) codes.push('9');
   const depth = theme.colorDepth;
   if (seg.color) {
     if (seg.color.startsWith('#')) {

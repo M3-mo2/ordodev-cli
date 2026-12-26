@@ -26,6 +26,23 @@ export interface Message {
 
 export type Permission = 'read' | 'write' | 'exec';
 
+export type TodoStatus = 'pending' | 'in_progress' | 'completed' | 'cancelled';
+export type TodoPriority = 'high' | 'medium' | 'low';
+
+export interface TodoItem {
+  content: string;
+  status: TodoStatus;
+  /** Optional legacy OpenCode-compatible fields (accepted but not required by the current schema). */
+  priority?: TodoPriority;
+  id?: string;
+}
+
+/** Session-scoped read/write view injected into tools that need the current todo list. */
+export interface TodoAccess {
+  read(): TodoItem[];
+  write(todos: TodoItem[]): void;
+}
+
 export interface ToolResult {
   content: string;
   ok: boolean;
@@ -34,6 +51,9 @@ export interface ToolResult {
 export interface Tool {
   name: string;
   permission: Permission;
+  /** Optional machine-readable description/schema metadata (kept out of the bundled CLI). */
+  description?: string;
+  inputSchema?: JsonValue;
   execute(args: Record<string, unknown>, ctx: ToolContext): Promise<string>;
 }
 
@@ -41,6 +61,8 @@ export interface ToolContext {
   cwd: string;
   signal?: AbortSignal;
   runtime: ToolRuntime;
+  sessionId?: string;
+  todos?: TodoAccess;
 }
 
 export interface DirEntry {
@@ -105,6 +127,8 @@ export interface ToolRuntime {
 export interface ToolExecutionContext {
   cwd: string;
   signal?: AbortSignal;
+  sessionId?: string;
+  todos?: TodoAccess;
 }
 
 export interface ApprovalRequest {
@@ -178,6 +202,7 @@ export interface SessionRecord {
   balanceCredits?: number | null;
   notices?: string[];
   noticeAnchors?: number[];
+  todos?: TodoItem[];
 }
 
 export interface SessionSummary {
@@ -316,6 +341,8 @@ export interface AgentState {
   transcript: TranscriptEntry[];
   pendingApproval: ApprovalRequest | null;
   error: string | null;
+  /** Session-scoped working plan shown by the live todo panel and persisted in the record. */
+  todos?: TodoItem[];
   /** Transient connection/retry activity shown in the live area or status bar. */
   activity?: string | null;
   /** True while a session switch/replay is still loading. */

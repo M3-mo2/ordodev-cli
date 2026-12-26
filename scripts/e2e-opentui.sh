@@ -63,9 +63,9 @@ assert_contains() {
 
 assert_no_internal_tools() {
   local file="$1"
-  if grep -Eq 'run_command|read_file|write_file|edit_file|list_files|(^|[^A-Za-z_])grep([^A-Za-z_]|$)' "$OUT/$file"; then
+  if grep -Eq 'run_command|read_file|write_file|edit_file|list_files|todowrite|todoread|(^|[^A-Za-z_])grep([^A-Za-z_]|$)' "$OUT/$file"; then
     echo "FAIL: $file leaked an internal tool name" >&2
-    grep -En 'run_command|read_file|write_file|edit_file|list_files|(^|[^A-Za-z_])grep([^A-Za-z_]|$)' "$OUT/$file" >&2 || true
+    grep -En 'run_command|read_file|write_file|edit_file|list_files|todowrite|todoread|(^|[^A-Za-z_])grep([^A-Za-z_]|$)' "$OUT/$file" >&2 || true
     FAILED=1
   fi
 }
@@ -385,6 +385,57 @@ sleep 0.5
 capture "$S" "copy-80x24.txt"
 assert_matches "copy-80x24.txt" 'Copied [0-9]+ chars|Clipboard unavailable'
 assert_contains "copy-80x24.txt" "lines hidden"
+tmux send-keys -t "$S" C-q
+sleep 0.2
+
+# 2j) Todo panel + transcript tool row (prefilled plan, 80x24)
+S="e2e-todo-$$"
+new_session "$S" 80 24 "FAKE_TODO_PREFILL=1 node tests/opentui/fakeApp.mjs"
+wait_for "$S" "Render live todo panel"
+sleep 0.15
+capture "$S" "todo-80x24.txt"
+assert_contains "todo-80x24.txt" "Tasks"
+assert_contains "todo-80x24.txt" "1/4 completed"
+assert_contains "todo-80x24.txt" "[✓]"
+assert_contains "todo-80x24.txt" "[•]"
+assert_contains "todo-80x24.txt" "[ ]"
+assert_contains "todo-80x24.txt" "[-]"
+assert_contains "todo-80x24.txt" "Design todo schema"
+assert_contains "todo-80x24.txt" "Write tests"
+assert_no_internal_tools "todo-80x24.txt"
+assert_not_contains "todo-80x24.txt" "todowrite"
+assert_not_contains "todo-80x24.txt" "todoread"
+tmux send-keys -t "$S" C-q
+sleep 0.2
+
+# 2k) Live todowrite update during a turn + wide 120x40 layout
+S="e2e-todo-live-$$"
+new_session "$S" 80 24 "FAKE_SPEED=2 node tests/opentui/fakeApp.mjs"
+wait_for "$S" "Welcome to OrdoDev"
+tmux send-keys -t "$S" -l 'todo'
+sleep 0.15
+tmux send-keys -t "$S" Enter
+wait_for "$S" "2/4 completed"
+wait_for "$S" "Write tests"
+sleep 0.15
+capture "$S" "todo-live-80x24.txt"
+assert_contains "todo-live-80x24.txt" "Tasks"
+assert_contains "todo-live-80x24.txt" "Write tests"
+assert_contains "todo-live-80x24.txt" "2/4 completed"
+assert_no_internal_tools "todo-live-80x24.txt"
+assert_not_contains "todo-live-80x24.txt" "todowrite"
+tmux send-keys -t "$S" C-q
+sleep 0.2
+
+S="e2e-todo-wide-$$"
+new_session "$S" 120 40 "FAKE_TODO_PREFILL=1 node tests/opentui/fakeApp.mjs"
+wait_for "$S" "Render live todo panel"
+sleep 0.15
+capture "$S" "todo-120x40.txt"
+assert_contains "todo-120x40.txt" "Tasks"
+assert_contains "todo-120x40.txt" "Design todo schema"
+assert_contains "todo-120x40.txt" "[✓]"
+assert_no_internal_tools "todo-120x40.txt"
 tmux send-keys -t "$S" C-q
 sleep 0.2
 

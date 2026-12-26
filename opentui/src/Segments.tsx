@@ -8,6 +8,7 @@ function segmentAttributes(seg: StyledSegment): number {
   if (seg.dim) attrs |= TextAttributes.DIM;
   if (seg.italic) attrs |= TextAttributes.ITALIC;
   if (seg.inverse) attrs |= TextAttributes.INVERSE;
+  if (seg.strike) attrs |= TextAttributes.STRIKETHROUGH;
   return attrs;
 }
 
