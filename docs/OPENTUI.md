@@ -1,4 +1,4 @@
-# OrdoDev OpenTUI UI (v0.20.2, desktop beta)
+# OrdoDev OpenTUI UI (v0.20.3, desktop beta)
 
 `ordo` ships two interactive UIs sharing the same headless controller, daemon client,
 command dispatcher, history store, session store, transcript renderer and theme tokens:
@@ -77,7 +77,7 @@ Entry point: `opentui/src/entry.tsx` (`runOpenTuiApp`, `runOpenTuiWelcome`) ->
   refresh/retry, Esc/Ctrl+C cancel, auto-continue when approved). Signed in starts the normal
   daemon/controller path; OpenTUI subscribes to the same `AgentController` API as Ink.
 - **Launch screen (v0.20.2):** full-height home layout capped at 68 columns of content (full
-  width when narrower). The hero block — pixel robot mascot, gradient `OrdoDev` wordmark, `v0.20.2`
+  width when narrower). The hero block — pixel robot mascot, gradient `OrdoDev` wordmark, `v0.20.3`
   tagline, welcome line, status chips (`model`, `balance`, `ctx`) and the Cline-style input bar —
   is vertically and horizontally centered in the terminal. The **status bar + hints row are a
   separate footer block pinned to the very bottom edge, left-aligned with 1-column padding**
@@ -127,6 +127,17 @@ Entry point: `opentui/src/entry.tsx` (`runOpenTuiApp`, `runOpenTuiWelcome`) ->
   approval panel keeps `$ <command>`/`Target: <path>` but uses the friendly label in generic
   prompts; running/error rows, `full output saved …` result text, notices and error cards humanize
   any internal ids.
+- **Todo panel (v0.20.3):** `todowrite`/`todoread` map to the friendly `Tasks` label and a pinned
+  compact `TodoPanel` sits above the input bar in chat and home views (`opentui/src/components/
+  TodoPanel.tsx`). It shows the OpenCode-style `Tasks` header with progress counts, status glyphs
+  `[✓] [•] [ ] [-]` (warning colour for `in_progress`, muted pending/completed, struck/faint
+  cancelled), RTL/Arabic shaping via the shared bidi layout, height-aware item limits, and
+  click-to-collapse for lists longer than 2 with `(N remaining)`. It updates live from
+  `AgentState.todos` while `todowrite` runs and survives resize (80×24, 120×40 and narrow). The
+  transcript tool row is `✓ Tasks <summary>` with up to 4 items and `▸ N more tasks` / `▾ hide`
+  expansion (Ctrl+O or click, same as other tool rows); internal ids never appear. Captured frames:
+  `docs/opentui-frames/todo-80x24.txt`, `todo-live-80x24.txt`, `todo-120x40.txt`. The Ink fallback
+  renders the same panel/row via `src/ui/components/TodoPanel.tsx` and `renderTodoPanelLines()`.
 - **Auto-approve mode (v0.20.2):** `/auto [on|off]` (palette entry `auto [on|off] — auto-approve
   tool calls`) toggles auto-approval and persists `autoApprove: "on"|"off"` in
   `~/.ordodev/config.json`; `ORDODEV_AUTO_APPROVE=1` (or `true`/`on`/`yes`) enables it for a run
@@ -134,12 +145,23 @@ Entry point: `opentui/src/entry.tsx` (`runOpenTuiApp`, `runOpenTuiWelcome`) ->
   daemon sessions), the approval panel is not shown, nothing is appended to the transcript
   (auto-approval is silent; legacy `Auto-approved …` trace entries are hidden), and the status bar
   shows an `auto-approve` chip. Default is OFF. `/auto` shows an `Auto-approve on/off` notice.
-- **Mouse text selection → clipboard (v0.20.2):** dragging over transcript text uses OpenTUI's
+- **Animated activity spinner (v0.20.3):** the active `Working…`/`Thinking…` line uses a subtle
+  Claude-style glyph cycle (`✻ ✽ ✶ ✢ ·`) advancing every 100 ms while the label, ellipsis, elapsed
+  time, token count, interrupt hint and model suffix stay fixed (only the glyph animates, all
+  frames are single-cell, so there is no layout jump). It stops/replaces when the turn finishes.
+  ASCII mode (`ORDODEV_ASCII=1`/`NO_COLOR`) falls back to `| / - \` (or `* + x +` for thinking)
+  with `...`; the Ink fallback shares the same `src/ui/spinner.ts` formatter and a static first
+  frame is shown when animation is disabled (non-TTY/CI/`ORDODEV_NO_ANIMATION`).
+- **Mouse text selection → clipboard (v0.20.3):** dragging over transcript text uses OpenTUI's
   built-in selection; on release the selected text is copied. Backends are tried in order: Windows
-  `clip`, macOS `pbcopy`, Linux `wl-copy`/`xclip`/`xsel` when present, then OSC 52 through the
-  renderer/native session (tmux passthrough when `TMUX` is set). Copy failures never crash: a
-  transient toast shows `Copied N chars` or `Clipboard unavailable`. Mouse tracking for the launch
-  mascot, keyboard input and bracketed paste are unchanged.
+  `powershell.exe` `Set-Clipboard` reading raw stdin as UTF-8 with a `clip.exe` UTF-16LE+BOM
+  fallback (never raw UTF-8 into `clip`, which Windows decodes with the CP437/CP1256 console
+  codepage and garbles Arabic), macOS `pbcopy`, Linux `wl-copy`/`xclip`/`xsel` when present, then
+  OSC 52 through the renderer/native session (tmux passthrough when `TMUX` is set). All command
+  stdin and OSC 52 base64 payloads are encoded from the exact Unicode string as UTF-8 (no
+  latin1/binary round-trips). Copy failures never crash: a transient toast shows `Copied N chars`
+  or `Clipboard unavailable`. Mouse tracking for the launch mascot, keyboard input and bracketed
+  paste are unchanged.
 - **Expand hidden tool output (v0.20.2):** collapsed tool output shows `▸ N lines hidden`; the
   hidden/hide row is marked interactive so a mouse click toggles that tool's output inside the
   transcript ScrollBox. `Ctrl+O`/`Ctrl+R` still toggles all entries (and resets per-tool overrides).
@@ -153,14 +175,16 @@ Entry point: `opentui/src/entry.tsx` (`runOpenTuiApp`, `runOpenTuiWelcome`) ->
   (markdown, grid tables, code fences, diffs, reasoning, tool rows, error cards,
   compaction/system notices); ScrollBox with sticky bottom, PgUp/PgDn, Home/End (when
   draft is empty or `Ctrl+T`), scroll to end, `/clear` (hides current transcript), `/new`.
-- **Exit (v0.20.2):** `Ctrl+Q` quits immediately. `Ctrl+C` is arm-only on the first press: it
-  shows `Ctrl+C again to quit` in the hints row and a second press within 1.5 s quits; the first
-  press never interrupts an active AI turn (`Esc`×2 is the interrupt gesture). Idle `Esc` with an
-  empty draft also arms a 1.5 s quit window (`esc again to quit`); a second `Esc` within 1.5 s
-  quits, and after the timer expires the next `Esc` simply re-arms. Palette / mention / picker /
-  approval `Esc` behaviour is unchanged (palette still closes on single `Esc`; an active turn
-  needs double `Esc` to interrupt). The renderer is destroyed and the terminal restored; daemon
-  shutdown semantics are unchanged. Fatal errors still go through `src/system/errorLog.ts`
+- **Exit and Esc timing (v0.20.3):** `Ctrl+Q` quits immediately. `Ctrl+C` is recognised from the
+  `c` key name, raw control byte `0x03`, kitty alternate base key, and Arabic-keyboard layout
+  variants (`Ctrl+Shift+C` is left untouched for terminal copy), so it works with an Arabic draft
+  or during streaming; the first press shows `Ctrl+C again to quit` without interrupting the turn
+  and a second press within 1.5 s quits. `Esc` needs two presses within the **same second**
+  (1000 ms inclusive, measured between keydowns): active turns interrupt, an idle empty draft
+  quits, and the hint resets after the window; presses ~1.2 s or ~2 s apart do not interrupt.
+  Single `Esc` still closes palette/mention/picker/logout/approval overlays without arming the
+  interrupt window. The renderer is destroyed and the terminal restored; daemon shutdown
+  semantics are unchanged. Fatal errors still go through `src/system/errorLog.ts`
   (`~/.ordodev/logs/error-*.log`).
 - **FFI warning suppression (v0.20.1):** the CLI installs a `process.on('warning')` filter at the
   very top of `src/main.ts` (before any dynamic OpenTUI import). It removes Node's default warning
@@ -176,8 +200,8 @@ Entry point: `opentui/src/entry.tsx` (`runOpenTuiApp`, `runOpenTuiWelcome`) ->
 | `Enter` | Submit (while streaming: steer the active turn) |
 | `Shift+Enter`, `Ctrl+J`, `Alt+Enter` | Insert newline |
 | `Tab` | Complete palette/mention; otherwise queue while streaming, send when idle |
-| `Esc` | Close overlay / dismiss mention/palette; active turn: arm then interrupt (double within 1.5 s); idle empty draft: arm then quit (double within 1.5 s, hint `esc again to quit`) |
-| `Ctrl+C` | First press arms quit and shows `Ctrl+C again to quit` (does not interrupt an active turn); second within 1.5 s quits |
+| `Esc` | Close overlay / dismiss mention/palette (does not arm interrupt); active turn: arm then interrupt (double within 1000 ms inclusive); idle empty draft: arm then quit (double within 1000 ms, hint `esc again to quit`) |
+| `Ctrl+C` | First press arms quit and shows `Ctrl+C again to quit` (works with Arabic drafts and streaming; does not interrupt an active turn); second within 1.5 s quits; `Ctrl+Shift+C` is not treated as quit |
 | `Ctrl+Q` | Quit immediately |
 | `↑/↓` | History (single-line) / move lines (multi-line) |
 | `←/→`, `Home/End` | Cursor; `Ctrl+A/E` home/end; `Ctrl/Alt+←/→` word ops |
@@ -187,7 +211,7 @@ Entry point: `opentui/src/entry.tsx` (`runOpenTuiApp`, `runOpenTuiWelcome`) ->
 | `PgUp/PgDn`, `Ctrl+U/D` | Scroll transcript; `Home/End` scroll when draft empty; `Ctrl+T` top/bottom |
 | `Ctrl+O` / `Ctrl+R` | Toggle expanded entries (all tools/reasoning; click a `▸ N lines hidden` / `▾ hide` row toggles one tool) |
 | `Shift+Left` / `Alt+Up` | Edit last queued message |
-| Approval: `y`, `a`, `n`/`d`, `↑↓←→`, `Enter`, `Esc` | Once / always / deny; select/confirm; Esc interrupts |
+| Approval: `y`, `a`, `n`/`d`, `↑↓←→`, `Enter`, `Esc` | Once / always / deny; select/confirm; Esc cancels (denies) the request |
 | Mouse drag on transcript | Select text; releasing copies to clipboard (`Copied N chars` / `Clipboard unavailable`) |
 | Mouse click on `▸ N lines hidden` / `▾ hide` | Toggle that tool's hidden output |
 | `Ctrl+P` | Toggle command palette |
@@ -242,10 +266,12 @@ frame ~75 ms after renderer boot (~299 ms since process start); streaming ~23–
 - Root `optionalDependencies` currently lists `@opentui/core` only; React 19 + `@opentui/react`
   are bundled from `opentui/package.json` (see rationale above). Migrating Ink to React 19 or
   shipping a runtime package would simplify packaging.
-- OpenTUI mouse selection/copy is wired to platform commands + OSC 52 fallback; runtime clipboard
-  behavior on Windows/macOS/Termux is unverified on this host (unit picker/OSC52 tests cover it).
-  Overlay/input selection is best-effort while transcript selection is the primary copy surface.
-  The transcript is a retained ScrollBox (no terminal scrollback integration).
+- OpenTUI mouse selection/copy is wired to platform commands + OSC 52 fallback; Arabic/UTF-8
+  command-stdin and OSC 52 payload bytes are covered by tests, but real Windows Terminal /
+  PowerShell clipboard behavior is unverified on this Linux host (the Windows command path uses
+  UTF-8 stdin to `Set-Clipboard` and a UTF-16LE+BOM `clip.exe` fallback). Overlay/input selection
+  is best-effort while transcript selection is the primary copy surface. The transcript is a
+  retained ScrollBox (no terminal scrollback integration).
 - Welcome and chat are two renderer lifetimes (welcome exits, then the TUI opens after daemon
   setup), same transition timing as Ink; a single lifetime hand-off would remove the brief flash.
 - Cross-platform native binary validation is only exercised on linux-x64 here (darwin/win32/

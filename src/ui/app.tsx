@@ -68,6 +68,7 @@ import { composerRowCount } from './composer.js';
 import { expandMentions, findMentionQuery, type MentionCandidate } from './mentions.js';
 import { createMentionResolver, listMentionCandidates } from './mentionFs.js';
 import { ActivityBar, ConfirmLogoutPanel, CONFIRM_LOGOUT_ROWS, StatusBar } from './components/StatusBar.js';
+import { TodoPanel } from './components/TodoPanel.js';
 import { formatBannerLines } from './banner.js';
 import { CLEAR_SCREEN_AND_SCROLLBACK } from './terminal.js';
 import { resolveStickyFooter } from './stickyFooter.js';
@@ -79,6 +80,7 @@ import {
   AssistantStream,
   clipStyledLines,
   renderEntryLines,
+  renderTodoPanelLines,
   type EntryRenderOptions,
   type StyledLine,
 } from './entryLines.js';
@@ -264,6 +266,7 @@ export function App({
   };
 
   const active = state.status === 'streaming' || state.status === 'awaiting_approval';
+  const todos = state.todos ?? [];
   const multiSession = isMultiSessionController(controller);
   const backgroundStatus = useMemo(() => {
     if (!liveSessions) return undefined;
@@ -439,10 +442,19 @@ export function App({
   else if (confirmLogout) rawOverlayRows = CONFIRM_LOGOUT_ROWS;
   else if (showPalette) rawOverlayRows = paletteOverlayRows(input.text);
   else if (showMention) rawOverlayRows = mentionOverlayRows(mentionCandidates.length);
+  const terminalHeight = Math.max(6, Math.floor(rows) || 24);
+  const todoMaxItems = terminalHeight < 20 ? 3 : terminalHeight < 32 ? 4 : 5;
+  const todoPanelLines = renderTodoPanelLines(
+    todos,
+    Math.max(8, Math.max(20, Math.floor(columns) || 80) - 2),
+    theme,
+    { maxItems: todoMaxItems },
+  );
+  const todoPanelRows = todoPanelLines.length;
   const provisionalLayout = computeLayout({ columns, rows, inputLines: inputRowsCount, overlayRows: rawOverlayRows });
   const cappedOverlayRows = Math.min(
     rawOverlayRows,
-    Math.max(0, provisionalLayout.height - 1 - provisionalLayout.inputRows - STATUS_ROWS - 1),
+    Math.max(0, provisionalLayout.height - 1 - provisionalLayout.inputRows - STATUS_ROWS - 1 - todoPanelRows),
   );
   const layout = computeLayout({ columns, rows, inputLines: inputRowsCount, overlayRows: cappedOverlayRows });
   const streamThemeKey = `${theme.color ? 1 : 0}:${theme.colorDepth}:${theme.mode}:${theme.scheme}:${theme.ascii ? 1 : 0}`;
@@ -500,7 +512,7 @@ export function App({
   const queueRows = queuePreview.length;
   const transcriptViewHeight = Math.max(
     1,
-    layout.height - layout.inputRows - STATUS_ROWS - cappedOverlayRows - queueRows - 4,
+    layout.height - layout.inputRows - STATUS_ROWS - cappedOverlayRows - queueRows - todoPanelRows - 4,
   );
   const pageHeight = mode === 'fullscreen' ? layout.viewportHeight : transcriptViewHeight;
   const transcriptLinesCacheRef = useRef<{
@@ -1763,6 +1775,10 @@ export function App({
 
   const rule = <Box height={1} />;
 
+  const todoView = todos.length > 0 ? (
+    <TodoPanel todos={todos} width={layout.contentWidth} theme={theme} maxItems={todoMaxItems} />
+  ) : null;
+
   const inputBox = (
     <InputBox
       state={displayInput}
@@ -1910,6 +1926,7 @@ export function App({
               queueRows -
               (activityBar ? 1 : 0) -
               (steeringLines.length > 0 ? 1 : 0) -
+              todoPanelRows -
               3,
           );
           const bounded =
@@ -1926,6 +1943,7 @@ export function App({
         {overlay}
         {steeringView}
         {queueView}
+        {todoView}
         {rule}
         {inputBox}
         {statusBar}

@@ -6,19 +6,17 @@ import type { AgentState } from '../core/types.js';
 import { reorderText } from './textLayout.js';
 import { displayWidth, truncateDisplay, truncateMiddleDisplay } from './width.js';
 
-const BRAILLE_FRAMES = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'] as const;
+export const SPINNER_FRAME_MS = 100;
+export const CLAUDE_SPINNER_FRAMES = ['✻', '✽', '✶', '✢', '·'] as const;
 const ASCII_SPINNER_FRAMES = ['|', '/', '-', '\\'] as const;
-const THINKING_FRAMES = ['✻', '✽', '✢', '✳'] as const;
 const ASCII_THINKING_FRAMES = ['*', '+', 'x', '+'] as const;
 
 export function activityFrame(tick: number, ascii = false, thinking = false): string {
-  const frames: readonly string[] = thinking
-    ? ascii
+  const frames: readonly string[] = ascii
+    ? thinking
       ? ASCII_THINKING_FRAMES
-      : THINKING_FRAMES
-    : ascii
-      ? ASCII_SPINNER_FRAMES
-      : BRAILLE_FRAMES;
+      : ASCII_SPINNER_FRAMES
+    : CLAUDE_SPINNER_FRAMES;
   const index = ((Math.floor(tick) % frames.length) + frames.length) % frames.length;
   return frames[index]!;
 }
@@ -73,6 +71,7 @@ export interface ActivityOptions {
   ctrlCArmed?: boolean;
   label?: string;
   model?: string;
+  interruptHint?: string;
 }
 
 export function formatActivityLine(
@@ -88,9 +87,10 @@ export function formatActivityLine(
     const label =
       options.label ??
       (state.status === 'awaiting_approval' ? 'Waiting for approval' : 'Working');
-    const thinking = label === 'Thinking';
+    const thinking = label.toLowerCase().startsWith('thinking');
     const indicator = activityFrame(tick, options.ascii, thinking);
-    const ellipsis = animatedEllipsis(tick, options.ascii);
+    const ellipsis = options.ascii ? '...' : '…';
+    const interruptHint = options.interruptHint ?? 'esc to interrupt';
     const promptPart =
       typeof state.lastPromptTokens === 'number' ? state.lastPromptTokens : state.promptTokens ?? 0;
     const completionPart =
@@ -99,7 +99,7 @@ export function formatActivityLine(
         : state.completionTokens ?? 0;
     const tokens = Math.max(0, promptPart) + Math.max(0, completionPart);
     const tokenPart = tokens > 0 ? `${sep}${options.ascii ? '^' : '↑'}${formatTokenCount(tokens)}` : '';
-    return `${indicator} ${label}${ellipsis} (${formatElapsed(elapsedMs)}${tokenPart}${sep}esc to interrupt)${modelSuffix}`;
+    return `${indicator} ${label}${ellipsis} (${formatElapsed(elapsedMs)}${tokenPart}${sep}${interruptHint})${modelSuffix}`;
   }
   if (state.status === 'error') {
     return `${options.ascii ? 'x Error' : '✘ Error'}${modelSuffix}`;

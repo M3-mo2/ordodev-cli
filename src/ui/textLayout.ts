@@ -17,6 +17,7 @@ export interface TextStyle {
   underline?: boolean;
   strikethrough?: boolean;
   inverse?: boolean;
+  strike?: boolean;
 }
 
 export interface StyledGrapheme {
@@ -777,6 +778,7 @@ function styleCacheKey(style: TextStyle | undefined): string {
     style.underline ? 1 : 0,
     style.strikethrough ? 1 : 0,
     style.inverse ? 1 : 0,
+    style.strike ? 1 : 0,
   ].join(',');
 }
 

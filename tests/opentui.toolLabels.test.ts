@@ -5,7 +5,7 @@ import { resolveTheme } from '../src/ui/theme.js';
 import { humanizeToolNames, toolDisplayLabel } from '../src/ui/toolFormat.js';
 
 const theme = resolveTheme({ NO_COLOR: '1' }, false);
-const INTERNAL = /run_command|read_file|write_file|edit_file|list_files|grep/;
+const INTERNAL = /run_command|read_file|write_file|edit_file|list_files|grep|todowrite|todoread/;
 
 describe('friendly tool labels (single mapping for Ink + OpenTUI)', () => {
   it('maps every internal tool id to a short friendly label', () => {
@@ -15,6 +15,8 @@ describe('friendly tool labels (single mapping for Ink + OpenTUI)', () => {
     expect(toolDisplayLabel('edit_file')).toBe('Edit');
     expect(toolDisplayLabel('list_files')).toBe('List');
     expect(toolDisplayLabel('grep')).toBe('Search');
+    expect(toolDisplayLabel('todowrite')).toBe('Tasks');
+    expect(toolDisplayLabel('todoread')).toBe('Tasks');
     expect(toolDisplayLabel('web_fetch')).toBe('Web Fetch');
     expect(toolDisplayLabel('')).toBe('Tool');
   });

@@ -7,7 +7,7 @@ export function segmentAttributes(seg: StyledSegment): number {
   if (seg.dim) attrs |= TextAttributes.DIM;
   if (seg.italic) attrs |= TextAttributes.ITALIC;
   if (seg.underline) attrs |= TextAttributes.UNDERLINE;
-  if (seg.strikethrough) attrs |= TextAttributes.STRIKETHROUGH;
+  if (seg.strikethrough || seg.strike) attrs |= TextAttributes.STRIKETHROUGH;
   if (seg.inverse) attrs |= TextAttributes.INVERSE;
   return attrs;
 }

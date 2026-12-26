@@ -204,7 +204,7 @@ describe('status, spinner and ASCII formatting', () => {
   it('formats activity, usage, balance, cwd and status footer', () => {
     const streaming = state({ startedAt: 1000 } as never);
     const activity = formatActivityLine(streaming, { startedAt: 1000, now: 8000, tick: 0 });
-    expect(activity).toMatch(/⠋ Working \(7s · ↑1\.5k · esc to interrupt\)/);
+    expect(activity).toMatch(/✻ Working… \(7s · ↑1\.5k · esc to interrupt\)/);
     expect(formatElapsed(3_600_000 + 60_000 + 1_000)).toBe('1h 01m 01s');
     expect(formatContextLeft({ lastPromptTokens: 1200, contextWindow: 128000 })).toBe('99% context left');
     expect(formatUsageSummary({ lastPromptTokens: 3400, promptTokens: 3400, completionTokens: 0 }, 5000)).toBe(
@@ -248,7 +248,7 @@ describe('status, spinner and ASCII formatting', () => {
       state({ status: 'streaming' }),
       { startedAt: 1000, now: 7000, tick: 0, ascii: true },
     );
-    expect(activity).toContain('| Working (6s | ^1.5k | esc to interrupt)');
+    expect(activity).toContain('| Working... (6s | ^1.5k | esc to interrupt)');
     expect(activity).not.toContain('…');
     expect(activity).toContain('|');
     const reasoning = renderEntryLines(
