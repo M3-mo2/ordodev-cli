@@ -16,7 +16,7 @@
  │ Open the link in Telegram and press Start — this window will continue by   │
  │ itself.                                                                    │
  │ https://t.me/OrdoLabsBot?start=dev_e2e-pending                             │
- │ ⠸ Waiting for you to approve in Telegram… (0s)                             │
+ │ ⠴ Waiting for you to approve in Telegram… (0s)                             │
  │ Or use `ordo login` in another terminal.                                   │
  │ Device code: dev-e2e-pending                                               │
  │                                                                            │

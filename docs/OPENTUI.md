@@ -79,9 +79,15 @@ Entry point: `opentui/src/entry.tsx` (`runOpenTuiApp`, `runOpenTuiWelcome`) ->
 - **Launch screen (v0.20.2):** full-height home layout capped at 68 columns of content (full
   width when narrower). The hero block — pixel robot mascot, gradient `OrdoDev` wordmark, `v0.20.2`
   tagline, welcome line, status chips (`model`, `balance`, `ctx`) and the Cline-style input bar —
-  is vertically and horizontally centered in the terminal. The **status bar + hints row are a
-  separate footer block pinned to the very bottom edge, left-aligned with 1-column padding**
-  (same position as in chat view), with live resize at 120×40, 80×24, 40×20 and smaller terminals.
+  is vertically and horizontally centered in the terminal. In the **idle (no conversation) state**
+  the footer is compact and **attached directly under the input box** (same width/alignment as the
+  input, centered with it, no blank gap): a single essential status line
+  (`Ordo · ctx 1% · 18.50 cr`, plus `auto-approve` when enabled — CWD/session/usage omitted) followed
+  by the hints row. The compact status drops the `ctx` chip if a narrow width needs the room and
+  never overlaps the input/hints. Once a conversation exists the footer returns to the full
+  status bar + hints row **pinned to the bottom edge** as before. Layout is live-resized at
+  120×40, 80×24, 40×20 and smaller terminals, and submitting the first message keeps the 80×24
+  input/footer rows stable (no flicker or duplicate footer during the optimistic→streaming handoff).
   The **pixel/block-art robot mascot** (`src/ui/mascot.ts`) is our own design in the OrdoDev
   palette (26×11 full: antennas, rounded shell with accent/rim/shade, 4-row visor and 2×2 glowing
   eyes; 18×6 compact; hidden below 32×16/30×12). It follows the mouse cursor when the terminal
@@ -110,6 +116,14 @@ Entry point: `opentui/src/entry.tsx` (`runOpenTuiApp`, `runOpenTuiWelcome`) ->
   `[Pasted text #1 +N lines]` with expansion on submit, `… +N lines` overflow, Enter submit /
   Shift+Enter & Ctrl+J newline, Tab completion/queue while active, Enter steering mid-turn,
   queue preview / edit-last-queued (`Shift+Left` / `Alt+Up`), mentions and RTL Arabic.
+  **Prompt + caret polish:** the prompt is `❯` (U+276F, ASCII `>`) rendered bold in the accent
+  color with a two-space gap (`❯  `, 3 columns, kept identical on continuation lines for LTR/RTL
+  alignment). Typing shows a thin **bar cursor** `▏` (ASCII `|`) in the accent color with a soft
+  blink rather than a filled block; it is inserted at the composer's visual caret cell (works for
+  multi-line wraps and RTL Arabic, e.g. `▏لامش هد` at the logical end), reserves one column so
+  overlays don't reflow the text, and hides completely while the palette/mention/approval/session
+  overlays are open. The renderer also requests the terminal's line cursor style
+  (`renderer.setCursorStyle({ style: 'line', blinking: true })`).
 - **Transient local command output (v0.20.0):** local command output (`/usage`, `/help`,
   `/whoami`, empty `/sessions`, command errors) and submit-time mention errors live in a single
   replaceable local-output slot (`src/ui/localOutput.ts`) rendered after the transcript inside the
@@ -149,6 +163,14 @@ Entry point: `opentui/src/entry.tsx` (`runOpenTuiApp`, `runOpenTuiWelcome`) ->
   `/auto`, `/whoami`, `/usage`, `/logout`, `/quit`), `@` file mention resolver
   via `src/ui/mentionFs.ts`, real approval panel, real session picker (switch/resume via
   `/resume <id>` or daemon attach), confirm-logout panel, queued/steering preview.
+  **Palette/mention anchoring:** the `/` command palette (and `@` mention popup) opens **directly
+  above the input box** with the same left/right bounds as the input in both idle and active chat
+  states, no gap, max ~8 item rows (windowed/scrolled around the selection; responsive further on
+  short terminals) and flips below the input when there is no room above; it tracks multi-line
+  input growth and terminal resize through the flex layout. Keyboard nav/filter/Tab/Enter/Esc are
+  unchanged. Palette rows use **neutral white text** (`#f0f0f0` on dark, command name and
+  description alike) and **only the selected row uses accent blue** (`#79b8ff`, bold, with a
+  subtle dark row background and neutral border) so there are no stray blue/gray mixed items.
 - **Transcript/sessions:** real `TranscriptEntry[]` rendered through `src/ui/entryLines.ts`
   (markdown, grid tables, code fences, diffs, reasoning, tool rows, error cards,
   compaction/system notices); ScrollBox with sticky bottom, PgUp/PgDn, Home/End (when
@@ -206,7 +228,7 @@ honored through the same theme/palette tokens as Ink.
 
 ```bash
 npm run build            # root CLI + OpenTUI bundle + obfuscation + dist check
-npm test                 # 567 tests (Ink + pure OpenTUI selection/model/mascot/clipboard/tool-label/local-output tests)
+npm test                 # 578 tests (Ink + pure OpenTUI selection/model/mascot/clipboard/tool-label/local-output/layout tests)
 npm run test:opentui     # pure OpenTUI tests + PTY/tmux e2e (requires tmux)
 npm run e2e:opentui      # standalone PTY/tmux e2e script
 npm run opentui:demo     # original offline spike demo (opentui/src/demo.tsx)
@@ -222,11 +244,15 @@ and mouse click, mouse-drag copy toast, resize 120×40→40×20→80×24, welcom
 quit/restore) and also boots the real `ordo` CLI against
 `scripts/mock-server.mjs` and `tests/opentui/pendingServer.mjs`. Captured frames live in
 [`opentui-frames/`](opentui-frames/) (`launch-120x40.txt`, `launch-80x24.txt`,
-`launch-40x20.txt`, `.ans`/`.png` renders, `launch-ascii-80x24.txt`, `launch-light-80x24.txt`,
-`usage-80x24.txt`/`after-usage-80x24.txt`) with the original Phase 1 set in
+`launch-resized-80x24.txt`, `launch-40x20.txt`, `.ans`/`.png` renders, `palette-80x24.txt` +
+`palette-80x24.ans`, `palette-120x40.txt`, `palette-active-80x24.txt`, `cursor-80x24.txt`,
+`cursor-moved-80x24.txt`, `arabic-draft-80x24.txt`, `usage-80x24.txt`/`after-usage-80x24.txt`,
+`launch-ascii-80x24.txt`, `launch-light-80x24.txt`) with the original Phase 1 set in
 [`opentui-frames/phase1/`](opentui-frames/phase1/).
-`opentui/scripts/capture-frames.sh` regenerates the static launch/chat frames with
-`ORDODEV_NO_ANIMATION=1`.
+`CAPTURE_DIR=docs/opentui-frames npm run e2e:opentui` refreshes the real-app frames
+(idle compact footer attached under input, anchored palette + ANSI colors, line caret and
+Arabic draft, 80×24/120×40 resize) with `ORDODEV_NO_ANIMATION=1` where needed;
+`opentui/scripts/capture-frames.sh` remains the legacy offline demo capture script.
 
 Probe/startup measurements (`ORDODEV_OPENTUI_PROBE=/tmp/probe.jsonl`, final captured run): first
 frame ~75 ms after renderer boot (~299 ms since process start); streaming ~23–35 fps in tmux

@@ -16,9 +16,9 @@
  │ Press enter to confirm or esc to cancel                                    │
  ╰────────────────────────────────────────────────────────────────────────────╯
 
- ⠹ Waiting for approval (1s · ↑1.3k · esc twice to interrupt) · Ordo
 ────────────────────────────────────────────────────────────────────────────────
- ›  What can I do for you?
+ ❯   What can I do for you?
 ────────────────────────────────────────────────────────────────────────────────
- Ordo · …/work/ordodev-otui-ux · 1.2k / 128k ctx · 1% used ▰▱▱▱ · 18.50 cr
+ ⠴ Waiting for approval… (1s · ↑1.3k · esc twice to interrupt) · Ordo
+ Ordo · …/work/ordod…-layout-ux2 · 1.2k / 128k ctx · 1% used ▰▱▱▱ · 18.50 cr
  esc ×2 to interrupt

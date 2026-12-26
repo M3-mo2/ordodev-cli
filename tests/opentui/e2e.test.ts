@@ -29,8 +29,13 @@ describe('OpenTUI PTY/tmux e2e', () => {
       expect(result).toContain('OpenTUI e2e passed');
       const expected = [
         'launch-80x24.txt',
+        'launch-80x24.ans',
         'launch-120x40.txt',
+        'launch-resized-80x24.txt',
         'launch-40x20.txt',
+        'cursor-80x24.txt',
+        'cursor-moved-80x24.txt',
+        'arabic-draft-80x24.txt',
         'esc-once-80x24.txt',
         'esc-expired-80x24.txt',
         'esc-rearmed-80x24.txt',
@@ -48,6 +53,9 @@ describe('OpenTUI PTY/tmux e2e', () => {
         'copy-80x24.txt',
         'after-cli-exit.txt',
         'palette-80x24.txt',
+        'palette-80x24.ans',
+        'palette-120x40.txt',
+        'palette-active-80x24.txt',
         'mention-80x24.txt',
         'approval-80x24.txt',
         'chat-80x24.txt',
@@ -64,21 +72,103 @@ describe('OpenTUI PTY/tmux e2e', () => {
         expect(existsSync(join(out, file)), file).toBe(true);
         expect(readFileSync(join(out, file), 'utf8').trim().length, file).toBeGreaterThan(0);
       }
-      for (const file of ['launch-80x24.txt', 'launch-120x40.txt']) {
+      const expectIdleFooterAttached = (file: string) => {
         const frame = readFileSync(join(out, file), 'utf8').replace(/\n+$/, '');
         const lines = frame.split('\n');
-        expect(lines[lines.length - 1], `${file} hints at bottom`).toContain('? for shortcuts');
-        expect(lines[lines.length - 2], `${file} status above hints`).toMatch(/Ordo ·|ctx|cr/);
-        expect(lines[lines.length - 2]!.search(/\S/), `${file} status left aligned`).toBeLessThanOrEqual(1);
+        const inputIndex = lines.findIndex((line) => line.includes('What can I do for you?'));
+        expect(inputIndex, `${file} input visible`).toBeGreaterThanOrEqual(0);
+        expect(lines[inputIndex + 1], `${file} input bottom border`).toMatch(/^\s*─+\s*$/);
+        const status = lines[inputIndex + 2] ?? '';
+        const hints = lines[inputIndex + 3] ?? '';
+        expect(status, `${file} compact status directly under input`).toMatch(/^\s*Ordo · ctx 1% · 18\.50 cr\s*$/);
+        expect(status, `${file} compact status omits cwd/session`).not.toContain('…/');
+        expect(hints, `${file} hints attached under status`).toContain('? for shortcuts');
+        expect(status.search(/\S/), `${file} footer aligned with input`).toBe(
+          lines[inputIndex]!.search(/\S/),
+        );
+        const promptLine = lines[inputIndex]!;
+        expect(promptLine, `${file} prompt glyph`).toContain('❯  ▏What can I do for you?');
         expect(frame).toContain('Welcome to OrdoDev');
         expect(frame).toContain('▒');
+        return { frame, lines, inputIndex };
+      };
+      for (const file of ['launch-80x24.txt', 'launch-120x40.txt', 'launch-resized-80x24.txt']) {
+        expectIdleFooterAttached(file);
       }
+      const launchAnsi = readFileSync(join(out, 'launch-80x24.ans'), 'utf8');
+      const promptIndex = launchAnsi.indexOf('❯');
+      expect(promptIndex).toBeGreaterThan(0);
+      const promptStyle = launchAnsi.slice(Math.max(0, promptIndex - 80), promptIndex);
+      expect(promptStyle).toContain('\x1b[1m');
+      expect(promptStyle).toContain('38;2;121;184;255');
       const launch40 = readFileSync(join(out, 'launch-40x20.txt'), 'utf8').replace(/\n+$/, '');
       const lines40 = launch40.split('\n');
       expect(lines40[lines40.length - 1]).toContain('? shortcuts');
-      expect(lines40[lines40.length - 2]).toMatch(/Ordo ·|ctx|cr/);
+      expect(lines40[lines40.length - 2]).toMatch(/Ordo · ctx 1% · 18\.50 cr/);
       expect(lines40[lines40.length - 2]!.search(/\S/)).toBeLessThanOrEqual(1);
       expect(launch40).toContain('Welcome to OrdoDev');
+      expect(launch40).toContain('❯  ▏What can I do for you?');
+
+      const expectPaletteAnchored = (file: string) => {
+        const frame = readFileSync(join(out, file), 'utf8').replace(/\n+$/, '');
+        const lines = frame.split('\n');
+        const inputIndex = lines.findIndex((line) => line.includes('❯  /'));
+        expect(inputIndex, `${file} input visible`).toBeGreaterThan(0);
+        let paletteBottom = -1;
+        for (let index = inputIndex - 1; index >= 0; index -= 1) {
+          const line = lines[index] ?? '';
+          if (line.includes('╰') && line.includes('╯')) {
+            paletteBottom = index;
+            break;
+          }
+        }
+        expect(paletteBottom, `${file} palette visible`).toBeGreaterThanOrEqual(0);
+        expect(inputIndex, `${file} palette sits directly above input`).toBe(paletteBottom + 2);
+        expect(lines[paletteBottom + 1], `${file} input top border between palette and prompt`).toMatch(/^\s*─+\s*$/);
+        expect(lines[paletteBottom]!.search(/\S/), `${file} palette left bound matches input`).toBe(
+          lines[paletteBottom + 1]!.search(/\S/),
+        );
+        let paletteTop = -1;
+        for (let index = paletteBottom - 1; index >= 0; index -= 1) {
+          const line = lines[index] ?? '';
+          if (line.includes('╭') && line.includes('╮')) {
+            paletteTop = index;
+            break;
+          }
+        }
+        const itemCount = paletteBottom - paletteTop - 1;
+        expect(itemCount, `${file} palette max ~8 rows`).toBeGreaterThan(0);
+        expect(itemCount, `${file} palette max ~8 rows`).toBeLessThanOrEqual(8);
+        return { frame, lines };
+      };
+      expectPaletteAnchored('palette-80x24.txt');
+      expectPaletteAnchored('palette-120x40.txt');
+      expectPaletteAnchored('palette-active-80x24.txt');
+
+      const paletteAnsi = readFileSync(join(out, 'palette-80x24.ans'), 'utf8');
+      const paletteAnsiLines = paletteAnsi.split('\n');
+      const selectedPaletteLine = paletteAnsiLines.find((line) => line.includes('/help')) ?? '';
+      expect(selectedPaletteLine).toContain('38;2;121;184;255');
+      expect(selectedPaletteLine).toContain('48;2;30;32;30');
+      const neutralPaletteLine = paletteAnsiLines.find((line) => line.includes('/sessions')) ?? '';
+      expect(neutralPaletteLine).toContain('38;2;240;240;240');
+      expect(neutralPaletteLine).not.toContain('38;2;121;184;255');
+      const blueItemLines = paletteAnsiLines.filter(
+        (line) =>
+          line.includes('│') && line.includes('/') && line.includes('38;2;121;184;255'),
+      );
+      expect(blueItemLines).toHaveLength(1);
+      expect(blueItemLines[0]).toContain('/help');
+      expect(readFileSync(join(out, 'palette-80x24.txt'), 'utf8')).not.toContain('▏');
+
+      const cursorFrame = readFileSync(join(out, 'cursor-80x24.txt'), 'utf8');
+      expect(cursorFrame).toContain('❯  hello▏');
+      expect(readFileSync(join(out, 'cursor-moved-80x24.txt'), 'utf8')).toContain('❯  hel▏lo');
+      const arabicDraft = readFileSync(join(out, 'arabic-draft-80x24.txt'), 'utf8');
+      const arabicLine = arabicDraft.split('\n').find((line) => line.includes('لامش هد')) ?? '';
+      expect(arabicLine).toContain('❯');
+      expect(arabicLine).toContain('▏لامش هد');
+      expect(arabicLine).not.toContain('█');
       expect(readFileSync(join(out, 'esc-once-80x24.txt'), 'utf8')).toContain('esc again to quit');
       expect(readFileSync(join(out, 'esc-once-80x24.txt'), 'utf8')).not.toContain('ESC_EXIT:');
       expect(readFileSync(join(out, 'esc-expired-80x24.txt'), 'utf8')).not.toContain('esc again to quit');
@@ -135,7 +225,18 @@ describe('OpenTUI PTY/tmux e2e', () => {
       expect(readFileSync(join(out, 'after-cli-exit.txt'), 'utf8')).not.toContain('ExperimentalWarning: FFI');
       expect(readFileSync(join(out, 'approval-80x24.txt'), 'utf8')).toContain('Yes, proceed (y)');
       expect(readFileSync(join(out, 'approval-80x24.txt'), 'utf8')).toContain('Write hello.py');
-      expect(readFileSync(join(out, 'chat-80x24.txt'), 'utf8')).toContain('hello.py');
+      const chatFrame = readFileSync(join(out, 'chat-80x24.txt'), 'utf8').replace(/\n+$/, '');
+      const chatLines = chatFrame.split('\n');
+      expect(chatFrame).toContain('hello.py');
+      expect(chatLines[chatLines.length - 1]).toContain('? for shortcuts');
+      expect(chatLines[chatLines.length - 2]).toMatch(/Ordo · .*\/.*ctx/);
+      expect(chatLines[chatLines.length - 2]!.search(/\S/)).toBeLessThanOrEqual(1);
+      const launch80Lines = readFileSync(join(out, 'launch-80x24.txt'), 'utf8')
+        .replace(/\n+$/, '')
+        .split('\n');
+      expect(chatLines.findIndex((line) => line.includes('What can I do for you?'))).toBe(
+        launch80Lines.findIndex((line) => line.includes('What can I do for you?')),
+      );
       const usageFrame = readFileSync(join(out, 'usage-80x24.txt'), 'utf8');
       expect(usageFrame).toContain('Usage');
       expect(usageFrame).toContain('Balance   18.50 cr');

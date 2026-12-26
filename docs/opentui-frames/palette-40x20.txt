@@ -3,8 +3,6 @@
     v0.20.2 · terminal agent for Ordo
 
            Welcome to OrdoDev
-────────────────────────────────────────
- › / ● Ordo   ● 18.50 cr   ● ctx 1%
 ╭──────────────────────────────────────╮
 │ › /help           Show commands and… │
 │   /sessions       List and resume s… │
@@ -15,6 +13,8 @@
 │   /whoami         Show signed-in us… │
 │   /usage          Show current bala… │
 ╰──────────────────────────────────────╯
-
- Ordo · ▰▱▱▱ ctx 1% · 18.50 cr
+────────────────────────────────────────
+ ❯  /
+────────────────────────────────────────
+ Ordo · ctx 1% · 18.50 cr
  ? shortcuts · / cmds · Ctrl+O expand …

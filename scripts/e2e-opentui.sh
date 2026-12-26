@@ -51,6 +51,11 @@ capture() {
   tmux capture-pane -t "$name" -p > "$OUT/$file"
 }
 
+capture_ansi() {
+  local name="$1" file="$2"
+  tmux capture-pane -t "$name" -e -p > "$OUT/$file"
+}
+
 assert_contains() {
   local file="$1" needle="$2"
   if ! grep -q -F -- "$needle" "$OUT/$file"; then
@@ -94,16 +99,23 @@ new_session "$S" 80 24 "node tests/opentui/fakeApp.mjs"
 wait_for "$S" "Welcome to OrdoDev"
 sleep 0.15
 capture "$S" "launch-80x24.txt"
+capture_ansi "$S" "launch-80x24.ans"
 assert_contains "launch-80x24.txt" "What can I do for you?"
 assert_contains "launch-80x24.txt" "Welcome to OrdoDev"
 assert_contains "launch-80x24.txt" "▒"
 assert_contains "launch-80x24.txt" "? for shortcuts"
+assert_contains "launch-80x24.txt" "❯  ▏What can I do for you?"
+assert_contains "launch-80x24.txt" "Ordo · ctx 1% · 18.50 cr"
+assert_not_contains "launch-80x24.txt" "sess cli-"
 tmux send-keys -t "$S" -l '/'
 wait_for "$S" "Show commands and keybindings"
+sleep 0.1
 capture "$S" "palette-80x24.txt"
+capture_ansi "$S" "palette-80x24.ans"
 assert_contains "palette-80x24.txt" "/sessions"
 assert_contains "palette-80x24.txt" "/usage"
 assert_not_contains "palette-80x24.txt" "/context"
+assert_not_contains "palette-80x24.txt" "▏"
 tmux send-keys -t "$S" Escape
 sleep 0.1
 tmux send-keys -t "$S" BSpace
@@ -116,7 +128,7 @@ assert_contains "mention-80x24.txt" "@src/"
 tmux send-keys -t "$S" C-q
 sleep 0.2
 
-# 1b) Launch frames at 120x40 and 40x20 (full robot + compact robot, pinned footer)
+# 1b) Launch frames at 120x40 and 40x20 (full robot + compact robot, attached compact footer)
 S="e2e-launch120-$$"
 new_session "$S" 120 40 "ORDODEV_NO_ANIMATION=1 node tests/opentui/fakeApp.mjs"
 wait_for "$S" "Welcome to OrdoDev"
@@ -124,6 +136,20 @@ sleep 0.15
 capture "$S" "launch-120x40.txt"
 assert_contains "launch-120x40.txt" "What can I do for you?"
 assert_contains "launch-120x40.txt" "Welcome to OrdoDev"
+tmux send-keys -t "$S" -l '/'
+wait_for "$S" "Show commands and keybindings"
+sleep 0.1
+capture "$S" "palette-120x40.txt"
+assert_contains "palette-120x40.txt" "/usage"
+tmux send-keys -t "$S" Escape
+sleep 0.1
+tmux send-keys -t "$S" BSpace
+sleep 0.1
+tmux resize-window -t "$S" -x 80 -y 24
+sleep 0.5
+capture "$S" "launch-resized-80x24.txt"
+assert_contains "launch-resized-80x24.txt" "What can I do for you?"
+assert_contains "launch-resized-80x24.txt" "? for shortcuts"
 tmux send-keys -t "$S" C-q
 sleep 0.1
 tmux kill-session -t "$S" 2>/dev/null || true
@@ -138,6 +164,47 @@ assert_contains "launch-40x20.txt" "? shortcuts"
 tmux send-keys -t "$S" C-q
 sleep 0.1
 tmux kill-session -t "$S" 2>/dev/null || true
+
+# 1c) Prompt glyph, line caret (LTR + RTL Arabic draft) at 80x24
+S="e2e-caret-$$"
+new_session "$S" 80 24 "ORDODEV_NO_ANIMATION=1 node tests/opentui/fakeApp.mjs"
+wait_for "$S" "Welcome to OrdoDev"
+tmux send-keys -t "$S" -l 'hello'
+wait_for "$S" "hello"
+sleep 0.1
+capture "$S" "cursor-80x24.txt"
+assert_contains "cursor-80x24.txt" "❯  hello▏"
+tmux send-keys -t "$S" Left Left
+sleep 0.1
+capture "$S" "cursor-moved-80x24.txt"
+assert_contains "cursor-moved-80x24.txt" "❯  hel▏lo"
+tmux send-keys -t "$S" End
+tmux send-keys -t "$S" BSpace BSpace BSpace BSpace BSpace
+sleep 0.1
+tmux send-keys -t "$S" -l 'ده شمال'
+wait_for "$S" "لامش هد"
+sleep 0.1
+capture "$S" "arabic-draft-80x24.txt"
+assert_contains "arabic-draft-80x24.txt" "▏لامش هد"
+tmux send-keys -t "$S" C-q
+sleep 0.2
+
+# 1d) Palette anchored above the input in an active conversation at 80x24
+S="e2e-palette-active-$$"
+new_session "$S" 80 24 "FAKE_PREFILL=1 ORDODEV_NO_ANIMATION=1 node tests/opentui/fakeApp.mjs"
+wait_for "$S" "hello.py"
+tmux send-keys -t "$S" -l '/'
+wait_for "$S" "Show commands and keybindings"
+sleep 0.1
+capture "$S" "palette-active-80x24.txt"
+assert_contains "palette-active-80x24.txt" "/usage"
+assert_contains "palette-active-80x24.txt" "Ordo · …"
+tmux send-keys -t "$S" Escape
+sleep 0.1
+tmux send-keys -t "$S" BSpace
+sleep 0.1
+tmux send-keys -t "$S" C-q
+sleep 0.2
 
 # 2) Arabic chat + tools + approval + final table/code at 80x24
 S="e2e-chat-$$"

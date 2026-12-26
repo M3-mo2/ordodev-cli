@@ -1,10 +1,19 @@
 import { TextAttributes } from '@opentui/core';
+import { useEffect, useState, type ReactNode } from 'react';
 import type { Theme } from '../../../src/ui/theme.js';
 import type { InputState } from '../../../src/ui/inputModel.js';
 import { layoutComposer, type ComposerCell, type ComposerRow } from '../../../src/ui/composer.js';
 import { MAX_INPUT_ROWS } from '../../../src/ui/layout.js';
 import { displayWidth, truncateDisplay } from '../../../src/ui/width.js';
 import { role } from '../theme.js';
+import {
+  CARET_RESERVE,
+  caretGlyphFor,
+  inputBarInnerWidth,
+  promptPrefixFor,
+} from '../layoutMetrics.js';
+
+export { OPEN_PROMPT_GLYPH, ASCII_PROMPT_GLYPH, CARET_RESERVE } from '../layoutMetrics.js';
 
 export interface InputBarProps {
   width: number;
@@ -34,33 +43,75 @@ export function InputBar({
   input,
   placeholder = 'What can I do for you?',
   expandedPastes = false,
+  focused = true,
 }: InputBarProps) {
-  const promptGlyph = theme.ascii ? '>' : theme.glyphs.prompt;
+  const promptText = promptPrefixFor(theme);
   const accent = role(theme, 'accent');
   const rule = role(theme, 'composerBorder');
   const placeholderColor = role(theme, 'placeholder');
   const muted = role(theme, 'muted');
   const warning = role(theme, 'warning');
   const bordered = width >= 40;
-  const promptText = `${promptGlyph} `;
   const promptWidth = displayWidth(promptText);
   const continuation = ' '.repeat(promptWidth);
   const innerWidth = Math.max(4, width - (bordered ? 2 : 0) - promptWidth);
+  const layoutWidth = Math.max(1, innerWidth - CARET_RESERVE);
   const state: InputState = input ?? {
     text: draft ?? '',
     cursor: (draft ?? '').length,
   };
-  const layout = layoutComposer(state, innerWidth, { maxRows: MAX_INPUT_ROWS });
+  const [blinkOn, setBlinkOn] = useState(true);
+
+  useEffect(() => {
+    if (!focused) {
+      setBlinkOn(true);
+      return;
+    }
+    setBlinkOn(true);
+    const timer = setInterval(() => setBlinkOn((value) => !value), 530);
+    if (typeof timer.unref === 'function') timer.unref();
+    return () => clearInterval(timer);
+  }, [focused, state.text, state.cursor]);
+
+  const layout = layoutComposer(state, layoutWidth, { maxRows: MAX_INPUT_ROWS });
   const visibleRows = layout.rows.slice(layout.visibleStart, layout.visibleEnd);
   const hiddenTotal = layout.hiddenAbove + layout.hiddenBelow;
   const overflowText = `${theme.glyphs.ellipsis} +${hiddenTotal} lines`;
+  const caretGlyph = caretGlyphFor(theme);
+
+  const caretSpan = (key: string) => (
+    <span
+      key={key}
+      fg={focused ? accent : undefined}
+      attributes={focused ? (blinkOn ? TextAttributes.BOLD : TextAttributes.DIM) : 0}
+    >
+      {focused ? caretGlyph : ' '}
+    </span>
+  );
 
   const renderRow = (row: ComposerRow, globalRow: number) => {
     const hasCaret = globalRow === layout.cursorRow;
     const caretCell = row.caretCell ?? 0;
     const caretAtEnd = hasCaret && caretCell >= row.cells.length;
-    const padLeft = row.direction === 'rtl' ? Math.max(0, innerWidth - row.width) : 0;
+    const renderedWidth = row.width + (hasCaret ? CARET_RESERVE : 0);
+    const padLeft = row.direction === 'rtl' ? Math.max(0, innerWidth - renderedWidth) : 0;
     const prefix = globalRow === 0 ? promptText : continuation;
+    const cells = row.cells.map((cell, index) => {
+      const style = cellStyle(cell, theme);
+      const nodes: ReactNode[] = [];
+      if (hasCaret && caretCell === index) nodes.push(caretSpan(`caret-${globalRow}`));
+      nodes.push(
+        <span
+          key={`${index}-${cell.logicalStart}`}
+          fg={style.fg}
+          attributes={style.attributes}
+        >
+          {cell.text}
+        </span>,
+      );
+      return nodes;
+    });
+    if (caretAtEnd) cells.push([caretSpan(`caret-${globalRow}`)]);
     return (
       <box key={globalRow} flexDirection="row" width={innerWidth + promptWidth} height={1}>
         <text fg={globalRow === 0 ? accent : muted} attributes={globalRow === 0 ? TextAttributes.BOLD : 0} height={1} wrapMode="none">
@@ -68,25 +119,7 @@ export function InputBar({
         </text>
         <text height={1} wrapMode="none">
           {padLeft > 0 ? ' '.repeat(padLeft) : ''}
-          {row.cells.map((cell, index) => {
-            const style = cellStyle(cell, theme);
-            const isCaret = hasCaret && caretCell === index;
-            return (
-              <span
-                key={`${index}-${cell.logicalStart}`}
-                fg={isCaret ? role(theme, 'selectionFg') : style.fg}
-                bg={isCaret ? role(theme, 'selectionBg') : undefined}
-                attributes={isCaret ? TextAttributes.BOLD : style.attributes}
-              >
-                {cell.text}
-              </span>
-            );
-          })}
-          {caretAtEnd ? (
-            <span fg={role(theme, 'selectionFg')} bg={role(theme, 'selectionBg')} attributes={TextAttributes.BOLD}>
-              {' '}
-            </span>
-          ) : null}
+          {cells}
         </text>
       </box>
     );
@@ -99,11 +132,9 @@ export function InputBar({
           {promptText}
         </text>
         <text height={1} wrapMode="none">
-          <span fg={role(theme, 'selectionFg')} bg={role(theme, 'selectionBg')} attributes={TextAttributes.BOLD}>
-            {' '}
-          </span>
+          {caretSpan('caret-empty')}
           <span fg={placeholderColor}>
-            {truncateDisplay(placeholder, Math.max(4, innerWidth - 1), theme.glyphs.ellipsis)}
+            {truncateDisplay(placeholder, Math.max(1, innerWidth - CARET_RESERVE), theme.glyphs.ellipsis)}
           </span>
         </text>
       </box>

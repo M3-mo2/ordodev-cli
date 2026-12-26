@@ -77,6 +77,35 @@ function buildMetaParts(
   return parts;
 }
 
+function buildCompactMetaParts(
+  agent: AgentState,
+  width: number,
+  theme: Theme,
+  autoApprove = false,
+): MetaPart[] {
+  const ascii = theme.ascii;
+  const sep = ascii ? ' | ' : ' · ';
+  const muted = role(theme, 'muted');
+  const warning = role(theme, 'warning');
+  const percent = contextPercentUsed(agent) ?? 0;
+  const balance = formatBalance(agent.balanceCredits, ascii);
+  const sepPart: MetaPart = { text: sep, color: muted, dim: true };
+
+  const head: MetaPart[] = [{ text: displayModel(), color: muted }];
+  if (autoApprove) {
+    head.push(sepPart, { text: 'auto-approve', color: warning, bold: true });
+  }
+  const withCtx: MetaPart[] = [
+    ...head,
+    sepPart,
+    { text: `ctx ${percent}%`, color: muted },
+    sepPart,
+    { text: balance, color: muted },
+  ];
+  if (displayWidth(withCtx.map((part) => part.text).join('')) <= width) return withCtx;
+  return [...head, sepPart, { text: balance, color: muted }];
+}
+
 function fitParts(parts: MetaPart[], width: number): MetaPart[] {
   const fitted: MetaPart[] = [];
   let used = 0;
@@ -100,17 +129,23 @@ export function StatusBar({
   theme,
   agent,
   autoApprove = false,
+  compact = false,
 }: {
   width: number;
   theme: Theme;
   agent: AgentState;
   autoApprove?: boolean;
+  compact?: boolean;
 }) {
-  const parts = fitParts(buildMetaParts(agent, width, theme, autoApprove), Math.max(1, width - 2));
+  const innerWidth = Math.max(1, width - 2);
+  const parts = compact
+    ? buildCompactMetaParts(agent, innerWidth, theme, autoApprove)
+    : buildMetaParts(agent, width, theme, autoApprove);
+  const fitted = fitParts(parts, innerWidth);
   return (
     <box width={width} paddingX={1} height={1}>
       <text height={1} wrapMode="none">
-        {parts.map((part, index) => (
+        {fitted.map((part, index) => (
           <span
             key={index}
             fg={part.color}
