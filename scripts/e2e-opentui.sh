@@ -62,6 +62,10 @@ report_wait_failure() {
   local message="$1" name="$2"
   echo "FAIL: $message" >&2
   tmux capture-pane -t "$name" -p >&2 || true
+  if [ -f "$OUT/cli-stderr.log" ]; then
+    echo "--- cli-stderr.log ---" >&2
+    cat "$OUT/cli-stderr.log" >&2 || true
+  fi
   FAILED=1
 }
 
@@ -764,7 +768,7 @@ if [ -z "$PORT" ]; then
 fi
 HOME_DIR=$(mktemp -d /tmp/ordodev-opentui-cli-XXXXXX)
 CLEANUP_DIRS+=("$HOME_DIR")
-new_session "$S" 80 24 "CI=false ORDODEV_TOKEN=mock-token-123 ORDODEV_HOME='$HOME_DIR' ORDODEV_API_BASE='http://127.0.0.1:$PORT' ORDODEV_NO_DAEMON=1 node dist/main.js; code=\$?; sleep 0.2; echo CLI_EXIT:\$code; sleep 5"
+new_session "$S" 80 24 "CI=false ORDODEV_DEBUG=1 ORDODEV_TOKEN=mock-token-123 ORDODEV_HOME='$HOME_DIR' ORDODEV_API_BASE='http://127.0.0.1:$PORT' ORDODEV_NO_DAEMON=1 node dist/main.js 2>'$OUT/cli-stderr.log'; code=\$?; sleep 0.2; echo CLI_EXIT:\$code; sleep 5"
 wait_for "$S" "Welcome to OrdoDev" 600
 wait_for "$S" "❯  ▏What can I do for you?"
 tmux send-keys -t "$S" -l 'hi'
