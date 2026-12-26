@@ -110,7 +110,11 @@ export function selectTui(input: SelectTuiInput): TuiRuntimeInfo {
 
 export async function probeOpenTuiNative(): Promise<{ available: boolean; error?: string }> {
   try {
-    const mod = (await import('@opentui/core')) as { createCliRenderer?: unknown };
+    // @opentui/core is an optional native dependency (installed on Node >= 26.4).
+    // Keep the specifier non-literal so root typecheck passes on Node 20/22 where
+    // the package is absent; runtime gating still happens in detectTuiRuntime.
+    const moduleName: string = '@opentui/core';
+    const mod = (await import(moduleName)) as { createCliRenderer?: unknown };
     if (typeof mod.createCliRenderer !== 'function') {
       return { available: false, error: 'createCliRenderer export missing' };
     }

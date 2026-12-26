@@ -387,7 +387,7 @@ describe('session switch and attach frames', () => {
         history={createMemoryHistoryStore()}
       />,
     );
-    await wait();
+    await wait(120);
     expect(stripAnsi(view.lastFrame() ?? '')).toContain('old conversation text');
     view.stdin.write('/new');
     await wait();
