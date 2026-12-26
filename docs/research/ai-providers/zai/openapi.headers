@@ -1,0 +1,28 @@
+HTTP/2 200 
+access-control-allow-headers: if-none-match
+access-control-allow-methods: GET, OPTIONS
+access-control-allow-origin: *
+access-control-expose-headers: etag
+access-control-max-age: 7200
+cache-control: public, max-age=1800, must-revalidate
+cdn-cache-control: no-store
+cf-cache-status: BYPASS
+cf-ray: a6fb5a34efad1e55-FRA
+content-disposition: inline
+content-security-policy: default-src 'none'; media-src 'self'
+content-type: application/json
+date: Fri, 25 Dec 2026 22:41:17 GMT
+etag: W/"F3m1O23kNbWvJHac"
+last-modified: Wed, 02 Dec 2026 10:44:39 GMT
+server: Vercel
+strict-transport-security: max-age=63072000
+vary: Accept, accept-encoding
+x-cache-key: zhipu-32152247/F3m1O23kNbWvJHac/openapi.json?via=s
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-mintlify-client-version: 0.0.4616
+x-vercel-cache: MISS
+x-vercel-id: fra1:fra1:iad1::iad1::lp279-1798238477548-0f4a17d45486
+x-vercel-project-id: prj_yXOeaGKuDidfrNqkveqTlVxPRlX9
+x-version: dpl_FWAdMCowogPJkHdeXk6sf9MZRwSC
+

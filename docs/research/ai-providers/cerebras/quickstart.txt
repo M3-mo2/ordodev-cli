@@ -1,0 +1,164 @@
+Quickstart - Cerebras Inference
+Documentation Index
+Fetch the complete documentation index at: /llms.txt
+Use this file to discover all available pages before exploring further.
+Skip to main content
+Assistant
+Responses are generated using AI and may contain mistakes.
+Cerebras Inference home page[img:light logo] [img:dark logo] 
+Docs
+API Reference
+Integrations
+Cookbook
+Community
+Blog
+Cloud Console
+Cloud Console
+Search...
+Navigation
+Get Started
+Quickstart
+Search...
+⌘K
+Python SDK
+Node.js SDK
+Get Started
+Quickstart
+Pricing
+Rate Limits
+Models
+Model Catalog
+Choose a Model
+Capabilities
+Reasoning
+Streaming Responses
+Structured Outputs
+Tool Calling
+Prompt Caching
+Image Inputs
+Preview
+Payload Optimization
+Dedicated Inference
+Overview
+Features
+Batch
+Preview
+Predicted Outputs
+Management API
+Preview
+Service Tiers
+Preview
+Metrics
+Compatibility
+OpenAI Compatibility
+Cloud Console
+Overview
+Projects
+API Keys
+Playground
+Usage & Monitoring
+Account & Billing
+Resources
+Designing for Cerebras
+Support
+Service Status
+Error Codes
+Change Log
+Deprecations
+Policies
+Preview Releases
+Get Started
+Quickstart
+Make your first Cerebras API call in just minutes.
+Get started with the world’s fastest inference. Already familiar with LLM APIs? Skip straight to the API reference or try the playground.
+Want to try it without setup? Use the playground in the Cloud Console — no key or install needed. Come back for the code walkthrough below.
+1
+Set up your API key
+Visit the Cloud Console and sign up or log in. Navigate to API Keys in the left nav bar to create a key. See API Keys for details.Set your API key as an environment variable so you don’t have to pass it with every request:
+macOS / Linux
+Windows (PowerShell)
+Windows (CMD)
+export CEREBRAS_API_KEY="your-api-key-here"
+$env:CEREBRAS_API_KEY = "your-api-key-here"
+setx CEREBRAS_API_KEY "your-api-key-here"
+Confirm the variable is set:
+macOS / Linux
+Windows (PowerShell)
+Windows (CMD)
+echo $CEREBRAS_API_KEY
+echo $env:CEREBRAS_API_KEY
+echo %CEREBRAS_API_KEY%
+export and $env: set the variable for the current shell only. setx on Windows persists the variable, but you must open a new terminal window for it to take effect. To persist on macOS or Linux, add the export line to your ~/.zshrc, ~/.bashrc, or equivalent shell profile.
+2
+Install the SDK
+Install the Cerebras SDK for your language of choice. You can also call the API directly with cURL (see Step 3).
+Python
+Node.js
+pip install --upgrade cerebras_cloud_sdk
+npm install @cerebras/cerebras_cloud_sdk@latest
+3
+Make your first API request
+Run the following code to send a chat completion request. The examples use qwen-3.8-27b; see the model catalog for other options.
+Python
+Node.js
+cURL
+import os
+from cerebras.cloud.sdk import Cerebras
+client = Cerebras(
+ api_key=os.environ.get("CEREBRAS_API_KEY"),
+)
+chat_completion = client.chat.completions.create(
+ messages=[
+ {
+ "role": "user",
+ "content": "Why is fast inference important?",
+ }
+ ],
+ model="qwen-3.8-27b",
+)
+print(chat_completion.choices[0].message.content)
+import Cerebras from '@cerebras/cerebras_cloud_sdk';
+const client = new Cerebras({
+ apiKey: process.env['CEREBRAS_API_KEY'],
+});
+async function main() {
+ const completion = await client.chat.completions.create({
+ messages: [{ role: 'user', content: 'Why is fast inference important?' }],
+ model: 'qwen-3.8-27b',
+ });
+ console.log(completion.choices[0].message.content);
+}
+main();
+curl https://api.cerebras.ai/v1/chat/completions \
+ -H "Content-Type: application/json" \
+ -H "Authorization: Bearer ${CEREBRAS_API_KEY}" \
+ -d '{
+ "model": "qwen-3.8-27b",
+ "messages": [
+ {"role": "user", "content": "Why is fast inference important?"}
+ ]
+ }'
+You should see a response like:
+Fast inference is important because it enables real-time interactions,
+reduces latency in production applications, and allows for more complex
+reasoning workflows within acceptable response times...
+Common Errors
+401 Unauthorized — CEREBRAS_API_KEY isn’t set in the shell running your code. Re-run the echo command above in the same terminal to confirm. On Windows after setx, open a new terminal.
+404 model not found — The model ID is misspelled, deprecated, or not available on your account. See the full list of public models on the Models page.
+429 Too Many Requests — You’ve hit a rate limit. Free accounts have lower per-minute limits than paid accounts. See Rate limits for current quotas and how to request an increase.
+For all status codes, see the error reference.
+Next Steps
+Choose a model — Find the right model for your use case in our model selection guide.
+Explore capabilities — Add streaming, tool calling, structured outputs, or reasoning to your application.
+Design for Cerebras — Learn architectural patterns that take full advantage of wafer-scale inference.
+Browse the API — See all available endpoints and parameters in the API reference.
+Was this page helpful?
+YesNo
+Pricing
+Next
+⌘I
+On this page
+Back to top
+Common Errors
+Next Steps
+Copy pageCopy MCP ServerView as Markdown

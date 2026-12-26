@@ -1,0 +1,20 @@
+HTTP/2 200 
+content-type: text/html; charset=utf-8
+content-length: 206475
+date: Fri, 25 Dec 2026 22:20:42 GMT
+etag: W/"3268b-nX42RC73tSDaD1gvNigoZ64HZao"
+x-powered-by: huggingface-moon
+x-request-id: Root=1-6b2eec3a-54cd2125034031952b78cd17
+ratelimit: "pages";r=98;t=274
+ratelimit-policy: "fixed window";"pages";q=100;w=300
+cross-origin-opener-policy: same-origin
+referrer-policy: strict-origin-when-cross-origin
+content-language: en
+x-frame-options: DENY
+x-cache: Miss from cloudfront
+via: 1.1 203ee6b98de7af3adc87c8746659929c.cloudfront.net (CloudFront)
+x-amz-cf-pop: FRA50-P2
+alt-svc: h3=":443"; ma=86400
+x-amz-cf-id: m0zZmwI_hguszEIXEzCrExt9U-6rDxFI_Yh0C5mdJj2sorZy2XUDLg==
+strict-transport-security: max-age=31536000
+

@@ -1,0 +1,95 @@
+FAQ — ChutesSkip to content
+StatsUtilizationMiner leaderboardGPU inventoryHow the network works
+ChutesModelsInference 
+API overview Call open models from your app
+Encrypted inference End to end, with TEE models
+Apps and agents Set up your editor, agent or chat app
+Get API key
+Compute 
+Containers and VMs Confidential compute your client verifies
+Sandboxes vms.chutes.ai Run and evaluate agents
+Custom Chutes Your own model as a private API
+How to verify Check the hardware evidence
+Deploy a container or VM vms.chutes.ai
+PricingDocs
+Chat
+Your account Sign inSign up →
+Menu
+Models
+Pricing
+Docs
+Inference
+API overview Call open models from your app
+Encrypted inference End to end, with TEE models
+Apps and agents Set up your editor, agent or chat app
+Get API key
+Compute
+Containers and VMs Confidential compute your client verifies
+Sandboxes vms.chutes.ai Run and evaluate agents
+Custom Chutes Your own model as a private API
+How to verify Check the hardware evidence
+Deploy a container or VM vms.chutes.ai
+Stats and network
+Stats
+Utilization
+Miner leaderboard
+GPU inventory
+How the network works
+Dark modeYour accountSign in
+GuidesApps & agentsDeployAPI referenceGet API key →
+Search the docs
+Browse guides
+Get started
+DocumentationQuickstartAPI keys and authentication
+Use models
+Chat completionsStreamingTool callingStructured outputReasoningVisionImage generation and editingAudioVideo generationEmbeddingsCustom endpoints
+Image & audio workflows
+Z-Image TurboQwen Image Edit 2511imageclassicAudioDojo
+Archive
+Historical model guides
+Run your application
+Encrypted inference and verificationBuild an applicationControl costsErrors and retriesRelease checklistApplication security
+Help
+FAQTroubleshooting
+FAQ
+Download Markdown ↓
+On this page
+What can I do with Chutes?How do I make my first request?How am I charged?Do all models use the same API?Can I use my existing client?How do I deploy my own model?How do scaling and cold starts work?What hardware and storage can I use?How is my data protected?Why did my request or deployment fail?Contact support
+Find the task you need below, or start with the quickstart.
+What can I do with Chutes?
+Call language, image, audio, and other models from any HTTP client, or deploy your own chute with the Python SDK. For containers, VMs, and sandboxes, use ChutesVMs.
+How do I make my first request?
+Sign in, create an invocation key in Access, and follow the quickstart. You can also test a model on its page while signed in.
+How am I charged?
+Add prepaid credits in Billing. Model pages show the applicable token, request, step, or time-based rate; Usage shows recorded charges.
+Private chute deployments have a separate deployment fee and activated-instance billing, including idle time. See deployment costs.
+Do all models use the same API?
+Language models share the OpenAI-compatible Chat Completions endpoint. Images, audio, embeddings, and custom operations use the endpoints and request schemas on their model pages. Responses may be JSON, binary files, or streams.
+Can I use my existing client?
+Use an app or agent guide or connect an OpenAI-compatible client. Keep keys on your server.
+How do I deploy my own model?
+Define an image, Chute, hardware selection, and callable endpoints with the Python SDK. Follow private deployments for build and deploy commands.
+How do scaling and cold starts work?
+Startup depends on image size, model loading, and available hardware. Deployment controls include max_instances, concurrency, scaling_threshold, and shutdown_after_seconds. Measure the workload before raising concurrency. See performance.
+What hardware and storage can I use?
+A private deployment runs in a TEE on one pro_6000 GPU per instance. Select it with NodeSelector(gpu_count=1, include=["pro_6000"]). GPU selection does not choose a cloud region.
+A chute’s filesystem is temporary, so keep data you need in a database or other storage outside it. For VMs and persistent volumes, see ChutesVMs.
+How is my data protected?
+HTTPS secures the connection. Encrypted inference encrypts each request to a TEE model end to end, to an instance you can verify. Models marked Non-TEE do not run in a TEE, and requests to them are not end-to-end encrypted.
+Read the Privacy Policy for data handling.
+Why did my request or deployment fail?
+Check the endpoint, model ID, credential scope, required inputs, and HTTP status. For deployments, inspect the first build or startup failure. See troubleshooting and errors and retries.
+Contact support
+Email support@chutes.ai with the model or chute ID, approximate time, and sanitized error. Leave out passwords, fingerprints, API keys, and private customer data.
+PreviousApplication securityNextTroubleshooting
+Get started
+Get API keyConfidential computesupport@chutes.ai
+Chutes
+TeamNewsDocumentationCustom ChutesHow to verifyAgentsYour account
+Network
+How it worksNetwork statsUtilizationMiner leaderboardMy minerGPU inventory
+Connect
+Get supportContact usContact salesCommunityStatus ↗X / Twitter ↗GitHub ↗Discord ↗
+Legal
+PrivacyTermsDPADo Not Sell or Share My Personal InformationLegal contact
+© 2026 ChutesBack to top ↑

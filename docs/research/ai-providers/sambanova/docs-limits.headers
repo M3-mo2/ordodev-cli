@@ -1,0 +1,20 @@
+HTTP/2 301 
+server: nginx/1.20.1
+date: Fri, 25 Dec 2026 22:40:29 GMT
+content-type: text/html
+content-length: 169
+location: https://docs.sambanova.ai/docs/en/get-started/rate-limits
+strict-transport-security: max-age=63072000; includeSubDomains
+
+HTTP/2 403 
+server: nginx/1.20.1
+date: Fri, 25 Dec 2026 22:40:29 GMT
+content-type: text/html; charset=utf-8
+cache-control: private, no-store, max-age=0
+retry-after: 30
+vary: Accept-Encoding
+x-vercel-challenge-token: 2.1798238429.60.MzRmMzdmYWZmMmZjOGYyOTM3OGExNDQ4YTU3YWRmNjc7OTVmOTUxNDM7NmQyZjM0OTc4NTNhZmYwYWM4OGJjNjEyMzBmMjllMzkyOWYyZTdjODszO3NmbzE6OjE3OTgyMzg0MjktVUJSaTAyVm5DVlFLNnNKNjlMVG90SGNLQ3F5S2p5ZEQtMWU5ZDM1MGY4NjNhO4dJOTwECEp3zxDvA7u0IwUAzkWpHcSNLh4dCW51/9mDKpXBIGZIf3SAyOkU1dgvVECDqEwgyyrNZstcfuX6UXj5rbqcUhCr.8b4f927c167d329a8531d7d4f9466469
+x-vercel-id: sfo1::1798238429-UBRi02VnCVQK6sJ69LTotHcKCqyKjydD-1e9d350f863a
+x-vercel-mitigated: challenge
+strict-transport-security: max-age=63072000; includeSubDomains
+

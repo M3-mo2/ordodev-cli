@@ -1,0 +1,23 @@
+HTTP/2 103 
+link: <https://cdn.prod.website-files.com>; crossorigin; rel=preconnect, <https://cdn.prod.website-files.com/69654e88dce9154b5f1206dd/css/together-ai-0ecab937ed8d4f4431c520693eb.webflow.shared.5e8bbe6e2.min.css>; as=style; crossorigin; integrity=sha384-Xou+bicNgA1p37WpzoB5fqqLKRMhuG0d2vJH4ab4M+5t16uVSbsQKVcX60vEAEGq; rel=preload, <https://cdn.intellimize.co>; rel=preconnect, <https://api.intellimize.co>; crossorigin; rel=preconnect, <https://log.intellimize.co>; crossorigin; rel=preconnect, <https://cdn.jsdelivr.net/npm/swiper@9/swiper-bundle.min.css>; as=style; rel=preload
+
+HTTP/2 200 
+date: Fri, 25 Dec 2026 22:40:27 GMT
+content-type: text/html; charset=utf-8
+set-cookie: _cfuvid=uAfr.okEYjFH87wz63bdWhxWE2qPPdxi6h79EY_QuUM-1798238427.5193033-1.0.1.1-F372LHnFqc8w8Xxuc6mVYM.B0yaVzzWwPL3xi6CtwFo; HttpOnly; SameSite=None; Secure; Path=/; Domain=www.together.ai
+cf-ray: a6fb58fbf9d60d46-PRG
+cf-cache-status: HIT
+age: 52818
+last-modified: Fri, 25 Dec 2026 09:22:58 GMT
+link: <https://cdn.prod.website-files.com>; rel=preconnect; crossorigin, <https://cdn.prod.website-files.com/69654e88dce9154b5f1206dd/css/together-ai-0ecab937ed8d4f4431c520693eb.webflow.shared.5e8bbe6e2.min.css>; rel=preload; as=style; crossorigin; integrity="sha384-Xou+bicNgA1p37WpzoB5fqqLKRMhuG0d2vJH4ab4M+5t16uVSbsQKVcX60vEAEGq", <https://cdn.intellimize.co>; rel=preconnect, <https://api.intellimize.co>; rel=preconnect; crossorigin, <https://log.intellimize.co>; rel=preconnect; crossorigin, <https://cdn.jsdelivr.net/npm/swiper@9/swiper-bundle.min.css>; rel=preload; as=style
+server: cloudflare
+vary: accept-encoding
+x-content-type-options: nosniff
+content-security-policy: default-src 'self'; base-uri 'self'; frame-ancestors 'self'; object-src 'none'; form-action 'self' https://*.hsforms.com https://www.facebook.com; upgrade-insecure-requests; block-all-mixed-content; img-src 'self' data: https:; font-src 'self' data: https:; style-src 'self' 'unsafe-inline' https:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; connect-src 'self' https://webflow.com https://cdn.jsdelivr.net https://*.together.ai https://api.together.xyz https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.doubleclick.net https://*.googlesyndication.com https://*.google.com https://www.googleadservices.com https://*.amplitude.com https://px.ads.linkedin.com https://*.reddit.com https://analytics.twitter.com https://t.co https://*.hubspot.com https://*.hubapi.com https://*.hsforms.com https://*.hs-analytics.net https://*.hsadspixel.net https://*.hs-banner.com https://*.termly.io https://*.intellimize.co https://*.intellimizeio.com https://*.unifyintent.com https://*.lfeeder.com https://*.salesforce-scrt.com https://boards-api.greenhouse.io https://challenges.cloudflare.com https://maps.googleapis.com https://*.b-cdn.net https://d3-36c34dc0877246a0b32c4f4e24be6ce8.ecs.us-east-1.on.aws https://bded8a3c6ae-1-1053047382554.us-central1.run.app; frame-src 'self' https://*.together.ai https://www.googletagmanager.com https://*.my.site.com https://challenges.cloudflare.com https://*.hsforms.com https://www.youtube.com https://www.youtube-nocookie.com https://cdn.embedly.com https://app.termly.io https://www.facebook.com https://luma.com https://player.vimeo.com; worker-src 'self' blob:; manifest-src 'self'; media-src 'self' https: blob:
+surrogate-control: max-age=86394
+surrogate-key: www.together.ai 69654e88dce9154b5f1206dd pageId:699ee6d3d67022deafd9289b 69654e88dce9154b5f120911 69654e88dce9154b5f120980 69654e88dce9154b5f120717 699f32514cc51086c184d7ba 69654e88dce9154b5f120962 69654e88dce9154b5f12093e sp:37f6c85bc28af7a8eb0e7ed32e7f496f
+x-lambda-id: 66ea5a1a-50f6-476b-8cc8-cc339488b404
+x-wf-region: us-east-1
+alt-svc: h3=":443"; ma=86400
+server-timing: earlyhints
+

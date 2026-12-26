@@ -1,0 +1,90 @@
+Documentation — ChutesSkip to content
+StatsUtilizationMiner leaderboardGPU inventoryHow the network works
+ChutesModelsInference 
+API overview Call open models from your app
+Encrypted inference End to end, with TEE models
+Apps and agents Set up your editor, agent or chat app
+Get API key
+Compute 
+Containers and VMs Confidential compute your client verifies
+Sandboxes vms.chutes.ai Run and evaluate agents
+Custom Chutes Your own model as a private API
+How to verify Check the hardware evidence
+Deploy a container or VM vms.chutes.ai
+PricingDocs
+Chat
+Your account Sign inSign up →
+Menu
+Models
+Pricing
+Docs
+Inference
+API overview Call open models from your app
+Encrypted inference End to end, with TEE models
+Apps and agents Set up your editor, agent or chat app
+Get API key
+Compute
+Containers and VMs Confidential compute your client verifies
+Sandboxes vms.chutes.ai Run and evaluate agents
+Custom Chutes Your own model as a private API
+How to verify Check the hardware evidence
+Deploy a container or VM vms.chutes.ai
+Stats and network
+Stats
+Utilization
+Miner leaderboard
+GPU inventory
+How the network works
+Dark modeYour accountSign in
+GuidesApps & agentsDeployAPI referenceGet API key →
+Search the docs
+Browse guides
+Get started
+DocumentationQuickstartAPI keys and authentication
+Use models
+Chat completionsStreamingTool callingStructured outputReasoningVisionImage generation and editingAudioVideo generationEmbeddingsCustom endpoints
+Image & audio workflows
+Z-Image TurboQwen Image Edit 2511imageclassicAudioDojo
+Archive
+Historical model guides
+Run your application
+Encrypted inference and verificationBuild an applicationControl costsErrors and retriesRelease checklistApplication security
+Help
+FAQTroubleshooting
+Documentation
+Download Markdown ↓
+Get an API key
+Make a request
+Stream a response
+On this page
+Make your first requestConnect an appUse model APIsDeploy a chuteReferenceGet helpDocs for your agent
+Guides and reference for the Chutes API, Python SDK and CLI.
+Make your first request
+Get an API key and call a model with Python or cURL.
+Connect an app
+Set up a coding agent, chat app or application library.
+Use model APIs
+Chat, stream responses, call tools and work with images or audio.
+Deploy a chute
+Run your own model or Python endpoint with the Chutes SDK.
+Reference
+Core API — accounts, chutes, keys and deployment resources.
+Python SDK — define images, workloads and endpoints.
+CLI — build, deploy and manage a chute.
+Sign in with Chutes — add Chutes account sign-in to your application.
+Get help
+Find answers in the FAQ, troubleshoot a request error or contact support.
+Docs for your agent
+Give your coding agent the documentation index, the full text or the JSON export. Each guide also has a Markdown download.
+NextQuickstart
+Get started
+Get API keyConfidential computesupport@chutes.ai
+Chutes
+TeamNewsDocumentationCustom ChutesHow to verifyAgentsYour account
+Network
+How it worksNetwork statsUtilizationMiner leaderboardMy minerGPU inventory
+Connect
+Get supportContact usContact salesCommunityStatus ↗X / Twitter ↗GitHub ↗Discord ↗
+Legal
+PrivacyTermsDPADo Not Sell or Share My Personal InformationLegal contact
+© 2026 ChutesBack to top ↑

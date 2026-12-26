@@ -1,0 +1,125 @@
+HTTP/2 302 
+content-type: text/html; charset=utf-8
+location: https://ai.google.dev/oauth2authorize?return_url=https%3A%2F%2Fai.google.dev%2Fgemini-api%2Fdocs%2Fpricing%3Fhl%3Den&prompt=none&auto_signin=True&scopes=https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fdeveloperprofiles+https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fdeveloperprofiles.award+https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fdevprofiles.full_control.firstparty
+x-robots-tag: noindex
+set-cookie: signin_details="Check Login State: Current Auto Sign in Status :Skip AutoSignin False: Skip Signin False: Auto signin the user - Oauth Sign in: Called Signin(): SignIn Redirect"; Expires=Fri, 25 Dec 2026 22:36:03 GMT; Max-Age=300; Secure; Path=/
+set-cookie: signin=autosignin; Expires=Fri, 25 Dec 2026 22:36:03 GMT; Max-Age=300; Secure; Path=/
+set-cookie: signin_details="Check Login State: Current Auto Sign in Status :Skip AutoSignin False: Skip Signin False: Auto signin the user - Oauth Sign in: Called Signin(): SignIn RedirectSetting SignInCookie - AutoSignin: "; Expires=Fri, 25 Dec 2026 22:36:03 GMT; Max-Age=300; Secure; Path=/
+set-cookie: session=; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Max-Age=0; Secure; HttpOnly; Path=/; SameSite=None
+vary: Cookie
+content-security-policy: base-uri 'self'; object-src 'none'; script-src 'strict-dynamic' 'unsafe-inline' https: http: 'nonce-xgv4Is7htZ2ymC9nhUCANcIB0P3KQV' 'unsafe-eval'; frame-ancestors 'self' https://developers.google.com/_d/analytics-iframe https://aistudio.google.com; report-uri https://csp.withgoogle.com/csp/devsite/v2
+strict-transport-security: max-age=63072000; includeSubdomains; preload
+x-xss-protection: 0
+x-content-type-options: nosniff
+cache-control: no-cache, must-revalidate
+expires: 0
+pragma: no-cache
+x-cloud-trace-context: 94cdb18dfa63c6a902da500736f22307
+date: Fri, 25 Dec 2026 22:31:03 GMT
+server: Google Frontend
+content-length: 923
+alt-svc: h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+
+HTTP/2 302 
+content-type: text/html; charset=utf-8
+location: https://accounts.google.com/o/oauth2/v2/auth?client_id=157101835696-ooapojlodmuabs2do2vuhhnf90bccmoi.apps.googleusercontent.com&redirect_uri=https%3A%2F%2Fai.google.dev%2Foauth2callback&scope=openid+https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fuserinfo.email+https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fgoogledevelopers+https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fdeveloperprofiles+https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fdeveloperprofiles.award+https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fdevprofiles.full_control.firstparty+https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fuserinfo.profile&access_type=online&response_type=code&state=%7B%22csrf_token%22%3A+%22c5aa011eb22b840d5daddfa44a20ecbe7b3273954c244b5ca8d221e2fd5f735a%22%2C+%22return_url%22%3A+%22https%3A%2F%2Fai.google.dev%2Fgemini-api%2Fdocs%2Fpricing%3Fhl%3Den%22%7D&prompt=none
+set-cookie: signin_details="Start_Oauth(): Start Oauth Prompt - none: "; Expires=Fri, 25 Dec 2026 22:36:03 GMT; Max-Age=300; Secure; Path=/
+set-cookie: session=.eJwFwUEOAiEMAMC_9OwBShvW_QxpaVkTFQyyp41_d-aC8vH5lu59wb7m6Tc4xjheXoac64Glfmcrazy9ww6VRUKMroi6UTA2MWtCJBi8qmdNmNOdqSKRcpXNEKNjM245scDvD6bDJFU.ay7upw.hqxO44CFZw5twrLSWQhAKRNZxxs; Expires=Mon, 25 Jan 2027 22:31:03 GMT; Secure; HttpOnly; Path=/; SameSite=None
+vary: Cookie
+content-security-policy: base-uri 'self'; object-src 'none'; script-src 'strict-dynamic' 'unsafe-inline' https: http: 'nonce-x515SOGqysOZ4UMx9d/Ts7OAiGJ0Pq' 'unsafe-eval'; frame-ancestors 'self' https://developers.google.com/_d/analytics-iframe https://aistudio.google.com; report-uri https://csp.withgoogle.com/csp/devsite/v2
+strict-transport-security: max-age=63072000; includeSubdomains; preload
+x-xss-protection: 0
+x-content-type-options: nosniff
+cache-control: no-cache, must-revalidate
+expires: 0
+pragma: no-cache
+x-cloud-trace-context: 9ce9f2a960239e0102da500736f22022
+date: Fri, 25 Dec 2026 22:31:03 GMT
+server: Google Frontend
+content-length: 1889
+alt-svc: h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+
+HTTP/2 302 
+content-type: text/html; charset=UTF-8
+set-cookie: __Host-GAPS=1:Ir6Ifgx70bxOsGFIsUuMBMU55yHjJw:WeP00Arnyv0R-8cX;Path=/;Expires=Sun, 24-Dec-2028 22:31:03 GMT;Secure;HttpOnly;Priority=HIGH
+cache-control: no-cache, no-store, max-age=0, must-revalidate
+pragma: no-cache
+expires: Mon, 01 Jan 1990 00:00:00 GMT
+date: Fri, 25 Dec 2026 22:31:03 GMT
+location: https://ai.google.dev/oauth2callback?state=%7B%22csrf_token%22%3A+%22c5aa011eb22b840d5daddfa44a20ecbe7b3273954c244b5ca8d221e2fd5f735a%22%2C+%22return_url%22%3A+%22https%3A%2F%2Fai.google.dev%2Fgemini-api%2Fdocs%2Fpricing%3Fhl%3Den%22%7D&error_subtype=access_denied&error=interaction_required
+strict-transport-security: max-age=31536000; includeSubDomains
+content-security-policy: require-trusted-types-for 'script';report-uri /cspreport
+content-security-policy: script-src 'report-sample' 'nonce-WIsZ02HZUw4E6-TcjCGOvg' 'unsafe-inline' 'unsafe-eval';object-src 'none';base-uri 'self';report-uri /cspreport
+report-to: {"group":"coop_gse_qebhlk","max_age":2592000,"endpoints":[{"url":"https://csp.withgoogle.com/csp/report-to/gse_qebhlk"}]}
+cross-origin-opener-policy-report-only: same-origin; report-to="coop_gse_qebhlk"
+content-length: 508
+x-content-type-options: nosniff
+x-xss-protection: 1; mode=block
+server: GSE
+alt-svc: h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+
+HTTP/2 302 
+content-type: text/html; charset=utf-8
+location: https://ai.google.dev/gemini-api/docs/pricing?hl=en&auto_signin=false
+set-cookie: signin_details="Called Oauth2Callback(): Oauth2Callback callback view: Oauth2Callback No User creds: Oauth2Callback error:no_credentials:bad_request:Authorization failed: interaction_required: Oauth2Callback AS_state : "; Expires=Fri, 25 Dec 2026 22:36:04 GMT; Max-Age=300; Secure; Path=/
+set-cookie: signin_details=; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Max-Age=0; Path=/
+vary: Cookie
+content-security-policy: base-uri 'self'; object-src 'none'; script-src 'strict-dynamic' 'unsafe-inline' https: http: 'nonce-6MqskIeZ3r38Eg7r4pljyztw2IbcRY' 'unsafe-eval'; frame-ancestors 'self' https://developers.google.com/_d/analytics-iframe https://aistudio.google.com; report-uri https://csp.withgoogle.com/csp/devsite/v2
+strict-transport-security: max-age=63072000; includeSubdomains; preload
+x-xss-protection: 0
+x-content-type-options: nosniff
+cache-control: no-cache, must-revalidate
+expires: 0
+pragma: no-cache
+x-cloud-trace-context: 77fe954c9ebbeb1202da500736f228d6
+date: Fri, 25 Dec 2026 22:31:04 GMT
+server: Google Frontend
+content-length: 333
+alt-svc: h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+
+HTTP/2 301 
+content-type: text/html; charset=utf-8
+location: https://aistudio.google.com/docs/pricing?hl=en&auto_signin=false
+cache-control: private, max-age=2592000
+pragma: 
+vary: Cookie
+content-security-policy: base-uri 'self'; object-src 'none'; script-src 'strict-dynamic' 'unsafe-inline' https: http: 'nonce-DqnIXm+IESNS02mb4lIYh4bLgJ21T/' 'unsafe-eval'; frame-ancestors 'self' https://developers.google.com/_d/analytics-iframe https://aistudio.google.com; report-uri https://csp.withgoogle.com/csp/devsite/v2
+strict-transport-security: max-age=63072000; includeSubdomains; preload
+x-xss-protection: 0
+x-content-type-options: nosniff
+expires: 0
+x-cloud-trace-context: cd26092aabcf075f02da500736f22e07
+date: Fri, 25 Dec 2026 22:31:04 GMT
+server: Google Frontend
+content-length: 323
+alt-svc: h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+
+HTTP/2 200 
+content-type: text/html; charset=utf-8
+x-frame-options: DENY
+x-llms-txt: /llms.txt
+link: </llms.txt>; rel="llms-txt", </llms-full.txt>; rel="llms-full-txt"
+x-ua-compatible: IE=edge
+cache-control: no-cache, no-store, max-age=0, must-revalidate
+pragma: no-cache
+expires: Mon, 01 Jan 1990 00:00:00 GMT
+date: Fri, 25 Dec 2026 22:31:04 GMT
+p3p: CP="This is not a P3P policy! See g.co/p3phelp for more info."
+accept-ch: Sec-CH-UA-Arch, Sec-CH-UA-Bitness, Sec-CH-UA-Full-Version, Sec-CH-UA-Full-Version-List, Sec-CH-UA-Model, Sec-CH-UA-WoW64, Sec-CH-UA-Form-Factors, Sec-CH-UA-Platform, Sec-CH-UA-Platform-Version
+cross-origin-opener-policy: same-origin-allow-popups
+content-security-policy: script-src 'report-sample' 'nonce-Vwm6ccu4ZMSdYLsBH3gffw' 'unsafe-inline' 'unsafe-eval';object-src 'none';base-uri 'self';report-uri /_/MakerSuite/cspreport;worker-src 'self'
+content-security-policy: script-src 'unsafe-inline' 'unsafe-eval' blob: data: 'self' https://apis.google.com https://ssl.gstatic.com https://www.google.com https://www.googletagmanager.com https://www.gstatic.com https://www.google-analytics.com https://www.google.com/tools/feedback/ https://www.gstatic.com/feedback/js/ https://www.gstatic.com/inproduct_help/ https://www.gstatic.com/support/content/ https://www.gstatic.com/uservoice/feedback/client/web/live/ https://www.gstatic.com/uservoice/surveys/resources/prod/js/survey/ https://support.google.com/inapp/ https://accounts.google.com/gsi/client https://billing-ads-qa-devel.corp.google.com/payments/v4/js/integrator.js https://payments.google.com/payments/v4/js/integrator.js https://payments.sandbox.google.com/payments/v4/js/integrator.js;report-uri /_/MakerSuite/cspreport/allowlist
+content-security-policy: require-trusted-types-for 'script';report-uri /_/MakerSuite/cspreport
+content-security-policy-report-only: script-src 'unsafe-inline' 'unsafe-eval' blob: data: https://accounts.google.com/gsi/client https://apis.google.com/js/api.js https://billing-ads-qa-devel.corp.google.com/payments/v4/js/integrator.js https://payments.google.com/payments/v4/js/integrator.js https://payments.sandbox.google.com/payments/v4/js/integrator.js https://www.googletagmanager.com/gtm.js https://www.gstatic.com/glue/cookienotificationbar/cookienotificationbar.min.js https://www-onepick-opensocial.googleusercontent.com/gadgets/js/rpc.js https://support.google.com/inapp/api.js https://www.google.com/tools/feedback/activate.js https://www.google.com/tools/feedback/chat_load.js https://www.google.com/tools/feedback/help_api.js https://www.google.com/tools/feedback/load.js https://www.google.com/tools/feedback/open.js https://www.google.com/tools/feedback/open_to_help_guide_lazy.js https://www.gstatic.com/feedback/js/ https://www.gstatic.com/feedback/js/help/prod/service/lazy.min.js https://www.gstatic.com/inproduct_help/api/main.min.js https://www.gstatic.com/inproduct_help/chatsupport/chatsupport_button_v2.js https://www.gstatic.com/inproduct_help/service/lazy.min.js https://www.gstatic.com/uservoice/feedback/client/web/live/ https://www.gstatic.com/uservoice/surveys/resources/prod/js/survey/ https://www.googletagmanager.com/gtag/js https://www.google-analytics.com/analytics.js https://www.googletagmanager.com/gtag/destination https://www.gstatic.com/_/mss/boq-makersuite/_/js/k=boq-makersuite.MakerSuite.en.0DDglGJE4PA.2018.O/ https://apis.google.com/_/scs/abc-static/_/js/ https://payments.youtube.com/payments/v4/js/integrator.js https://payments.cloud.google/payments/v4/js/integrator.js;report-uri /_/MakerSuite/cspreport/fine-allowlist
+permissions-policy: ch-ua-arch=*, ch-ua-bitness=*, ch-ua-full-version=*, ch-ua-full-version-list=*, ch-ua-model=*, ch-ua-wow64=*, ch-ua-form-factors=*, ch-ua-platform=*, ch-ua-platform-version=*
+cross-origin-resource-policy: same-site
+reporting-endpoints: default="/_/MakerSuite/web-reports?context=eJwV0HtQlOcVBnBFzhFZuWQhQrYjckuiTKAudNYYJVZxmKiDhMvKctt1l90ojSJeqxVTxwkag4xaVFLBiBGCkZGAIUYLghGDoBhQRDAExaQWovn2-zbf3jQF-_SP38w55zkz553Xe0QZ5a2alDBbNWlT8F3aAyXXhukglEE5VEIVnIZaGO4QSIDx6wL5dAo0o0ug1_6vWyANLL0lUDp49QkUDIp7Av0B7gwK9BMoHwgUDt88FOg6tDwWqBueiwJ5SwIF2ASKgCGnQE_h_LhAV2EbWWkvLPCz0grwD7BSKLQHW6kPGt-y0rfgudxKgRCTYqW3oTDTSrshSG-l10GzzkqJ8MlWK52BxbuslAKmEittgmdlVpp2xErpn1vJDIYvRNoAmrMiJULSOZFyYUO9SH-HUw0iNULYBZHUsK9FpHL4oU2kJ1BxVaQ62NQh0h5I7hPJAAn9IqVB0bBIB2C7KNJHUORCD-2eEvVBtI9E8aAJkigRzkZK9C_oUUv0EHTzJFoLby2WaDlUr5CoCSK1Ev0J4gslSoKL2yXqhLD9EqnBViHR5EqJvmuTqB923peoBMqHJaqFJWMSpcJvL9nIQ2mj0XAbueDz2Ta6AIsTbJQCvYk2GoHiNTY6Ch6bbaSEsRobueFmu42G4PpMmQbAN0SmEJg_S6ZlcDxMprNwKFKmKrg5R6YhaI-RqQ92q5HByDyZJFi8UKYUmPFnmV6DsJUyqcFbL5MKfIwyzYSB92Qahd93yqQokunxfpkc0HwQNyClUiYj9Fcjg_P1Ml0F7UWZLBBxW6Y4-GoQbwH3E5m8nsr0V6dM-8Dfz06hMBBux9_YaXmMnbLg53g7yaBaZqcokFPtNCXNTspcO4VD6Hk7zYVLrXbqAt9HdgqBNrudesA32EEh0K52UB_kr3LQDijIcdAH8MdiBy2C3uMOGoGIcw6Kg0-_dlA9RD9zUDw8mO4kK6TPdJIZ5s930jJwv-0kr0VOalnvpG64e9JJ_4YXzU7ya3GSR5uTlJD42EmrYMq4kwLAS-WiYEiOcZEBZie66E2oMbnoa-itddEIXH7goluw7RcX7YWbEy4agiPz3FQN53VuugpeBW4Khi8OuOkS1J9xUys033DTTWh65KZrUJryjE5A3BIFJ8AV6IWyBAWfhokkBfuuVHBQsoJfBz0UQHGBgo_CWKGC3bBso4IzoR36YHA7Mnhjh4IXQjf8CIFFCo6EFbsUnA23_qHgYfi5TMEyTC3HLeg-hX0I_Az7UHpawSfgUKaKq6CoMZwPgHNzEvOWJPYUkrm0IJWPQU1xKtdD2_ep3An3-lP5IZQFpXEFHI5L4-NwJT2Nu8DDlMYKGK1LYwkuT6RxB3TCbdD5p7MRXtGmczj851g6i3DmWjo3wq4ALe-FSSotT4Mr0AW_ndTy7-DZoGUfCHVoeQ5MrFnFU9eu4oqUDK4GHspgP5giZfB0eHmrjkNgsE7Hj6CyScc1UD6k4yqobcrkL6GiIIur4b9VWUynsnjfaBYfgqgnWRwHn8Vlcx3c0GTzHdjwZjZvB2tSNrug5C_ZfAR6YnN4EKY15rASQltzeA6cHcrhr0ARksuBMF6Sywu-y-V48O_I5VdgiTuXV0Ctn54b4I5Bz0PQZtRzJ5zbpecLcP9LPf8EKzv1nAHucT1PntDzwRd6_gS0Cw2sh-T1BtZB4QcG3gFTfFfzdPCFIAgcWM0z4ekvq9kOXR5G_h58vI08A8JijRwFh9ca-Z-w856RP4TeuSa-D9c0Jr4Fre-Y-Do8zDDxGGjyTbwI6raYuAkeFJl4FDIPmtgEyWUm1sGMUyaeBZpW7EOpbOJj0GM38SDYovP4OQixeeyEVz_O4xjYXZbH--HX43nsgDWVeVwI-ouoQdOcx4vgwmget4HKlscR8BGb-TBUQDWovM0cAWv9zbwRKl7CHI5FmfkkrJlv5kI48p6ZT8DH68xcBhu3mPlvsHKrmTPg3SIzZ0L0HjNr4NtiM98AbbOZ9VDeb-YqcP5q5pc9LRwCpQEWPgoLZll4KXw4BzOYlmlhJaRCNtTssHA9NMAliNxn4Wi4XWHhH-BHeAyXP7VwB3xTbeErUN-EGpa2WDgJVvdYOB-WDqCHhpzn3ARvjL3ghRC-f9tU5XSvM8PN99m_967omhweadqw0WBc975xXX70euP7lk2bt-ZvsRhi58Zq1LGx6phYjaFQ_T_I9PI1"
+document-policy: include-js-call-stacks-in-crash-reports
+server: ESF
+x-xss-protection: 0
+x-content-type-options: nosniff
+set-cookie: NID=CoUCCAEStwEBktb8T_-NZVyS3ev8Lm4TMe80Yg-Fg8O2ODE16dwcCZeobgvTKyNfqBJ0jUVCkI1gQKkRIYiWnVno_PDiQQKdjlmNhe6iwKbHgRhsulR_aQNW00Yx9BWTTSuPRCvApoSy2MzUtmoQL24eW_FJN3-ZllrY_uOHd6TSSkbefOYICjEr9pCzKeY2ibht0xdFIA-gApExFqlGv52H8z0xFIRgX1NLDhDbgqgz-KuoCEBBmvelUQr_nJYoATJFAUbWjh_-WLOWNVDFALdW9dEzFa_AYatyecAmGFMzokR2s3Ql3XRcWWXTrMJ9-Zcrl6-ckPEES-_8lJuE8VoBoy3Sq48N; expires=Sat, 26-Jun-2027 22:31:04 GMT; path=/; domain=.google.com; Secure; HttpOnly; SameSite=none
+alt-svc: h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+accept-ranges: none
+vary: Sec-Fetch-Dest, Sec-Fetch-Mode, Sec-Fetch-Site,Accept-Encoding
+

@@ -1,0 +1,596 @@
+Browse AI Gateway Models
+Skip to content
+Copy WordmarkCopy Logo
+Download Brand AssetsBrand Guidelines
+Products
+Agent Stack
+AI SDK
+AI Gateway
+Sandbox
+Passport
+Connect
+eve
+Core Platform
+Build and deploy
+Vercel CI
+Fluid Compute
+Content Delivery
+Observability
+Workflows
+Security
+Tools
+Next.js
+Vercel Agent
+Vercel Plugin
+Open Source
+Domains↗
+v0↗
+Resources
+Learn
+Docs
+About
+Blog
+Changelog
+Knowledge Base
+Build
+AI Apps
+Web Apps
+Marketing Sites
+Platforms
+Commerce
+Explore
+Customers
+Marketplace
+Partner Finder
+AWS
+Community↗
+EnterprisePricing
+Get a DemoLog InSign Up
+Ask AIDashboard
+Products
+Agent Stack
+AI SDK
+AI Gateway
+Sandbox
+Passport
+Connect
+eve
+Core Platform
+Build and deploy
+Vercel CI
+Fluid Compute
+Content Delivery
+Observability
+Workflows
+Security
+Tools
+Next.js
+Vercel Agent
+Vercel Plugin
+Open Source
+Domains↗
+v0↗
+Resources
+Learn
+Docs
+About
+Blog
+Changelog
+Knowledge Base
+Build
+AI Apps
+Web Apps
+Marketing Sites
+Platforms
+Commerce
+Explore
+Customers
+Marketplace
+Partner Finder
+AWS
+Community↗
+Enterprise
+Pricing
+Get a Demo
+Log InSign Up
+AI GatewayOverviewOverviewModelsModelsLeaderboardsLeaderboardsDocs↗Docs↗
+Browse AI Gateway models
+Compare capabilities, pricing, and performance across leading AI providers.
+Get API keyRead the docs
+Add Filter
+Model
+Input
+Output
+Latency
+Providers
+Audited ZDR
+No Training
+Self-reported ZDR
+Headquarters
+Regional Inference
+Batch
+Free Credit
+Capabilities
+Released
+[img:moonshotai logo] 
+moonshotai/kimi-k3.2-flash
+$0.30/M
+$1.20/M
+1.6 s
+[img:moonshotai logo] 
+—Audited Zero Data Retention: No
+—Zero Data Retention: No
+—
+—Batch: No
+—Free Credit: No
++2
+12/25/2026
+[img:tencent logo] 
+tencent/hy4.1-flash
+$0.07/M
+$0.28/M
+3.9 s
+[img:tencent logo] 
+—Audited Zero Data Retention: No
+—No Training on Prompt Data: No
+—Zero Data Retention: No
+—
+—Batch: No
++2
+12/23/2026
+[img:assemblyai logo] 
+assemblyai/stt-3.7-realtime
+$0.30/hr
+—
+—
+[img:assemblyai logo] 
+—Audited Zero Data Retention: No
+—No Training on Prompt Data: No
+—Zero Data Retention: No
+—
+—Batch: No
+—Free Credit: No
+12/22/2026
+[img:assemblyai logo] 
+assemblyai/stt-3.7-realtime-agent
+$0.45/hr
+—
+—
+[img:assemblyai logo] 
+—Audited Zero Data Retention: No
+—No Training on Prompt Data: No
+—Zero Data Retention: No
+—
+—Batch: No
+—Free Credit: No
+12/22/2026
+[img:assemblyai logo] 
+assemblyai/universal-3.6-pro-realtime
+$0.45/hr
+—
+—
+[img:assemblyai logo] 
+—Audited Zero Data Retention: No
+—No Training on Prompt Data: No
+—Zero Data Retention: No
+—
+—Batch: No
+—Free Credit: No
+12/22/2026
+[img:bytedance logo] 
+bytedance/seedance-2.6-flash
+—
+$3.76/M+5 more
+—
+[img:bytedance logo] 
+—Audited Zero Data Retention: No
+—Zero Data Retention: No
+—
+—Batch: No
+—Free Credit: No
+12/22/2026
+[img:inworld logo] 
+inworld/inworld-stt-1.5
+$0.10/hr
+—
+—
+[img:inworld logo] 
+—Audited Zero Data Retention: No
+—No Training on Prompt Data: No
+—Zero Data Retention: No
+—
+—Batch: No
+12/22/2026
+[img:anthropic logo] 
+anthropic/claude-opus-5.6
+$4/M
+$20/M+1 more
+1.2 s
+[img:anthropic logo] 
+[img:bedrock logo] 
+[img:vertexAnthropic logo] 
+—Audited Zero Data Retention: No
+—Zero Data Retention: No
+—Free Credit: No
++4
+12/21/2026
+[img:anthropic logo] 
+anthropic/claude-sonnet-5.6
+$2/M
+$10/M+1 more
+0.6 s
+[img:anthropic logo] 
+[img:bedrock logo] 
+[img:claudeaws logo] 
++1
+—Free Credit: No
++4
+12/21/2026
+[img:deepseek logo] 
+deepseek/deepseek-v4.1-flash-1214-ultrafast
+$0.38/M
+$1.50/M
+0.5 s
+[img:fireworks logo] 
+—Audited Zero Data Retention: No
+—
+—Batch: No
+—Free Credit: No
++2
+12/21/2026
+[img:subquadratic logo] 
+subquadratic/subq-savant-1.5
+50% off
+$0.05/M+1 more
+$0.25/M
+2.1 s
+[img:subquadratic logo] 
+—Audited Zero Data Retention: No
+—No Training on Prompt Data: No
+—Zero Data Retention: No
+—
+—Batch: No
+—Free Credit: No
++2
+12/21/2026
+[img:mistral logo] 
+mistral/voxtral-small-transcribe-3.1
+$0.24/hr
+—
+—
+[img:mistral logo] 
+—Audited Zero Data Retention: No
+—
+—Batch: No
+—Free Credit: No
+12/21/2026
+[img:mistral logo] 
+mistral/voxtral-mini-transcribe-3.1
+$0.21/hr
+—
+—
+[img:mistral logo] 
+—Audited Zero Data Retention: No
+—
+—Batch: No
+—Free Credit: No
+12/21/2026
+[img:deepgram logo] 
+deepgram/aura-2
+$30/M chars
+—
+—
+[img:deepgram logo] 
+—Audited Zero Data Retention: No
+—No Training on Prompt Data: No
+—Zero Data Retention: No
+—
+—Batch: No
+—Free Credit: No
+12/21/2026
+[img:deepgram logo] 
+deepgram/flux-general-en
+$0.39/hr
+—
+—
+[img:deepgram logo] 
+—Audited Zero Data Retention: No
+—No Training on Prompt Data: No
+—Zero Data Retention: No
+—
+—Batch: No
+—Free Credit: No
+12/21/2026
+[img:deepgram logo] 
+deepgram/flux-general-multi
+$0.47/hr
+—
+—
+[img:deepgram logo] 
+—Audited Zero Data Retention: No
+—No Training on Prompt Data: No
+—Zero Data Retention: No
+—
+—Batch: No
+—Free Credit: No
+12/21/2026
+[img:deepgram logo] 
+deepgram/flux-tts
+$45/M chars
+—
+—
+[img:deepgram logo] 
+—Audited Zero Data Retention: No
+—No Training on Prompt Data: No
+—Zero Data Retention: No
+—
+—Batch: No
+—Free Credit: No
+12/21/2026
+[img:deepgram logo] 
+deepgram/nova-3
+$0.29/hr+1 more
+—
+—
+[img:deepgram logo] 
+—Audited Zero Data Retention: No
+—No Training on Prompt Data: No
+—Zero Data Retention: No
+—
+—Batch: No
+—Free Credit: No
+12/21/2026
+[img:deepgram logo] 
+deepgram/nova-3-medical
+$0.26/hr
+—
+—
+[img:deepgram logo] 
+—Audited Zero Data Retention: No
+—No Training on Prompt Data: No
+—Zero Data Retention: No
+—
+—Batch: No
+—Free Credit: No
+12/21/2026
+[img:mistral logo] 
+mistral/voxtral-mini-transcribe-realtime-3.1
+$0.48/hr
+—
+—
+[img:mistral logo] 
+—Audited Zero Data Retention: No
+—
+—Batch: No
+—Free Credit: No
+12/21/2026
+[img:mistral logo] 
+mistral/voxtral-mini-tts-3.1
+$13/M chars
+—
+—
+[img:mistral logo] 
+—Audited Zero Data Retention: No
+—
+—Batch: No
+12/21/2026
+[img:typesafe-ai logo] 
+typesafe-ai/jev-1.16.0
+50% off
+$0.02/M
+—
+—
+[img:typesafe-ai logo] 
+—Audited Zero Data Retention: No
+—Batch: No
+—Free Credit: No
+12/16/2026
+[img:langchain logo] 
+langchain/raven-1
+Free
+Free
+Free
+—
+[img:langchain logo] 
+—Audited Zero Data Retention: No
+—No Training on Prompt Data: No
+—Zero Data Retention: No
+—
+—Batch: No
+12/16/2026
+[img:bfl logo] 
+bfl/flux-3.1-video
+50% off
+—
+$0.06/sec+3 more
+—
+[img:bfl logo] 
+—Audited Zero Data Retention: No
+—No Training on Prompt Data: No
+—Zero Data Retention: No
+—
+—Batch: No
+—Free Credit: No
+12/09/2026
+[img:subquadratic logo] 
+subquadratic/subq-snap-1.3
+50% off
+$0.02/M+1 more
+—
+—
+[img:subquadratic logo] 
+—Audited Zero Data Retention: No
+—No Training on Prompt Data: No
+—Zero Data Retention: No
+—
+—Batch: No
+12/07/2026
+[img:upstage logo] 
+upstage/solar-mini-4.5
+70% off
+$0.03/M
+$0.12/M
+0.8 s
+[img:upstage logo] 
+—Audited Zero Data Retention: No
+—No Training on Prompt Data: No
+—Zero Data Retention: No
+—
+—Batch: No
+—Free Credit: No
++1
+12/03/2026
+[img:bfl logo] 
+bfl/flux-3.1-image
+50% off
+—
+$0.015/img+11 more
+—
+[img:bfl logo] 
+—Audited Zero Data Retention: No
+—No Training on Prompt Data: No
+—Zero Data Retention: No
+—
+—Batch: No
+—Free Credit: No
+12/03/2026
+[img:recursive logo] 
+recursive/flint-v1.1
+Free
+Free
+Free
+1.0 s
+[img:recursive logo] 
+—Audited Zero Data Retention: No
+—No Training on Prompt Data: No
+—Zero Data Retention: No
+—
+—Batch: No
+12/02/2026
+[img:subquadratic logo] 
+subquadratic/subq-savant-1.4
+50% off
+$0.05/M+1 more
+$0.25/M
+0.5 s
+[img:subquadratic logo] 
+—Audited Zero Data Retention: No
+—No Training on Prompt Data: No
+—Zero Data Retention: No
+—
+—Batch: No
+—Free Credit: No
++3
+12/02/2026
+[img:fish-audio logo] 
+fish-audio/s3-pro
+Free
+Free
+Free
+—
+[img:fish-audio logo] 
+—Audited Zero Data Retention: No
+—No Training on Prompt Data: No
+—Zero Data Retention: No
+—
+—Batch: No
+12/02/2026
+Browse model directory
+Agent Stack
+AI SDK
+AI Gateway
+Sandbox
+Workflows
+Connect
+Passport
+eveNew
+Core Platform
+Build and deploy
+Vercel CINew
+Fluid Compute
+Content Delivery
+Vercel Blob
+Global Config
+Observability
+Security
+Platform Security
+WAF
+Bot Management
+BotID
+Tools
+Vercel Drop
+Vercel Agent
+Vercel Plugin
+Agent Skills
+Domains
+v0
+Frameworks
+eveNew
+Next.js
+Nuxt
+SvelteKit
+Nitro
+Turborepo
+Tanstack Start
+FastAPI
+All frameworks
+SDKs
+Vercel SDK
+Workflow SDK
+Flags SDK
+Chat SDK
+Queues SDK
+Streamdown
+Build
+AI Apps
+Web Apps
+Marketing Sites
+Platforms
+Commerce
+Platform Engineers
+Design Engineers
+Learn
+Docs
+Blog
+Changelog
+Knowledge Base
+Academy
+Articles
+Community
+Is Agentic
+Explore
+Customers
+Marketplace
+Templates
+Partner Finder
+Vercel + AWS
+Company
+About
+Careers
+Press
+Events
+Startups
+Shipped on Vercel
+Open Source Program
+Enterprise
+Pricing
+Help
+Legal & Trust
+Privacy Policy
+Terms of Service
+Cookie Policy
+DPA
+Acceptable Use Policy
+Legal (all documents)
+Trust Center
+Status
+Cookie Preferences
+Social
+GitHub
+X
+LinkedIn
+YouTube
+Instagram
+[img:Vercel] [img:Vercel] 
+Loading status…
+Select a display theme:systemlightdark

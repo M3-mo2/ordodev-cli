@@ -1,0 +1,59 @@
+MiMo V2.6 Flash (Free) API — $0.00/1M in · Token Harbor
+LoadingRudder.chatPowered by Token Harbor
+PlaygroundModelsPricingRudder.chat
+Token Harbor
+Chat
+ModelsModelsPricingPricing
+Connect
+DocsDocs
+← All models
+Xiaomi
+MiMo V2.6 Flash (Free)
+Free-tier only; uses the free allowance and is never billed.
+Price
+$0.00 per 1M input tokens
+$0.00 per 1M output
+USD per 1M tokens, as charged on 2026-12-25 (UTC)
+Get API keyRead the docsPass pricing
+cURLTypeScriptPython
+1
+2
+3
+4
+5
+6
+7
+curl https://tokenharbor.ai/v1/chat/completions \
+ -H "Authorization: Bearer $TOKENHARBOR_API_KEY" \
+ -H "Content-Type: application/json" \
+ -d '{
+ "model": "mimo-v2.6-flash:free",
+ "messages": [{"role": "user", "content": "Why is the sky blue?"}]
+ }'
+Overview
+Model IDmimo-v2.6-flash:free
+Typechat
+StatusAvailable
+Context window1,048,576 tokens
+Maximum output tokens128,000A single response has a time limit of about 13 minutes, so a long output may stop before reaching 128K tokens.
+Input$0.00 / 1M tokens
+Output$0.00 / 1M tokens
+Cache hit—
+CapabilitiesLong context, Multimodal
+reasoning_effortFixed or automatic · none (off)
+Related models
+Paid version
+MiMo V2.6 Flash
+Older version
+MiMo V2.5 (Free)
+Other variants
+MiMo V2.6 Pro
+MiMo V2.5 Pro
+© 2026 Token HarborLabLabFAQFAQCareersCareersPrivacyPrivacyTermsTermsRefundRefundSafetySafetyService levelService levelGDPRGDPR
+Modalitiestext, image
+Intelligence—
+SubprocessorsSubprocessors
+Cookie settings
+Report bug
+Sign inSign in
+Try free

@@ -1,0 +1,71 @@
+Page Not Found
+Documentation Index
+Fetch the complete documentation index at: /llms.txt
+Use this file to discover all available pages before exploring further.
+Skip to main content
+SiliconFlow home page[img:light logo] [img:dark logo] 
+English
+Search...
+⌘K
+Get Started
+Get Started
+Search...
+Navigation
+Page Not Found
+User Guides
+Scenario Example
+API Reference
+Assistants
+Release Notes
+Terms and Conditions
+Chat
+POST
+Chat completions
+POST
+messages
+POST
+Create System One (TypeSafe)
+POST
+Create embeddings
+POST
+Create rerank
+Completions
+POST
+Create Completion
+Image
+POST
+Create image
+Audio
+POST
+Upload reference audio
+POST
+Create speech
+GET
+Retrieve reference audio list
+POST
+Delete reference audio
+POST
+Create transcription
+Video
+POST
+Create video
+POST
+Retrieve video
+Platform
+GET
+List models
+GET
+Retrieve user info
+404
+Page Not Found
+We couldn't find the page.
+SiliconFlow home page[img:light logo] [img:dark logo] 
+xlinkedindiscord
+Models
+ImagesVideoLLMAudio
+Products
+InferenceFine-tuningReserved GPUs
+Pages
+BlogsAboutContact
+xlinkedindiscord
+Powered byThis documentation is built and hosted on Mintlify, a developer documentation platform

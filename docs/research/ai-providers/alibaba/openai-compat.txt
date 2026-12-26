@@ -1,0 +1,599 @@
+Call Qwen models via the OpenAI-compatible API - Alibaba Cloud Model Studio - Alibaba Cloud Documentation Center
+Document Center
+All Products
+Search
+Document Center
+Alibaba Cloud Model Studio
+Model API
+Toolkit/Framework
+OpenAI compatibility - Chat
+all-products-head 
+This Product
+This Product
+All Products
+Alibaba Cloud Model Studio:OpenAI Chat API compatibility
+Document Center
+Alibaba Cloud Model Studio:OpenAI Chat API compatibility
+Last Updated:Dec 17, 2026
+The OpenAI-compatible Chat Completions API in Alibaba Cloud Model Studio lets you call Qwen models and selected third-party models from the DeepSeek, Kimi, GLM, and MiniMax families. To migrate existing OpenAI code to Model Studio, change the API key, BASE_URL, and model name.
+Information required for OpenAI compatibility 
+BASE_URL 
+BASE_URL represents the network access point or address of a model service. Through this address, you can access the features or data provided by the service. In web services or API usage, BASE_URL usually corresponds to the URL of a specific operation or resource of the service. When you use OpenAI-compatible APIs to access Alibaba Cloud Model Studio model services, you must configure BASE_URL.
+When you call through the OpenAI SDK or other OpenAI-compatible SDKs, configure BASE_URL as follows:
+Singapore: https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1
+Virginia: https://{WorkspaceId}.us-east-1.maas.aliyuncs.com/compatible-mode/v1
+Beijing: https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1
+China (Hong Kong): https://{WorkspaceId}.cn-hongkong.maas.aliyuncs.com/compatible-mode/v1
+Japan (Tokyo): https://{WorkspaceId}.ap-northeast-1.maas.aliyuncs.com/compatible-mode/v1
+When you call through HTTP requests, the full endpoint to configure is as follows:
+Singapore: POST https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1/chat/completions
+Virginia: POST https://{WorkspaceId}.us-east-1.maas.aliyuncs.com/compatible-mode/v1/chat/completions
+Beijing: POST https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1/chat/completions
+China (Hong Kong): POST https://{WorkspaceId}.cn-hongkong.maas.aliyuncs.com/compatible-mode/v1/chat/completions
+Japan (Tokyo): POST https://{WorkspaceId}.ap-northeast-1.maas.aliyuncs.com/compatible-mode/v1/chat/completions
+ImportantAlibaba Cloud Model Studio provides workspace-specific domains for the China (Beijing), Singapore, and Hong Kong (China) regions, which deliver superior performance and higher stability for inference requests. We recommend that you migrate to the new domains:
+China (Beijing) region: migrate from https://dashscope.aliyuncs.com to https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com
+Singapore region: migrate from https://dashscope-intl.aliyuncs.com to https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com
+Hong Kong (China) region: migrate from https://cn-hongkong.dashscope.aliyuncs.com to https://{WorkspaceId}.cn-hongkong.maas.aliyuncs.com
+Among them, {WorkspaceId} is your workspace ID, which you can view on the Workspace Details page in the Alibaba Cloud Model Studio console. The existing domains remain usable.
+Troubleshooting failed calls: When calling through the OpenAI-compatible API, if you encounter errors such as 404, 401, 403, or connection failures, check the following configurations in order:
+Cross-region calls 
+Model Studio API keys are bound to regions. When you call the base_url of a region, you must use an API key created in the same region; using an API key from another region to call that region's endpoint will be rejected by authentication.
+This rule applies to all regions that provide endpoints, including China (Beijing), United States (Virginia), Singapore, and Japan (Tokyo), as well as Hong Kong (China). Create the API key in the console of the region corresponding to the endpoint you call.
+When you use a Beijing-region API key to call the Virginia endpoint, HTTP 401 is returned with the error message Incorrect API key provided and the error code invalid_api_key. This error indicates that the API key and the endpoint belong to different regions, not that the API key is invalid or has insufficient permissions.
+Supported models 
+Supported models: Qwen large language models (commercial and open-source versions), Qwen-VL, Qwen-Coder, Qwen-Omni, DeepSeek, Kimi, GLM, and MiniMax.
+Before you use tools, check which models support Function Calling.
+Models provided directly by third parties are only available in the China (Beijing) region on the China site. Before calling them, you must enable the corresponding service in the Model Studio console (take SiliconFlow DeepSeek as an example: search for deepseek → find the SiliconFlow DeepSeek model card → click Enable Now → Confirm Authorization).
+Calling through the OpenAI SDK 
+Prerequisites 
+Make sure Python is installed on your computer.
+Install the latest version of the OpenAI SDK.
+# If the following command reports an error, replace pip with pip3
+pip install -U openai
+You must activate the Alibaba Cloud Model Studio model service and obtain an API key. For details, see Obtain and configure an API Key.
+We recommend that you configure the API key in environment variables to reduce the risk of API key leakage. For the configuration method, see Configure the API Key in environment variables. You can also configure the API key in your code, but this increases the risk of leakage.
+Select the model you want to use: Supported models.
+Usage 
+You can refer to the following examples to use the OpenAI SDK to access Qwen models on the Model Studio service.
+Non-streaming call example 
+from openai import OpenAI
+import os
+def get_response():
+ client = OpenAI(
+# API Keys differ across regions. Obtain an API Key: https://www.alibabacloud.com/help/model-studio/get-api-key
+api_key=os.getenv("DASHSCOPE_API_KEY"), # If you have not configured the environment variable, replace this line with your Alibaba Cloud Bailian API Key: api_key="sk-xxx"
+# The following is the base_url for the Singapore region. Replace {WorkspaceId} with your actual workspace ID when calling. URLs differ across regions.
+ base_url="https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1",
+ )
+ completion = client.chat.completions.create(
+model="qwen4-max", # qwen4-max is used here as an example. You can change the model name as needed. Model list: https://www.alibabacloud.com/help/model-studio/getting-started/models
+ messages=[{'role': 'system', 'content': 'You are a helpful assistant.'},
+ {'role': 'user', 'content': 'Who are you?'}]
+ )
+ print(completion.model_dump_json())
+if __name__ == '__main__':
+ get_response()
+Running the code produces the following result:
+The following is a historical response example of qwen3.8-max, provided to illustrate the fields.
+{
+ "id": "chatcmpl-xxx",
+ "choices": [
+ {
+ "finish_reason": "stop",
+ "index": 0,
+ "logprobs": null,
+ "message": {
+ "content": "I am a super large-scale pretrained model from Alibaba Cloud, and my name is Qwen.",
+ "role": "assistant",
+ "function_call": null,
+ "tool_calls": null
+ }
+ }
+ ],
+ "created": 1716430652,
+ "model": "qwen3.8-max",
+ "object": "chat.completion",
+ "system_fingerprint": null,
+ "usage": {
+ "completion_tokens": 18,
+ "prompt_tokens": 22,
+ "total_tokens": 40
+ }
+}
+Streaming call example 
+from openai import OpenAI
+import os
+def get_response():
+ client = OpenAI(
+# API Keys differ across regions. Obtain an API Key: https://www.alibabacloud.com/help/model-studio/get-api-key
+# If you have not set environment variables, replace the following line with your Alibaba Cloud Model Studio API Key: api_key="sk-xxx"
+ api_key=os.getenv("DASHSCOPE_API_KEY"),
+# The following is the base_url for the Singapore region. Replace {WorkspaceId} with your actual workspace ID when calling. URLs differ across regions.
+ base_url="https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1",
+ )
+ completion = client.chat.completions.create(
+model="qwen4-max", # qwen4-max is used here as an example. You can change the model name as needed. Model list: https://www.alibabacloud.com/help/model-studio/getting-started/models
+ messages=[{'role': 'system', 'content': 'You are a helpful assistant.'},
+ {'role': 'user', 'content': 'Who are you?'}],
+ stream=True,
+# With the following setting, token usage information is displayed in the last line of the streaming output
+ stream_options={"include_usage": True}
+ )
+ for chunk in completion:
+ print(chunk.model_dump_json())
+if __name__ == '__main__':
+ get_response()
+Running the code produces the following result:
+The following is a historical response example of qwen3.8-max, provided to illustrate the fields.
+{"id":"chatcmpl-xxx","choices":[{"delta":{"content":"","function_call":null,"role":"assistant","tool_calls":null},"finish_reason":null,"index":0,"logprobs":null}],"created":1719286190,"model":"qwen3.8-max","object":"chat.completion.chunk","system_fingerprint":null,"usage":null}
+{"id":"chatcmpl-xxx","choices":[{"delta":{"content":"I am","function_call":null,"role":null,"tool_calls":null},"finish_reason":null,"index":0,"logprobs":null}],"created":1719286190,"model":"qwen3.8-max","object":"chat.completion.chunk","system_fingerprint":null,"usage":null}
+{"id":"chatcmpl-xxx","choices":[{"delta":{"content":" a large language","function_call":null,"role":null,"tool_calls":null},"finish_reason":null,"index":0,"logprobs":null}],"created":1719286190,"model":"qwen3.8-max","object":"chat.completion.chunk","system_fingerprint":null,"usage":null}
+{"id":"chatcmpl-xxx","choices":[{"delta":{"content":" model from","function_call":null,"role":null,"tool_calls":null},"finish_reason":null,"index":0,"logprobs":null}],"created":1719286190,"model":"qwen3.8-max","object":"chat.completion.chunk","system_fingerprint":null,"usage":null}
+{"id":"chatcmpl-xxx","choices":[{"delta":{"content":" Alibaba Cloud","function_call":null,"role":null,"tool_calls":null},"finish_reason":null,"index":0,"logprobs":null}],"created":1719286190,"model":"qwen3.8-max","object":"chat.completion.chunk","system_fingerprint":null,"usage":null}
+{"id":"chatcmpl-xxx","choices":[{"delta":{"content":". My name is Qwen.","function_call":null,"role":null,"tool_calls":null},"finish_reason":null,"index":0,"logprobs":null}],"created":1719286190,"model":"qwen3.8-max","object":"chat.completion.chunk","system_fingerprint":null,"usage":null}
+{"id":"chatcmpl-xxx","choices":[{"delta":{"content":"","function_call":null,"role":null,"tool_calls":null},"finish_reason":"stop","index":0,"logprobs":null}],"created":1719286190,"model":"qwen3.8-max","object":"chat.completion.chunk","system_fingerprint":null,"usage":null}
+{"id":"chatcmpl-xxx","choices":[],"created":1719286190,"model":"qwen3.8-max","object":"chat.completion.chunk","system_fingerprint":null,"usage":{"completion_tokens":16,"prompt_tokens":22,"total_tokens":38}}
+function call example 
+This section uses a weather query tool and a time query tool as examples to show you how to implement function call through OpenAI API compatibility. The sample code supports multiple rounds of tool calls.
+from openai import OpenAI
+from datetime import datetime
+import json
+import os
+client = OpenAI(
+# API Keys differ across regions. Obtain an API Key: https://www.alibabacloud.com/help/model-studio/get-api-key
+# If you have not set environment variables, replace the following line with your Alibaba Cloud Model Studio API Key: api_key="sk-xxx",
+ api_key=os.getenv("DASHSCOPE_API_KEY"),
+# The following is the base_url for the Singapore region. Replace {WorkspaceId} with your actual workspace ID when calling. URLs differ across regions.
+ base_url="https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1",
+)
+# Define the tool list. The model refers to the name and description of each tool when deciding which one to use
+tools = [
+# Tool 1: get the current time
+ {
+ "type": "function",
+ "function": {
+ "name": "get_current_time",
+"description": "Useful when you want to know the current time.",
+# Getting the current time requires no input parameters, so parameters is an empty dictionary
+ "parameters": {}
+ }
+ },
+# Tool 2: get the weather of a specified city
+ {
+ "type": "function",
+ "function": {
+ "name": "get_current_weather",
+"description": "Useful when you want to query the weather of a specified city.",
+ "parameters": {
+ "type": "object",
+ "properties": {
+# A location must be provided to query the weather, so the parameter is set to location
+ "location": {
+ "type": "string",
+"description": "City or county/district, such as Beijing, Hangzhou, Yuhang District, etc."
+ }
+ }
+ },
+ "required": [
+ "location"
+ ]
+ }
+ }
+]
+# Simulated weather query tool. Response example: “It is rainy in Beijing today.”
+def get_current_weather(location):
+ return f"{location} is rainy today. "
+# Tool for querying the current time. Response example: “Current time: 2024-04-15 17:15:18.“
+def get_current_time():
+# Get the current date and time
+ current_datetime = datetime.now()
+# Format the current date and time
+ formatted_time = current_datetime.strftime('%Y-%m-%d %H:%M:%S')
+# Return the formatted current time
+ return f"Current time: {formatted_time}."
+# Wrap the model response function
+def get_response(messages):
+ completion = client.chat.completions.create(
+model="qwen4-max", # qwen4-max is used here as an example. You can change the model name as needed. Model list: https://www.alibabacloud.com/help/model-studio/getting-started/models
+ messages=messages,
+ tools=tools
+ )
+ return completion.model_dump()
+def call_with_messages():
+ print('\n')
+ messages = [
+ {
+ "content": input('Please input: '), # Example questions: "What time is it now?" "What time will it be in an hour" "How is the weather in Beijing"
+ "role": "user"
+ }
+ ]
+ print("-"*60)
+# First round of the model call
+ i = 1
+ first_response = get_response(messages)
+ assistant_output = first_response['choices'][0]['message']
+print(f"\nRound {i} LLM output information: {first_response}\n")
+ if assistant_output['content'] is None:
+ assistant_output['content'] = ""
+ messages.append(assistant_output)
+# If no tool call is needed, the final answer is returned directly
+ if assistant_output['tool_calls'] == None: # If the model determines that no tool call is needed, print the assistant's reply directly without a second round of model calls
+print(f"No need to call a tool. I can reply directly: {assistant_output['content']}")
+ return
+# If a tool call is needed, the model is called in multiple rounds until it determines that no tool call is needed
+ while assistant_output['tool_calls'] != None:
+# If the weather query tool needs to be called, run the weather query tool
+ if assistant_output['tool_calls'][0]['function']['name'] == 'get_current_weather':
+ tool_info = {"name": "get_current_weather", "role":"tool"}
+# Extract the location parameter information
+ location = json.loads(assistant_output['tool_calls'][0]['function']['arguments'])['location']
+ tool_info['content'] = get_current_weather(location)
+# If the time query tool needs to be called, run the time query tool
+ elif assistant_output['tool_calls'][0]['function']['name'] == 'get_current_time':
+ tool_info = {"name": "get_current_time", "role":"tool"}
+ tool_info['content'] = get_current_time()
+print(f"Tool output information: {tool_info['content']}\n")
+ print("-"*60)
+ messages.append(tool_info)
+ assistant_output = get_response(messages)['choices'][0]['message']
+ if assistant_output['content'] is None:
+ assistant_output['content'] = ""
+ messages.append(assistant_output)
+ i += 1
+print(f"Round {i} LLM output information: {assistant_output}\n")
+print(f"Final answer: {assistant_output['content']}")
+if __name__ == '__main__':
+ call_with_messages()
+Input Parameter Configuration 
+The input parameters are aligned with the OpenAI API parameters. The currently supported parameters are as follows:
+Parameter
+Type
+Default Value
+Description
+model
+string
+Use the model parameter to specify the model. For the list of available models, see Supported models.
+messages
+array
+The conversation history between the user and the model. Each element in the array takes the form {"role": role, "content": content}. The currently available values for role are system, user, and assistant. Among them, only messages[0] supports the system role. In general, user and assistant must alternate, and the role of the last element in messages must be user.
+top_p (optional)
+float
+The probability threshold for nucleus sampling during generation. For example, when the value is 0.8, only the smallest set of the most likely tokens whose cumulative probability is greater than or equal to 0.8 is retained as the candidate set. The value range is (0, 1.0). A larger value increases the randomness of generation; a smaller value increases the determinism of generation.
+temperature (optional)
+float
+Controls the randomness and diversity of model responses. Specifically, the temperature value controls the degree of smoothing applied to the probability distribution of each candidate word during text generation. A higher temperature value lowers the peak of the probability distribution, allowing more low-probability words to be selected and producing more diverse results; a lower temperature value sharpens the peak of the probability distribution, making high-probability words more likely to be selected and producing more deterministic results.
+Value range: [0, 2). A value of 0 is not recommended, as it is meaningless.
+presence_penalty
+(optional)
+float
+Controls the degree of repetition across the entire sequence during model generation. Increasing presence_penalty reduces the repetition in model output. Value range: [-2.0, 2.0].
+NoteThis parameter is currently supported only on Qwen commercial models and open-source models from qwen1.5 onwards.
+n (optional)
+integer
+1
+The number of responses to generate. The value range is 1-4. For scenarios that require multiple responses (such as creative writing or advertising copy), you can set a larger n value.
+Setting a larger n value does not increase input token consumption, but increases output token consumption.
+Currently, only the qwen-plus model is supported, and the value is fixed to 1 when the tools parameter is passed in.
+max_tokens (optional)
+integer
+Specifies the maximum number of tokens the model can generate. For example, if the model's maximum output length is 2k, you can set it to 1k to prevent the model from generating overly long content.
+Different models have different output limits. For details, see the model list.
+seed (optional)
+integer
+The random number seed used during generation, which controls the randomness of the content generated by the model. seed supports unsigned 64-bit integers.
+stream (optional)
+boolean
+False
+Controls whether to use streaming output. When results are output in stream mode, the API returns a generator, and you need to obtain the results through iteration. Each output is the incremental sequence of the current generation.
+stop (optional)
+string or array
+None
+The stop parameter enables precise control over the content generation process, automatically stopping when the content generated by the model is about to contain the specified string or token_id. stop can be of the string or array type.
+string type
+Stops when the model is about to generate the specified stop word.
+For example, if stop is set to "hello", the model stops when it is about to generate “hello”.
+array type
+The elements in the array can be token_id or strings, or arrays whose elements are token_id. Model generation stops when the token the model is about to generate, or its corresponding token_id, is in stop. The following are examples where stop is an array (the tokenizer corresponds to the model qwen3.5-flash):
+Elements are token_id:
+token_id 108386 and 104307 correspond to the tokens “hello” and “weather” respectively. If stop is set to [108386,104307], the model stops when it is about to generate “hello” or “weather”.
+Elements are strings:
+If stop is set to ["hello","weather"], the model stops when it is about to generate “hello” or “weather”.
+Elements are arrays:
+token_id 108386 and 103924 correspond to the tokens “hello” and “ah” respectively, and token_id 35946 and 101243 correspond to the tokens “I” and “fine” respectively. If stop is set to [[108386, 103924],[35946, 101243]], the model stops when it is about to generate “hello ah” or “I am fine”.
+NoteWhen stop is an array, you cannot mix token_id and strings as elements. For example, stop cannot be set to ["hello",104307].
+tools (optional)
+array
+None
+Specifies the tools that the model can call. Each tool in the tools array has the following structure:
+type: of the string type, indicating the type of tools. Currently, only function is supported.
+function: of the object type, with keys including name, description, and parameters:
+name: of the string type, indicating the name of the tool function. It must consist of letters and digits, can contain underscores and hyphens, and has a maximum length of 64.
+description: of the string type, indicating the description of the tool function, which helps the model decide when and how to call it.
+parameters: of the object type, indicating the parameter description of the tool, which must be a valid JSON Schema. For a description of JSON Schema, see Link. If the parameters parameter is empty, the function has no input parameters.
+The type of each property in parameters supports the common types defined by JSON Schema, including string, number, integer, boolean, array, and object. When the property type is array, you need to specify the type of the array elements through the items field. The following is an example:
+{
+ "type": "object",
+ "properties": {
+ "command": {
+ "type": "array",
+ "items": {"type": "string"},
+"description": "The command to execute, for example ['ls', '-l']"
+ }
+ },
+ "required": ["command"]
+}
+Pass tools both when you initiate a tool call and when you send the result back to the model. For the full list of models, see Function Calling: Supported models.
+NoteOn models that support streaming tool calls, you can pass stream=True together with tools. Restrictions on streaming and parallel tool calls vary by model.
+stream_options (optional)
+object
+None
+This parameter configures whether to display the number of tokens used during streaming output. It only takes effect when stream is True. If you need to count the number of tokens in streaming output mode, set this parameter to stream_options={"include_usage":True}.
+Response parameters 
+Response parameter
+Data Type
+Description
+Note
+id
+string
+The id generated by the system to identify this call.
+None
+model
+string
+The name of the model used in this call.
+None
+system_fingerprint
+string
+The configuration version used by the model at runtime. This is not supported currently, and an empty string "" is returned.
+None
+choices
+array
+Details about the content generated by the model.
+None
+choices[i].finish_reason
+string
+There are three scenarios:
+null while the generation is in progress;
+stop if the generation ends because the stop condition specified in the input parameters is triggered;
+length if the generation ends because the generated content is too long.
+choices[i].message
+object
+The message output by the model.
+choices[i].message.role
+string
+The role of the model, which is fixed to assistant.
+choices[i].message.content
+string
+The text generated by the model.
+choices[i].index
+integer
+The sequence number of the generated result, which defaults to 0.
+created
+integer
+The timestamp of the current generated result (s).
+None
+usage
+object
+Usage information, indicating the tokens consumed by this request.
+None
+usage.prompt_tokens
+integer
+The length of the user input text after it is converted into tokens.
+None
+usage.completion_tokens
+integer
+The length of the model-generated reply after it is converted into tokens.
+None
+usage.total_tokens
+integer
+The sum of usage.prompt_tokens and usage.completion_tokens.
+None
+Call through the langchain_openai SDK 
+Prerequisites 
+Make sure Python is installed on your computer.
+Install the langchain_openai SDK by running the following command.
+# If the following command reports an error, replace pip with pip3
+pip install -U langchain_openai
+You must activate the Alibaba Cloud Model Studio model service and obtain an API key. For more information, see Obtain and configure an API key.
+We recommend that you configure the API key in an environment variable to reduce the risk of API key leakage. For more information, see Configure an API key in an environment variable. You can also configure the API key in your code, but the risk of leakage will increase.
+Select the model you want to use: Supported models.
+Usage 
+You can refer to the following examples to use Qwen models of Alibaba Cloud Model Studio through the langchain_openai SDK.
+Non-streaming output 
+Non-streaming output is implemented through the invoke method. See the following example code:
+from langchain_openai import ChatOpenAI
+import os
+def get_response():
+ llm = ChatOpenAI(
+# API Keys differ across regions. Obtain an API Key: https://www.alibabacloud.com/help/model-studio/get-api-key
+api_key=os.getenv("DASHSCOPE_API_KEY"), # If you have not configured the environment variable, replace this line with your Alibaba Cloud Bailian API Key: api_key="sk-xxx"
+# The following is the base_url for the Singapore region. Replace {WorkspaceId} with your actual workspace ID when calling. URLs differ across regions.
+ base_url="https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1",
+model="qwen4-max" # qwen4-max is used here as an example. You can change the model name as needed. Model list: https://www.alibabacloud.com/help/model-studio/getting-started/models
+ )
+ messages = [
+ {"role":"system","content":"You are a helpful assistant."},
+ {"role":"user","content":"Who are you?"}
+ ]
+ response = llm.invoke(messages)
+ print(response.json())
+if __name__ == "__main__":
+ get_response()
+Run the code and you will get the following results:
+{
+ "content": "I am a large language model from Alibaba Cloud, and my name is Qwen.",
+ "additional_kwargs": {},
+ "response_metadata": {
+ "token_usage": {
+ "completion_tokens": 16,
+ "prompt_tokens": 22,
+ "total_tokens": 38
+ },
+ "model_name": "qwen-plus",
+ "system_fingerprint": "",
+ "finish_reason": "stop",
+ "logprobs": null
+ },
+ "type": "ai",
+ "name": null,
+ "id": "run-xxx",
+ "example": false,
+ "tool_calls": [],
+ "invalid_tool_calls": []
+}
+Streaming output 
+Streaming output is implemented through the stream method. You do not need to configure the stream parameter.
+from langchain_openai import ChatOpenAI
+import os
+def get_response():
+ llm = ChatOpenAI(
+# API Keys differ across regions. Obtain an API Key: https://www.alibabacloud.com/help/model-studio/get-api-key
+api_key=os.getenv("DASHSCOPE_API_KEY"), # If you have not configured the environment variable, replace this line with your Alibaba Cloud Bailian API Key: api_key="sk-xxx"
+# The following is the base_url for the Singapore region. Replace {WorkspaceId} with your actual workspace ID when calling. URLs differ across regions.
+ base_url="https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1",
+model="qwen4-max", # qwen4-max is used here as an example. You can change the model name as needed. Model list: https://www.alibabacloud.com/help/model-studio/getting-started/models
+ stream_usage=True
+ )
+ messages = [
+ {"role":"system","content":"You are a helpful assistant."},
+ {"role":"user","content":"Who are you?"},
+ ]
+ response = llm.stream(messages)
+ for chunk in response:
+ print(chunk.model_dump_json())
+if __name__ == "__main__":
+ get_response()
+Run the code and you will get the following results:
+{"content": "", "additional_kwargs": {}, "response_metadata": {}, "type": "AIMessageChunk", "name": null, "id": "run-xxx", "example": false, "tool_calls": [], "invalid_tool_calls": [], "usage_metadata": null, "tool_call_chunks": []}
+{"content": "I am", "additional_kwargs": {}, "response_metadata": {}, "type": "AIMessageChunk", "name": null, "id": "run-xxx", "example": false, "tool_calls": [], "invalid_tool_calls": [], "usage_metadata": null, "tool_call_chunks": []}
+{"content": " a large language", "additional_kwargs": {}, "response_metadata": {}, "type": "AIMessageChunk", "name": null, "id": "run-xxx", "example": false, "tool_calls": [], "invalid_tool_calls": [], "usage_metadata": null, "tool_call_chunks": []}
+{"content": " model from", "additional_kwargs": {}, "response_metadata": {}, "type": "AIMessageChunk", "name": null, "id": "run-xxx", "example": false, "tool_calls": [], "invalid_tool_calls": [], "usage_metadata": null, "tool_call_chunks": []}
+{"content": " Alibaba", "additional_kwargs": {}, "response_metadata": {}, "type": "AIMessageChunk", "name": null, "id": "run-xxx", "example": false, "tool_calls": [], "invalid_tool_calls": [], "usage_metadata": null, "tool_call_chunks": []}
+{"content": " Cloud. My name is Qwen.", "additional_kwargs": {}, "response_metadata": {}, "type": "AIMessageChunk", "name": null, "id": "run-xxx", "example": false, "tool_calls": [], "invalid_tool_calls": [], "usage_metadata": null, "tool_call_chunks": []}
+{"content": ", I am Tong", "additional_kwargs": {}, "response_metadata": {}, "type": "AIMessageChunk", "name": null, "id": "run-xxx", "example": false, "tool_calls": [], "invalid_tool_calls": [], "usage_metadata": null, "tool_call_chunks": []}
+{"content": "yi Qianwen.", "additional_kwargs": {}, "response_metadata": {}, "type": "AIMessageChunk", "name": null, "id": "run-xxx", "example": false, "tool_calls": [], "invalid_tool_calls": [], "usage_metadata": null, "tool_call_chunks": []}
+{"content": "", "additional_kwargs": {}, "response_metadata": {"finish_reason": "stop"}, "type": "AIMessageChunk", "name": null, "id": "run-xxx", "example": false, "tool_calls": [], "invalid_tool_calls": [], "usage_metadata": null, "tool_call_chunks": []}
+{"content": "", "additional_kwargs": {}, "response_metadata": {}, "type": "AIMessageChunk", "name": null, "id": "run-xxx", "example": false, "tool_calls": [], "invalid_tool_calls": [], "usage_metadata": {"input_tokens": 22, "output_tokens": 16, "total_tokens": 38}, "tool_call_chunks": []}
+For the configuration of input parameters, see Input Parameter Configuration. The related parameters are defined in the ChatOpenAI object.
+Call through the HTTP API 
+You can call Alibaba Cloud Model Studio through HTTP interfaces and obtain response results with the same structure as those from calling OpenAI services through HTTP interfaces.
+Prerequisites 
+You need to activate the Alibaba Cloud Model Studio model service and obtain an API key. For details, see Obtain and configure an API key.
+We recommend that you configure the API key in environment variables to reduce the risk of API key leakage. For the configuration method, see Configure the API key in an environment variable. You can also configure the API key in your code, but the leakage risk will increase.
+Submit API calls 
+Singapore: POST https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1/chat/completions
+United States (Virginia): POST https://{WorkspaceId}.us-east-1.maas.aliyuncs.com/compatible-mode/v1/chat/completions
+China (Beijing): POST https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1/chat/completions
+China (Hong Kong): POST https://{WorkspaceId}.cn-hongkong.maas.aliyuncs.com/compatible-mode/v1/chat/completions
+Request examples 
+The following example shows a script that calls the API through the cURL command.
+NoteIf you have not configured the API key as an environment variable, you need to change $DASHSCOPE_API_KEY to your API key*.*
+Non-streaming output 
+# The following is the URL for the Singapore region. Replace {WorkspaceId} with your actual workspace ID when calling. URLs differ across regions.
+curl --location 'https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1/chat/completions' \
+--header "Authorization: Bearer $DASHSCOPE_API_KEY" \
+--header 'Content-Type: application/json' \
+--data '{
+ "model": "qwen4-max",
+ "messages": [
+ {
+ "role": "system",
+ "content": "You are a helpful assistant."
+ },
+ {
+ "role": "user",
+ "content": "Who are you?"
+ }
+ ]
+}'
+Running the command returns the following result:
+The following is a historical response example of qwen3.8-max, provided to illustrate the fields.
+{
+ "choices": [
+ {
+ "message": {
+ "role": "assistant",
+ "content": "I am a large language model from Alibaba Cloud, my name is Qianwen."
+ },
+ "finish_reason": "stop",
+ "index": 0,
+ "logprobs": null
+ }
+ ],
+ "object": "chat.completion",
+ "usage": {
+ "prompt_tokens": 11,
+ "completion_tokens": 16,
+ "total_tokens": 27
+ },
+ "created": 1715252778,
+ "system_fingerprint": "",
+ "model": "qwen3.8-max",
+ "id": "chatcmpl-xxx"
+}
+Streaming output 
+To use streaming output, set the stream parameter to true in the request body.
+# The following is the URL for the Singapore region. Replace {WorkspaceId} with your actual workspace ID when calling. URLs differ across regions.
+curl --location 'https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1/chat/completions' \
+--header "Authorization: Bearer $DASHSCOPE_API_KEY" \
+--header 'Content-Type: application/json' \
+--data '{
+ "model": "qwen4-max",
+ "messages": [
+ {
+ "role": "system",
+ "content": "You are a helpful assistant."
+ },
+ {
+ "role": "user",
+ "content": "Who are you?"
+ }
+ ],
+ "stream":true
+}'
+Running the command returns the following result:
+The following is a historical response example of qwen3.8-max, provided to illustrate the fields.
+data: {"choices":[{"delta":{"content":"","role":"assistant"},"index":0,"logprobs":null,"finish_reason":null}],"object":"chat.completion.chunk","usage":null,"created":1715931028,"system_fingerprint":null,"model":"qwen3.8-max","id":"chatcmpl-3bb05cf5cd819fbca5f0b8d67a025022"}
+data: {"choices":[{"finish_reason":null,"delta":{"content":"I am"},"index":0,"logprobs":null}],"object":"chat.completion.chunk","usage":null,"created":1715931028,"system_fingerprint":null,"model":"qwen3.8-max","id":"chatcmpl-3bb05cf5cd819fbca5f0b8d67a025022"}
+data: {"choices":[{"delta":{"content":" from"},"finish_reason":null,"index":0,"logprobs":null}],"object":"chat.completion.chunk","usage":null,"created":1715931028,"system_fingerprint":null,"model":"qwen3.8-max","id":"chatcmpl-3bb05cf5cd819fbca5f0b8d67a025022"}
+data: {"choices":[{"delta":{"content":"Alibaba"},"finish_reason":null,"index":0,"logprobs":null}],"object":"chat.completion.chunk","usage":null,"created":1715931028,"system_fingerprint":null,"model":"qwen3.8-max","id":"chatcmpl-3bb05cf5cd819fbca5f0b8d67a025022"}
+data: {"choices":[{"delta":{"content":" Cloud's large language model"},"finish_reason":null,"index":0,"logprobs":null}],"object":"chat.completion.chunk","usage":null,"created":1715931028,"system_fingerprint":null,"model":"qwen3.8-max","id":"chatcmpl-3bb05cf5cd819fbca5f0b8d67a025022"}
+data: {"choices":[{"delta":{"content":", my name is Qianwen."},"finish_reason":null,"index":0,"logprobs":null}],"object":"chat.completion.chunk","usage":null,"created":1715931028,"system_fingerprint":null,"model":"qwen3.8-max","id":"chatcmpl-3bb05cf5cd819fbca5f0b8d67a025022"}
+data: {"choices":[{"delta":{"content":""},"finish_reason":"stop","index":0,"logprobs":null}],"object":"chat.completion.chunk","usage":null,"created":1715931028,"system_fingerprint":null,"model":"qwen3.8-max","id":"chatcmpl-3bb05cf5cd819fbca5f0b8d67a025022"}
+data: [DONE]
+For details about input parameters, see Input Parameter Configuration.
+Error response examples 
+When a request fails, the output indicates the cause of the error through code and message.
+{
+ "error": {
+ "message": "Invalid API-key provided.",
+ "type": "invalid_request_error",
+ "param": null,
+ "code": "invalid_api_key"
+ }
+}
+Third-party client configuration 
+In addition to direct calls through SDKs and HTTP, you can also connect to Alibaba Cloud Model Studio in third-party LLM clients that support the OpenAI-compatible protocol. Take the Zhipu client as an example: after you fill in the configuration as follows, you can initiate model calls:
+In the provider settings of the client, select Custom provider.
+Base URL: enter the OpenAI SDK-style address for the region corresponding to the BASE_URL section in the "OpenAI compatibility information" of this document, that is, the address ending with /compatible-mode/v1 and excluding /chat/completions. Base URLs vary by region and must match the region of your API key.
+For example, for the Singapore region, enter https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1. {WorkspaceId} is your workspace ID, which you can view on the Workspace Details page of the Alibaba Cloud Model Studio console. The original https://dashscope.aliyuncs.com domain still works, but we recommend using the workspace-specific domain first.
+API Key: enter the Model Studio API key for the corresponding region. You can create and obtain an API key on the API Key management page of the Model Studio console.
+Model: enter the name of a large language model that supports the OpenAI-compatible protocol. For the available models, refer to the supported models list section in the "OpenAI compatibility information" of this document; for example, qwen3.7-plus is only a model name example and does not imply any free quota commitment.
+After saving the configuration, initiate a conversation to verify whether the third-party client can call the model properly.
+If the call returns HTTP 400 and error.message is current user api does not support http call and error.type is invalid_request_error, the model you entered does not support HTTP calls through OpenAI-compatible interfaces. Change to a model in the supported models list and try again.
+Status code description 
+Error code
+Description
+400 - Invalid Request Error
+Input request error. For details, see the specific error message.
+401 - Invalid API-key provided
+The API key is incorrect.
+429 - Rate limit reached for requests
+QPS, QPM, or other limits exceeded.
+429 - You exceeded your current quota, please check your plan and billing details
+Quota exceeded or overdue payment.
+500 - The server had an error while processing your request
+Server error.
+503 - The engine is currently overloaded, please try again later
+The server is overloaded. You can retry.
+Thank you! We've received your feedback.

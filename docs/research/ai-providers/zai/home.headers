@@ -1,0 +1,31 @@
+HTTP/1.1 307 Temporary Redirect
+Date: Fri, 25 Dec 2026 22:20:36 GMT
+Transfer-Encoding: chunked
+Connection: keep-alive
+Set-Cookie: acw_tc=0a0f6cc017982372367248466e6e4426678a9844ce26264381857020c80e0f;path=/;HttpOnly;Max-Age=1800
+location: https://chat.z.ai/
+
+HTTP/1.1 200 OK
+Server: ESA
+Content-Type: text/html
+Content-Length: 15061
+Connection: keep-alive
+Vary: Accept-Encoding
+Set-Cookie: acw_tc=2ff6319717982372369122346d5ede64086bd8e45c70a12aa256f28ee7;path=/;HttpOnly;Max-Age=3600
+Set-Cookie: cdn_sec_tc=2ff6319717982372369122346d5ede64086bd8e45c70a12aa256f28ee7;path=/;HttpOnly;Max-Age=3600
+Cache-Control: no-store, no-cache, must-revalidate, proxy-revalidate
+Date: Fri, 25 Dec 2026 22:20:37 GMT
+ETag: "6b2e333c-3ad5"
+Expires: 0
+Last-Modified: Fri, 25 Dec 2026 09:11:24 GMT
+Set-Cookie: acw_tc=0a094ec417982372370754887e63925aa9e3b80c6625e80b2c2bc62e8f0720;path=/;HttpOnly;Max-Age=1800
+Vary: Accept-Encoding
+Vary: Accept-Encoding
+via: ens-cache34.l2hk12[83,0,DP], ens-cache25.l2vn4[112,0,DP], ens-cache28.l2de4[265,0,DP], ens-cache3.fr5[277,0,DP], ens-cache3.fr5[277,0]
+x-site-cache-status: DYNAMIC
+Pragma: no-cache
+X-Frame-Options: SAMEORIGIN
+Accept-Ranges: bytes
+Timing-Allow-Origin: *
+EagleId: 2ff6319717982372369122346d
+

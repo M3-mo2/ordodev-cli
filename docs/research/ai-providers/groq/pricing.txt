@@ -1,0 +1,38 @@
+Groq | Fast, Secure, Reliable AI Infrastructure
+Groq Names Former Google Cloud Infrastructure GM Sachin Gupta as CEO Read more>Q3 2026: Groq concludes $1 billion Series A to expand the world's leading AI inference cloud Read more>
+Groq Names Former Google Cloud Infrastructure GM Sachin Gupta as CEO Read more>Q3 2026: Groq concludes $1 billion Series A to expand the world's leading AI inference cloud Read more>Groq Names Former Google Cloud Infrastructure GM Sachin Gupta as CEO Read more>
+Fast, secure, reliable infrastructure for production AI
+Groq is the inference cloud built for speed, security, and reliability. We invented the LPU, and are expanding with the latest NVIDIA Groq 3 LPX and Vera Rubin systems.
+Start buildingTalk to sales
+Fast
+Built by the company that invented the LPU.
+Secure
+Designed for security from the ground up and SOC 2 Type II compliant.
+Reliable
+About 54 MW live across 13 data centers. Capacity you can count on and scale with.
+Flexible
+Consume how you want, from bare metal to model-as-a-service. From short to long term offtake.
+Every customer served.
+Every product sold.
+Every commit merged.
+Every agent task completed.
+That’s inference.
+Training creates the possibility.
+Inference creates the value.
+The more we ask of AI, the more inference it takes.
+And inference is becoming the bottleneck.
+Groq was built for this.
+We invented the LPU.
+Fast. Secure. Reliable. No tradeoffs.
+About 54 MW live across 13 data centers today, and growing with customer demand.
+Groq is the AI cloud built for speed, security, and reliability.
+fast,secure,reliable
+AIinfrastructure
+Terms and policies
+AI CloudBlogCareersContactStart building
+AI CloudBlogCareersContactStart building
+AI Cloud
+Blog
+Careers
+Contact
+Start building

@@ -1,0 +1,6 @@
+requested_url: https://ai.google.dev/gemini-api/docs/rate-limits
+final_url: https://aistudio.google.com/docs/rate-limits?auto_signin=false
+http_status: 200
+content_type: text/html; charset=utf-8
+size_bytes: 104754
+fetched_at_utc: 2026-12-25T22:21:33Z

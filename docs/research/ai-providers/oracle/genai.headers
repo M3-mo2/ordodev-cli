@@ -1,0 +1,28 @@
+HTTP/2 404 
+content-type: text/html; charset=UTF-8
+strict-transport-security: max-age=31536000; includeSubDomains
+accept-ranges: bytes
+x-akamai-transformed: 0 - 0 -
+cache-control: max-age=1800
+expires: Fri, 25 Dec 2026 22:50:57 GMT
+date: Fri, 25 Dec 2026 22:20:57 GMT
+content-length: 3003
+set-cookie: AKA_A2=A; expires=Fri, 25-Dec-2026 23:20:57 GMT; path=/; domain=oracle.com; secure; HttpOnly
+server-timing: cdn-cache; desc=MISS
+server-timing: edge; dur=279
+server-timing: origin; dur=13
+akamai-request-bc: [a=2.17.147.143,b=469881617,c=g,n=CZ__PRAGUE,o=20940],[c=c,n=DE_HE_FRANKFURT,o=20940],[c=c,n=DE_HE_FRANKFURT,o=20940],[c=c,n=US_CA_LOSANGELES,o=20940],[a=90,c=o]
+link: <https://www.oracle.com/asset/web/fonts/oraclesansvf.woff2>;rel="preload";as="font";type="font/woff2";crossorigin,<https://www.oracle.com/asset/web/fonts/redwoodicons.woff2?font=7240e8483c4564fdae3434fbb9e2a274533d04fa320344b886c904145b1e19ab>;rel="preload";as="font";type="font/woff2";crossorigin
+akamai-grn: 0.8f931102.1798237256.1c01d311
+x-frame-options: sameorigin
+x-content-type-options: nosniff
+x-xss-protection: 1
+origin-cache-control: NO_HEADER_PRESENTED
+origin-edge-control: NO_HEADER_PRESENTED
+actual-object-ttl: -1
+set-cookie: akaas_aud-seg-ocom-prod=2147483647~rv=61~id=cfef5985a120b4ee8c601ede080b31b1; path=/; Secure; SameSite=None
+content-security-policy: frame-ancestors 'self' https://www.oracle.eu https://oracle.eu https://my.oracle.com https://eeho.fa.us2.oraclecloud.com https://blogs.oracle.com *.khapps.com *.khapps.jp *.lsapps.oracle.com *.lsapps.oracle.jp *.dev-lsapps.oracle.com https://oraclesso.sharepoint.com https://oracle.sharepoint.com https://partners.oracle.com https://partners-stage.oracle.com https://partners-test.oracle.com https://partners-sit.oracle.com https://partners-dev.oracle.com
+set-cookie: bm_s=YAAQj5MRAnr6BHaiAQAAJ/5KrwYDo7+s4a/BkQPqSNQjJQl5ySGZ1neSQ8dYll4V8hxvTSnRjnQUEgwWYT3A17nd2A8E+MN/88ilMomAra771Qgsu9Mb8gcwXOd4EZHv6A6xOAZuv4BWxCRpg6amVo+mSFfYWdfnV5TjQgeeoB9C3cx0G6mKhoF3Y4pklh6K4iI5hL8jSOZbG19fTFP6RFwoyVFeQMw5cKyC2rYAbGBk/Lvo75BVPacaHAXLg3qsxxpx9Rpphkff8BjY8TZ23323I7z/WU3B4YapkWCRAvX7xgq6GEJ2CW36YYS+tKFB4Zl2wdoF2d/CSH7zwjCXMmbQo5hxFWtUXxNnuESGwbQ026+EzQY4S07KE99L9A7r2MWipV8uZsILoCE5i8d0Dgn1H2+Wk8deFrj0rgdZUQDq1OEg/Ve96SP2n9kd+fjkV4UdAc86I0XeAXTRn5z4U/LWdhZM95GIqUzA1KPwBJdoO1CWQFKfkZJyWsyuNKzF4r1hW/bKoU0IbdWXke1P6ZrO8SerxF7nUK5G2jc63WoB189E6Xz1jceu+nx5n0talJQi11bf8sWr+DmO2VRG4OiYTiSpkuKeaL2Ipv+FBbdyRXGtmHe1/onb2hUCdUQOB9kmYhchSBbrHsN0awxvPoxDKLwDo6P/YDZC9oR+YPsYgpsnA+ihPhopBRyMYrYuMXaUQHwSEQpVwx+2EzHK4gyPIpoyzxLK7JYqUU2MRfOOqQWLul6A0Hco5Feh9IBBTKFPp+716aG5G2fJ7uFfCe0YDih+n4BLpcRROG73mO0vPK1s0bSrVNo90m+iM10WOUOKUO0i+41dhPX/tDMj30gJMA8zfQYfNOQ1BFj0euhXyEz1SSV5rSziWJSRbe7sCjZ/Pxl9LgPgE5/6M4hMYCeF2iZYwA6+JcDE1Wv6ypMgqLpz1tp5Lw/QcUUdqfwF; Domain=.oracle.com; Path=/; Expires=Mon, 25 Jan 2027 22:20:57 GMT; Max-Age=2678400; Secure; HttpOnly
+set-cookie: bm_so=8706136D1271079CCB7ED27B6AA7B7D0AAD814F03A78F4EC99CB648BE538AEA9~YAAQj5MRAnv6BHaiAQAAJ/5KrwrNMpEMILFDqEKbkUjZnKY5HYNMJh4Itd0vr4mQfMXjeha962AtD1MJgd1pjGZNkYH8QA+9x3B2gmyVFPoejBKYg17TBblKakXQAAHPCo8pqGHToDDnMq6woP3A9MuINbBL8GhrV1jPWZg1XENh+taDzt6KSaWCHaWjp7FLZ+LHP6gWxuSdIFKX5pT0ImPpHP6xyz6NUVUV8iwsb9x/ElZ0Qgf6RpDwhIIgNJziOHKvZkZ8oqKdVpkEoSm3FBsPIEmNYd7FP0beayPegfoKo19FunkdOybnlFRxN6Ln/V8amhBH5RpsKU2V3hRFfbvcnEawA2WZtJb/qlaxfL63KrQOtt7jzw0jJ5uGo0ZxN9m7QPG8qpXpslrlb/LwY0KVqdJSUxz+YCPsUdblqF1AkTrp5iYxJzeMKW0AkqcZwTeuuCMCup2+6yW7IG0svu9iNG0ma4mrYS7ZTQ==~5; Domain=.oracle.com; Path=/; Expires=Sat, 26 Dec 2026 22:20:57 GMT; Max-Age=86400; Secure
+server-timing: ak_p; desc="1798237256856_34706319_469881617_29229_22399_1_82_15";dur=1
+

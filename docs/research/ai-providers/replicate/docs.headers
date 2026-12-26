@@ -1,0 +1,18 @@
+HTTP/2 404 
+date: Fri, 25 Dec 2026 22:20:59 GMT
+content-type: text/html
+cf-ray: a6fb3c728dbc08c1-PRG
+cf-cache-status: DYNAMIC
+cache-control: private, no-cache
+server: cloudflare
+set-cookie: replicate_theme=eyJ0aGVtZSI6InN5c3RlbSIsInYiOjJ9; Max-Age=31449600; Path=/; Secure; SameSite=Lax
+x-astro-reroute: no
+strict-transport-security: max-age=15552000
+vary: accept-encoding
+expect-ct: max-age=86400, enforce
+referrer-policy: same-origin
+x-content-type-options: nosniff
+x-frame-options: SAMEORIGIN
+x-xss-protection: 1; mode=block
+alt-svc: h3=":443"; ma=86400
+

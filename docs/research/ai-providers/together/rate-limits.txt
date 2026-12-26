@@ -1,0 +1,157 @@
+Rate limits - Together AI docs
+Documentation Index
+Fetch the complete documentation index at: /llms.txt
+Use this file to discover all available pages before exploring further.
+Skip to main content
+Assistant
+Responses are generated using AI and may contain mistakes.
+Together AI docs home page[img:light logo] [img:dark logo] 
+Documentation
+Guides
+Learn
+Demos
+API reference
+CLI
+Changelog
+Sign in
+Search...
+Navigation
+SERVERLESS
+Rate limits
+Search...
+⌘K
+GET STARTED
+Overview
+Quickstart
+Build with coding agents
+Together Link
+BETA
+Recommended models
+SERVERLESS
+Overview
+Available models
+Geo-specific inference
+Rate limits
+Provisioned throughput
+INFERENCE APIS
+Overview
+OpenAI compatibility
+Messages API
+Responses API
+SDK integrations
+Chat & text
+Function calling
+Vision
+Speech-to-text
+Text-to-speech
+Rerank
+Batch processing
+DEDICATED MODEL INFERENCE
+Overview
+Quickstart
+Concepts
+Pricing
+Choose a model
+Deploy a model
+Route traffic
+Send requests
+Monitor endpoints
+DEDICATED CONTAINER INFERENCE
+Overview
+Quickstart
+Concepts
+Pricing
+Build a container
+Deploy and scale
+Send requests
+Operate
+Examples
+Reference
+POST-TRAINING
+Overview
+SFT quickstart
+GRPO quickstart
+Concepts
+Supported models
+Pricing
+Rollout price estimator
+Choose a training method
+Train with the cookbook
+Train with the SDK
+Manage a training run
+Deploy
+FINE-TUNING
+Overview
+Quickstart
+Pricing
+Data preparation
+Choose a base model
+Training methods
+Manage jobs
+Deploy a fine-tuned model
+GPU CLUSTERS
+Overview
+Quickstart
+Concepts
+Pricing
+Cluster management
+Run workloads
+Integrations
+CODE EXECUTION
+Code sandbox
+Legacy SDK
+ADMINISTRATION
+Overview
+Concepts
+Identity and access
+Billing and payments
+Privacy and security
+Usage analytics
+Notifications
+Get support
+SERVERLESS
+Rate limits
+Copy pageCopy page
+Understand serverless performance, how to handle rate limits during high demand, and options for throughput guarantees.
+Copy pageCopy page
+In most cases, you can use Together AI serverless inference without encountering rate limits. Rate limiting may occasionally occur with high request volumes or large bursts of traffic.
+Demand and performance
+Response times can vary depending on the model and current demand.
+Together aims to maintain high performance for serverless requests, including:
+Tokens per second (TPS): The speed at which a model generates output tokens.
+Time to first token (TTFT): The time between sending a request and receiving the first output token.
+When demand is high, Together may limit requests to maintain these performance goals. You may receive a 429 Too Many Requests or 503 Service Unavailable response.
+Serverless performance is best-effort. For committed throughput and reliability guarantees, see provisioned throughput.
+Handle errors during high demand
+The response code tells you how to adjust your requests:
+429 Too Many Requests: Reduce your request rate. Spread requests out over time and avoid sending large bursts. Use exponential backoff when retrying.
+503 Service Unavailable: Wait briefly, then retry. Use exponential backoff if the error continues.
+Limit retries to fit your application’s latency needs. For workloads that need committed throughput and reliability, consider provisioned throughput.
+Get throughput guarantees
+If your workload needs committed throughput and reliability guarantees, provisioned throughput reserves capacity for a selected model or model family with a defined service level agreement (SLA). Contact sales to discuss your workload and capacity requirements.
+Contract and model-specific limits
+Enterprise and Scale contracts: If you have an active Enterprise or Scale contract, your purchased rate limits stay in place until the contract expires. Nothing changes during your current term.
+Model-specific limits: When a model is in especially high demand, Together may apply custom rate limits or access restrictions to that model.
+Was this page helpful?
+YesNo
+Geo-specific inference
+Previous
+Provisioned throughput
+Next
+⌘I
+On this page
+Back to top
+Demand and performance
+Handle errors during high demand
+Get throughput guarantees
+Contract and model-specific limits
+Together AI docs home page[img:light logo] [img:dark logo] 
+Company
+About usCareers
+Examples
+CookbooksDemo apps
+Resources
+PricingSupport
+Legal
+Cookie policyConsent preferences
+Powered byThis documentation is built and hosted on Mintlify, a developer documentation platform

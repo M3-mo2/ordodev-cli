@@ -1,0 +1,322 @@
+Pricing | OpenRouter
+Skip to content
+[img:OpenRouter] 
+Alpha
+Search⌘K
+Models 
+Rankings 
+Ori 
+Docs
+ChatChat
+Universe 2026 
+Pricing
+Dashboard
+Talk to salesSign inSign up
+Sign UpDashboard
+OpenRouter Universe 2026: your year in tokens.
+Enter
+Dismiss
+OpenRouter pricing
+Pricing
+Plans for indie hackers, AI native startups, growing teams, and enterprises
+Get startedTalk to sales
+FreeStandardBusinessEnterprise
+Feature
+Free
+Platform fees
+N/A
+ModelsExplore all models →
+25+ free models
+ProvidersExplore all models →
+4 free providers
+Chat and API AccessTry chat now →
+Yes
+Activity logs & export
+Yes
+Auto-routing, preferred vendor selectionsLearn more →
+No
+Budgets & Spend Controls
+No
+Advanced notificationsLearn more →
+No
+Prompt CachingLearn more →
+No
+Management API keyLearn more →
+No
+Admin ControlsEnterprise features →
+No
+Data Policy-Based RoutingModel & provider policies
+No
+EU in-region routingLearn more →
+No
+US in-region routingLearn more →
+No
+Workload Identity FederationLearn more →
+No
+Private EndpointsLearn more →
+No
+Workspace limitLearn more →
+5
+DPA
+Via Terms of Service
+Managed Policy Enforcement
+No
+SSO/SAML
+No
+Contractual SLAs
+No
+Payment options
+No
+BYOK LimitsLearn more →
+No
+Rate limits
+50 requests/day
+Support
+Community support
+Get started for free
+Free
+Standard Pay-as-you-go
+Business Pay-as-you-go
+Enterprise
+Get started for free
+Get started
+Upgrade to Business
+Contact sales
+Platform fees
+Free N/A
+Standard 5.5%
+Business 8%
+Enterprise Fee discounts available
+ModelsExplore all models →
+Free 25+ free models
+Standard 800+ models
+Business 800+ models
+Enterprise 800+ models
+ProvidersExplore all models →
+Free 4 free providers
+Standard 100+ providers
+Business 100+ providers
+Enterprise 100+ providers
+Chat and API AccessTry chat now →
+Free Yes
+Standard Yes
+Business Yes
+Enterprise Yes
+Activity logs & export
+Free Yes
+Standard Yes
+Business Yes
+Enterprise Yes
+Auto-routing, preferred vendor selectionsLearn more →
+Free No
+Standard Yes
+Business Yes
+Enterprise Yes
+Budgets & Spend Controls
+Free No
+Standard Yes
+Business Yes
+Enterprise Yes
+Advanced notificationsLearn more →
+Free No
+Standard No
+Business Yes
+Enterprise Yes
+Prompt CachingLearn more →
+Free No
+Standard Yes
+Business Yes
+Enterprise Yes
+Management API keyLearn more →
+Free No
+Standard Yes
+Business Yes
+Enterprise Yes
+Admin ControlsEnterprise features →
+Free No
+Standard Yes
+Business Yes
+Enterprise Yes
+Data Policy-Based RoutingModel & provider policies
+Free No
+Standard Yes
+Business Yes
+Enterprise Yes
+EU in-region routingLearn more →
+Free No
+Standard No
+Business Yes
+Enterprise Yes
+US in-region routingLearn more →
+Free No
+Standard No
+Business Yes
+Enterprise Yes
+Workload Identity FederationLearn more →
+Free No
+Standard No
+Business Yes
+Enterprise Yes
+Private EndpointsLearn more →
+Free No
+Standard No
+Business No
+Enterprise Add on
+Workspace limitLearn more →
+Free 5
+Standard 5
+Business 1,000
+Enterprise Custom
+DPA
+Free Via Terms of Service
+Standard Via Terms of Service
+Business Via Terms of Service, signed copy on request
+Enterprise Customizations available
+Managed Policy Enforcement
+Free No
+Standard No
+Business No
+Enterprise Yes
+SSO/SAML
+Free No
+Standard No
+Business No
+Enterprise Yes
+Contractual SLAs
+Free No
+Standard No
+Business No
+Enterprise Yes
+Payment options
+Free No
+Standard Credit card, crypto & more
+Business Credit card, crypto & more
+Enterprise Invoicing options
+BYOK LimitsLearn more →
+Free No
+Standard $25,000 of list price inference / month with no fees, 5% fee after
+Business $25,000 of list price inference / month with no fees, 5% fee after
+Enterprise Custom
+Rate limits
+Free 50 requests/day
+Standard Passthrough from the provider(s)
+Business Passthrough from the provider(s)
+Enterprise Higher allowances available
+Support
+Free Community support
+Standard Email support
+Business Email support
+Enterprise Dedicated support team
+Frequently Asked Questions
+Billing and Pricing
+How are tokens billed?
+Input and output tokens are billed per model at posted rates.
+Do you mark up provider pricing?
+No. Inference is billed at the provider's list price on every plan. OpenRouter's fee is charged when you buy credits, 5.5% on Standard and 8% on Business, never on individual requests.
+How is billing structured for Standard, Business, Enterprise and BYOK?
+Standard and Business: you buy credits, manually or with auto top-up, and each request deducts its cost from your balance. The only billing difference between the two is the fee on credit purchases, 5.5% on Standard and 8% on Business.
+Enterprise: pricing is set by contract and based on volume, prepaid credits and annual commitments, with invoicing.
+BYOK: the provider bills you for inference directly. Standard and Business include $25,000 of list-price inference per month through BYOK with no OpenRouter fee; Enterprise allowances are custom. Above the allowance, OpenRouter charges 5% of what the same request would cost at list price on OpenRouter, deducted from your credits.
+Are failed or fallback attempts billed?
+No. An attempt that errors is not charged for its model tokens, so with fallback you pay only for the run that answers. Under Zero Completion Insurance the same holds for a response that returns nothing and no finish reason; auxiliary services that already ran, such as web search or file parsing, may still be billed. Routing through openrouter/auto adds no fee; you pay the rate of whichever model serves the request.
+Do you offer volume discounts or annual plans?
+We offer discounted OpenRouter fees in our enterprise plan. We do not discount inference.
+Are streaming responses billed differently?
+No. Pricing is per token whether or not you stream.
+What payment methods do you accept?
+Standard and Business: credit and debit cards, AliPay, and crypto (USDC). Enterprise: invoicing and purchase orders through sales.
+Are taxes (VAT/GST) included in prices?
+Prices are exclusive of applicable taxes. Where required, VAT/GST may be added on invoices.
+Is there a minimum spend or lock-in on Standard?
+No. Standard and Business have no minimums and no lock-in. You pay only for what you use.
+What does the Business plan fee apply to?
+The 8% Business platform fee applies to credit purchases. It is charged when you buy credits, not on individual API requests, and model token prices are the same as on every other plan.
+Do I need to talk to sales to upgrade to Business?
+No. Upgrade from the settings of the account or organization you want on Business. There is no contract, no minimum spend, and no sales conversation. You can downgrade 30 days after the upgrade, from the same place.
+Usage and Rate Limits
+Do you enforce rate limits?
+OpenRouter sets no plan-based rate limit on paid models. A limit you hit there normally comes from the provider, and fallback routing retries other providers automatically; only very high burst traffic is rejected by OpenRouter's own DDoS protection with a 429. Free models are capped at 20 requests per minute and 50 per day, rising to 1,000 per day once your account has bought at least $10 of credits. Failed attempts count toward that daily cap, and a negative balance blocks free models until you add credits. Details are in the rate limits documentation.
+Can I separate environments (dev/staging/production)?
+Yes. Workspaces give each environment its own keys, limits and activity: 5 workspaces on Free and Standard, 1,000 on Business. Within a workspace, each API key can carry its own credit cap.
+Do you enforce platform rate limits?
+No plan-based ones. On Standard, Business and Enterprise, limits on paid models come from the provider, not from your plan; only OpenRouter's DDoS protection can reject very high burst traffic. Free models carry the caps in the answer above.
+Routing and Latency
+Can I make sure to send API requests in specific regions?
+Yes. In-region routing is included on Business and Enterprise plans. Send requests to eu.openrouter.ai to keep inference with providers in the EU, or to us.openrouter.ai to keep it in the US. Upgrade to Business from your settings; for Enterprise, contact sales.
+Does routing affect latency?
+Routing improves reliability; latency varies by model, provider and region. For consistent latency, pin a specific model and provider.
+What happens if a model is deprecated or pricing changes?
+If a model is deprecated, you will receive a 404 when you request it, with an error message like "no endpoints for this model found."
+If the pricing changes, we will continue to route to the model and it will serve your requests. But, you will be charged at the new rate and your credits will deduct accordingly. This will be reflected in your billing.
+Can I pin specific model versions?
+Yes. Choose an explicit model ID/version to avoid unexpected changes. You can also switch models without changing your integration.
+Privacy and Security
+Do you train on customer data?
+No. We do not train on your data. Provider-side retention can be disabled for the account or per request, and Zero Data Retention routing is available on every plan.
+Do you support SSO?
+SSO (SAML) and SCIM are available on Enterprise plans; contact sales to enable them. Business and Enterprise plans also include Workload Identity Federation, which lets your services call OpenRouter with tokens from your own identity provider instead of long-lived API keys.
+Models and Features
+How do I migrate from OpenAI/Anthropic?
+Our API is OpenAI‑compatible. Update the base URL and model names; see Quickstart.
+Do you support function calling/tools?
+If the underlying model supports tools/function calling, you can use it through the same API. See the API reference for examples.
+Reliability and Uptime
+What happens if a provider is down or a model errors?
+Routing/fallback can automatically try alternative models, and an attempt that errors is not charged for its model tokens under Zero Completion Insurance.
+Where can I check uptime and incidents?
+Visit the status page for real‑time uptime and incident history.
+Support
+What does the Enterprise dedicated support team include?
+Enterprise accounts get a support SLA with committed response times, a dedicated Slack channel with the OpenRouter team, a customer success manager who owns the account, and a forward-deployed engineer for integration, routing and rollout work. Standard and Business use email support, and every plan can use the community Discord.
+Ready to get started?
+Join thousands of developers building with OpenRouter
+Sign up for freeContact sales
+Footer
+[img:OpenRouter] [img:OpenRouter] 
+© 2026 OpenRouter, Inc
+Product
+Chat
+Ori
+Labs
+Pricing
+Business
+Enterprise
+Explore
+Rankings
+Models
+Generative media
+Apps
+Providers
+Benchmarks
+Tools
+Discover
+Collections
+Compare
+Works With OR
+Company
+About
+Blog
+Customers
+Careers
+Hiring
+Privacy
+Terms of Service
+Trust Center
+Support
+Data
+Brand
+AI for Progress
+Developer
+Documentation
+API Reference
+Developer Platform
+Status
+AI Site Map
+Connect
+Discord
+GitHub
+LinkedIn
+X
+YouTube
+Sign up
+Sign Up

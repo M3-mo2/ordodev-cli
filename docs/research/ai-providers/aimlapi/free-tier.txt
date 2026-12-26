@@ -1,0 +1,116 @@
+How to use the Free Tier? | AI/ML API Documentation
+For the complete documentation index, see llms.txt. Markdown versions of documentation pages are available by appending .md to page URLs.
+Skip to content
+AI/ML API Documentation
+⌘Ctrlk
+API KeyModelsPlaygroundGitHubGet Support
+More
+AI/ML API Documentation
+Quickstart
+Documentation Map
+Quickstart
+MCP
+CLI
+Agent skills
+Supported SDKs
+Toolbox
+API REFERENCES
+🟡Service Endpoints
+All Model IDs
+Text Models (LLM)
+Image Models
+Video Models
+Music Models
+Voice/Speech Models
+Realtime Models
+3D-Generating Models
+Vision Models
+Embedding Models
+Decision Models
+FAQ
+How can I work with my API keys?
+Can I use API in Python?
+Can I use API in NodeJS?
+How to use the Free Tier?
+Are my requests cropped?
+Can I call API in the asynchronous mode?
+OpenAI SDK doesn't work?
+Use Cases
+Create Images: Illustrate an Article
+Animate Images: A Children’s Encyclopedia
+Create a 3D Model from an Image
+Create a Looped GIF for a Web Banner
+Find Relevant Answers: Semantic Search with Text Embeddings
+Summarize Websites with AI-Powered Chrome Extension
+Capabilities
+Completion and Chat Completion
+Streaming Mode
+Realtime Sessions
+Code Generation
+Function Calling
+Messages and Responses APIs
+Vision in Text Models
+Web Search
+Batch Processing
+Webhooks
+Request Tracing and Cost Headers
+Sandbox Mode
+Safety Guidance
+📞Contact Sales
+Errors and Messages
+General Info
+Errors with status code 4xx
+Errors with status code 5xx
+Glossary
+Concepts
+Integrations
+Our Integration List
+Agno
+Aider
+AiSOC
+⚛️Atomic Agent
+AutoGPT
+Browser Use
+Cline
+Claude Code
+continue.dev
+Dify
+ElizaOS
+Goose
+GPT Researcher (gptr)
+Hermes
+Hermes Desktop
+Kilo Code
+LangChain
+Langflow
+LiteLLM
+Make
+Manus
+Marvin
+models.dev
+Money Printer Turbo
+⭐n8n
+Oh My Pi
+OmniRoute
+OpenClaude
+🦞OpenClaw AI/ML
+OpenCodex
+RAGFlow
+rea-video
+Roo Code
+SillyTavern
+Toolhouse
+ZCode
+Zero
+Powered by GitBook
+ On this page
+Copy
+On this page
+FAQ
+How to use the Free Tier?
+The Free Tier is currently paused.
+PreviousCan I use API in NodeJS?
+NextAre my requests cropped?
+Last updated 9 months ago
+Was this helpful?
+Was this helpful?

@@ -1,0 +1,88 @@
+DeepSeek V4.1 Flash (Free) API — $0.00/1M in · Token Harbor
+LoadingRudder.chatPowered by Token Harbor
+PlaygroundModelsPricingRudder.chat
+Token Harbor
+Chat
+ModelsModelsPricingPricing
+Connect
+DocsDocs
+← All models
+DeepSeek
+DeepSeek V4.1 Flash (Free)
+Free-tier only; uses the free allowance and is never billed.
+Currently points to the DeepSeek V4.1 Flash 1214 snapshot.
+Price
+$0.00 per 1M input tokens
+$0.00 per 1M output
+Off-peak (outside Mon–Fri 01:00–04:00 and 06:00–10:00 UTC): requests use less of your free allowance. How off-peak works
+USD per 1M tokens, as charged on 2026-12-25 (UTC)
+Get API keyRead the docsPass pricing
+cURLTypeScriptPython
+1
+2
+3
+4
+5
+6
+7
+curl https://tokenharbor.ai/v1/chat/completions \
+ -H "Authorization: Bearer $TOKENHARBOR_API_KEY" \
+ -H "Content-Type: application/json" \
+ -d '{
+ "model": "deepseek-v4.1-flash:free",
+ "messages": [{"role": "user", "content": "Why is the sky blue?"}]
+ }'
+Overview
+Model IDdeepseek-v4.1-flash:free
+Typechat
+StatusAvailable
+Context window1,048,576 tokens
+Maximum output tokens128,000
+Input$0.00 / 1M tokens
+Output$0.00 / 1M tokens
+Cache hit—
+Off-peak, outside Mon–Fri 01:00–04:00 and 06:00–10:00 UTCUses less of your free allowance
+CapabilitiesLong context, Multimodal
+When to use it
+Coding agents such as Claude Code, including tool calls
+Long inputs, up to the 1M-token context window
+High-volume chat where cost per call matters
+Image output: it reads images and answers in text
+Very long prompts when first-token time matters: over 200k tokens, the median first token took 9.7 s in our traffic
+Measured on Token Harbor
+Success rate99.996% of 180,330 requests
+Time to first token, P50 / P951.33 s / 2.60 s
+Output speed, median137 tokens/s
+Window2026-11-21 17:00–18:59 UTC
+Real customer traffic, streamed prompts under 16k tokens (5,148 timed). Not a controlled benchmark. 
+Related models
+Paid version
+DeepSeek V4.1 Flash
+Older version
+DeepSeek V4.1 Flash 1017
+DeepSeek V4 Flash (Free)
+DeepSeek V3.2
+DeepSeek R1
+Other variants
+DeepSeek V4.1 Flash 1214 FastFast
+DeepSeek V4.1 Flash 1214 UltrafastUltrafast
+DeepSeek V4.1 Flash 1017 FastFast
+DeepSeek V4.1 Flash 1017 UltrafastUltrafast
+DeepSeek V4 Pro
+© 2026 Token HarborLabLabFAQFAQCareersCareersPrivacyPrivacyTermsTermsRefundRefundSafetySafetyService levelService levelGDPRGDPR
+reasoning_effort
+low, medium, high, xhigh · none (off)
+Modalitiestext, image
+Intelligence—
+Method
+Alternatives
+Larger DeepSeek V4 modelDeepSeek V4 Pro$1.32 in · $3.96 out
+GLM's Flash-tier modelGLM 5.3 Flash$0.15 in · $0.50 out
+MiMo's Flash-tier modelMiMo V2.6 Flash$0.14 in · $0.28 out
+Next
+Use it in Claude CodeFirst API callCompare with OpenRouter
+SubprocessorsSubprocessors
+Cookie settings
+Report bug
+Sign inSign in
+Try free

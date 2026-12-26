@@ -1,0 +1,347 @@
+Private Model Pricing: Plans & API Tokens | RedPill
+SearchCtrlK
+Models 
+Pricing
+Start building
+Playground
+Resources 
+Contact Sales
+Private models from $10/month.
+Uncensored models on every plan. Usage resets weekly. Plans renew monthly until you cancel.
+Plans
+Lite
+Light chat and API use
+$10/month
+Weekly usage1×Get Lite
+Pro
+Daily coding with agents
+$40/month
+Weekly usage4× LiteGet Pro
+Max
+Heavy agent workloads
+$100/month
+Weekly usage10× LiteGet Max
+All plans include
+API keys and Private AI Proxy
+Private Chat with a 10 GB knowledge base
+Agent setup guide
+Estimated weekly requests
+Request typeShort chatCoding agentLong context
+Model
+Boost
+Lite requests
+Pro requests
+Max requests
+Qwen3.8 27BOriginal+UncensoredDeprecating on Dec 28, 2026
+10×
+4,400 requests
+$20
+18,000 requests
+$80
+44,000 requests
+$200
+DeepSeek V4.1 FlashOriginal+Uncensored
+5×
+2,400 requests
+$10
+9,500 requests
+$40
+24,000 requests
+$100
+Kimi K3.1 ProOriginal+Uncensored
+5×
+330 requests
+$10
+1,300 requests
+$40
+3,300 requests
+$100
+Qwen4 35B A3BOriginal+Uncensored
+5×
+10,000 requests
+$10
+42,000 requests
+$40
+100K requests
+$100
+GLM 5.3Original+Uncensored
+2×
+220 requests
+$4
+870 requests
+$16
+2,200 requests
+$40
+Concurrent requests
+5
+10
+20
+API keys
+5
+5
+5
+USD is the pay-as-you-go value of a full week on one model. Each request uses 10,000 uncached input and 1,000 output tokens.
+See pay-as-you-go prices
+Also included
+These models use your weekly allowance at pay-as-you-go rates.
+TextGLM 5.1Deprecating on Jan 5, 2027GLM 5.3 FlashGLM-OCRDeprecating on Jan 5, 2027Kimi K3OvisOCR3PaddleOCR-VL 1.6Qwen3 VL 30B A3B InstructQwen3.6 27BDeprecating on Jan 5, 2027Xiaomi-OCR-0
+Embeddingsall-MiniLM-L6-v2Qwen3 Embedding 8B
+DecisionsKev 4B
+ImagesFLUX.2 klein 4B
+AudioQwen3 ASR 0.6BQwen3 ASR 1.7BVoxtral Small 24BWhisper Large v3
+Private by design
+Runs in GPU TEEs
+Models run in hardware-isolated enclaves.
+Verifiable
+Attestation and signed receipts for every response.
+Verify a response
+Not stored by the gateway
+The gateway stores no prompts or responses. We do not train on personal data unless you authorize it in writing.
+Pay as you go
+Pay for what you use with no minimum spend.
+Get API KeyDocumentation
+Drop-in OpenAI-compatible endpoints
+No extra charge for TEE inference
+Optional end-to-end encryption to the gateway TEE
+Model prices
+Token prices are per million tokens.
+Loading pricing...
+Common questions
+What do the plan and model multiples mean?Pro gives you 4× Lite’s weekly allowance. A 5× model boost means the same allowance covers five times as much usage as it would at pay-as-you-go rates. Launch pricing and model rates may change.
+How many requests can I make each week?It depends on the model and on how many tokens each request uses. Subscription keys and Private Chat share one weekly allowance, and your account shows the percentage used. Request estimates use base model prices. Longer conversations and multi-step agent tasks use more tokens.
+What happens when weekly usage runs out?Keys with balance use switch to pay-as-you-go pricing. Other subscription keys and Private Chat pause until the next reset.
+Can I change plans?Yes. Upgrades start a new billing month and reset weekly usage immediately. You get credit for unused time on your current plan. Downgrades apply at your next renewal.
+What does Uncensored mean?Uncensored versions refuse less often while keeping the base model's capabilities.
+Which models can I use in Private Chat?Private Chat lists the models in your plan. API requests to other models require balance use.
+Can I cancel anytime?Yes, on the Subscription page. Your plan stays active until the end of the paid period.
+Who can subscribe, and how do I pay?Subscriptions are for personal organizations, paid by card. Team organizations can use pay-as-you-go credits.
+Do prices include sales tax?No. Where sales tax applies, it is added when you buy credits or a plan, and checkout shows it before you pay. Auto top-ups and plan renewals add it to the card charge without a checkout. It never reduces the credits you receive.
+Is there a free plan?No. Without a plan, API keys and Private Chat use your credits balance at pay-as-you-go prices.
+Private AI through one gateway: models in TEEs, verified providers, unified pricing, live performance, and evidence your team can check.
+Products
+Private Models
+Providers
+Start building
+Playground
+How it works
+Private AI Proxy
+Private Chat
+Developers
+Documentation
+API Reference
+GitHub
+Status
+Company
+Pricing
+Trust Center
+Solutions for Legal
+Support
+[email protected]
+© 2026 Hashforest Technology LLC. All rights reserved.
+Terms of Service
+Privacy Policy
+Search
+Search models and pages.
+Model prices
+Token prices are per million tokens.
+Text
+Context
+Input/M
+Output/M
+Cache Read/M
+DeepSeek V4.1 Flash 1214deepseek/deepseek-v4.1-flash-1214
+1M
+$0.30
+$1.20
+$0.006
+DeepSeek V4.1 Flash 1214 Uncensoredphala/deepseek-v4.1-flash-1214-uncensored
+1M
+$0.30
+$1.20
+$0.01
+GLM 5.3 Flashz-ai/glm-5.3-flash
+1M
+$0.15
+$0.50
+$0.03
+Kimi K3.1 Promoonshotai/kimi-k3.1-pro
+1M
+$2.00
+$10.00
+$0.20
+Kimi K3.1 Pro Uncensoredphala/kimi-k3.1-pro-uncensored
+1M
+$2.00
+$10.00
+$0.20
+GLM 5.3z-ai/glm-5.3
+1M
+$1.40
+$4.40
+$0.26
+GLM 5.3 Uncensoredphala/glm-5.3-uncensored
+1M
+$1.40
+$4.40
+$0.26
+Qwen4 35B A3Bqwen/qwen4-35b-a3b
+1M
+$0.06
+$0.36
+$0.003
+Qwen4 35B A3B Uncensoredphala/qwen4-35b-a3b-uncensored
+1M
+$0.06
+$0.36
+$0.003
+Gemma 4 31Bgoogle/gemma-4-31b-it
+262K
+$0.15
+$0.46
+$0.075
+Gemma-4 26B-A4B Uncensored (Heretic)phala/gemma-4-26b-a4b-uncensored
+262K
+$0.15
+$0.70
+$0.05
+GLM 5.4z-ai/glm-5.4
+1M
+$1.40
+$4.40
+$0.26
+GLM 5.4 Uncensoredphala/glm-5.4-uncensored
+1M
+$1.40
+$4.40
+$0.26
+DeepSeek V4.1 Flash 1017deepseek/deepseek-v4.1-flash-1017
+1M
+$0.30
+$1.20
+$0.006
+DeepSeek V4.1 Flash 1017 Uncensoredphala/deepseek-v4.1-flash-1017-uncensored
+1M
+$0.30
+$1.20
+$0.01
+Qwen3.8 27Bqwen/qwen3.8-27b
+1M
+$0.20
+$2.50
+$0.05
+Qwen3.8 27B Uncensoredphala/qwen3.8-27b-uncensored
+1M
+$0.30
+$1.50
+$0.05
+Kimi K3moonshotai/kimi-k3
+1M
+$3.00
+$15.00
+$0.30
+GLM 5.2z-ai/glm-5.2
+1M
+$1.26
+$3.00
+$0.22
+Qwen3.6 27Bqwen/qwen3.6-27b
+262K
+$0.32
+$3.25
+$0.03
+Qwen3.6 35B A3Bqwen/qwen3.6-35b-a3b
+262K
+$0.20
+$1.27
+$0.056
+GLM 5.1z-ai/glm-5.1
+203K
+$1.21
+$4.20
+$0.60
+Qwen3.5-27Bqwen/qwen3.5-27b
+262K
+$0.30
+$2.40
+$0.03
+Qwen3 VL 30B A3B Instructqwen/qwen3-vl-30b-a3b-instruct
+16K
+$0.20
+$0.70
+$0.03
+Llama 3.3 70B Instructmeta-llama/llama-3.3-70b-instruct
+131K
+$2.00
+$2.00
+—
+Qwen2.5 7B Instructqwen/qwen-2.5-7b-instruct
+33K
+$0.10
+$0.20
+—
+GPT OSS 120Bopenai/gpt-oss-120b
+131K
+$0.15
+$0.60
+—
+OCR
+Context
+Input/M
+Output/M
+Cache Read/M
+Xiaomi-OCR-0xiaomi/xiaomi-ocr-0
+8,192
+$0.03
+$0.03
+$0.01
+GLM-OCRz-ai/glm-ocr
+8,192
+$0.03
+$0.03
+$0.01
+PaddleOCR-VL 1.6paddlepaddle/paddleocr-vl-1.6
+8,192
+$0.02
+$0.02
+$0.01
+OvisOCR3ath-maas/ovisocr3
+8,192
+$0.03
+$0.03
+$0.01
+Images
+Price
+FLUX.2 klein 4Bblack-forest-labs/flux.2-klein-4b
+$0.015 / image
+Audio
+Price
+Qwen3 ASR 1.7Bqwen/qwen3-asr-1.7b
+$0.00045 / min
+Whisper Large v3openai/whisper-large-v3
+$0.006 / min
+Voxtral Small 24Bmistralai/voxtral-small-24b-2507
+$0.003 / min
+Qwen3 ASR 0.6Bqwen/qwen3-asr-0.6b
+$0.0002 / min
+Embeddings
+Context
+Input/M
+Output/M
+Qwen3 Embedding 8Bqwen/qwen3-embedding-8b
+33K
+$0.01
+—
+all-MiniLM-L6-v2sentence-transformers/all-minilm-l6-v2
+512
+$0.005
+—
+Decisions
+Context
+Input/M
+Output/M
+J
+Kev 4Bjaredpalmer/kev-4b
+8,192
+$0.042
+$0.00
+View all 39 private models →

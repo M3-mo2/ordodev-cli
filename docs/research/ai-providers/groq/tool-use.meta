@@ -1,0 +1,6 @@
+requested_url: https://console.groq.com/docs/tool-use/overview
+final_url: https://console.groq.com/docs/tool-use/overview
+http_status: 200
+content_type: text/html; charset=utf-8
+size_bytes: 380459
+fetched_at_utc: 2026-12-25T23:33:37Z

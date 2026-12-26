@@ -1,0 +1,20 @@
+HTTP/2 200 
+date: Fri, 25 Dec 2026 22:20:58 GMT
+content-type: text/html; charset=utf-8
+cf-ray: a6fb3c6f4890df72-PRG
+cf-cache-status: DYNAMIC
+server: cloudflare
+set-cookie: replicate_anonymous_id=e4b86098-dab7-4df6-8a1c-c9e7e370a3aa; expires=Sat, 25 Dec 2027 22:20:58 GMT; Max-Age=31536000; Path=/; SameSite=Lax; Secure
+set-cookie: csrftoken=RDDwQyMf11J35xNLP7pZvovWPqrW6zs3; expires=Fri, 24 Dec 2027 22:20:58 GMT; Max-Age=31449600; Path=/; SameSite=Lax; Secure
+set-cookie: sessionid=i2xcy5ma6m82sbiagrd6mevt75dtt5cw; expires=Fri, 08 Jan 2027 22:20:58 GMT; HttpOnly; Max-Age=1209600; Path=/; SameSite=Lax; Secure
+strict-transport-security: max-age=15552000
+vary: Accept-Encoding
+content-security-policy-report-only: default-src 'self'; frame-src 'self' https://replicate-search.replicate-search.workers.dev https://search.replicate.com https://www.googletagmanager.com; worker-src https://static.replicateassets.com; connect-src 'self' https://api.replicate.com https://stream.replicate.com https://replicate.delivery https://*.replicate.delivery https://api.us.svix.com https://*.sentry.io https://*.usepylon.com https://*.posthog.com https://pylon-avatars.s3.us-west-1.amazonaws.com https://cloud.workers-logging.cfdata.org https://d3vl36l12sfx26.cloudfront.net https://og.replicateassets.com https://static.replicateassets.com https://*.pusher.com https://www.googletagmanager.com https://*.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://www.cloudflarestatus.com https://replicate-search.replicate-search.workers.dev https://search.replicate.com; font-src 'self' data: https://*.usepylon.com https://*.posthog.com https://pylon-avatars.s3.us-west-1.amazonaws.com https://d31rfu1d3w8e4q.cloudfront.net https://d3vl36l12sfx26.cloudfront.net https://fonts.replicateassets.com https://*.pusher.com https://fonts.gstatic.com https://replicate-search.replicate-search.workers.dev https://search.replicate.com; img-src 'self' blob: data: https://replicate.delivery https://*.replicate.delivery https://og.replicateassets.com https://static.replicateassets.com https://d31rfu1d3w8e4q.cloudfront.net https://d3vl36l12sfx26.cloudfront.net https://*.githubusercontent.com https://github.com https://www.googletagmanager.com https://ssl.gstatic.com https://www.gstatic.com https://*.google-analytics.com https://*.googletagmanager.com https://replicate-search.replicate-search.workers.dev https://search.replicate.com https://replicateassets.com/cdn-cgi/image/; media-src 'self' https://replicate.delivery https://*.replicate.delivery https://static.replicateassets.com https://d31rfu1d3w8e4q.cloudfront.net https://d3vl36l12sfx26.cloudfront.net https://*.sentry.io https://replicate-search.replicate-search.workers.dev https://search.replicate.com https://replicateassets.com/cdn-cgi/media/ https://cloud.workers-logging.cfdata.org; script-src 'report-sample' 'self' 'nonce-OTQ2ODBkZmYtOTNkNy00YTk3LTlmNzktN2Q5ZDEwMzEzOWM1' https://*.usepylon.com https://*.posthog.com https://pylon-avatars.s3.us-west-1.amazonaws.com https://d31rfu1d3w8e4q.cloudfront.net https://d3vl36l12sfx26.cloudfront.net https://static.replicateassets.com https://*.pusher.com https://www.googletagmanager.com https://tagmanager.google.com https://*.googletagmanager.com https://replicate-search.replicate-search.workers.dev https://search.replicate.com https://challenges.cloudflare.com; style-src 'self' https://*.usepylon.com https://*.posthog.com https://pylon-avatars.s3.us-west-1.amazonaws.com https://d31rfu1d3w8e4q.cloudfront.net https://d3vl36l12sfx26.cloudfront.net https://static.replicateassets.com https://*.pusher.com https://googletagmanager.com https://tagmanager.google.com https://fonts.googleapis.com https://replicate-search.replicate-search.workers.dev https://search.replicate.com; frame-ancestors 'self'; report-to csp-endpoint;
+cross-origin-opener-policy: same-origin
+referrer-policy: same-origin
+x-content-type-options: nosniff
+expect-ct: max-age=86400, enforce
+x-frame-options: SAMEORIGIN
+x-xss-protection: 1; mode=block
+alt-svc: h3=":443"; ma=86400
+

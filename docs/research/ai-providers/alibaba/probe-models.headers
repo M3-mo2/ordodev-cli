@@ -1,0 +1,13 @@
+HTTP/2 401 
+vary: Origin,Access-Control-Request-Method,Access-Control-Request-Headers, Accept-Encoding
+x-request-id: 628cd257-a466-9bab-9fe6-aa50ed4ff2de
+content-type: application/json
+content-length: 280
+req-cost-time: 4
+req-arrive-time: 1798238153606
+resp-start-time: 1798238153611
+x-envoy-upstream-service-time: 3
+set-cookie: acw_tc=628cd257-a466-9bab-9fe6-aa50ed4ff2de390eabe607d1b40db58ed4e3e2c455a1;path=/;HttpOnly;Max-Age=1800
+date: Fri, 25 Dec 2026 22:35:53 GMT
+server: istio-envoy
+

@@ -1,0 +1,334 @@
+AI model catalog — live API prices per token · Token Harbor
+LoadingRudder.chatPowered by Token Harbor
+PlaygroundModelsPricingRudder.chat
+Token Harbor
+Chat
+ModelsModelsPricingPricing
+Connect
+DocsDocs
+Models
+Frontier and high-value AI models on one API, with transparent per-token pricing.
+TH-RudderFreeUnlimited chat, no setup needed
+FrontierValueFree
+TH-Rudder
+Default
+Filter
+Request model
+Global rank
+Model
+Price per 1M tokens
+Context
+Modalities
+Intelligence
+View
+#1
+Claude Opus 5.6
+claude-opus-5.6
+$4.00In$20.00Out
+$0.20Cache hit
+1M128K out
+65.2
+#2
+Claude Fable 5.2
+claude-fable-5.2Fast
+$8.00In$40.00Out
+$0.20Cache hit
+1M128K out
+61.9
+#3
+GPT-6.3 Astra
+gpt-6.3-astraFast · Long prompts
+$8.00In$40.00Out
+$0.40Cache hit
+1.05M128K out
+61.5
+#4
+Gemini 4 Neon
+gemini-4-neonFast
+$3.00In$15.00Out
+$0.15Cache hit
+1M128K out
+59.4
+#5
+Claude Sonnet 5.6
+claude-sonnet-5.6
+$2.00In$10.00Out
+$0.10Cache hit
+1M128K out
+59.3
+#6
+Gemini 4 Carbon
+gemini-4-carbon
+$4.00In$20.00Out
+$0.20Cache hit
+1M128K out
+55.3
+#7
+Gemini Helium
+gemini-helium
+$1.50In$7.50Out
+$0.075Cache hit
+1.05M128K out
+55.3
+#8
+GPT-6.2 Sol
+gpt-6.2-solFast · Long prompts
+$2.00In$10.00Out
+$0.10Cache hit
+1.05M128K out
+53.8
+#9
+Gemini 4 Hydrogen
+gemini-4-hydrogen
+$1.50In$7.50Out
+$0.075Cache hit
+1M128K out
+50.9
+#10
+GPT-6.1 Terra
+gpt-6.1-terraFast · Long prompts
+$1.00In$5.00Out
+$0.05Cache hit
+1.05M128K out
+47.1
+#14
+Kimi K3.1 Pro
+kimi-k3.1-pro
+$2.00In$10.00Out
+$0.20Cache hit
+1M128K out
+43.2
+#15
+Muse Wonder 1.0
+muse-wonder-1.0
+$4.00In$20.00Out
+$0.20Cache hit
+1.05M128K out
+40.3
+#17
+Qwen4 MaxPAYG · Office · Frontier
+qwen4-max
+$1.50In$4.50Out
+$0.075Cache hit
+1M128K out
+39.4
+#20
+GLM-5.4
+glm-5.4
+$1.40In$4.40Out
+$0.28Cache hit
+1.05M128K out
+37.2
+—
+Gemini 3.8 Flash
+gemini-3.8-flash
+$1.50In$7.50Out
+$0.15Cache hit
+1M128K out
+—
+—
+DeepSeek V4 Pro0813
+deepseek-v4-proRate hours
+$1.32In$3.96OutPeak
+$0.66In$1.98OutOff-peak$0.132Cache hit
+1M128K out
+—
+—
+Gemini 4 Argon
+gemini-4-argon
+$4.00In$20.00Out
+$0.20Cache hit
+1M128K out
+—
+Claude Opus 5.6
+claude-opus-5.6
+65.2Intelligence
+$4.00In$20.00Out$0.20Cache hit
+1M context · 128K out
+Claude Fable 5.2
+claude-fable-5.2Fast
+61.9Intelligence
+$8.00In$40.00Out$0.20Cache hit
+1M context · 128K out
+GPT-6.3 Astra
+gpt-6.3-astraFast · Long prompts
+61.5Intelligence
+$8.00In$40.00Out$0.40Cache hit
+1.05M context · 128K out
+Gemini 4 Neon
+gemini-4-neonFast
+59.4Intelligence
+$3.00In$15.00Out$0.15Cache hit
+1M context · 128K out
+Claude Sonnet 5.6
+claude-sonnet-5.6
+59.3Intelligence
+$2.00In$10.00Out$0.10Cache hit
+1M context · 128K out
+Gemini 4 Carbon
+gemini-4-carbon
+55.3Intelligence
+$4.00In$20.00Out$0.20Cache hit
+1M context · 128K out
+Gemini Helium
+gemini-helium
+55.3Intelligence
+$1.50In$7.50Out$0.075Cache hit
+1.05M context · 128K out
+GPT-6.2 Sol
+gpt-6.2-solFast · Long prompts
+53.8Intelligence
+$2.00In$10.00Out$0.10Cache hit
+1.05M context · 128K out
+Gemini 4 Hydrogen
+gemini-4-hydrogen
+50.9Intelligence
+$1.50In$7.50Out$0.075Cache hit
+1M context · 128K out
+GPT-6.1 Terra
+gpt-6.1-terraFast · Long prompts
+47.1Intelligence
+$1.00In$5.00Out$0.05Cache hit
+1.05M context · 128K out
+Kimi K3.1 Pro
+kimi-k3.1-pro
+43.2Intelligence
+$2.00In$10.00Out$0.20Cache hit
+1M context · 128K out
+Muse Wonder 1.0
+muse-wonder-1.0
+40.3Intelligence
+$4.00In$20.00Out$0.20Cache hit
+1.05M context · 128K out
+Qwen4 MaxPAYG · Office · Frontier
+qwen4-max
+39.4Intelligence
+$1.50In$4.50Out$0.075Cache hit
+1M context · 128K out
+GLM-5.4
+glm-5.4
+37.2Intelligence
+$1.40In$4.40Out$0.28Cache hit
+1.05M context · 128K out
+Gemini 3.8 Flash
+gemini-3.8-flash
+—Intelligence
+$1.50In$7.50Out$0.15Cache hit
+1M context · 128K out
+DeepSeek V4 Pro0813
+deepseek-v4-proRate hours
+—Intelligence
+$1.32In$3.96OutPeak$0.66In$1.98OutOff-peak$0.132Cache hit
+1M context · 128K out
+Gemini 4 Argon
+gemini-4-argon
+—Intelligence
+$4.00In$20.00Out$0.20Cache hit
+1M context · 128K out
+17 modelsLive price, click a price for 72h historyIntelligence by Artificial Analysis
+No key yet?
+Get an API key
+Claude Opus 5.6
+Claude Fable 5.2
+Claude Fable 5.2 Fast
+GPT-6.3 Astra
+GPT-6.3 Astra Fast
+Gemini 4 Neon
+Gemini 4 Neon Fast
+Claude Sonnet 5.6
+Gemini 4 Carbon
+Gemini Helium
+GPT-6.2 Sol
+GPT-6.2 Sol Fast
+Gemini 4 Hydrogen
+GPT-6.1 Terra
+GPT-6.1 Terra Fast
+Kimi K3.1 Pro
+Muse Wonder 1.0
+Qwen4 Max
+GLM-5.4
+Gemini 3.8 Flash
+DeepSeek V4 Pro
+Gemini 4 Argon
+Minimax M4
+DeepSeek V4.1 Flash 1214
+DeepSeek V4.1 Flash 1214 Fast
+DeepSeek V4.1 Flash 1214 Ultrafast
+Subq Savant 1.5
+Muse Ember 1.1
+Step 5
+Claude Haiku 5.5
+Muse Glimmer 1.5
+Inkling 2 Small
+MiMo V2.6 Pro
+GLM 5.3 Flash
+GLM 5.3 FlashX
+Mistral Large 4
+GPT-6 Luna
+GPT-6 Luna Fast
+Qwen4 35b A3b
+MiMo V2.6 Flash
+DeepSeek V4.1 Flash
+DeepSeek V4.1 Flash
+Qwen3.8 27B
+Qwen3.8 Flash
+MiMo V2.6 Flash
+Ling 3.1 Flash
+DeepSeek V4.1 Flash 1017
+DeepSeek V4.1 Flash 1017 Fast
+DeepSeek V4.1 Flash 1017 Ultrafast
+Minimax M3.1 Flash
+Ling 3.1 Flash 1019
+Muse Ember
+Claude Opus 5
+Claude Opus 5 Fast
+Claude Opus 5.5
+Claude Opus 5.5 Fast
+Claude Sonnet 5
+Grok 4.6
+GLM-5.3
+GLM 5.3 Fast
+MiMo V2.5
+MiMo V2.5 Pro
+Claude Fable 5.1
+Qwen3.7 Max
+GLM 5.1
+Claude Fable 5
+Claude Opus 4.8
+DeepSeek V4 Flash
+Qwen3.8 Max
+Claude Sonnet 5.5
+Gemini 3.7 Flash
+Muse Spark 1.2
+Muse Spark 1.3
+Mistral Large 2512
+GPT-6 Astra
+GPT-6 Astra Fast
+Grok 4.5
+Gemini 3.6 Flash
+GLM-5.2
+GPT-5.6 Luna
+GPT-5.6 Luna Fast
+GPT-5.6 Sol
+GPT-5.6 Sol Fast
+GPT-5.6 Terra
+GPT-5.6 Terra Fast
+Muse Spark 1.1
+Kimi K2.6
+Qwen3.6 27b
+Qwen3.6 Flash
+Qwen3.5 27b
+DeepSeek R1
+DeepSeek V3.2
+Qwen3.7 Flash
+Kimi K3
+Kimi K3 Fast
+Grok 4.7
+GPT-6 Sol
+GPT-6 Sol Fast
+GPT-6.1 Sol
+GPT-6.1 Sol Fast
+GPT-6.2 Astra
+GPT-6.2 Astra Fast
+Sign inSign in
+Try free

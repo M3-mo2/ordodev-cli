@@ -1,0 +1,18 @@
+HTTP/2 401 
+date: Fri, 25 Dec 2026 22:35:53 GMT
+content-type: application/json
+content-length: 96
+cache-control: private, max-age=0, no-store, no-cache, must-revalidate
+server: cloudflare
+vary: Origin
+x-groq-region: dls
+x-request-id: req_01maqnhb4keh0t1q2p7fsxrm24
+via: 1.1 google
+alt-svc: h3=":443"; ma=86400
+cf-cache-status: DYNAMIC
+strict-transport-security: max-age=15552000
+set-cookie: __cf_bm=DkjD.Gfoso.CE1_5l9wmpxVQBAU1bh97pzZfu_M1w0M-1798238153.7934496-1.0.1.1-nYNQfmsrIGBq6lPs2uWGkFzgBaKa7d5E5YaSXxG9Z5ik.49zHKLtuMaYcs1EuboyaMmKIKejg0lQSGGWQvn4cxq.FAPpQL2un940ciyVNvo8xx8.mhSCtiOa7oAXpJXW; HttpOnly; SameSite=None; Partitioned; Secure; Path=/; Domain=groq.com; Expires=Fri, 25 Dec 2026 23:05:53 GMT
+report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=5xfpqumJP%2FTWLtp4rlNODqDuvf3NhWSe2X2yusvPNANEeFzXyYkISAA9OddKeEJLU6YNykEOFYbgM7klC3mRvDy7QQOWXlnTFh7XJ5rGnR59El6ekATSPF%2B945delg%3D%3D"}]}
+nel: {"report_to":"cf-nel","success_fraction":0.01,"max_age":604800}
+cf-ray: a6fb524d3ef5b3dc-PRG
+

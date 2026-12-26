@@ -1,0 +1,26 @@
+HTTP/2 200 
+date: Fri, 25 Dec 2026 22:21:21 GMT
+content-type: text/html; charset=utf-8
+age: 63
+cache-control: private, no-store
+nel: {"report_to":"cf-nel","success_fraction":0.0,"max_age":604800}
+content-security-policy: frame-ancestors 'none'
+report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://b.nel.cloudflare.com/report?s=v2%3As9oF6bjJRjqY6XrGoFRKjzXnYSGhMi65FZA2x4AwV5tXLOLSCVZpgzlIjLZgPI6idK2teqIi3DLls6z1F2thjw75GVdgE%2BzHyI7ORmUufg96BSOPLd%2FyRYABokav"}]}
+server: cloudflare
+set-cookie: rp_src=%7B%22clicked_at%22%3A%222026-12-25T22%3A21%3A21.409Z%22%2C%22touch_type%22%3A%22no_referrer%22%2C%22utm_source%22%3A%22(direct)%22%2C%22utm_medium%22%3A%22(none)%22%2C%22first_touch%22%3A%7B%22clicked_at%22%3A%222026-12-25T22%3A21%3A21.409Z%22%2C%22touch_type%22%3A%22no_referrer%22%2C%22utm_source%22%3A%22(direct)%22%2C%22utm_medium%22%3A%22(none)%22%7D%2C%22entry_point%22%3A%22web%22%7D; Path=/; Max-Age=2592000; SameSite=Lax; Secure; Domain=redpill.ai
+set-cookie: rp_src=; Path=/; Max-Age=0; SameSite=Lax
+strict-transport-security: max-age=63072000
+vary: rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch
+vary: accept-encoding
+x-clerk-auth-reason: session-token-and-uat-missing
+x-clerk-auth-status: signed-out
+x-frame-options: DENY
+x-matched-path: /pricing
+x-nextjs-prerender: 1
+x-nextjs-stale-time: 300
+x-vercel-cache: STALE
+x-vercel-id: fra1::iad1::tq7mt-1798237281369-c2f3f5369c72
+cf-cache-status: DYNAMIC
+cf-ray: a6fb3d0029a6fb31-TXL
+alt-svc: h3=":443"; ma=86400
+

@@ -1,0 +1,31 @@
+HTTP/2 308 
+cache-control: public, max-age=0, must-revalidate
+content-type: application/json
+date: Fri, 25 Dec 2026 22:21:21 GMT
+location: https://www.requesty.ai/pricing
+refresh: 0;url=https://www.requesty.ai/pricing
+server: Vercel
+strict-transport-security: max-age=63072000
+x-vercel-id: fra1::p29rc-1798237281296-e434ae0c54b4
+
+HTTP/2 200 
+accept-ranges: bytes
+access-control-allow-origin: *
+age: 33774
+cache-control: public, max-age=0, must-revalidate
+content-disposition: inline
+content-security-policy: frame-src https://www.googletagmanager.com https://www.youtube-nocookie.com; frame-ancestors 'none'; object-src 'none'
+content-type: text/html; charset=utf-8
+date: Fri, 25 Dec 2026 22:21:21 GMT
+etag: "dae8cdacae02515cf1aed76e919c8f65"
+link: </pricing.md>; rel="alternate"; type="text/markdown", </sitemap.xml>; rel="sitemap", </llms.txt>; rel="alternate"; type="text/plain"; title="LLMs.txt", <https://docs.requesty.ai/api-reference/openapi.json>; rel="service-desc"; type="application/json", <https://docs.requesty.ai>; rel="service-doc", </.well-known/api-catalog>; rel="api-catalog", </.well-known/agent-skills/index.json>; rel="agent-skills"; type="application/json", </privacy>; rel="privacy-policy"
+server: Vercel
+strict-transport-security: max-age=63072000
+vary: rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch
+x-matched-path: /pricing
+x-nextjs-prerender: 1
+x-nextjs-stale-time: 300
+x-vercel-cache: HIT
+x-vercel-id: fra1::24gjm-1798237281491-2baecc22dc14
+content-length: 259552
+

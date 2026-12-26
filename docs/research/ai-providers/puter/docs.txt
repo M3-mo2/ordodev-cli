@@ -1,0 +1,188 @@
+AI Gateway: One API for 500+ AI Models - Puter Developer
+ [img:Puter.js] 
+ Try in AI Builder
+ Start Building
+ Platform 
+ AI GatewayOne API, all AI models
+ DatabaseFast NoSQL database
+ StorageScalable cloud file system
+ AuthUser authentication & accounts
+ Serverless WorkersRun code serverless
+ PeerReal-time communication
+ NetworkingTCP/IP in the browser!
+ HostingInstant static site hosting
+ Resources 
+ Documentation
+ Tutorials
+ Code Playground
+ Blog
+ Showcase
+ Open-source
+ Docs
+ Pricing
+ Blog
+Ship a Full-Stack App with One Prompt
+Copy this prompt into your AI coding agent, or open it in one below.
+ Give this
+ to your AI
+ Create a to-do list app using Puter.js
+ Try in
+Coding manually? see the guide
+AI Gateway for AI-Generated Apps
+One API for 500+ AI models, with a syntax that AI coding agents use correctly. 
+ No API keys, no servers, no cost to you. 
+ Start building in seconds.
+ Add AI to Your App
+ See Tutorials
+[img:Puter] 
+AI Integration
+Access 500+ models, including GPT, Claude, Gemini, Grok, DeepSeek, Nano Banana, GPT Image, and FLUX, through a single API.
+Switch models by changing one parameter
+Always access the latest models
+No vendor lock-in
+No API Keys Required
+Skip the sign-ups, key management, and credential juggling. Just add Puter.js and start building immediately.
+User-Pays Model
+Your users cover their own AI costs, so you can ship AI features without worrying about billing, rate limits, or runaway API expenses.
+No Servers to Manage
+Works entirely client-side. No servers to provision, no infrastructure to maintain. True serverless AI from your frontend code.
+Multiple AI Capabilities
+Chat, image generation, vision analysis, text-to-speech, speech-to-text, voice changing, OCR, and text-to-video, all from the same library.
+How It Works
+1 Include Puter.js
+Add the Puter.js script tag to your HTML:
+<script src="https://js.puter.com/v2/"></script>
+or with npm:
+npm install @heyputer/puter.js
+2 Use AI in your code!
+You can now use AI APIs directly from your frontend code. Here's an example:
+puter.ai.chat("Explain AI like I'm five!");
+View the AI documentation for a full list of available features.
+✓That's it!
+No need to set up servers or infrastructure. No API keys, configuration, or rate-limiting. Everything is handled by Puter.js!
+ Browse Tutorials
+ • 
+ Read the Docs
+ • 
+ Try the Playground
+Access 500+ Models From Leading AI Providers
+One API, endless possibilities. Choose from the best AI providers, all in one place.
+ [img:OpenAI] 
+ [img:Claude] 
+ [img:OpenRouter] 
+ [img:DeepSeek] 
+ [img:Gemini] 
+ [img:Grok] 
+ [img:Llama] 
+ [img:Microsoft] 
+ [img:NVIDIA] 
+ [img:Mistral] 
+ [img:Amazon] 
+ [img:Cohere] 
+ [img:Qwen] 
+ [img:KwaiPilot] 
+ [img:OpenAI] 
+ [img:Claude] 
+ [img:OpenRouter] 
+ [img:DeepSeek] 
+ [img:Gemini] 
+ [img:Grok] 
+ [img:Llama] 
+ [img:Microsoft] 
+ [img:NVIDIA] 
+ [img:Mistral] 
+ [img:Amazon] 
+ [img:Cohere] 
+ [img:Qwen] 
+ [img:KwaiPilot] 
+ [img:ElevenLabs] 
+ [img:Perplexity] 
+ [img:Stable Diffusion] 
+ [img:Black Forest Labs] 
+ [img:ByteDance] 
+ [img:Moonshot] 
+ [img:Z.ai] 
+ [img:Minimax] 
+ [img:Inception Labs] 
+ [img:Allen AI] 
+ [img:Arcee AI] 
+ [img:Liquid AI] 
+ [img:Nous Research] 
+ [img:Essential AI] 
+ [img:ElevenLabs] 
+ [img:Perplexity] 
+ [img:Stable Diffusion] 
+ [img:Black Forest Labs] 
+ [img:ByteDance] 
+ [img:Moonshot] 
+ [img:Z.ai] 
+ [img:Minimax] 
+ [img:Inception Labs] 
+ [img:Allen AI] 
+ [img:Arcee AI] 
+ [img:Liquid AI] 
+ [img:Nous Research] 
+ [img:Essential AI] 
+See all AI models →
+Frequently Asked Questions
+What is Puter.js?
+Puter.js is a JavaScript library that allows you to add AI and other cloud services directly to your frontend code.
+How do I add AI to my app with Puter.js?
+Simply add the library using either a script tag or the npm package, then call the AI using puter.ai.chat(). No servers to manage. All services are available directly from the client side without any configuration or setup.
+How much does it cost?
+With the User-Pays model, users cover their own AI usage costs through their Puter account, so you can build and ship AI features without worrying about API bills or infrastructure.
+Ship a Full-Stack App with One Prompt
+ Give this
+ to your AI
+ Build an AI chat app using Puter.js
+ Try in
+Coding manually? see the guide
+ [img:Puter Developer] 
+ Puter Developer
+© 2026 Puter Technologies Inc.
+All rights reserved.
+Platform
+ Puter.com
+ AI Gateway
+ Storage
+ Database
+ Hosting
+ Serverless Workers
+ Networking
+ Peer
+ Auth
+ Image Generation
+ Video Generation
+ Text to Speech
+ Speech to Text
+ Voice Changer
+ OCR API
+Resources
+ Tutorials
+ Docs
+ Blog
+ Playground
+ AI Models
+ AI Providers
+Community
+ GitHub
+ X
+ Mastodon
+ npm
+Showcase
+ AI Builder
+ Camera
+ Voice Recorder
+ Spreadsheet
+ Whiteboard
+ PDF Editor
+ Photo Editor
+ Video Editor
+ Audio Editor
+ View All →
+Company
+ Pricing
+ Contact
+ Terms
+ Privacy
+ Status

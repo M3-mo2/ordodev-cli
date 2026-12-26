@@ -1,0 +1,220 @@
+Check your allowance · Token Harbor
+LoadingRudder.chatPowered by Token Harbor
+PlaygroundModelsPricingRudder.chat
+Token Harbor
+Chat
+ModelsModelsPricingPricing
+Connect
+DocsDocs
+Sign inSign inTry free
+Check your allowanceOpen docs menu
+Overview
+Introduction
+Getting started
+Quickstart
+Universal Key
+Billing
+Subscription
+Credits & top-ups
+Rewards
+Referrals
+API
+Chat APIs
+Models
+Prompt caching on Claude
+How we measure speed
+Rate limits
+Check your allowance
+Compare
+OpenRouter alternative: Token Harbor vs OpenRouter
+Connect
+Connect CLI
+Halyard
+Integrations
+Manual setup (all agents)
+Claude Code
+OpenAI Codex
+Use Claude Code with DeepSeek
+Cursor
+Cline
+opencode
+Aider
+Continue
+Windsurf / Devin Desktop (unsupported)
+Zed
+Cherry Studio
+pi
+OpenClaw
+AlphaCode
+omp (Oh My Pi)
+Qwen Code
+Kilo Code
+Open WebUI
+Hermes (Nous Research)
+Goose
+Crush (Charm)
+n8n
+Dify
+OpenHands
+Langflow
+ChatBox
+LobeHub
+Mini apps
+Overview
+What you can build
+App folder
+SDK reference
+Server code
+API
+Design kit
+Web chat
+Limits
+API
+Check your allowance
+Copy page
+Read your Pass and free allowance with an API key — how much of the current 7-day window is used, whether it is spent, and when it resets. The same figures the dashboard shows.
+Check your allowance
+GET /api/cli/free-tier returns the allowance of the account that owns the API
+key: which Pass it holds, how much of the current 7-day window is used, and when
+the window resets. It is meant for tools that only have a key, such as an editor
+plugin or a coding agent that wants to show a usage bar.
+The figures are the ones on the allowance card in
+Dashboard, read from the same place.
+Request
+curl https://tokenharbor.ai/api/cli/free-tier \
+ -H "Authorization: Bearer $TOKEN_HARBOR_API_KEY"
+const res = await fetch("https://tokenharbor.ai/api/cli/free-tier", {
+ headers: { Authorization: `Bearer ${process.env.TOKEN_HARBOR_API_KEY}` },
+});
+if (!res.ok) throw new Error(`allowance lookup failed: ${res.status}`);
+const a = await res.json();
+if (a.on_plan) {
+ console.log(`${a.plan_name}: ${a.plan_used_pct}% of this week used`);
+}
+Any of your API keys works. There are no parameters: the account is always
+the one the key belongs to, and a key cannot read another account.
+The call is read-only and free.
+Rate limits
+Checking your allowance does not count against your request rate limit or use
+any of your allowance.
+The answer may be cached for 15 seconds (Cache-Control: private, max-age=15),
+so asking more often returns the same figures. Once a minute is plenty for a
+status bar.
+Response
+An account on the Office Pass, partway through its window:
+{
+ "plan_name": "Office Pass",
+ "on_plan": true,
+ "plan_used_pct": 37,
+ "plan_exhausted": false,
+ "used_pct": 12,
+ "exhausted": false,
+ "activated": true,
+ "period_started_at": "2026-11-05T09:12:44.512+00:00",
+ "period_ends_at": "2026-11-12T09:12:44.512+00:00",
+ "reset_at": "2026-11-12T09:12:44.512+00:00",
+ "models": ["deepseek-v4.1-flash:free", "mimo-v2.6-flash:free"],
+ "models_enabled": true
+}
+The model ids in models are an example; the response always carries the
+current list.
+Pass allowance
+Field
+Type
+Meaning
+plan_name
+string or null
+The Pass the account holds — "Agent Pass", "Office Pass" or "Frontier Pass". null on an account without a Pass.
+on_plan
+boolean
+true while a Pass is active. When it is false, plan_used_pct is 0 and plan_exhausted is false, and there is no Pass bar to draw.
+plan_used_pct
+integer, 0–100
+How much of this 7-day window's Pass allowance is used, as a percentage.
+plan_exhausted
+boolean
+true once this window's Pass allowance is spent. Covered calls then stop until reset_at, unless Keep working after my Pass allowance runs out is on in Dashboard → Billing, in which case they continue from your wallet at your Pass's discounted rate.
+Free allowance
+Field
+Type
+Meaning
+used_pct
+integer, 0–100
+How much of the free-model allowance is used this window, as a percentage.
+exhausted
+boolean
+true once the free allowance is spent. :free models stop until reset_at; paid models are not affected.
+free_unavailable
+boolean, present only when true
+The free allowance isn't available for this account at the moment. used_pct then reads 100 and exhausted is true, but reset_at does not bring it back. Paid models still work — add balance or get a Pass to continue. If you think this is a mistake, email support@tokenharbor.ai from your account email. The field is left out otherwise.
+free_unavailable_note
+string, present only with free_unavailable
+A short sentence saying the same, suitable to show as is.
+models
+string[]
+The :free model ids your key can call right now.
+models_enabled
+boolean
+Whether free models are turned on for the account. When it is false, calls to :free models are refused with 403 whatever the percentage says; turn them on under Data & privacy in the dashboard.
+The window
+Field
+Type
+Meaning
+activated
+boolean
+false until the first request starts the 7-day window. Until then the two *_at fields below are null and both percentages are 0.
+period_started_at
+ISO 8601 or null
+When the current window started.
+reset_at
+ISO 8601 or null
+When the current window ends and both allowances come back in full. period_ends_at carries the same value.
+The Pass allowance and the free allowance are measured separately but share one
+window, so a single reset_at applies to both. Buying a Pass or moving to a
+bigger one starts a new window; see
+How included usage refreshes.
+Other fields may appear in the response. They are kept for older clients, are
+not part of this contract, and should be ignored.
+What the numbers are
+Percentages, not amounts. The response does not say how many dollars of
+allowance are used or left. What each Pass includes is listed on
+Plans, and how usage is valued is described in
+Subscription.
+Off-peak prices count. On a model with off-peak pricing, an off-peak
+request uses less of the allowance. This is true for both the Pass allowance
+and the free allowance. Models and hours are listed in
+Off-peak pricing.
+Cached input on free DeepSeek V4.1 Flash has its own rate. The free
+allowance counts it at a fixed rate that is the same all day and higher than
+the paid cache-hit price.
+Model Boost is for Passes only. It affects plan_used_pct, never
+used_pct.
+Rounded to whole numbers. Use plan_exhausted and exhausted to decide
+whether calls will be refused; a percentage reading 100 and the
+*_exhausted flag turning true do not always happen on the same request.
+Same window as the dashboard. The bar in the dashboard and this response
+are computed by the same lookup, so they agree up to the 15-second cache.
+Errors
+Status
+Body
+What to do
+401
+{"error": "unauthorized"}
+No Authorization: Bearer header, or the key is wrong or revoked. A dashboard sign-in cookie is not accepted here.
+403
+{"error": "email_verification_required", "message": "…"}
+The account has not verified its email address. The message says how; API keys work once it is done.
+500
+{"error": "lookup_failed"}
+The lookup failed on our side. Try again in a moment.
+← Previous
+Rate limits
+On this page
+Request
+Rate limits
+Response
+Pass allowance
+Free allowance
+The window
+What the numbers are
+Errors

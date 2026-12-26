@@ -1,0 +1,6 @@
+requested_url: https://developers.cloudflare.com/workers/platform/pricing/
+final_url: https://developers.cloudflare.com/workers/platform/pricing/
+http_status: 200
+content_type: text/html
+size_bytes: 294280
+fetched_at_utc: 2026-12-25T22:39:07Z

@@ -1,0 +1,256 @@
+NVIDIA NIM for LLM and VLM Documentation | NVIDIA NIM for LLM and VLM
+For AI agents: a documentation index is available at the root level at /llms.txt. Append /llms.txt to any URL for a page-level index, or .md for the markdown version of any page.
+[img:Logo] [img:Logo] NIM LLM and VLM
+2.1.8 (Latest)
+2.1.8 (Latest)
+Stable
+Search
+/
+User GuideRelease NotesSupport Matrix
+Skip to navigation
+On this page
+Skip Ahead
+Use Cases
+Core Concepts
+Core Components
+Scroll to top
+About NIM LLM and VLM
+NVIDIA NIM for LLM and VLM Documentation
+Copy page|View as Markdown|Open in Claude|More actions
+This page is for version 2.1.8 (Latest) (default).
+For other versions, use one of these documentation indexes:
+- 2.1.8 (Latest) (default): https://docs.nvidia.com/nim/large-language-models/2.1.8/llms.txt
+- 2.1.7: https://docs.nvidia.com/nim/large-language-models/2.1.7/llms.txt
+- 2.1.6: https://docs.nvidia.com/nim/large-language-models/2.1.6/llms.txt
+- 2.1.5-pb7: https://docs.nvidia.com/nim/large-language-models/2.1.5-pb7/llms.txt
+- 2.1.5: https://docs.nvidia.com/nim/large-language-models/2.1.5/llms.txt
+- 2.1.4: https://docs.nvidia.com/nim/large-language-models/2.1.4/llms.txt
+- 2.0.13: https://docs.nvidia.com/nim/large-language-models/2.0.13/llms.txt
+- 2.0.12: https://docs.nvidia.com/nim/large-language-models/2.0.12/llms.txt
+- 2.0.11: https://docs.nvidia.com/nim/large-language-models/2.0.11/llms.txt
+- 2.0.4-pb6: https://docs.nvidia.com/nim/large-language-models/2.0.4-pb6/llms.txt
+- Archive: https://docs.nvidia.com/nim/large-language-models/archive/llms.txt
+NVIDIA NIM for Large Language Models (LLM) and Vision Language Models (VLM)
+(NIM LLM and VLM) is a production-ready way to run large language
+models and vision language models with NVIDIA inference microservices (NIMs).
+NIM LLM and VLM brings state-of-the-art LLM and VLM serving to enterprise
+and developer workflows with validated containers, curated weights, and direct
+alignment with upstream inference engines. It is designed for teams that do
+not have the bandwidth to track the fast-moving model-serving ecosystem. Depending on the offering,
+it can prioritize rapid access to newly released models, validated
+best-in-class performance, or enterprise lifecycle
+guarantees for long-term production deployments.
+NIM LLM and VLM packages open source inference engines,
+vLLM and
+SGLang, with NVIDIA optimizations.
+Each container image includes one engine. NIM provides common deployment,
+configuration, and management interfaces, while inference features depend on
+the model and engine in the image. For a list of open source acknowledgements,
+refer to Open Source Acknowledgements.
+Skip Ahead
+Use the following resources to begin a deployment or check what the current
+release supports:
+Get Started
+Set up your environment, pull the container, and run your first model.
+Support Matrix
+Supported models, profiles, and hardware platforms for the latest release.
+NIM Metadata API
+Inspect published profiles and hardware requirements over HTTP before pulling
+a container image, for NIM tags with available metadata.
+Troubleshooting
+Diagnose common deployment issues, including GPU out-of-memory errors and CUDA
+driver failures.
+Release Notes
+New features, bug fixes, and known issues for the current release.
+Use Cases
+NIM LLM and VLM enables organizations to reliably deploy generative
+AI capabilities across a wide range of applications at scale, including the
+following use cases:
+Build Chatbots and Virtual Assistants
+Deliver human-like language understanding and responsiveness in conversational
+applications.
+Generate and Summarize Content
+Produce high-quality content or distill lengthy articles into concise summaries.
+Analyze Sentiment
+Understand user sentiments in real time to drive better business decisions.
+Translate Languages
+Remove language barriers with efficient and accurate translation services.
+Understand Multimodal Inputs
+Build applications that reason over images, audio, video, and text with supported
+multimodal models. Refer to Image, Audio, and Video Input for supported
+inputs and backend differences.
+The potential applications of NIM LLM and VLM are vast, spanning
+across many industries.
+Core Concepts
+Explore the core concepts to understand NIM LLM and VLM:
+NIM Offerings
+How the NIM and NIM Certified offerings differ in publication speed, hardware
+validation, and enterprise lifecycle guarantees.
+Enterprise-Grade Inference Software Stack
+The packaging that long-lived production deployments require, including curated
+model weights, continuous CVE patching, OSRB compliance, FedRAMP-ready
+production branches, and built-in health and observability APIs.
+Model-Specific NIMs
+Containers that ship a model-specific manifest, curated weights, validated
+quantization profiles, and tuned runtime configurations. Use these for standard,
+widely-used models such as Llama 3.
+Model-Free NIMs
+Containers that serve a model you configure at runtime from NGC, Hugging Face,
+Amazon S3, Google Cloud Storage, or a local directory. Use these for
+custom-trained models, day-zero model support, or to reduce container approvals
+to a single image.
+Core Components
+The NIM LLM and VLM container is designed for deployment simplicity,
+startup reliability, and inference performance parity with upstream engines. The
+architecture is organized into the following three primary components:
+Orchestration Layer (nim-llm)
+The entry point that orchestrates startup, applies configuration from CLI flags,
+environment variables, and profile arguments, and injects enterprise features such
+as custom middleware and Low-Rank Adaptation (LoRA) adapters. It also starts the
+thin proxy for health checks, inference routing, and TLS termination.
+Profile and Model Management (nimlib)
+Handles model licensing, hardware-aware profile selection, model downloading,
+and NIM-specific management API endpoints, for example, health and readiness
+checks.
+Inference Engine (vLLM or SGLang)
+The core engine that executes model inference and provides native
+OpenAI-compatible API endpoints.
+Unlike the 1.x architecture that bundled multiple backends into a single
+container, NIM LLM and VLM version 2.0 embraces a one container,
+one backend philosophy for predictable behavior and direct access to upstream
+features. If you are upgrading from 1.x, refer to the
+1.x to 2.0 Migration Guide.
+Next
+NIM Offerings
+User GuideRelease NotesSupport Matrix
+About NIM LLM and VLM
+Overview
+NIM Offerings
+Enterprise-Grade Inference Software Stack
+Release Notes
+Get Started
+About Get Started
+Prerequisites
+Configuration
+Installation
+Quickstart
+Advanced
+Deployment
+Model Profiles and Selection
+Model Download
+Model-Free NIM
+Kubernetes Deployment
+Cloud Service Provider (CSP) Deployment
+Air-Gap Deployment
+Multi-Node Deployment
+vGPU Deployment
+Advanced Use Cases
+Fine-Tuning with LoRA
+Speculative Decoding
+Payload Capture
+Tool Calling and MCP Integration
+Custom Parsers and Chat Templates
+Custom Logits Processing
+Prompt Embeddings
+Image, Audio, and Video Input
+AI Assistant Integrations
+Use Claude Code with NIM
+Use Codex CLI with NIM
+Reference
+Benchmarking
+Architecture
+Environment Variables
+API Reference
+CLI Reference
+Advanced Configuration
+Logging and Observability
+Model Signature Verification
+1.x Migration Guide
+Support Matrix for NIMs
+Archived Versions
+Troubleshooting
+GPU Memory (OOM) Errors
+Request Timeouts and Responses
+CUDA Driver Initialization
+OpenShift SCC Admission Failures
+Resources
+Support and FAQ
+Related Products
+End of Life Notices
+Legal and Acknowledgements
+Overview
+NIM Offerings
+Enterprise-Grade Inference Software Stack
+About Get Started
+Prerequisites
+Configuration
+Installation
+Quickstart
+Advanced
+Model-Specific Deployment Considerations
+Model Profiles and Selection
+Model Download
+Model-Free NIM
+Kubernetes Deployment
+Helm and Kubernetes
+KServe
+OpenShift
+Run:ai
+NIM Operator Deployment
+Cloud Service Provider (CSP) Deployment
+Google Cloud
+AWS
+Azure
+Oracle
+Air-Gap Deployment
+Multi-Node Deployment
+vGPU Deployment
+Fine-Tuning with LoRA
+Speculative Decoding
+Payload Capture
+Tool Calling and MCP Integration
+Custom Parsers and Chat Templates
+Custom Logits Processing
+Prompt Embeddings
+Image, Audio, and Video Input
+Use Claude Code with NIM
+Use Codex CLI with NIM
+Benchmarking
+Architecture
+Environment Variables
+API Reference
+Service liveness check
+Service readiness check
+NIM version information
+NIM license information
+Model manifest
+Deployment metadata
+Prometheus metrics
+CLI Reference
+Advanced Configuration
+Logging and Observability
+Model Signature Verification
+1.x Migration Guide
+GPU Memory (OOM) Errors
+Request Timeouts and Responses
+CUDA Driver Initialization
+OpenShift SCC Admission Failures
+Support and FAQ
+Related Products
+End of Life Notices
+Legal and Acknowledgements
+2.1.8 (Latest)
+2.1.7
+2.1.6
+2.1.5-pb7
+2.1.5
+2.1.4
+2.0.13
+2.0.12
+2.0.11
+2.0.4-pb6
+Archive
+[img:NVIDIA] [img:NVIDIA] 
+Developer-friendly docs for your API
+Privacy Policy | Your Privacy Choices | Terms of Service | Accessibility | Corporate Policies | Product Security | Contact
+Copyright © 2026, NVIDIA Corporation.

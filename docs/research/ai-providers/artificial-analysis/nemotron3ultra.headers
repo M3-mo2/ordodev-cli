@@ -1,0 +1,23 @@
+HTTP/2 200 
+accept-ranges: bytes
+access-control-allow-origin: *
+age: 22536
+cache-control: public, max-age=0, must-revalidate
+content-disposition: inline
+content-security-policy: frame-ancestors 'self' https://us.posthog.com
+content-type: text/html; charset=utf-8
+date: Fri, 25 Dec 2026 22:39:37 GMT
+etag: "b3ce581a0b909e6f746429ffb04016d4"
+referrer-policy: strict-origin-when-cross-origin
+server: Vercel
+strict-transport-security: max-age=63072000
+vary: rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch
+x-content-type-options: nosniff
+x-frame-options: SAMEORIGIN
+x-matched-path: /en/models/nemotron-3-ultra-550b-a55b
+x-nextjs-prerender: 1
+x-nextjs-stale-time: 300
+x-vercel-cache: HIT
+x-vercel-id: fra1::f7r7z-1798238377142-2a43830f086a
+content-length: 812152
+

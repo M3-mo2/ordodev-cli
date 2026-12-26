@@ -1,0 +1,63 @@
+HTTP/2 301 
+server: AkamaiGHost
+content-length: 0
+location: https://docs.nvidia.com/nim/large-language-models/latest/introduction.html
+date: Fri, 25 Dec 2026 22:21:36 GMT
+x-accept: text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8
+set-cookie: c_code=CZ; Domain=nvidia.com; Path=/; Secure
+vary: RSC, Next-Router-State-Tree, Next-Router-Prefetch, Next-Router-Segment-Prefetch
+akamai-cache-status: NotCacheable from child
+set-cookie: bm_s=YAAQbagsFxZ1YIGiAQAARZhLrwanMm6AAGJ8Iq1oMxSXdUf5UjOEo/uYPhJzKxGrhHR0/0/pVXNZsgwqkk/Iy/IQD2meVe8luSuw55vMVp2vj2W1O69iCD3TiRcjjCQT058gaf7isGcr2wldm2QGz54qvHkNMuWjxXOK2Ra6qtlHZc8cptHcboL899kr4thFJZtfpwSYU1zx6kvokMPd353+0T0n5YfsaNcA6xVhOlYVgJPyF07Zaie+Fcp5j2MPL3iylsZWimrdmrtXz8X6+Gvm+zxEhDbMSAVHS5angWnCLWyJdrT7OsCL9qo/YKptiFPTiI0nQte8lccDP2CuL6yLxoCYWh5KrEvA/BIdT31Hw4vW30vUQkuI+CPl38+hI2G6SN4i2lvK7kPjJ11obAadHWcSVF3Q+P9J8VGuiBUxDD1c3UPUML6YgHUIdXAr/n9RnwvW5Ru36P//BuXHN4+XYmBRlR8/EHWgaAa/s+VD4cJZvMxKJFW11NMC9uRJzh/jC+7W1hAXdkctK6HIFBBhMvrPSWhFqtU3IFtro1Eu7G5CX7jTs5CTs2AYwOPfWGexBWF46PtDbDh4R3UzEvUJkQ87cx1xeoPDaExf9ZyF4h6azT/ewdrtTLz5MzCOybS68uY5h9NJk2LorZV9mHEh6k6wmpss1JJPZE+JK66m08WrejjdnIs9ZLSl9XkIFSjAfUWuGjM49DN83DYcicB00Dy963DTuyACRE3KLXIQMLRiFaonWXQcsxKE6FiTcmN9POriecoeAbySCpNFtj0AJu5GidD7Iy7PvLvoG8ssifl9TcOt4RVX/0N3WZJx1AZ5XDI/garc28NDB+HCPEVQvJfpGc72jR3M3b/j6NtAof6Md7FgbYWEm4FCjqp8Q2TYiJ67v5X8IXtu9tREqZI0ei/IglIyA0vYi0smtjuzHCKYE0oloR9tsqkNDnYl; Domain=.nvidia.com; Path=/; Expires=Mon, 25 Jan 2027 22:21:36 GMT; Max-Age=2678400; Secure; HttpOnly
+set-cookie: bm_so=C5BBD9188B2812F46926D734FB8C7655432E5063B242C8E9AD668D5CCFA7F0A0~YAAQbagsFxd1YIGiAQAARZhLrwp9NGInc0ootEPfdNusdrOZutKI5232izwQivTuRBDGW9mszTj1FAhRdPJQXUnqeE8P3GYqJK/a2Fh20ss9niS5zYboNiAcprXXtvR0xuZbkGyCFjI9OMXfQSBU820Joo4W8YIMT7LBc1G5VNuF/OZUas7reTS67NgkPjdA0ppuUcu03BFvKxHYbKuerF4Dqm8lOLnmr5oP7Ws6VdXVBqHzf2LvZ/iXNv32IMgqBEq2cdF4yp+rDT2QosspCK23mtMXFaYjDH4eieDC2sDvutoxpnXCYTk7MGGBOeab0DRvrr3kgNWgwfgHK4oEWYGspMH5gx2mdHA83wgIM+BFOfrc+bi24lQ+PWGK5nakdhzhhCGInp4CI5/Ex7EkL4cqYvmDOX9GvVfDTuDEihaInv++4oBSD2sV6T8PigG3larFseLacHejIvCulxjLfP8WgjW2hFCmgJKnIw==~5; Domain=.nvidia.com; Path=/; Expires=Sat, 26 Dec 2026 22:21:36 GMT; Max-Age=86400; Secure
+
+HTTP/2 308 
+content-length: 0
+location: /nim/large-language-models/about-nim-llm/overview
+cache-control: public, max-age=0, s-maxage=300, stale-while-revalidate=86400
+strict-transport-security: max-age=63072000; includeSubDomains; preload
+content-security-policy: default-src 'none'; frame-ancestors 'none'
+permissions-policy: camera=(self), microphone=(self), geolocation=()
+referrer-policy: strict-origin-when-cross-origin
+x-content-type-options: nosniff
+x-fern-router: docs-router
+report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=3NWS%2Bdy9SlP33LgesWOG%2F2eVABn5jgjsvP3qw%2BeMRznHUIedN9qovtlePEa%2BjawKTVmcLOKSyztYzhEAuIntR3ybDQBq%2Fh%2BbmIeXlvEgaiWyLVhGTqV0ZWITen0juUYNYGIalfQiMQ%3D%3D"}]}
+nel: {"report_to":"cf-nel","success_fraction":0.0,"max_age":604800}
+server: cloudflare
+cf-ray: a6fb3d60cbced2eb-FRA
+date: Fri, 25 Dec 2026 22:21:36 GMT
+x-accept: text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8
+set-cookie: c_code=CZ; Domain=nvidia.com; Path=/; Secure
+vary: RSC, Next-Router-State-Tree, Next-Router-Prefetch, Next-Router-Segment-Prefetch
+akamai-cache-status: NotCacheable from child
+set-cookie: bm_s=YAAQbagsFyZ1YIGiAQAAophLrwaIxu3XkBEkaS83231ZKBUhCmeYnhRQJVoTe6uh6Kc4J5Pt4o3Qb71jNUvG/yc6cILchIliP+uqKx4wkmjh376rpV8bk3N5kQGVa9nJYGv+M4H8R1fZtoHg65GiW8EoY05dJnrF7u9cRHvEHetx72hpv72z1j1m0XC1ZTGdGRj8V/LDT6hGVXM6d2wu3jBev1f9wuePsLHqQI2U2bdN8zJvMAebuDpWW2VwhvEWQqNlTXk7+vWErZZs6tO/Nk32aL/NvlW90QxSb3GpGz/A6tAMr50XzOgFgnxcwm2SVGirwIZkyU3fVAIvj0ACYYlCnbhVrni9LI8VJ1IwvgyxIqZk5cjPQ9dyjTAfg4jj9HJVd+QhnErPF7jyFwhkB3x0456dcdqxVWmOgP0OZUJ3SOBWo94PwEizXaNNZYtwPUkugOQJjy+yl8bqpq6phyVI4/GNURuUryyzS+q7qh/1kISmpSHqqk/aD/AziBQs4mdzC3yrWSClFJ7xKexFcNEfZVuR2SsZ9BlESix3cggY1V0byZj9DQtJcWmg7n0FOu4EGx894USZCOADt/UxJ6Ias5WaG5PfBC9peiDFG3X8SxTACekvJesFzcRSMSWw+U93RWGqW3In/KP0wVM4F2Ll6nF+S9k42SHwF7HbWThuGgjPYsF7cdve1VNznP0dmpQ46NTRY5+G3JkMpCVGI3A+uxxngIVPcHgd7ZIy4WjG4r3F2nYAaozTqJafxcoMgPKyygDM2Dd0eNbF9QtBFjTn8GcDbkvTXc1jCTNo/w5Crsqg/Nutb3kAIvCM93K0BTmsU0lUgfjqVp9RVZhEQLzt6O+Sd7Gdvlftb1QLdywnDgZI+sXw24JuSGC0SScHZiOgFYID0s6mwnX+UgmjQi+a2gY12xbcq1qgZErcWk6mrJSoU4oHgSFA/k4q6UC+; Domain=.nvidia.com; Path=/; Expires=Mon, 25 Jan 2027 22:21:36 GMT; Max-Age=2678400; Secure; HttpOnly
+set-cookie: bm_so=01736D24257CA1D8EBDF0C14B5B138241B71D9D989A77AA4F5A21EAF85EC8A6B~YAAQbagsFyd1YIGiAQAAophLrwr/bdVRYQSVCt/NkPZuPCWdrjZ7Ck6a54nb+xY0KSCdVt/xfQjLZiVAc20mdQ0YIYBtjZYnhNYYph3YtVPptBTb3cb8oyWbu/f24DjYnkJQIRg/zrculPV81g4cAqV28m2RHEPdyQk4Pj7HbqZE1nKWW1zgQVFrzWZi8b9Qo2UjETMfRiGRb366qkmcKWXpjJXyzKlb1JXL0Ehq1ncpjrkNQE5XM8+Vnhio399Yrkg7xOQ6/1Vr/ovUbBf3LXx1uvi7s0BV35TkvaLk0jTeyzO35+JiPS6mvvjgS//GRJxClpcoeRt095zpTZYDfVFei0PtOpwfxEboOx1JEkxFIIJyc5tBXF2KLrQ9XjVAEtalynK/2rkqz3J5Hh0DWMJXUQSHf08ogjyIKn5GXvKwo8WI2QADD0uAEEakNY9DEiYaSNoZdKZP84UkgYrhPot4RsKohtQElXlxDw==~5; Domain=.nvidia.com; Path=/; Expires=Sat, 26 Dec 2026 22:21:36 GMT; Max-Age=86400; Secure
+
+HTTP/2 200 
+content-type: text/html; charset=utf-8
+cf-ray: a6fb3d614891d266-FRA
+cf-cache-status: HIT
+cache-control: public, max-age=0, must-revalidate, s-maxage=300
+etag: W/"a1noxb7eqcaes6"
+last-modified: Fri, 25 Dec 2026 20:51:47 GMT
+link: </nim/large-language-models/about-nim-llm/overview.md>; rel="alternate"; type="text/markdown", </nim/large-language-models/llms.txt>; rel="describedby", </nim/large-language-models/_astro/inline.zJVo2Rpzdz6xeEX6.css>; rel="preload"; as="style", </nim/large-language-models/_astro/inline.MP8NhjIJEBMcHU6O.css>; rel="preload"; as="style", </nim/large-language-models/_astro/inline.SWIXErqwrC2-MfGs.css>; rel="preload"; as="style", </nim/large-language-models/_astro/inline.GDhUfoHa4vumqL_D.css>; rel="preload"; as="style", </nim/large-language-models/_astro/inline.f_t4Dy-xMsO2h3p6.css>; rel="preload"; as="style", </.well-known/api-catalog>; rel="api-catalog"
+server: cloudflare
+strict-transport-security: max-age=63072000; includeSubDomains; preload
+content-security-policy: default-src 'self'; script-src 'self' 'strict-dynamic' 'unsafe-eval' 'sha256-lHT4DAx2WlKOUoz8Pnsv4hBB6WQQWpSMnN7i1SYcCTQ=' 'sha256-ndxrY+y9BxHd3Wu/s2iw8jq7DCibdVtmYpEOIIbnnpg=' 'sha256-yPw5wPQkejJJ8owozmkqrhQ/E33R+fuN0gmcjwalrjM=' 'sha256-BhOH4JYGbqMwyJUjQ+YtFP1woqWD5SmDlYGLY7ohj+Q=' 'sha256-b1f5F/+7xh0Pi6s4WQ5X+AwQ+8DtRTyxoZl+3jCQfrc=' 'sha256-6I6GONbRuC68NHvseg/qBpObhQuWIBSmA9Ed8yvia1I=' 'sha256-oTD7RVNcsu+KEX0dMyirP5hXAZXHS4g2hJjOjwnUlFQ=' 'sha256-/+xMcP45mZLXEyzCPlBByCm6BGPI7/dQWgrE6bs/CwM=' 'sha256-xIb/Pa7FUshAu4ihwjchYcQpyCI8eS8kt40GpOAYCz8=' 'sha256-OUQRxSLiAdojnatL1JBUyjRPihkavzuRhf4ZQIJ/XvU=' 'sha256-BEYJ6q5nVBkf3NAODH4PJcZM8txLQc+qUE1Qduzi6/o=' 'sha256-1BvDVWLr3QCC20uHhUDi27eDFVJpk1uMQJGIWKUks2I=' 'sha256-gb6dNSVZKu5ARVoUjTW1x8JnToWeIcP2K0lB6J49wPA=' 'sha256-LfHuA3jcK+pohDVdahiCYv0T6EAfCGshcETBCyjz6QA=' 'sha256-xmq6Do90QW431/ikiN9/DrK/FLtyoVvHl/BelyMm7uI=' 'sha256-YhtBJMvq3uw/TCvBwMALaGn+2eGYiWvN54ohqAJpntI=' 'sha256-Y8t0ntteBwH+PqGKUyjWW3CAk+BNJKSoQc0xZ68FjhM=' 'sha256-H7wv8QNwNKVnzjrw9qBetlt5e06skkB52q18BJXmpg4=' 'sha256-Uq8FyP9qOF+gDNl9a/4GbEYyMqAXh8Wno07kUl3jZGw=' 'sha256-LKfRhgvcCeq+Grzp5Wk1kzwTtfegGxA7zgNFN/4fxj8='; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https:; font-src 'self' data: https:; connect-src 'self' data: blob: https: wss:; media-src 'self' data: blob: https:; frame-src 'self' data: https:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self' https:; frame-ancestors 'self' https://*.buildwithfern.com
+content-security-policy-report-only: style-src 'self' https:
+permissions-policy: camera=(self), microphone=(self), geolocation=()
+referrer-policy: strict-origin-when-cross-origin
+x-content-type-options: nosniff
+x-fern-renderer: static
+x-fern-router: docs-router
+report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=IZM8KewAmy4Qq67WwSudCgeeIWFhgrpvue4RejAjs8PXEXOrlecDmG%2B2kcdhULwSVotE37iHwYvKGSy6%2BIn4srFm3tYgRizI752c0mP5ABG5F8W7g42m%2Brnx%2BiraKbir33ERz4y9Qg%3D%3D"}]}
+nel: {"report_to":"cf-nel","success_fraction":0.0,"max_age":604800}
+x-akamai-transformed: 0 - 0 -
+date: Fri, 25 Dec 2026 22:21:36 GMT
+x-accept: text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8
+set-cookie: c_code=CZ; Domain=nvidia.com; Path=/; Secure
+vary: RSC, Next-Router-State-Tree, Next-Router-Prefetch, Next-Router-Segment-Prefetch
+country_code: c_code=CZ; Path=/; Secure
+akamai-cache-status: NotCacheable from child
+set-cookie: bm_s=YAAQbagsFyt1YIGiAQAAIplLrwZCE63+rNX4R7H7Td7+dsrGEhy84VFpsiwOHtdS+ouR6OlZ4Ry1iMzz6T9J2r5ZTDrjXwMgqk5WhKS3M1HW/F6Nw9wpFZ+61aamemHkhK9zdiYsBOTY22v9VFowcl5x8mAzTDLaOffyhiBNvQf/tNlPEj4+nsxGijtsHirloTNfAPuI769EYF6kRnMB6DTiMZFe2XfwsVK0oJZeiaA1kwrK3ciNN4ZufbaAWJt5nKOZjSMLkjPuyL6yk5rnFzmJpAfs5xtTX32Q3o7S9effUKhb69sdVH4sqjEXthtIQE8A6s5icdLYB+SgqTW9YQmpBnfAJ1AU0EpTHimbGO6S+EF4ZcnI1Wu1+O6CU2vE3Wb3J0qIiNFGpnpTCv7ssLeE2Edi/AqlCPLn4o3/N+JmFDj8BeCAKWJa4egga69pR3+vvqV10lN4iB11bygNkyt82ndo77vYGEpFsPHiKnUPu3TlwERz/JozPDdc4frnqUXIHI/60xfWRwXRqw5GX0v6rquwi0/ft08/mSh78EZw5Y8R34sfaCaaDEquD4H4ogLoNPs30QwdKHTCrZ2PyadvM8yC9xkoR3tIMYS1u7sC/aSA2Af7OfF9krhx14z/35wKhN7PaoKm3qMsMkXMDp+tIX/4I02iw8X6ts81R67o6FH8LfSseG8Z8TVJKN2N9KkCIDf0LyrmQFY7Z8xBMEMaKEJIstBawQJyOo9y9Fd07KYlEXrYnhbewB3B+5D13X8Oh+I4XnsrlTPLzF5m3c8ZS8tERJp8IJFrOSePkWU4K2hlOPJIiAlIqhExRoDSxQctaDfL5R8edbdP0xH5+MmdXCzwklpYUqHrDbDVEkwEZBY61f1uzW+yugTygbXSUzGMIoUtV22uL9QIk/S5qDb9dlrrABSPe/8i5g+QaxzD6ac/YnAJY9NfmHRZd8kn; Domain=.nvidia.com; Path=/; Expires=Mon, 25 Jan 2027 22:21:36 GMT; Max-Age=2678400; Secure; HttpOnly
+set-cookie: bm_so=DB6D65C822330E75EB5F9A198011AC7EECC7677355EB1BEE22BEB2DFCC7018D3~YAAQbagsFyx1YIGiAQAAIplLrwoLB3HMlXS08n6HiDg2Dy2kRA1tTRj1Pf3+RBqZUWMCASTxbtHHBD8yyZVd1HWrDdlJeZ+2opl/4+s22w9t1313jq5jabP4ADZfIj/Kwct+4Wl4n+CzczaUDB7reJtN3cbn7byThsH/u/xzhBGw/1t+bg0Qqc2vqNO4PRILdsXg8wRe98ITSdn0tnI9pvHG6bogktyfzzDWITYLJTKcmoREO0CGcUIg3nRSipnaChDlOi7trIDJcIfxwRhb0YNRQeH5X3vI0rr9F191Qxxd0rXHy2dZvj4WP7pnN3B88dlpWT3HSXnkobDXmjtSbTxLZ0JnAjq3AqfdrDlzdDKw2I8sn/mxhcwHar+x6grQNjrbkj6tHI2eOReMcG9rYUm3ptNrWypS94qCiKfLtISQGaNF64/66mv+ZpWgA3NUh20Z4MQ81iw23LrmUD7pau4rP2EdZ/r3TupsCg==~5; Domain=.nvidia.com; Path=/; Expires=Sat, 26 Dec 2026 22:21:36 GMT; Max-Age=86400; Secure
+

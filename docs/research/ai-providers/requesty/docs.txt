@@ -1,0 +1,401 @@
+Quickstart - Requesty Docs
+Documentation Index
+Fetch the complete documentation index at: /llms.txt
+Use this file to discover all available pages before exploring further.
+Skip to main content
+Assistant
+Responses are generated using AI and may contain mistakes.
+Contact support
+Requesty Docs home page[img:light logo] [img:dark logo] 
+Search...
+⌘KAsk Assistant⌘I
+Models
+OpenAPI
+Discord
+Get Started
+Get Started
+Search...
+Navigation
+Getting Started
+Quickstart
+Gateway
+Integrations
+Inference API
+Management API
+Changelog
+Getting Started
+Quickstart
+Supported Models
+Free Models
+Error Codes
+Docs MCP Server
+Routing
+EU Routing
+Fallback Policies
+Load Balancing Policies
+Latency-Based Routing
+Advanced Routing
+Auto Routing
+Managed Policies
+Caching
+Auto Caching
+Manual Caching for Anthropic Models
+Messages API Caching
+Limits & Budgets
+Spend Limits & Rate Limits
+Budgets
+In-Flight Rate Limits
+Request Size Limits
+Service Tiers (:flex, :priority)
+Gateway Configuration
+Batch Processing
+Bring Your Own Keys
+Prompt Library
+Model Capabilities
+Streaming Responses
+Structured Outputs
+Decisions
+Reasoning
+Web Search
+Rerank
+Evals
+Media & Documents
+Image Understanding
+Image Generation
+Video Generation
+PDF Support
+Video Input
+Analytics & Exports
+Overview
+Usage Analytics
+Cost Tracking
+Tool Call Analytics
+Analytics Exports
+Telemetry Export
+Export Logs & Traces
+Request Monitoring
+Logs & Traces
+Performance Monitoring
+Analytics Headers
+Request Metadata
+Request Feedback
+Session Reconstruction
+Access Control
+Approved Models
+Access Lists
+Service Accounts
+Key Management API
+Organization
+User Management
+Groups Management
+RBAC (Role-Based Access Control)
+Single Sign-On (SSO)
+Platform Integrations
+Billing
+Spending Alerts
+Sample Requests
+Webhook Signatures
+Security & Compliance
+Trust Center
+Compliance
+Allowed IPs
+Data Privacy & Zero Data Retention
+API Key Format
+Guardrails
+Static Egress IPs
+MCP Gateway
+Overview
+MCP Server Management
+MCP Profiles
+User Key Management
+MCP Analytics
+AI Tool Integration
+On this page
+Back to top
+Three steps to your first request
+Switch from OpenAI in 2 lines
+Pick a model
+What Requesty adds on top
+Use your favorite harness
+Use your favorite framework
+Common questions
+Next steps
+Getting Started
+Quickstart
+Copy pageCopy page
+One API. 600+ models. OpenAI-compatible. Route your first request in under 2 minutes.
+Copy pageCopy page
+Make your first request
+Create an API key and call a free model.
+Switch from OpenAI
+Keep your SDK and update the key and base URL.
+Three steps to your first request
+1
+Get your API key
+Sign up at app.requesty.ai. No credit card is needed.
+Open the API Keys page and click Create key.
+Name the key and click Create API Key. Leave Admin Permissions off: a standard key is all you need to call models.
+Copy the key from the dialog. It is shown only once. The same dialog shows your Base URL, https://router.requesty.ai/v1.
+[img:API Key Created dialog in the Requesty console with copy buttons for the API key and the Base URL] 
+The dialog shown after you create a key. Copy the API key and the Base URL from here.
+Export the key so the snippets below just work:
+export REQUESTY_API_KEY="rqsty-sk-..."
+Inference keys vs. management (admin) keys
+Both are created on the same API Keys page. The Admin Permissions switch in the create form decides which one you get. Only organization admins see the switch.
+Inference key (default)
+Management key (Admin Permissions on)
+Purpose
+Call models: chat, embeddings, images, audio
+Automate administration: API keys, groups, members, budgets, policies
+Base URL
+https://router.requesty.ai/v1
+https://api-v2.requesty.ai/v1/manage
+Docs
+Inference APIs
+Management APIs
+An inference key sent to a management endpoint is rejected with 403 and the message “API key does not have manage permissions”. Put inference keys in your apps and keep management keys for scripts and CI that administer your organization.
+2
+Choose how to call the API
+ Python
+ TypeScript
+ cURL
+pip install openai
+npm install openai
+No SDK needed. Use the cURL example in the next step.
+3
+Make your first request
+Python
+TypeScript
+cURL
+import os
+from openai import OpenAI
+client = OpenAI(
+ api_key=os.environ["REQUESTY_API_KEY"],
+ base_url="https://router.requesty.ai/v1",
+ default_headers={
+ "HTTP-Referer": "https://yourapp.com", # Optional - your site URL
+ "X-Title": "My App", # Optional - your app name
+ },
+)
+response = client.chat.completions.create(
+ model="google/gemma-4-31b-it", # free model, works with a zero balance
+ messages=[{"role": "user", "content": "Hello, who are you?"}],
+)
+print(response.choices[0].message.content)
+import OpenAI from "openai";
+const client = new OpenAI({
+ apiKey: process.env.REQUESTY_API_KEY,
+ baseURL: "https://router.requesty.ai/v1",
+ defaultHeaders: {
+ "HTTP-Referer": "https://yourapp.com", // Optional - your site URL
+ "X-Title": "My App", // Optional - your app name
+ },
+});
+const response = await client.chat.completions.create({
+ model: "google/gemma-4-31b-it", // free model, works with a zero balance
+ messages: [{ role: "user", content: "Hello, who are you?" }],
+});
+console.log(response.choices[0].message.content);
+curl https://router.requesty.ai/v1/chat/completions \
+ -H "Authorization: Bearer $REQUESTY_API_KEY" \
+ -H "HTTP-Referer: https://yourapp.com" \
+ -H "X-Title: My App" \
+ -H "Content-Type: application/json" \
+ -d '{
+ "model": "google/gemma-4-31b-it",
+ "messages": [{"role": "user", "content": "Hello, who are you?"}]
+ }'
+google/gemma-4-31b-it is a free model: it costs nothing and works on a new account with a zero balance and no payment method.
+Expected response
+Requesty returns an OpenAI-compatible response.
+Response body
+{
+ "id": "rqsty-cmpl-6dba8a44-...",
+ "object": "chat.completion",
+ "created": 1797502317,
+ "model": "google/gemma-4-31b-it",
+ "choices": [
+ {
+ "index": 0,
+ "message": {
+ "role": "assistant",
+ "content": "Hello! I am a large language model, trained by Google. How can I help you today?"
+ },
+ "finish_reason": "stop"
+ }
+ ],
+ "usage": { "prompt_tokens": 7, "completion_tokens": 258, "total_tokens": 265, "cost": 0 }
+}
+The usage object is returned by default on every non-streaming response. The cost field is Requesty’s USD cost for the call, you don’t need to pass any extra parameter to get it. It is 0 for free models. For streaming, opt in with stream_options: {"include_usage": true} to receive a final usage chunk. See Streaming.
+Got a 401, 402, 403, 404 or 429?
+Status
+Meaning
+Fix
+401 or 403
+The API key is missing (401) or invalid (403).
+Check that REQUESTY_API_KEY is set and is sent as Authorization: Bearer <key>.
+402
+You called a paid model with a zero balance.
+Use a free model or top up in Billing.
+404
+The model ID does not exist or was retired.
+Copy a current ID from the Model Library.
+429
+You hit the free model request limit.
+Wait for the window to reset or switch to a paid model.
+See Error Codes for the full list.
+Move to a paid model when you are ready: add credits in Billing, then change model to any ID from the Model Library, for example gpt-6-luna. Nothing else in your code changes.
+gpt-6-luna is a bare model name, so Requesty picks the best provider for it on every request and fails over if one degrades (a Managed Policy). Use provider/model, for example openai/gpt-6-luna, to pin a single provider.
+The HTTP-Referer and X-Title headers are optional but recommended. Requesty uses them to tag your requests in analytics. HTTP-Referer identifies your site URL and X-Title gives your app a human-readable name. Both appear in your analytics dashboards so you can filter traffic by origin.
+Switch from OpenAI in 2 lines
+If you’re already using the OpenAI SDK, point it at Requesty and you’re done. No SDK changes, no new client to learn.
+Python
+TypeScript
+from openai import OpenAI
+client = OpenAI(
+ api_key="YOUR_REQUESTY_API_KEY",
+ base_url="https://router.requesty.ai/v1",
+)
+import OpenAI from "openai";
+const client = new OpenAI({
+ apiKey: "YOUR_REQUESTY_API_KEY",
+ baseURL: "https://router.requesty.ai/v1",
+});
+Every SDK and framework that speaks OpenAI (LangChain, Vercel AI SDK, LlamaIndex, Haystack, Pydantic AI) works with Requesty out of the box. The Anthropic SDK works too: set its base URL to https://router.requesty.ai.
+Pick a model
+Every model lives behind one endpoint. Swap model in the request to switch providers. No other code changes, no new SDK, no new auth.
+Browse the model catalog, check pricing, or find free models to try.
+Frontier
+Claude Fable & Opus, GPT Astra & Sol. For the hardest tasks.
+Fast & cheap
+Claude Haiku, GPT Luna, Gemini Flash. Low latency, low cost.
+Open source
+DeepSeek, Mistral, GLM, Qwen. Served by multiple providers.
+What Requesty adds on top
+Smart routing
+Fallbacks, load balancing, and latency routing across 35+ providers. When one degrades, traffic moves automatically.
+Auto-caching
+Cut costs up to 80% on repeated prompts with zero configuration.
+Usage analytics
+Track spend, latency, and errors per key, user, model, or project.
+Spend management
+Budgets per team, user, and API key, alerts before limits hit, and spend analytics for every dollar.
+Bring your own keys
+Use your own provider accounts and keep existing pricing.
+Guardrails & RBAC
+Content filtering, approved-model lists, and role-based access.
+Use your favorite harness
+Coding agents, desktop agents, and chat platforms connect to Requesty with a base URL and an API key. These are the harnesses teams use most on Requesty. The Requesty CLI sets most of them up in one command.
+Claude Code
+OpenAI Codex
+Cursor
+Hermes Agent
+OpenCode
+Pi
+DeepSeek Harness
+GitHub Copilot
+Also on Requesty: Claude Cowork, OpenWork and OpenClaw for desktop agents, and Open WebUI, LibreChat, and Langdock for chat.
+Use your favorite framework
+LangChain
+Vercel AI SDK
+LlamaIndex
+Haystack
+PydanticAI
+Axios
+Requests
+Claude Agent SDK
+Common questions
+How is Requesty different from calling providers directly?
+Calling a provider directly gives you one provider’s models, one auth method, and one point of failure. Requesty gives you one endpoint across 600+ models from 35+ providers, with automatic failover, caching, budgets, unified analytics, and one bill.
+What does Requesty cost?
+You pay the provider’s token prices, and a 5% service fee is added when you top up credits. Every request shows its exact cost in the analytics dashboard and in the usage.cost field of the response. See Billing for payment methods and auto top-up.
+Can I try Requesty for free?
+Yes. Free models need no credit card and work with a zero balance, within a daily request limit, with the same routing, logs, and analytics as paid models. The first request in this quickstart uses one.
+What is the difference between an inference API key and a management API key?
+An inference key calls models on https://router.requesty.ai/v1. A management key is an API key created with Admin Permissions on, and it authenticates the Management APIs on https://api-v2.requesty.ai/v1/manage. See the comparison in Get your API key.
+Should I use a bare model name or provider/model?
+A bare name like deepseek-v4.1-flash is a Managed Policy: Requesty picks the best provider on every request and fails over when one degrades. Use provider/model, like deepseek/deepseek-v4.1-flash, to pin one provider, or policy/your-policy to use a routing policy you created.
+Is my data used for training?
+No. Requesty is a pass-through gateway and does not train on your requests or responses. Each model’s retention and training policy is shown in the Model Library, and Data Privacy covers what Requesty stores.
+Can I keep my data in the EU?
+Yes. Use https://router.eu.requesty.ai/v1 so Requesty processes and stores your traffic in Frankfurt, and use EU-hosted models (for example @eu variants) so inference stays in the EU too. See EU Routing.
+Which Anthropic SDK endpoint do I use?
+Set the Anthropic SDK base URL to https://router.requesty.ai. The SDK appends /v1/messages itself, so requests go to https://router.requesty.ai/v1/messages. See the Claude Agent SDK guide for code samples.
+Next steps
+Make it production-ready
+These two upgrades help you track usage and keep requests running when a provider fails.Add metadata so every request is attributable in analytics. Tag by feature, user, or trace ID to slice spend and latency the way you already think about your product.Route to a policy instead of a single model. Create a Fallback Policy once, then reference it by name. If the primary model errors or times out, Requesty tries the next one. No retry logic in your app.
+Python
+TypeScript
+cURL
+response = client.chat.completions.create(
+ model="policy/sonnet-with-fallback", # set up once in the dashboard
+ messages=[{"role": "user", "content": "Hello, who are you?"}],
+ extra_body={
+ "requesty": {
+ "tags": ["quickstart", "chat"],
+ "user_id": "user_1234",
+ "trace_id": "session_abc123",
+ "extra": {
+ "feature": "onboarding",
+ "environment": "production",
+ },
+ },
+ },
+)
+const response = await client.chat.completions.create({
+ model: "policy/sonnet-with-fallback", // set up once in the dashboard
+ messages: [{ role: "user", content: "Hello, who are you?" }],
+ // @ts-expect-error Requesty extends the OpenAI schema
+ requesty: {
+ tags: ["quickstart", "chat"],
+ user_id: "user_1234",
+ trace_id: "session_abc123",
+ extra: {
+ feature: "onboarding",
+ environment: "production",
+ },
+ },
+});
+curl https://router.requesty.ai/v1/chat/completions \
+ -H "Authorization: Bearer $REQUESTY_API_KEY" \
+ -H "Content-Type: application/json" \
+ -d '{
+ "model": "policy/sonnet-with-fallback",
+ "messages": [{"role": "user", "content": "Hello, who are you?"}],
+ "requesty": {
+ "tags": ["quickstart", "chat"],
+ "user_id": "user_1234",
+ "trace_id": "session_abc123",
+ "extra": { "feature": "onboarding", "environment": "production" }
+ }
+ }'
+Learn more: Request Metadata · Fallback Policies · Load Balancing · Latency Routing.
+Inference APIs
+Chat completions, embeddings, audio, images, and model listing endpoints.
+Management APIs
+Programmatically manage API keys, groups, members, and organization settings.
+Use with Claude Code
+Point Claude Code at Requesty for unified billing and routing.
+Configure routing
+Set up fallbacks, load balancing, and latency-aware routing.
+EU Routing
+Keep processing, storage, and inference in the EU with the Frankfurt endpoint and EU-hosted models.
+Join the community
+Ask questions, share builds, and meet the team on Discord.
+Need EU data residency? Explore Requesty’s EU offering.
+Building with a coding agent? Add the docs as an MCP server
+Your agent can search and read these docs while it writes code. The server is public and needs no API key. In Claude Code, run:
+claude mcp add --transport http requesty-docs https://docs.requesty.ai/mcp
+In Cursor, Codex, or any other MCP client, add https://docs.requesty.ai/mcp as a Streamable HTTP server. Requesty Docs is also a one-click server in the MCP Gateway catalog.
+Last modified on December 22, 2026
+Was this page helpful?
+YesNo
+Supported Models
+Requesty Docs home page[img:light logo] [img:dark logo] 
+xlinkedin
+Requesty
+ModelsPricingFree ModelsEU Routing
+OpenAPI
+Inference API specManagement API specCombined OpenAPI JSON
+xlinkedin
+Powered byThis documentation is built and hosted on Mintlify, a developer documentation platform

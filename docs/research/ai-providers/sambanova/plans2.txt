@@ -1,0 +1,37 @@
+Plans
+[img:Logo] [img:Logo] 
+[img:Logo] [img:Logo] 
+DashboardPlaygroundAPI Keys
+Plans
+PricingBillingUsageCommits and Credits
+Login/Signup
+Plan and Billing
+Free
+Start exploring SambaNova Cloud. Add a payment method and purchase credits to run your first requests.
+Includes
+Pay-as-you-go credits
+Access to Production models
+Get Started
+Developer
+Pay as you go for fast inference that reliably scales on-demand
+Includes
+Standard Rate Limits
+Access to all Production & Preview models
+Pay as you go for token usage
+Add Card to Upgrade
+Enterprise
+Scale production traffic and access advanced features
+Includes
+Production Rate Limits
+Access to all Production & Preview models
+Standard Support
+Subscription based pricing for larger usage
+Contact Sales
+Add Ons for Enterprise
+Additional upgrades
+What you can add
+On Request Models
+Advanced features, e.g., BYOC
+Custom Rate Limits
+* Only available with Enterprise
+For On-Demand Pricing for each Model, visit the Pricing page.

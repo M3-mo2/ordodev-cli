@@ -1,0 +1,16 @@
+HTTP/2 200 
+alt-svc: h3=":443"; ma=2592000
+cache-control: private, no-cache, no-store, max-age=0, must-revalidate
+content-type: text/html; charset=utf-8
+date: Fri, 25 Dec 2026 22:33:27 GMT
+link: <https://static.flashduty.com/status-page/_next/static/media/586e57b3d60ee73a-s.p.woff2>; rel=preload; as="font"; crossorigin=""; type="font/woff2"
+set-cookie: NEXT_LOCALE=en; Path=/; Expires=Sat, 25 Dec 2027 22:33:27 GMT; Max-Age=31536000; SameSite=lax
+vary: rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch, Accept-Encoding
+via: 1.1 Caddy
+x-locale: en
+x-nextjs-postponed: 1
+x-nextjs-prerender: 1
+x-nextjs-stale-time: 300
+x-powered-by: Next.js
+x-request-id: a54a489b-de49-426a-8440-98a30020199f
+

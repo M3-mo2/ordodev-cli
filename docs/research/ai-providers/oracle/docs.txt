@@ -1,0 +1,72 @@
+Generative AI
+ Oracle Cloud Infrastructure Documentation
+ All Pages
+Skip to main content
+ Generative AI
+OCI
+Generative AI is Oracle's Enterprise AI Platform for building, deploying, and governing AI applications at scale. Access pretrained models or import your own, connect agents to enterprise data, and deploy applications on managed infrastructure. Combine tools, memory, retrieval, and isolated sandboxes to support your workflows, with enterprise controls for access, networking, and model behavior.
+What's new
+Get Started
+Service overview
+Chat in the playground
+Generate embeddings
+Learn about agents
+Models and Regions
+Call a model using an API  New
+Models by region
+Regional availability  New
+Route model requests  New
+Import and Host Models
+Compatible models by realm  New
+Import and manage models
+Hardware unit shapes by region  New
+Fine-tuned imported models
+Tutorials
+Browse all tutorials  New
+Route requests across OCI regions  New
+Chat using LangChain
+Deploy a LiteLLM gateway  New
+Use Cursor with LiteLLM  New
+Build Agents
+Agent quick start
+OCI Responses API
+OpenAI-compatible endpoints
+Projects and memory
+Connect Data and Tools
+Vector stores
+Query structured data with NL2SQL
+Agent tools
+Sandboxes
+Deploy Applications
+Deployment overview
+Create an application
+Add an artifact
+Create a deployment
+Developer Tools
+API references  New
+CLI references  New
+SDKs and CLI setup
+Cloud Shell
+Security and Data Handling
+Access and API keys
+Guardrails
+Data handling
+Watermarks  New
+Oracle Cost Advisor for AI
+Overview  New
+Prepare for setup
+Review data and insights
+Support
+Known issues
+Service limits and quotas
+Create a support request
+Community
+AI at Oracle
+Oracle AI blog
+AI solutions hub
+Copyright © 2026, Oracle and/or its affiliates.
+About Oracle
+Contact Us
+Legal Notices
+Terms of Use & Privacy
+Document Conventions

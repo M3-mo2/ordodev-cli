@@ -1,0 +1,19 @@
+HTTP/2 200 
+age: 2188
+cache-control: public, max-age=0, must-revalidate
+content-security-policy: frame-src https://www.googletagmanager.com https://www.youtube-nocookie.com; frame-ancestors 'none'; object-src 'none'
+content-type: text/html; charset=utf-8
+date: Fri, 25 Dec 2026 20:02:27 GMT
+etag: "scsqwq6i5sdpl9"
+link: </sitemap.xml>; rel="sitemap", </llms.txt>; rel="alternate"; type="text/plain"; title="LLMs.txt", <https://docs.requesty.ai/api-reference/openapi.json>; rel="service-desc"; type="application/json", <https://docs.requesty.ai>; rel="service-doc", </.well-known/api-catalog>; rel="api-catalog", </.well-known/agent-skills/index.json>; rel="agent-skills"; type="application/json", </privacy>; rel="privacy-policy"
+server: Vercel
+strict-transport-security: max-age=63072000
+vary: rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch
+x-matched-path: /free-models
+x-nextjs-prerender: 1
+x-nextjs-stale-time: 300
+x-powered-by: Next.js
+x-vercel-cache: HIT
+x-vercel-id: fra1::iad1::26vvx-1798238378073-0752a98e7c4d
+content-length: 639712
+

@@ -1,0 +1,23 @@
+HTTP/2 200 
+content-type: text/html; charset=utf-8
+x-frame-options: SAMEORIGIN
+content-security-policy-report-only: default-src 'self' *.nvidia.com; frame-ancestors 'self' *.nvidia.com *.hcaptcha.com hcaptcha.com; frame-src 'self' nvwb: *.nvidia.com *.hcaptcha.com hcaptcha.com; script-src 'self' 'unsafe-inline' 'unsafe-eval' *.hcaptcha.com *.cookielaw.org *.nvidia.com browser-intake-datadoghq.com *.adobedtm.com *.amplitude.com *.segment.io *.segment.com *.googletagmanager.com *.doubleclick.net *.google.com *.licdn.com *.hotjar.com *.bing.com *.contentsquare.net *.6sc.co *.facebook.net; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' *.nvidia.com fonts.googleapis.com; font-src 'self' data: *.nvidia.com fonts.gstatic.com; img-src 'self' data: blob: *.nvidia.com *.cookielaw.org registry.npmmirror.com unpkg.com browser-intake-datadoghq.com *.adobedtm.com *.amplitude.com *.segment.io *.segment.com *.googletagmanager.com *.doubleclick.net *.google.com *.licdn.com *.hotjar.com *.bing.com *.contentsquare.net *.6sc.co *.facebook.net; media-src 'self' data: blob: *.nvidia.com *.amazonaws.com; connect-src 'self' data: blob: wss: *.nvidia.com *.cookielaw.org *.amazonaws.com wttr.in potterapi-fedeperin.vercel.app api.color.pizza huggingface.co browser-intake-datadoghq.com *.adobedtm.com *.amplitude.com *.segment.io *.segment.com *.googletagmanager.com *.doubleclick.net *.google.com *.licdn.com *.hotjar.com *.bing.com *.contentsquare.net *.6sc.co *.facebook.net
+content-security-policy: frame-ancestors 'self' *.nvidia.com *.hcaptcha.com hcaptcha.com
+link: </terms.md>; rel="alternate"; type="text/markdown", </llms.txt>; rel="describedby"; type="text/plain"
+link: </>; rel=preconnect; crossorigin="", </_next/static/chunks/1a5c1-_trf--r.css>; rel=preload; as="style", </_next/static/chunks/3bk8ibdp0ga9x.css>; rel=preload; as="style", </_next/static/chunks/0e602fkxzbzp_.css>; rel=preload; as="style", </_next/static/chunks/36jmkhizu8jck.css>; rel=preload; as="style", </_next/static/chunks/2e5x59dl1ur03.css>; rel=preload; as="style", </_next/static/chunks/351596efx4cpq.css>; rel=preload; as="style", </_next/static/chunks/3ld34k_plfczf.css>; rel=preload; as="style", </_next/static/chunks/0sq67wb5sdk0d.css>; rel=preload; as="style", </_next/static/chunks/2gmum-67lke7d.css>; rel=preload; as="style", </_next/static/chunks/084eh_0jz44zv.css>; rel=preload; as="style"
+x-nextjs-stale-time: 300
+x-nextjs-postponed: 1
+x-powered-by: Next.js
+cache-control: private, no-cache, no-store, max-age=0, must-revalidate
+x-envoy-upstream-service-time: 7
+server: istio-envoy
+x-envoy-decorator-operation: api-catalog-web-ui.default.svc.cluster.local:3001/*
+x-edgeconnect-midmile-rtt: 6
+x-edgeconnect-origin-mex-latency: 150
+date: Fri, 25 Dec 2026 22:26:50 GMT
+content-length: 41680
+x-accept: text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8
+country_code: c_code=CZ; Domain=nvidia.com; Path=/; Secure
+nv-host: build.nvidia.com
+akamai-cache-status: Miss from child, Miss from parent
+

@@ -1,0 +1,6 @@
+requested_url: https://www.vercel-status.com/
+final_url: https://www.vercel-status.com/
+http_status: 200
+content_type: text/html; charset=utf-8
+size_bytes: 158908
+fetched_at_utc: 2026-12-25T22:33:22Z

@@ -1,0 +1,22 @@
+HTTP/2 200 
+content-security-policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'nonce-5wx8U61dYoOPEIfc5d-Mcw'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://event-ingest.cloudflarestatus.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; worker-src blob: 'self'; upgrade-insecure-requests;
+cross-origin-opener-policy: same-origin
+link: </.well-known/api-catalog>; rel="api-catalog", </openapi/v2.yaml>; rel="service-desc"; type="application/yaml", </api>; rel="service-doc"
+nel: {"report_to":"nel","max_age":2592000,"success_fraction":0,"failure_fraction":1}
+permissions-policy: camera=(), microphone=(), geolocation=(), payment=()
+referrer-policy: strict-origin-when-cross-origin
+report-to: {"group":"nel","max_age":2592000,"endpoints":[{"url":"https://event-ingest.cloudflarestatus.com/nel"}]}
+reporting-endpoints: nel="https://event-ingest.cloudflarestatus.com/nel"
+strict-transport-security: max-age=31536000; includeSubDomains; preload
+x-content-type-options: nosniff
+x-frame-options: DENY
+server: Google Frontend
+via: 1.1 google
+date: Fri, 25 Dec 2026 22:33:19 GMT
+cache-control: public, max-age=1, stale-while-revalidate=30
+content-type: text/html; charset=utf-8
+vary: Accept-Encoding
+content-length: 20751
+age: 6
+alt-svc: h3=":443"; ma=2592000
+

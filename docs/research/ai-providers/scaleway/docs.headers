@@ -1,0 +1,21 @@
+HTTP/2 403 
+date: Fri, 25 Dec 2026 22:20:57 GMT
+content-type: text/html
+vary: Accept-Encoding
+server: BunnyCDN-CZ1-887
+cdn-pullzone: 6807117
+cdn-requestcountrycode: CZ
+cache-control: no-cache, no-store, max-age=0
+set-cookie: bunny_shield_id_201316=a43df576bd3043cabf218b2ed58ae477; path=/; secure; httponly
+set-cookie: bunny_shield=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/; secure; samesite=none; httponly; Partitioned
+set-cookie: bunny_shield=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/; secure; httponly
+set-cookie: bunny_shield_chk=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/; secure; samesite=none; httponly; Partitioned
+set-cookie: bunny_shield_chk=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/; secure; httponly
+cdn-proxyver: 1.75
+errorcode: 112
+cdn-challenge: true
+cdn-requestid: 6dec99bf08b68e4eb99b3364951fa7f8
+cdn-cache: EXPIRED
+cdn-status: 403
+cdn-requesttime: 0
+

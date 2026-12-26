@@ -1,0 +1,41 @@
+HTTP/2 301 
+cache-control: public, max-age=0, must-revalidate
+content-type: application/json
+date: Fri, 25 Dec 2026 22:20:52 GMT
+location: https://docs.novita.ai/guides/llm-api
+server: Vercel
+strict-transport-security: max-age=63072000
+x-frame-options: SAMEORIGIN
+x-vercel-id: fra1::4b97s-1798237252566-3d92a95c395d
+
+HTTP/2 103 
+link: </_mintlify/assets/index-Dy35eNZ2.css?dpl=dpl_2osCyAvV4jEFX2E8yc8bG18RfwYp>; as=style; crossorigin; rel=preload
+
+HTTP/2 200 
+date: Fri, 25 Dec 2026 22:20:52 GMT
+content-type: text/html; charset=utf-8
+cf-ray: a6fb3c4cdb679947-PRG
+cf-cache-status: HIT
+age: 11460
+cache-control: no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0
+expires: 0
+last-modified: Fri, 25 Dec 2026 22:20:52 GMT
+link: </_mintlify/assets/index-9QYkK08c.css?dpl=dpl_FWAdMCowogPJkHdeXk6sf9MZRwSC>; rel=preload; as=style; crossorigin, </_mintlify/assets/index-CmdyOlDM.js?dpl=dpl_FWAdMCowogPJkHdeXk6sf9MZRwSC>; rel=modulepreload; crossorigin; fetchpriority=low, </llms.txt>; rel="llms-txt", </llms-full.txt>; rel="llms-full-txt", </.well-known/api-catalog>; rel="api-catalog", </.well-known/mcp/server-card.json>; rel="mcp-server-card", </.well-known/agent-card.json>; rel="agent-card", </.well-known/agent-skills/index.json>; rel="agent-skills", </guides/llm-api.md>; rel="alternate"; type="text/markdown"
+server: cloudflare
+strict-transport-security: max-age=63072000
+vary: accept, accept-encoding, User-Agent
+pragma: no-cache
+x-mint-proxy-version: 1.0.0-prod
+x-served-version: dpl_FWAdMCowogPJkHdeXk6sf9MZRwSC
+content-security-policy: worker-src 'self' blob:; object-src 'none'; base-uri 'self'; upgrade-insecure-requests; frame-ancestors 'self' https://dashboard.mintlify.com https://app.mintlify.com; form-action 'self'; default-src 'self' https:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https:; font-src 'self' data: https:; media-src 'self' data: blob: https:; frame-src 'self' blob: https:; connect-src 'self' data: https: wss:;
+server-timing: data;dur=43, mdx;dur=32, render;dur=21, total;dur=107, earlyhints
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-llms-txt: /llms.txt
+x-mintlify-client-version: 0.0.4616
+x-vercel-cache: BYPASS
+x-vercel-id: iad1::iad1::5s6fs-1798225792317-f6e3e74fe866
+x-vercel-project-id: prj_yXOeaGKuDidfrNqkveqTlVxPRlX9
+x-version: dpl_FWAdMCowogPJkHdeXk6sf9MZRwSC
+alt-svc: h3=":443"; ma=86400
+

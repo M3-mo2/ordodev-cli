@@ -1,0 +1,39 @@
+HTTP/1.1 301 Moved Permanently
+Location: https://azure.microsoft.com/en-us/pricing/purchase-options/azure-account?icid=azurefreeaccount
+X-EW-Oper: Internal Redirect
+Content-Type: text/html
+Content-Length: 0
+Expires: Fri, 25 Dec 2026 22:21:11 GMT
+Cache-Control: max-age=0, no-cache, no-store
+Pragma: no-cache
+Date: Fri, 25 Dec 2026 22:21:11 GMT
+Connection: keep-alive
+X-Redirect: Production-Phase3
+Strict-Transport-Security: max-age=31536000
+
+HTTP/1.1 200 OK
+Content-Type: text/html; charset=utf-8
+x-trace-id: af24fda4d85ca569a0c1108a36bc6ee3
+ms-cv-esi: CASMicrosoftCV2f8a422b.0
+ms-cv: CASMicrosoftCV2f8a422b.0
+AEM_CAS_GOLF2_CLOUD: true
+Server-Timing: origin; dur=98
+Server-Timing: edge; dur=18
+Server-Timing: cdn-cache; desc=MISS
+X-Akamai-Transformed: 9 - 0 pmb=mRUM,2
+X-EdgeConnect-Origin-MEX-Latency: 98
+x-azure-ref: 20261225T222114Z-17c976748d5qjl5xhC1FRA3bhs0000000pu0000000003yph
+Accept-CH: Sec-CH-UA-Platform-Version
+ms-commit-id: a6bb858
+x-cascade-version: vNext
+Expires: Fri, 25 Dec 2026 22:21:14 GMT
+Cache-Control: max-age=0, no-cache, no-store
+Pragma: no-cache
+Date: Fri, 25 Dec 2026 22:21:14 GMT
+Transfer-Encoding:  chunked
+Connection: keep-alive
+Connection: Transfer-Encoding
+Set-Cookie: CAS_PROGRAM=golf2; expires=Fri, 25-Dec-2026 22:21:22 GMT; path=/; secure
+X-Redirect: Production-Phase3
+Strict-Transport-Security: max-age=31536000
+

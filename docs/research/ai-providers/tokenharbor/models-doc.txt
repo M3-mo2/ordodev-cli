@@ -1,0 +1,171 @@
+Models · Token Harbor
+LoadingRudder.chatPowered by Token Harbor
+PlaygroundModelsPricingRudder.chat
+Token Harbor
+Chat
+ModelsModelsPricingPricing
+Connect
+DocsDocs
+Sign inSign inTry free
+ModelsOpen docs menu
+Overview
+Introduction
+Getting started
+Quickstart
+Universal Key
+Billing
+Subscription
+Credits & top-ups
+Rewards
+Referrals
+API
+Chat APIs
+Models
+Prompt caching on Claude
+How we measure speed
+Rate limits
+Check your allowance
+Compare
+OpenRouter alternative: Token Harbor vs OpenRouter
+Connect
+Connect CLI
+Halyard
+Integrations
+Manual setup (all agents)
+Claude Code
+OpenAI Codex
+Use Claude Code with DeepSeek
+Cursor
+Cline
+opencode
+Aider
+Continue
+Windsurf / Devin Desktop (unsupported)
+Zed
+Cherry Studio
+pi
+OpenClaw
+AlphaCode
+omp (Oh My Pi)
+Qwen Code
+Kilo Code
+Open WebUI
+Hermes (Nous Research)
+Goose
+Crush (Charm)
+n8n
+Dify
+OpenHands
+Langflow
+ChatBox
+LobeHub
+Mini apps
+Overview
+What you can build
+App folder
+SDK reference
+Server code
+API
+Design kit
+Web chat
+Limits
+API
+Models
+Copy page
+The live catalog and how we bill per token.
+Models
+Every model wired into Token Harbor is listed on /models. One Universal Key gets you all of them — no per-vendor signup, no per-vendor balance to keep topped up.
+How we bill
+Metered per token, no flat per-turn fee. Every call costs:
+cost = (input_tokens × price_in_per_1m + output_tokens × price_out_per_1m)
+ / 1,000,000
+ × (1 + markup_pct / 100)
+price_*_per_1m — the model's per-token input/output price, as listed on its /models card.
+markup_pct — Token Harbor's per-model markup on top of that price. Default is 0% today.
+There is no volume discount and no per-turn fee: the per-token price on the model's card is the whole price.
+What counts as input_tokens. Token counts come from the serving model's own usage report on the final request body.
+Direct model calls — when you name a specific model id, your system and messages are forwarded byte-for-byte. The gateway adds nothing, so you are billed for exactly the tokens you sent plus the tokens the model returned.
+Two caching layers further reduce real billed amount:
+Layer
+Triggered when
+What it saves
+Prompt cache (model maker's side)
+Long repeated prefixes (≥1024 tokens), on models that support prompt caching. See Prompt caching.
+~90% off the cached input portion.
+Exact cache (Token Harbor)
+Same model + same messages + same sampling within 5 minutes, on /v1/chat/completions. Requests that carry tools always skip it.
+100% — billed $0, the model is not called.
+Cache savings show as a green dollar line on /dashboard/usage under Today's Usage.
+Knowing what you're paying
+/models shows every model's live price, modalities, and Intelligence Index.
+GET https://tokenharbor.ai/v1/models returns the callable model ids as JSON for SDKs that pre-fetch the catalog. It needs your key, like every other /v1 call — opened in a browser without one it answers 401:
+curl https://tokenharbor.ai/v1/models \
+ -H "Authorization: Bearer $TH_API_KEY"
+/dashboard/usage shows your last 100 requests with the exact tokens-in / tokens-out / cost-paid for each one. Export to CSV from there.
+/v1/models fields for clients
+Besides the OpenAI fields (id, object, created, owned_by), each model in GET /v1/models (and GET /v1/models/{id}) carries fields a client can build a model picker from. Two of them answer "what can I set" and "does my Pass pay for it":
+{
+ "id": "grok-4.7",
+ "reasoning": { "efforts": ["low", "high"], "default_effort": "high", "can_disable": false },
+ "covered_by_plans": ["Office Pass", "Frontier Pass"]
+}
+reasoning
+What the reasoning_effort request field does on this model. We only fill in what we have checked; anything we have not checked is null, which means unknown — not "unsupported".
+Field
+Value
+Meaning
+efforts
+array of strings
+The reasoning_effort values the model accepts and we send on exactly as you wrote them, lowest first. A higher value does not always make the model reason more. A value we have not confirmed, or that the model's vendor says has no effect, is not listed.
+[]
+Checked: the model has no reasoning level you can set.
+null
+Unknown.
+default_effort
+string
+The level used when you leave reasoning_effort out.
+null
+Unknown.
+can_disable
+true
+reasoning_effort: "none" turns reasoning off.
+false
+Checked: reasoning cannot be turned off. Depending on the model, "none" is either refused with a 400 (param: "reasoning_effort"; send "low" for the least reasoning) or accepted while the model still reasons — when the gateway runs it at a different level, the response carries an x-reasoning-effort-applied header naming the level used.
+null
+Unknown.
+"none" never appears in efforts; whether it works is can_disable. A :free id has the same reasoning as its paid id. On a model where these are null, reasoning_effort is still forwarded as you send it; we just have not confirmed what it does there.
+covered_by_plans
+The Passes whose included allowance pays for a call to this exact id. Your wallet balance is not part of this. The names are the same strings plan_name returns from the allowance API: "Agent Pass", "Office Pass", "Frontier Pass".
+Value
+Meaning
+["Office Pass", …]
+A call to this id draws on these Passes' allowance.
+[]
+No Pass covers this id. Calls bill your wallet.
+null
+We could not tell this time. Not a "no" — read it again later.
+It is the same decision the gateway makes when it bills the call. The paid id and its :free id are listed separately: a :free id is always [], because it never uses a Pass — it uses the free allowance and returns a rate-limit error when that runs out. Coverage can change over time (for example when a price changes), so read it from the listing rather than storing it.
+Bypassing or forcing cache
+Per-request control via header:
+Header
+Behaviour
+X-TH-Cache-Control: bypass
+Skip lookup. The response is still written into the exact cache so the next identical request can hit.
+X-TH-Cache-Control: force-refresh
+Skip lookup AND skip write. Pure passthrough — useful for testing/fresh-roll scenarios.
+The three API endpoints (/v1/chat/completions, /v1/messages, and /v1/responses) also honour standard Cache-Control: no-store (skip write) and Cache-Control: no-cache (skip lookup).
+When a response is served from the exact cache, the route adds X-TH-Cache-Layer: exact so your client can tell.
+Context limits
+We never truncate your conversation. Each request goes to the model as you sent it; if the model refuses with context_length_exceeded, that error is forwarded verbatim.
+← Previous
+Chat APIs
+Next →
+Prompt caching on Claude
+On this page
+How we bill
+Knowing what you're paying
+`/v1/models` fields for clients
+`reasoning`
+`covered_by_plans`
+Bypassing or forcing cache
+Context limits

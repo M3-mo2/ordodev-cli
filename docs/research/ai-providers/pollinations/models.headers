@@ -1,0 +1,13 @@
+HTTP/2 200 
+date: Fri, 25 Dec 2026 22:21:22 GMT
+content-type: application/json; charset=utf-8
+content-length: 299
+access-control-allow-origin: *
+etag: W/"12b-1vma654x68zSyyjjFoL42q2fjTw"
+link: <https://pollinations.ai>; rel="service"
+access-control-expose-headers: Payment-Required, Payment-Response, Retry-After, Link, X-Pollinations-Logo, X-Powered-By
+x-pollinations-logo: https://raw.githubusercontent.com/pollinations/pollinations/main/packages/ui/src/brand/lockup-horizontal-black.svg
+x-powered-by: Pollinations.AI
+server: cloudflare
+cf-ray: a6fb3d0709b88176-PRG
+

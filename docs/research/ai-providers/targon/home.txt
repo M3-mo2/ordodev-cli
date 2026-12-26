@@ -1,0 +1,127 @@
+TargonSkip to content
+[img:Targon] 
+Products
+Company
+PricingDocs (opens in a new tab)Releases (opens in a new tab)Stats (opens in a new tab)
+Intel TDX encryption
+Deploy AI ComputeWithout Compromise
+On-demand NVIDIA GPUs for training and inference
+Talk to salesDeploy a GPU
+VM & Bare Metal
+Confidential VMs
+Sandboxes
+Hourly pricing
+$ brew install manifold-inc/tap/targon
+GPU pricing
+Live GPU VMsAll GPUs
+Backed by
+OSS Capital (opens in a new tab)
+DCG (opens in a new tab)
+Angels from
+Google (opens in a new tab)
+Shopify (opens in a new tab)
+Bittensor (opens in a new tab)
+Secure compute
+On-demand GPUs for Training & InferenceSandboxes for Code and Agents
+Virtual Machines
+On-demand GPU and CPU VMs with access over SSH. Up to eight GPUs per VM.
+Bare Metal
+Servers with nothing between you and the hardware.
+Sandboxes
+Isolated environments for running code and agents.
+Try Sandboxes
+Reserved Capacity
+Reserve GPUs for a fixed term, arranged with our team.
+Talk to sales
+Deploy a GPUView Pricing
+Virtual MachinesBare Metal
+Fig.1 Live pricing
+Live GPU VMsAll GPUs
+Confidential computing
+Confidential VMs on Intel TDXData Protected While in Use
+Hardware-isolated trust domains
+Confidential TVM VMs run inside Intel TDX trust domains, designed to keep the host OS and hypervisor out of your VM's memory.
+Attestation
+A VM's disk key is released only after its Intel TDX measurements match expected values. If attestation fails, the disk stays encrypted.
+Encrypted in use
+Memory is encrypted with keys managed by the CPU, and NVIDIA Confidential Computing encrypts transfers between the VM and supported GPUs.
+[img:Targon] and[img:Intel] 
+Read the Intel whitepaper (opens in a new tab)
+Boot-time Attestation
+1Measure boot
+2Verify TDX quote
+3Release disk key
+Inside a Confidential TVM VM
+Fig.2 Trust boundary
+HostOutside the trust boundary
+Host OS
+Hypervisor
+Machine owner
+Trust DomainIntel TDX
+Memory encrypted with CPU-managed keys
+Disk key released only after attestation
+Your code
+Model weights
+Datasets
+GPUNVIDIA
+Encrypted transfers
+GPUNVIDIA Confidential Computing
+Encrypted transfers between VM and GPU
+Available on TVM virtual machines running on supported Intel TDX and NVIDIA Confidential Computing hardware. Bare metal servers are not confidential.
+Developers
+CLI & SDKs for DevelopersAutomate GPUs from Terminal to CI
+API keys
+Create an API key in the console, then sign in to the CLI or SDK with it.
+Service tokens
+Organization-owned tokens for CI/CD, so pipelines don't depend on a teammate's personal key.
+SSH keys
+Register your public keys once and attach them when you create a VM.
+Read the docs (opens in a new tab)
+CLIPythonTypeScript (coming soon)
+Fig.3 Quickstart
+Copy CLI
+Start Building on Targon
+Deploy a GPU from the console or the CLI, or talk to our team about reserved capacity.
+Talk to salesDeploy a GPU
+Join the community
+Discord (opens in a new tab)Targon (opens in a new tab)
+[img:Targon] 
+Deploy secure AI compute
+Products
+Virtual Machines
+Bare Metal
+Sandboxes
+Reserved Capacity
+Resources
+Pricing
+Docs (opens in a new tab)
+Releases (opens in a new tab)
+Intel TDX Whitepaper (opens in a new tab)
+Company
+Mission
+Tower
+Contact
+Manifold (opens in a new tab)
+© 2026 Manifold Labs, Inc.
+Privacy
+Terms
+[img:Targon] 
+Deploy secure AI compute
+Products
+Virtual Machines
+Bare Metal
+Sandboxes
+Reserved Capacity
+Resources
+Pricing
+Docs (opens in a new tab)
+Releases (opens in a new tab)
+Intel TDX Whitepaper (opens in a new tab)
+Company
+Mission
+Tower
+Contact
+Manifold (opens in a new tab)
+© 2026 Manifold Labs, Inc.
+Privacy
+Terms

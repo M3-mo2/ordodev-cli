@@ -1,0 +1,211 @@
+Spend Limits & Rate Limits - Requesty Docs
+Documentation Index
+Fetch the complete documentation index at: /llms.txt
+Use this file to discover all available pages before exploring further.
+Skip to main content
+Assistant
+Responses are generated using AI and may contain mistakes.
+Contact support
+Requesty Docs home page[img:light logo] [img:dark logo] 
+Search...
+⌘KAsk Assistant⌘I
+Models
+OpenAPI
+Discord
+Get Started
+Get Started
+Search...
+Navigation
+Limits & Budgets
+Spend Limits & Rate Limits
+Gateway
+Integrations
+Inference API
+Management API
+Changelog
+Getting Started
+Quickstart
+Supported Models
+Free Models
+Error Codes
+Docs MCP Server
+Routing
+EU Routing
+Fallback Policies
+Load Balancing Policies
+Latency-Based Routing
+Advanced Routing
+Auto Routing
+Managed Policies
+Caching
+Auto Caching
+Manual Caching for Anthropic Models
+Messages API Caching
+Limits & Budgets
+Spend Limits & Rate Limits
+Budgets
+In-Flight Rate Limits
+Request Size Limits
+Service Tiers (:flex, :priority)
+Gateway Configuration
+Batch Processing
+Bring Your Own Keys
+Prompt Library
+Model Capabilities
+Streaming Responses
+Structured Outputs
+Decisions
+Reasoning
+Web Search
+Rerank
+Evals
+Media & Documents
+Image Understanding
+Image Generation
+Video Generation
+PDF Support
+Video Input
+Analytics & Exports
+Overview
+Usage Analytics
+Cost Tracking
+Tool Call Analytics
+Analytics Exports
+Telemetry Export
+Export Logs & Traces
+Request Monitoring
+Logs & Traces
+Performance Monitoring
+Analytics Headers
+Request Metadata
+Request Feedback
+Session Reconstruction
+Access Control
+Approved Models
+Access Lists
+Service Accounts
+Key Management API
+Organization
+User Management
+Groups Management
+RBAC (Role-Based Access Control)
+Single Sign-On (SSO)
+Platform Integrations
+Billing
+Spending Alerts
+Sample Requests
+Webhook Signatures
+Security & Compliance
+Trust Center
+Compliance
+Allowed IPs
+Data Privacy & Zero Data Retention
+API Key Format
+Guardrails
+Static Egress IPs
+MCP Gateway
+Overview
+MCP Server Management
+MCP Profiles
+User Key Management
+MCP Analytics
+AI Tool Integration
+On this page
+Back to top
+Per-API Key Spend Limits
+How it works:
+Setting up per-key limits:
+Monitoring and Management
+Handling Provider Rate Limits
+Option 1: Fallback Policy
+Option 2: Load Balancing Policy
+Option 3: Latency Routing
+How to Create a Routing Policy
+Best Practices
+Limits & Budgets
+Spend Limits & Rate Limits
+Copy pageCopy page
+Control spending with API key or service account limits, and handle provider rate limits with routing policies
+Copy pageCopy page
+Requesty lets you control spending at the API key and service account level. Each API key or service account can have its own monthly spend cap.
+Configure spend and rate limits in the Requesty Console.
+Looking for rate limits? Requesty does not limit how many requests you send per minute, it limits how many can be in flight at the same time. See In-Flight Rate Limits. If you hit a rate limit from an upstream provider (HTTP 429), the best solution is to create a Routing Policy that automatically fails over to another model or provider.
+Per-API Key Spend Limits
+Use this method when: Your team members do NOT have access to the Requesty web platform, and you need to distribute API keys directly.
+How it works:
+Organization admins generate API keys and share them with users
+Each API key has its own monthly spend cap
+Spending can be monitored via the dashboard or management API endpoints
+This method is ideal for external integrations or when you don’t want to give users platform access
+Setting up per-key limits:
+Go to API Keys Page
+Create a new API key or edit an existing one
+Set a monthly spending limit for that specific API key
+Share the API key with the intended user
+Need an incident-response or break-glass key that cannot be blocked by spend caps? Organization admins can mark a key as budget unrestricted in the Requesty Console or via POST /v1/manage/apikey/{id}/budget-unrestricted. Organization balance checks still apply. See Budget-unrestricted API keys.
+Monitoring and Management
+You can:
+Monitor spending in real-time through the dashboard
+Receive alerts when limits are approached
+Use the Management API to programmatically check usage
+Adjust limits as needed based on usage patterns
+Handling Provider Rate Limits
+When an upstream provider (OpenAI, Anthropic, Google, etc.) returns a 429 rate limit error, Requesty can automatically retry with a different model or provider. The solution is to create a Routing Policy.
+Option 1: Fallback Policy
+Create a Fallback Policy that tries the same model on a different provider, or falls back to an alternative model:
+Priority
+Model
+Retries
+1st
+anthropic/claude-sonnet-5-5
+2 retries
+2nd
+bedrock/claude-sonnet-5-5@eu-central-1
+2 retries
+3rd
+openai/gpt-6-sol
+1 retry
+If the first model is rate limited, Requesty automatically tries the next one, your application never sees the 429 error.
+Option 2: Load Balancing Policy
+Spread your traffic across multiple providers to stay under each provider’s rate limits with a Load Balancing Policy:
+Model
+Weight
+anthropic/claude-sonnet-5-5
+50%
+vertex/claude-sonnet-5-5@us
+50%
+Option 3: Latency Routing
+Use Latency-Based Routing to automatically pick the fastest available provider, rate-limited providers will have higher latency and be deprioritized.
+How to Create a Routing Policy
+Go to Routing Policies in the Requesty dashboard
+Click Create Policy
+Choose your policy type: Fallback, Load Balancing, or Latency
+Give it a name (e.g., rate-limit-safe)
+Add models, search and select from 600+ models, then drag to reorder
+For fallback: set retry counts per model. For load balancing: set weight percentages (must total 100%)
+Save the policy
+Then use the policy in your API calls by setting the model to policy/your-policy-name:
+response = client.chat.completions.create(
+ model="policy/rate-limit-safe", # Use your routing policy
+ messages=[{"role": "user", "content": "Hello!"}]
+)
+You can also create policies scoped to a specific API key from the API Keys page. Organization-wide policies are managed from the Routing Policies page.
+Best Practices
+For internal teams: Use per-API key or service account limits to give users autonomy while maintaining control
+For external partners: Use per-API key limits for simpler distribution and management
+Set reasonable buffers: Consider setting limits slightly above expected usage to avoid interruptions
+Regular monitoring: Check usage patterns monthly to optimize limit settings
+For rate limits: Create fallback policies across multiple providers to maximize throughput
+Last modified on December 22, 2026
+Was this page helpful?
+YesNo
+Messages API Caching
+Budgets
+Requesty Docs home page[img:light logo] [img:dark logo] 
+xlinkedin
+Requesty
+ModelsPricingFree ModelsEU Routing
+OpenAPI
+Inference API specManagement API specCombined OpenAPI JSON
+xlinkedin
+Powered byThis documentation is built and hosted on Mintlify, a developer documentation platform

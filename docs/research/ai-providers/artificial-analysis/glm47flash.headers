@@ -1,0 +1,20 @@
+HTTP/2 200 
+age: 22451
+cache-control: public, max-age=0, must-revalidate
+content-security-policy: frame-ancestors 'self' https://us.posthog.com
+content-type: text/html; charset=utf-8
+date: Fri, 25 Dec 2026 16:25:25 GMT
+etag: "umooga0wzteh7d"
+referrer-policy: strict-origin-when-cross-origin
+server: Vercel
+strict-transport-security: max-age=63072000
+vary: rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch
+x-content-type-options: nosniff
+x-frame-options: SAMEORIGIN
+x-matched-path: /[locale]/models/[release_slug]
+x-nextjs-prerender: 1
+x-nextjs-stale-time: 300
+x-vercel-cache: HIT
+x-vercel-id: fra1::sfo1::t2mtt-1798238376599-4d6ad0acb6b3
+content-length: 675595
+

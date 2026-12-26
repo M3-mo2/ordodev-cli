@@ -1,0 +1,289 @@
+# Search results for "GLM-4.7-Flash"
+
+## Text Models
+
+Source: https://docs.z.ai/guides/overview/pricing#text-models-2
+Path: /guides/overview/pricing
+Score: 0.7633
+
+##### Agents
+
+| Agent                                   | Price         |
+| :-------------------------------------- | :------------ |
+| GLM Slide/Poster Agent(beta)            | \$0.7 / MTok  |
+| General-Purpose Translation             | \$3 / MTok    |
+| Popular Special Effects Video Templates | \$0.2 / video |
+
+<AccordionGroup>
+  <Accordion title="Other Pricing">
+    ### Text Models
+
+    Prices per 1M tokens.
+
+    | Model               | Input  | Cached Input | Cached Input Storage | Output |
+    | :------------------ | :----- | :----------- | :------------------- | :----- |
+    | GLM-4.7-FlashX      | \$0.07 | \$0.01       | Limited-time Free    | \$0.4  |
+    | GLM-4.5             | \$0.6  | \$0.11       | Limited-time Free    | \$2.2  |
+    | GLM-4.5-X           | \$2.2  | \$0.45       | Limited-time Free    | \$8.9  |
+    | GLM-4.5-Air         | \$0.2  | \$0.03       | Limited-time Free    | \$1.1  |
+    | GLM-4.5-AirX        | \$1.1  | \$0.22       | Limited-time Free    | \$4.5  |
+    | GLM-4-32B-0414-128K | \$0.1  | -            | -                    | \$0.1  |
+    | GLM-4.7-Flash       | Free   | Free         | Free                 | Free   |
+    | GLM-4.5-Flash       | Free   | Free         | Free                 | Free   |
+
+    ### Vision Models
+
+    Prices per 1M tokens.
+
+    | Model           | Input  | Cached Input | Cached Input Storage | Output |
+    | :-------------- | :----- | :----------- | :------------------- | :----- |
+    | GLM-4.6V        | \$0.3  | \$0.05       | Limited-time Free    | \$0.9  |
+    | GLM-OCR         | \$0.03 | \\           | \\                   | \$0.03 |
+    | GLM-4.6V-FlashX | \$0.04 | \$0.004      | Limited-time Free    | \$0.4  |
+    | GLM-4.5V        | \$0.6  | \$0.11       | Limited-time Free    | \$1.8  |
+    | GLM-4.6V-Flash  | Free   | Free         | Free                 | Free   |
+
+    ### Image Generation Models
+
+    Prices per image.
+
+    | Model     | Price  |
+    | :-------- | :----- |
+    | CogView-4 | \$0.01 |
+
+    ### Video Generation Models
+
+    Prices per video.
+
+    | Model       | Price |
+    | :---------- | :---- |
+    | CogVideoX-3 | \$0.2 |
+
+    ### Audio Models
+
+    | Model        | Price                                                       |
+    | :----------- | :---------------------------------------------------------- |
+    | GLM-ASR-2512 | \$0.03 / MTok (equivalent to approximately \$0.0024/minute) |
+  </Accordion>
+</AccordionGroup>
+
+## GLM-5.3-Flash/FlashX
+
+Source: https://docs.z.ai/guides/vlm/glm-5.3-flash
+Path: /guides/vlm/glm-5.3-flash
+Score: 0.9841
+
+GLM-5.3-Flash/FlashX
+Model Overview
+GLM-5.3-Flash/GLM-5.3-FlashX is the first native multimodal model in the GLM-5 series, delivering stronger intelligence than GLM-5.2 at an exceptionally low cost. Highly Efficient Hybrid Architecture GLM-5.3-Flash has 320B total parameters with 18B activated. As the first open-source frontier model to combine sparse and linear attention, it significantly cuts computation and serving costs while preserving long-context quality — reducing attention computation and KV cache by 3.01× and 4.44× versus GLM-5.3. Native Multimodal Visual Coding Visual capabilities are built into the coding loop: the model observes interfaces, rendered results, and interaction feedback to continuously test and improve its work. It coordinates tasks across code, browsers, and GUIs — from frontend and game development to Blender 3D scenes and real-world operation via BUA and CUA. A Professional Work Partner Beyond Coding Beyond coding, GLM-5.3-Flash supports professional workflows such as Office tasks, financial research, and document processing. It autonomously breaks down goals, invokes tools, and reviews outputs — from research and analysis to finished PPTX, PDF, DOCX, and XLSX deliverables. GLM-5.3-FlashX is now live, delivering inference speeds of 200 tokens/s for faster responses and a smoother experience. ↗ blog Input Modality Video / Image / Text / File Output Modality Text Context Length 1M Maximum Output Tokens 128K
+
+## Supported Models
+
+Source: https://docs.z.ai/devpack/overview#supported-models
+Path: /devpack/overview
+Score: 0.837
+
+##### Supported Models
+
+* All plans support **GLM-5.4**, GLM-5.3 and GLM-5.3-Flash.
+
+## Latest Models
+
+Source: https://docs.z.ai/guides/overview/overview#latest-models
+Path: /guides/overview/overview
+Score: 0.8227
+
+#### Latest Models
+
+<CardGroup cols={2}>
+  <Card title="GLM-5.4" icon="book-open" href="/guides/llm/glm-5.4">
+    **Loop Transformer Flagship**
+
+    * Stronger Generalized Coding with 2–3T-class intelligence.
+  </Card>
+
+  <Card title="GLM-5.3-Flash" icon="eyes" href="/guides/vlm/glm-5.3-flash">
+    **Native Multimodal Model**
+
+    * Matching Claude Opus 4.8 in intelligence score at just 1/40 the price.
+  </Card>
+</CardGroup>
+
+## GLM Coding Plan
+
+Source: https://docs.z.ai/guides/llm/glm-5.4#glm-coding-plan
+Path: /guides/llm/glm-5.4
+Score: 0.7663
+
+###### **GLM Coding Plan**
+
+GLM-5.4 is now available to all GLM Coding Plan users and can be accessed through your preferred coding tools. For users on weekly quota plans, the available quota for GLM-5.4 is increased to 1.5× that of GLM-5.3.
+
+Subscribe Now: [Personal Plan](https://z.ai/subscribe?plantype=individual), [Team Plan](https://z.ai/subscribe?plantype=team).
+
+## GLM-5.2
+
+Source: https://docs.z.ai/guides/llm/glm-5.2
+Path: /guides/llm/glm-5.2
+Score: 0.7475
+
+GLM-5.2
+Overview
+GLM-5.2 is a flagship model built for the era of long-horizon tasks. With truly usable 1M-token context, it has been tested to handle project-scale engineering context, delivering more stable long-task execution, more reliable adherence to engineering standards, and higher success rates in development scenarios. A single task can complete the full development workflow—from requirements to deployable products across multiple platforms. Positioning Flagship Foundation Model Input Modalities Text Output Modalitie Text Context Length 1M Maximum Output Tokens 128K
+
+## Default Thinking Behaviour
+
+Source: https://docs.z.ai/guides/capabilities/thinking-mode#default-thinking-behaviour
+Path: /guides/capabilities/thinking-mode
+Score: 0.744
+
+#### **Default Thinking Behaviour**
+
+Thinking is activated by default in GLM-5.4 GLM-5.3 GLM-5.3-Flash GLM-5.2 GLM-5.1 GLM-5 GLM-4.7 series, different from the default hybrid thinking in GLM-4.6.
+
+> If you want to disable thinking, use the following (note that `GLM-5.4`, `GLM-5.3` and `GLM-5.3-Flash` use forced thinking and cannot be disabled):
+
+```bash theme={null}
+"thinking": {
+    "type": "disabled"
+}
+```
+
+## Core Parameters
+
+Source: https://docs.z.ai/guides/capabilities/thinking#core-parameters
+Path: /guides/capabilities/thinking
+Score: 0.7257
+
+##### Core Parameters
+
+Note: GLM-5.4, GLM-5.3 and GLM-5.3-Flash no longer support disabling thinking (an error will occur if the `thinking.type` parameter in the API request is set to `disabled`). Please ensure that thinking is enabled.
+
+* **`thinking.type`**: Controls the deep thinking mode
+  * `enabled` (default): Enable dynamic thinking. The model automatically determines whether to think: `GLM-5.2`, `GLM-5.1`, `GLM-5`, `GLM-4.6`auto-decide whether to think, while `GLM-5.4`, `GLM-5.3`, `GLM-5.3-Flash`, `GLM-4.7`use forced thinking
+  * `disabled`: Disable deep thinking, provide direct answers
+* **`reasoning_effort`**: Controls the degree of reasoning within the thought chain, and is only supported by `GLM-5.2` and above.
+  * Available values: `max` (default and recommended, deep inference), `high` (enhanced inference), `low` (mild inference, only supported by GLM-5.4, GLM-5.3 and GLM-5.3-Flash)
+  * In the API request:
+  * * For GLM-5.4, GLM-5.3 and GLM-5.3-Flash, only `max`, `high` and `low` are supported. Any other input will result in an error.
+  * * For GLM-5.2, the supported options are `max` (default and recommended, for deep inference), `xhigh`, `high` (enhanced inference), `medium`, `low`, `minimal`, and `none`. Among them, `none` or `minimal` indicate that the model stops thinking; `low`/`medium` are mapped to `high`; `xhigh` is mapped to `max`.
+  * In the Coding Plan request:
+  * * For GLM-5.4, GLM-5.3 and GLM-5.3-Flash, `none`, `minimal`, and `low` are mapped to `low`; `medium`, `high` are mapped to `high`; `xhigh` and `max` are mapped to `max`.
+  * * For GLM-5.2, `none` or `minimal` indicate that the model stops thinking; `low` / `medium` are mapped to `high`; `xhigh` is mapped to `max`.
+* **`model`**: A model that enables deep thinking, supported by `GLM-4.6` and above versions.
+
+## Feature Changes
+
+Source: https://docs.z.ai/guides/llm/glm-5.3#feature-changes
+Path: /guides/llm/glm-5.3
+Score: 0.7157
+
+#### Feature Changes
+
+GLM-5.3 currently supports text-only inputs, with a 1M-token context window and a maximum output length of 128K tokens.
+GLM-5.3 always operates with reasoning enabled and supports three reasoning effort levels: `low`, `high`, and `max`. Disabling reasoning is no longer supported. The reasoning parameters are described below:
+
+| Parameter          | Values               | Default   | Description                                                                        |
+| :----------------- | :------------------- | :-------- | :--------------------------------------------------------------------------------- |
+| `thinking.type`    | `enabled`            | `enabled` | Supports reasoning only; disabling reasoning is not supported.                     |
+| `reasoning_effort` | `low`, `high`, `max` | `max`     | `low` – Lightweight Reasoning; `high` – Enhanced Reasoning; `max` – Deep Reasoning |
+
+<Note>
+  Migration Notice: If your application currently uses **`thinking.type: "disabled"`**, please change it to **`enabled`** and set **`reasoning_effort`** to **`low`** before updating the model ID to **`glm-5.3`**. Otherwise, the request will fail.
+</Note>
+
+For complex tasks such as coding, we recommend using `max`. An example is provided below:
+
+```json theme={null}
+{
+  "model": "glm-5.3",
+  "thinking": { "type": "enabled" },
+  "reasoning_effort": "max"
+}
+```
+
+For a detailed introduction to GLM-5.3’s advanced reasoning capabilities, please refer to the documentation: [Deep Thinking](https://docs.z.ai/guides/capabilities/thinking)
+
+## Credit Calculation
+
+Source: https://docs.z.ai/devpack/teamplan#credit-calculation
+Path: /devpack/teamplan
+Score: 0.6745
+
+##### Credit Calculation
+
+* Model credit usage = (Input tokens × Input multiplier + Cached Input tokens × Cached Input multiplier + Output tokens × Output multiplier) / 10,000
+* MCP tool credit usage = Number of calls × Output multiplier
+
+<Tip>
+  You can view the number of tokens consumed under each pricing type and the number of tool calls on the [Charge Type](https://z.ai/manage-apikey/billing) page.
+</Tip>
+
+<table>
+  <thead>
+    <tr>
+      <th style={{ textAlign: "center", verticalAlign: "middle" }}>Product Type</th>
+      <th style={{ textAlign: "center", verticalAlign: "middle" }}>Product</th>
+      <th style={{ textAlign: "center", verticalAlign: "middle" }}>Input Multiplier</th>
+      <th style={{ textAlign: "center", verticalAlign: "middle" }}>Cached Input Multiplier</th>
+      <th style={{ textAlign: "center", verticalAlign: "middle" }}>Output Multiplier</th>
+    </tr>
+  </thead>
+
+  <tbody>
+    <tr>
+      <td rowSpan={3} style={{ textAlign: "center", verticalAlign: "middle" }}>Model</td>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}>GLM-5.4</td>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}>4.6</td>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}>1.1</td>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}>16</td>
+    </tr>
+
+    <tr>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}>GLM-5.3</td>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}>6.9</td>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}>1.7</td>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}>24</td>
+    </tr>
+
+    <tr>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}>GLM-5.3-Flash\
+      (Including MCP for visual understanding)</td>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}><del>2.3</del> 1.15</td>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}><del>0.56</del> 0.28</td>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}><del>8</del> 4</td>
+    </tr>
+
+    <tr>
+      <td rowSpan={3} style={{ textAlign: "center", verticalAlign: "middle" }}>MCP Server</td>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}>Web Search</td>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}>—</td>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}>—</td>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}>1.2</td>
+    </tr>
+
+    <tr>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}>Web Reader</td>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}>—</td>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}>—</td>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}>1.2</td>
+    </tr>
+
+    <tr>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}>Zread</td>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}>—</td>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}>—</td>
+      <td style={{ textAlign: "center", verticalAlign: "middle" }}>1.2</td>
+    </tr>
+  </tbody>
+</table>
+
+**During off-peak hours, model usage is charged at 50% of the standard credit rate.**
+
+<Info>
+  **Peak hours**: Monday to Friday, 14:00–18:00 Singapore Standard Time (UTC+8).
+</Info>
+
+<Note>
+  **Limited-Time Offer:** From November 24, 2026 to January 31, 2027, all usage of GLM-5.3-Flash will be charged at 50% of the original quota consumption rate, effectively doubling your available quota.
+</Note>

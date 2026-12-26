@@ -1,0 +1,6 @@
+requested_url: https://www.tokenrouter.com/api/models
+final_url: https://www.tokenrouter.com/api/models
+http_status: 200
+content_type: text/html; charset=utf-8
+size_bytes: 17526
+fetched_at_utc: 2026-12-25T22:30:12Z

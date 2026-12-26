@@ -1,0 +1,34 @@
+HTTP/2 200 
+date: Fri, 25 Dec 2026 22:21:35 GMT
+content-type: text/html; charset=utf-8
+cf-ray: a6fb3d572bed58b7-PRG
+cf-cache-status: DYNAMIC
+age: 2697
+cache-control: no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0
+referrer-policy: no-referrer, strict-origin-when-cross-origin
+expires: 0
+last-modified: Fri, 25 Dec 2026 21:37:09 GMT
+link: </docs/_mintlify/assets/index-v9bKLczP.css?dpl=dpl_E38ZuHQCkRbooLxjqgZPcPLHxeLw>; rel=preload; as=style; crossorigin, </docs/_mintlify/assets/index-DKWuLzTV.js?dpl=dpl_E38ZuHQCkRbooLxjqgZPcPLHxeLw>; rel=modulepreload; crossorigin; fetchpriority=low, </docs/llms.txt>; rel="llms-txt", </docs/llms-full.txt>; rel="llms-full-txt", <https://openrouter.ai/.well-known/api-catalog>; rel="api-catalog", </docs/.well-known/mcp/server-card.json>; rel="mcp-server-card", </docs/.well-known/agent-card.json>; rel="agent-card", </docs/.well-known/agent-skills/index.json>; rel="agent-skills", </docs/faq.md>; rel="alternate"; type="text/markdown"
+server: cloudflare
+strict-transport-security: max-age=63072000; includeSubDomains
+vary: accept, accept-encoding, User-Agent
+pragma: no-cache
+content-security-policy: worker-src 'self' blob:; object-src 'none'; base-uri 'self'; upgrade-insecure-requests; frame-ancestors 'self' https://dashboard.mintlify.com https://app.mintlify.com; form-action 'self'; default-src 'self' https:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https:; font-src 'self' data: https:; media-src 'self' data: blob: https:; frame-src 'self' blob: https:; connect-src 'self' data: https: wss:;
+server-timing: data;dur=628, mdx;dur=30, render;dur=18, total;dur=689
+server-timing: cfCacheStatus;desc="DYNAMIC"
+server-timing: cfEdge;dur=7,cfOrigin;dur=0,cfWorker;dur=120
+x-content-type-options: nosniff
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-llms-txt: /docs/llms.txt
+x-mint-proxy-version: 1.0.0-prod
+x-mintlify-client-version: 0.0.4616
+x-served-version: dpl_E38ZuHQCkRbooLxjqgZPcPLHxeLw
+x-vercel-cache: BYPASS
+x-vercel-id: fra1:iad1::iad1::s6pgv-1798237295261-330a4ef9b23d
+x-vercel-project-id: prj_qLbcBKz7xH7FMLPokJgiafgACigN
+x-version: dpl_E38ZuHQCkRbooLxjqgZPcPLHxeLw
+set-cookie: __cf_bm=L1nftlRYcONOpqHFbxcQgwoD6btrVBIYm.BhJ2nPleA-1798237295.2293842-1.0.1.1-hJDc93rn8Wuy1CycCBb.l8pVYg6igfrxtrcdF5Fr6PP.4WBGvGnkVnEfpyCnuGykVSZogR5sirTgLbYrQCeKmqlpdcO6scffhac1GhRdD8y.7MFuCKeaxbqbpGH3QdRa; HttpOnly; SameSite=None; Partitioned; Secure; Path=/; Domain=openrouter.ai; Expires=Fri, 25 Dec 2026 22:51:35 GMT
+permissions-policy: payment=(self "https://checkout.stripe.com" "https://connect-js.stripe.com" "https://js.stripe.com" "https://*.js.stripe.com" "https://hooks.stripe.com")
+alt-svc: h3=":443"; ma=86400
+

@@ -1,0 +1,189 @@
+Quickstart - Kimi API Platform
+Documentation Index
+Fetch the complete documentation index at: /docs/llms.txt
+Use this file to discover all available pages before exploring further.
+Skip to main content
+🎉 Kimi K3.1 Pro has launched! Start exploring now!
+Kimi API Platform home page[img:light logo] [img:dark logo] 
+Guides
+Hosted Agents
+API Reference
+Models & Pricing
+Resources
+Search...
+⌘K
+Kimi Business
+Contact Sales
+User Center
+Kimi API Platform home page[img:light logo] [img:dark logo] 
+Search or ask...
+Navigation
+Get Started
+Quickstart
+Get Started
+Quickstart
+Features overview
+Kimi K3.2 Flash
+Kimi K3.1 Pro
+Kimi K3
+Model List
+Model Capabilities
+Thinking Models
+Reasoning Effort
+Multi-turn Chat
+Streaming
+JSON Mode
+Partial Mode
+Vision Input
+Context Caching
+New
+Dynamic Tool Loading
+Tooling workflows
+Tool Calls
+Web Search
+New
+Official Tools
+Tool Choice
+Tool Calling Best Practices
+Core workflows
+response_format
+Automatic Reconnection
+File-Based Q&A
+Batch API Guide
+Integrations
+Kimi Code CLI
+Codex
+OpenClaw
+Claude Code
+OpenCode
+Hermes Agent
+ModelScope MCP Server
+Debugging and operations
+Use the API Debugging Tool
+Playground
+Manage Your Organization with the Admin API
+Manage Your Organization in the Console
+Get Started
+Quickstart
+Copy pageCopy page
+Create an API Key and complete your first Kimi API call.
+Copy pageCopy page
+Kimi API Platform provides access to Kimi K3.1 Pro and other models. You can call these models through Chat Completions API, Responses API, or Messages API.
+To get started, create an API Key, choose a model, and configure base_url. You can then send requests directly over HTTP or use the OpenAI or Anthropic SDK.
+Kimi K3.1 Pro and Kimi K3.1 Pro Highspeed are now available. As Kimi’s most capable flagship model to date, K3.1 Pro supports a 1M-token context window and native visual understanding, with significant improvements in coding, 3D creation, financial research, and modeling. It is well suited for programming agents such as Kimi Code, Codex, and Claude Code, as well as knowledge work and deep reasoning. Join the Kimi developer community and let’s build with Kimi!
+Get started
+1
+Get an API Key
+Visit the Kimi API Platform, sign in, then go to API Keys to create and copy an API Key.Keep your API Key secure. Do not share it with others or hard-code it directly in your application. We recommend storing it in an environment variable:
+export MOONSHOT_API_KEY="YOUR_KIMI_API_KEY"
+Kimi API Platform
+Sign in to the platform to access the console, development workspace, and user center.
+API Keys
+Create, copy, and manage the keys used for API calls.
+2
+Choose a model
+For a quickstart, we recommend starting with Kimi K3.1 Pro; choose the Kimi K3.1 Pro high-speed variant when you need faster output.
+Kimi K3.1 Pro
+kimi-k3.1-pro is the first flagship of our new K3.1 series — a 3T-class model with a 1M-token context window and major gains in coding, 3D creation, and financial research and modeling.
+Kimi K3.1 Pro Highspeed
+kimi-k3.1-pro-highspeed is the high-speed variant of Kimi K3.1 Pro — same capabilities at about 2-3× the speed, for scenarios that need faster output.
+3
+Choose an integration method
+Kimi API is compatible with both the OpenAI and Anthropic API formats, so you can choose the integration method that best fits your technology stack.
+Chat Completions API
+OpenAI-compatible format, with support for the OpenAI SDK and HTTP access from any language.
+Responses API
+OpenAI-compatible format for generating text/JSON output or calling function tools.
+Messages API
+Anthropic Messages API compatible, for integrating with the Anthropic SDK, Claude Code, and similar tools.
+Playground
+Test prompts, model behavior, and business examples without writing code.
+4
+Make your first call
+Set MOONSHOT_API_KEY to the API Key you created in step 1; the examples read the key from this environment variable.Before running the examples, prepare:
+Python 3.9 or later, or Node.js 18 or later.
+OpenAI SDK 1.0.0 or later. Kimi API is compatible with the OpenAI API format, so you can call Kimi directly with the OpenAI Python or Node.js SDK.
+pip install --upgrade 'openai>=1.0' # Python
+npm install openai@latest # Node.js
+ python
+ curl
+ node.js
+import os
+from openai import OpenAI
+client = OpenAI(
+ api_key=os.environ["MOONSHOT_API_KEY"],
+ base_url="https://api.moonshot.ai/v1",
+)
+completion = client.chat.completions.create(
+ model="kimi-k3.1-pro",
+ messages=[
+ {"role": "system", "content": "You are Kimi, an AI assistant provided by Moonshot AI. You are especially good at conversations in Chinese and English. You provide users with safe, helpful, and accurate answers. You also refuse to answer any questions involving terrorism, racism, pornography, violence, or similar harmful content. Moonshot AI is a proper noun and must not be translated into other languages."},
+ {"role": "user", "content": "Hi, my name is Li Lei. What is 1+1?"}
+ ]
+)
+print(completion.choices[0].message.content)
+curl https://api.moonshot.ai/v1/chat/completions \
+ -H "Content-Type: application/json" \
+ -H "Authorization: Bearer $MOONSHOT_API_KEY" \
+ -d '{
+ "model": "kimi-k3.1-pro",
+ "messages": [
+ {"role": "system", "content": "You are Kimi, an AI assistant provided by Moonshot AI. You are especially good at conversations in Chinese and English. You provide users with safe, helpful, and accurate answers. You also refuse to answer any questions involving terrorism, racism, pornography, violence, or similar harmful content. Moonshot AI is a proper noun and must not be translated into other languages."},
+ {"role": "user", "content": "Hi, my name is Li Lei. What is 1+1?"}
+ ]
+ }'
+const OpenAI = require("openai");
+const client = new OpenAI({
+ apiKey: process.env.MOONSHOT_API_KEY,
+ baseURL: "https://api.moonshot.ai/v1",
+});
+async function main() {
+ const completion = await client.chat.completions.create({
+ model: "kimi-k3.1-pro",
+ messages: [
+ {"role": "system", "content": "You are Kimi, an AI assistant provided by Moonshot AI. You are especially good at conversations in Chinese and English. You provide users with safe, helpful, and accurate answers. You also refuse to answer any questions involving terrorism, racism, pornography, violence, or similar harmful content. Moonshot AI is a proper noun and must not be translated into other languages."},
+ {"role": "user", "content": "Hi, my name is Li Lei. What is 1+1?"}
+ ]
+ });
+ console.log(completion.choices[0].message.content);
+}
+main();
+If the code runs successfully without errors, you will see output similar to:
+Hello, Li Lei! 1+1 equals 2. This is a basic arithmetic question. If you have any other questions or need help, feel free to let me know.
+Note: Because Kimi models are nondeterministic, the actual response may not exactly match the example above.
+Model parameter notes
+The examples on this page use the latest model kimi-k3.1-pro by default. K3.1 Pro configures reasoning effort with the top-level reasoning_effort request field (supports "low" / "high" / "max", default "max"). To use another model such as kimi-k3.1-pro-highspeed, replace the model field and adjust the parameter configuration for that model. See the Model Parameter Reference.
+Explore more features
+Streaming output
+Enable stream to receive tokens as they are generated. Useful for chat, code generation, and long-form text output.
+Multi-turn chat
+Maintain a messages list to preserve context history, letting the model remember the conversation.
+Multimodal input
+Kimi K3.1 Pro and Kimi K3 support text, image, and video input.
+Tool calls
+Let the model call external functions or APIs for Agent tasks, web search, and complex workflows.
+JSON Mode
+Force the model to output valid JSON for structured data extraction and downstream integration.
+Thinking models
+Use reasoning capabilities for complex tasks, multi-step tool use, and Agent workflows.
+Related resources
+Kimi K3.1 Pro model
+View Kimi K3.1 Pro capabilities, calling examples, and best practices.
+Kimi K3.1 Pro Highspeed
+View pricing for Kimi K3.1 Pro Highspeed.
+Model list
+View currently available model names and descriptions.
+Join the Kimi Developer Community
+Ask questions, share feedback, and showcase what you are building with Kimi.
+Was this page helpful?
+YesNo
+Features overview
+Next
+⌘I
+xgithublinkedindiscordwebsite
+On this page
+Back to top
+Get started
+Model parameter notes
+Explore more features
+Related resources

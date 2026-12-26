@@ -1,0 +1,30 @@
+HTTP/2 200 
+accept-ranges: bytes
+access-control-allow-origin: *
+age: 19133
+cache-control: public, max-age=0, must-revalidate
+content-disposition: inline
+content-security-policy: default-src 'self' vercel.com *.vercel.com *.vercel.sh vercel.live;script-src 'self' vercel.com *.vercel.com *.vercel.sh vercel.live va.vercel-scripts.com 'unsafe-eval' 'unsafe-inline' https://vercel.live https://*.fides-cdn.ethyca.com chrome-extension://* blob: cdp.vercel.com https://news.google.com;style-src 'self' vercel.com *.vercel.com *.vercel.sh vercel.live 'unsafe-inline' https://vercel.live;img-src 'self' blob: data: vercel.com *.vercel.sh vercel.live https://vercel.live https://vercel.com https://assets.vercel.com https://image.mux.com *.vercel.com https://images.ctfassets.net https://7nyt0uhk7sse4zvn.public.blob.vercel-storage.com https://avatars.githubusercontent.com https://pbs.twimg.com https://www.gstatic.com/images/branding/;media-src 'self' vercel.com *.vercel.com *.vercel.sh vercel.live blob: data: https://*.mux.com 7nyt0uhk7sse4zvn.public.blob.vercel-storage.com videos.ctfassets.net;connect-src data: 'self' vercel.com *.vercel.com *.vercel.sh vercel.live https://vercel.live wss://ws-us3.pusher.com www.vercel-status.com *.ingest.sentry.io *.ingest.us.sentry.io https://*.fides-cdn.ethyca.com wss://*.vercel.com https://*.mux.com cdp.vercel.com https://news.google.com https://*.contentful.com https://react-tweet.vercel.app;font-src 'self' vercel.live https://vercel.live https://assets.vercel.com *.vercel.sh;child-src 'self' vercel.com *.vercel.com *.vercel.sh vercel.live https://news.google.com;worker-src 'self' blob:;frame-ancestors 'self' https://vercel.com https://app.contentful.com https://*.contentful.com https://*.vercel.sh https://*.vercel.com https://sitemap.playground-vercel.tools https://claude.ai https://37a30e4bfcf9dbabb336cfdd75e343b1.claudemcpcontent.com https://ac6127567836815e3d8be55c5ee20681.claudemcpcontent.com;
+content-type: text/html; charset=utf-8
+date: Fri, 25 Dec 2026 23:35:41 GMT
+etag: "0892e0c9cc5c25deeb7346fe04a452a8"
+feature-policy: fullscreen 'self'; camera 'none'
+link: </vc-ap-docs-geistdocs/_next/static/immutable/media/07a39a8a4660cc7c.p.1v5bejj26fx9h.woff2>; rel=preload; as="font"; crossorigin=""; type="font/woff2", </vc-ap-docs-geistdocs/_next/static/immutable/media/GeistPixel_Square.p.3i-voztpvqxl2.woff2>; rel=preload; as="font"; crossorigin=""; type="font/woff2", </vc-ap-docs-geistdocs/_next/static/immutable/media/Geist_Variable-s.p.2wz-lhd5-5z0-.woff2>; rel=preload; as="font"; crossorigin=""; type="font/woff2", </vc-ap-docs-geistdocs/_next/static/immutable/media/vercel-light.3_gxxexgi1nmy.svg>; rel=preload; as="image", </vc-ap-docs-geistdocs/_next/static/immutable/media/vercel-dark.1f3cgy23m5_jy.svg>; rel=preload; as="image"
+referrer-policy: origin-when-cross-origin
+server: Vercel
+set-cookie: _v-consent=%7B%22essential%22%3Atrue%2C%22analytics%22%3Afalse%2C%22marketing%22%3Afalse%2C%22functional%22%3Afalse%2C%22version%22%3A1%7D; Path=/; Expires=Sat, 25 Dec 2027 23:35:41 GMT; Max-Age=31536000; Domain=.vercel.com; Secure; SameSite=lax
+set-cookie: _v-visitor-id=lyaGxi5J3VCmUoaI6VeqY; Path=/; Expires=Thu, 25 Mar 2027 23:35:41 GMT; Max-Age=7776000; Domain=.vercel.com; Secure; SameSite=lax
+set-cookie: _v-visitor-id-renewed=1; Path=/; Expires=Sat, 26 Dec 2026 23:35:41 GMT; Max-Age=86400; Domain=.vercel.com; Secure; SameSite=lax
+strict-transport-security: max-age=31536000; includeSubDomains; preload
+vary: rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch
+x-content-type-options: nosniff
+x-dns-prefetch-control: on
+x-download-options: noopen
+x-frame-options: DENY
+x-matched-path: /en/flg~eyJhbGciOiJIUzI1NiJ9._f79_f3-_v39_v7-_v79_v4.yrUnFzrWpvQgw-BOiAVBKd36y1b9_7L6vM_9rMZZN9g/docs/ai-gateway/rate-limits
+x-nextjs-prerender: 1
+x-nextjs-stale-time: 300
+x-vercel-cache: HIT
+x-vercel-id: fra1::kj5th-1798241741277-ea18d66d277f
+x-xss-protection: 0
+

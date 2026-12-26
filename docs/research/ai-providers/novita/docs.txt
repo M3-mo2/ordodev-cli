@@ -1,0 +1,269 @@
+Novita AI LLM API | Chat Completions, Python & cURL
+Documentation Index
+Fetch the complete documentation index at: /llms.txt
+Use this file to discover all available pages before exploring further.
+Skip to main content
+Assistant
+Responses are generated using AI and may contain mistakes.
+Contact support
+inclusionai/ling-3.0-flash-vl retires Dec 22, 2026, 16:00 UTC; Kimi K2 and legacy open-source LLMs retire Dec 31, 2026, 10:00 UTC. Dec 22 notice · Kimi K2 notice · Dec 31 LLM notice
+Novita AI Docs home page[img:light logo] [img:dark logo] 
+Guides
+API Reference
+Changelog
+Go to Console
+Go to Console
+Search...
+Navigation
+LLM
+Novita AI LLM API
+Search...
+⌘K
+Get started
+Introduction
+Quickstart
+Novita Connect
+BETA
+Model APIs
+Overview
+LLM
+LLM API
+API Keys
+Vision Language Models
+Recommended Models
+Reasoning Models
+DeepSeek-OCR Usage
+Function Calling
+Structured Outputs
+Prompt Cache
+Deployments
+Batch Inference
+Rate limits
+LLM API Billing
+LLM Metrics
+Interactive Playground
+Anthropic SDK
+Interleaved Thinking
+Common Error Codes
+LLM FAQs
+Multimodal
+Integrations
+AI Search
+Novita Sandbox
+Overview
+Installing
+Pricing
+Quickstart
+Best Practices
+Sandbox
+Template
+Snapshot
+Filesystem
+Secret
+Volume
+Tools
+CLI Features
+FAQ
+Legacy SDK
+Resources
+Payment Methods
+Budgets
+Automatic Top-Up
+Low Balance Alert
+Team
+FAQ
+English
+LLM
+Novita AI LLM API
+Copy pageCopy page
+Send chat and completion requests with Python or cURL. Compare messages and prompt, stream output, and check the response.
+Copy pageCopy page
+Send your first request or jump to the code examples if you already have an API key.
+API Integration
+Use Chat Completions for a conversation or a single instruction. Use Completions to continue a text prompt with a model that supports that endpoint.
+Endpoint
+Input
+Full response
+Streaming event
+Chat Completions
+messages
+choices[0].message.content
+choices[0].delta.content
+Completions
+prompt
+choices[0].text
+choices[0].text
+The OpenAI-compatible base URL is https://api.novita.ai/openai/v1. Send a POST request to /chat/completions or /completions relative to that URL. The OpenAI Python SDK appends the endpoint path for you.
+Code Examples
+Create an API key and set NOVITA_API_KEY in the shell where you run the example. Check model access if your key is restricted to specific models.
+Python
+Install the SDK with python -m pip install openai. Choose one tab and run the example. Set stream = True to print text as it arrives and request token usage in the final event.
+Chat Completions
+Completions
+import os
+from openai import OpenAI
+client = OpenAI(
+ base_url="https://api.novita.ai/openai/v1",
+ api_key=os.environ["NOVITA_API_KEY"],
+)
+stream = False
+options = {"stream_options": {"include_usage": True}} if stream else {}
+response = client.chat.completions.create(
+ model="deepseek/deepseek-v4.1-flash",
+ messages=[
+ {"role": "user", "content": "Compare a CPU and a GPU in one sentence."}
+ ],
+ max_tokens=1024,
+ stream=stream,
+ **options,
+)
+if stream:
+ usage = None
+ finish_reason = None
+ for chunk in response:
+ if chunk.usage is not None:
+ usage = chunk.usage
+ if not chunk.choices:
+ continue
+ choice = chunk.choices[0]
+ if choice.finish_reason is not None:
+ finish_reason = choice.finish_reason
+ if choice.delta.content:
+ print(choice.delta.content, end="", flush=True)
+ print()
+else:
+ if not response.choices:
+ raise ValueError("The response contained no choices.")
+ choice = response.choices[0]
+ print(choice.message.content or "")
+ finish_reason = choice.finish_reason
+ usage = response.usage
+if finish_reason == "length":
+ print("The token limit was reached. The answer may be incomplete.")
+if usage is not None:
+ print("Total tokens:", usage.total_tokens)
+import os
+from openai import OpenAI
+client = OpenAI(
+ base_url="https://api.novita.ai/openai/v1",
+ api_key=os.environ["NOVITA_API_KEY"],
+)
+stream = False
+options = {"stream_options": {"include_usage": True}} if stream else {}
+response = client.completions.create(
+ model="zai-org/glm-4.7",
+ prompt="The difference between a CPU and a GPU is",
+ max_tokens=1024,
+ stream=stream,
+ **options,
+)
+if stream:
+ usage = None
+ finish_reason = None
+ for chunk in response:
+ if chunk.usage is not None:
+ usage = chunk.usage
+ if not chunk.choices:
+ continue
+ choice = chunk.choices[0]
+ if choice.finish_reason is not None:
+ finish_reason = choice.finish_reason
+ if choice.text:
+ print(choice.text, end="", flush=True)
+ print()
+else:
+ if not response.choices:
+ raise ValueError("The response contained no choices.")
+ choice = response.choices[0]
+ print(choice.text or "")
+ finish_reason = choice.finish_reason
+ usage = response.usage
+if finish_reason == "length":
+ print("The token limit was reached. The answer may be incomplete.")
+if usage is not None:
+ print("Total tokens:", usage.total_tokens)
+A final event can contain usage and an empty choices array. Read usage before checking for text. If the answer is empty, inspect finish_reason and usage before retrying. A reasoning model can spend its token budget before it produces visible text.
+cURL
+These requests return a single JSON response. To stream server-sent events, add "stream": true to the JSON body and use curl -N to disable output buffering. The stream ends with data: [DONE].
+Chat Completions
+Completions
+curl "https://api.novita.ai/openai/v1/chat/completions" \
+ -H "Content-Type: application/json" \
+ -H "Authorization: Bearer ${NOVITA_API_KEY}" \
+ -d '{
+ "model": "deepseek/deepseek-v4.1-flash",
+ "messages": [
+ {"role": "user", "content": "Compare a CPU and a GPU in one sentence."}
+ ],
+ "max_tokens": 1024
+ }'
+curl "https://api.novita.ai/openai/v1/completions" \
+ -H "Content-Type: application/json" \
+ -H "Authorization: Bearer ${NOVITA_API_KEY}" \
+ -d '{
+ "model": "zai-org/glm-4.7",
+ "prompt": "The difference between a CPU and a GPU is",
+ "max_tokens": 1024
+ }'
+Key Parameters
+Base Parameters
+Set model to the exact ID from List models. Check which endpoints the model supports before switching between the examples.
+Messages
+Chat Completions only. Pass messages as an ordered array. Each text message has a role and content. Use system for instructions, user for a question, and assistant for a previous reply. Include the relevant turns when you ask a follow-up question.
+Prompt
+Completions only. Pass the text you want the model to continue in prompt. For example, the prompt The difference between a CPU and a GPU is invites the model to complete the sentence. Read the continuation from choices[0].text.
+Output Control
+Start by adjusting one sampling parameter at a time. Lowering temperature generally makes output less random. You still need to verify factual claims.
+Parameter
+Effect
+temperature
+Higher values increase the variety of token choices.
+top_p
+Samples from the smallest set of likely tokens whose cumulative probability reaches the threshold.
+top_k
+Limits sampling to the specified number of most likely tokens.
+presence_penalty
+Positive values discourage tokens that have already appeared.
+frequency_penalty
+Positive values penalize a token more each time it appears.
+repetition_penalty
+Values above 1 discourage repetition. A value of 1 leaves scores unchanged.
+For model-specific fields such as top_k and repetition_penalty, check model support and pass them through the Python SDK’s extra_body argument.
+Output Limits
+max_tokens caps the number of generated tokens. If finish_reason is length, shorten the input or increase the output budget within the model’s context window.
+stop ends generation when the model reaches a specified stop sequence.
+stream controls delivery. Set it to true for incremental events or false for one complete response.
+Model Selection
+Compare input and output prices, context windows, and sample responses in the model library. Start with recommended models by task and test each candidate with the same prompt.
+Model Capabilities
+Large language models can draft and translate text, answer questions about supplied material, summarize documents, classify requests, and generate or explain code. To route a support ticket, ask the model to summarize the issue and return a category using structured outputs.
+Last modified on December 25, 2026
+Overview
+Previous
+API Keys
+Next
+⌘I
+On this page
+Back to top
+API Integration
+Code Examples
+Python
+cURL
+Key Parameters
+Base Parameters
+Messages
+Prompt
+Output Control
+Output Limits
+Model Selection
+Model Capabilities
+Novita AI Docs home page[img:light logo] [img:dark logo] 
+discordgithubx
+Community
+DiscordSupport
+Resources
+PricingModelsAgent Skill
+Company
+Novita AIConsole
+discordgithubx
+Powered byThis documentation is built and hosted on Mintlify, a developer documentation platform

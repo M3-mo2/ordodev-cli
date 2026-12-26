@@ -1,0 +1,18 @@
+HTTP/2 200 
+date: Fri, 25 Dec 2026 22:21:34 GMT
+content-type: text/html; charset=utf-8
+report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=dUuYTszF1jYUfgYaILm%2FkIkgintHzk2BOrR9nQmWQZMcV5RBrk5P9hno%2FLeNp6xoP6hFDflW30nZ0fFvfILfEl0qZzrXsYBx34rQ2jfv67bjMMtrMYPzmU%2FsRrVZMFd%2FU1kzcojj"}]}
+nel: {"report_to":"cf-nel","success_fraction":0.0,"max_age":604800}
+access-control-allow-origin: *
+cache-control: public, max-age=0, must-revalidate
+x-frame-options: DENY
+content-security-policy: frame-ancestors 'none';
+referrer-policy: strict-origin-when-cross-origin
+x-content-type-options: nosniff
+server: cloudflare
+cf-cache-status: DYNAMIC
+set-cookie: __cf_bm=tSjWTroiNEpsbsF7tDuZ6MljhUlgichcwtT_ujEuto4-1798237294.7501638-1.0.1.1-VWCqH1Iyo7G_0zlHOPhNwoaLHfaQF1H3cAISbu.i6wFfVNKaRwkWvubCyw_USraHmLJzqG3byRD8D8xVzLEtfmmTnmcVrhSSQv8dfOwTms0z.zmEVCIQDtQlcNpAo2Al; HttpOnly; SameSite=None; Partitioned; Secure; Path=/; Domain=tokenrouter.com; Expires=Fri, 25 Dec 2026 22:51:34 GMT
+server-timing: cfCacheStatus;desc="DYNAMIC"
+server-timing: cfEdge;dur=5,cfOrigin;dur=30
+cf-ray: a6fb3d542d70f990-PRG
+

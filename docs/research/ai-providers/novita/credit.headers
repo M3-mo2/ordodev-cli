@@ -1,0 +1,36 @@
+HTTP/2 301 
+cache-control: public, max-age=0, must-revalidate
+content-type: application/json
+date: Fri, 25 Dec 2026 22:27:53 GMT
+location: https://docs.novita.ai/guides/credit
+server: Vercel
+strict-transport-security: max-age=63072000
+x-frame-options: SAMEORIGIN
+x-vercel-id: fra1::fnm4g-1798237673526-257765ef8c2a
+
+HTTP/2 404 
+date: Fri, 25 Dec 2026 22:27:53 GMT
+content-type: text/html; charset=utf-8
+cf-ray: a6fb4693ef9058b7-PRG
+cf-cache-status: MISS
+cache-control: no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0
+expires: 0
+link: </_mintlify/assets/index-9QYkK08c.css?dpl=dpl_FWAdMCowogPJkHdeXk6sf9MZRwSC>; rel=preload; as=style; crossorigin, </_mintlify/assets/index-CmdyOlDM.js?dpl=dpl_FWAdMCowogPJkHdeXk6sf9MZRwSC>; rel=modulepreload; crossorigin; fetchpriority=low, </llms.txt>; rel="llms-txt", </llms-full.txt>; rel="llms-full-txt", </.well-known/api-catalog>; rel="api-catalog", </.well-known/mcp/server-card.json>; rel="mcp-server-card", </.well-known/agent-card.json>; rel="agent-card", </.well-known/agent-skills/index.json>; rel="agent-skills", </guides/credit.md>; rel="alternate"; type="text/markdown"
+server: cloudflare
+strict-transport-security: max-age=63072000
+vary: accept, accept-encoding, User-Agent
+pragma: no-cache
+x-mint-proxy-version: 1.0.0-prod
+x-served-version: dpl_FWAdMCowogPJkHdeXk6sf9MZRwSC
+content-security-policy: worker-src 'self' blob:; object-src 'none'; base-uri 'self'; upgrade-insecure-requests; frame-ancestors 'self' https://dashboard.mintlify.com https://app.mintlify.com; form-action 'self'; default-src 'self' https:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https:; font-src 'self' data: https:; media-src 'self' data: blob: https:; frame-src 'self' blob: https:; connect-src 'self' data: https: wss:;
+server-timing: data;dur=52, render;dur=11, total;dur=74
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-llms-txt: /llms.txt
+x-mintlify-client-version: 0.0.4616
+x-vercel-cache: MISS
+x-vercel-id: iad1::iad1::fxf66-1798237673668-7a7a2fac01aa
+x-vercel-project-id: prj_yXOeaGKuDidfrNqkveqTlVxPRlX9
+x-version: dpl_FWAdMCowogPJkHdeXk6sf9MZRwSC
+alt-svc: h3=":443"; ma=86400
+

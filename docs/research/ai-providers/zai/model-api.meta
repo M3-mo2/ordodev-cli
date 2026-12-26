@@ -1,0 +1,6 @@
+requested_url: https://z.ai/model-api
+final_url: https://z.ai/model-api
+http_status: 200
+content_type: text/html; charset=utf-8
+size_bytes: 175869
+fetched_at_utc: 2026-12-25T23:33:30Z

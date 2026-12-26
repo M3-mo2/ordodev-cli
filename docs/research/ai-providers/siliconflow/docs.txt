@@ -1,0 +1,89 @@
+Product introduction - SiliconFlow
+Documentation Index
+Fetch the complete documentation index at: /llms.txt
+Use this file to discover all available pages before exploring further.
+Skip to main content
+SiliconFlow home page[img:light logo] [img:dark logo] 
+English
+Search...
+⌘K
+Get Started
+Get Started
+Search...
+Navigation
+GET STARTED
+Product introduction
+User Guides
+Scenario Example
+API Reference
+Assistants
+Release Notes
+Terms and Conditions
+GET STARTED
+Product introduction
+Quick Start
+Using with Cursor
+Capabilities
+Text Generation
+Vision
+Video Generation
+Image Generation
+Text-to-speech
+Reasoning
+Features
+JSON Mode
+Prefix Completion
+FIM Completion
+Function Calling
+Interleaved Thinking
+On this page
+Back to top
+1. Product introduction
+2. Product features
+3. Product characteristics
+GET STARTED
+Product introduction
+Copy pageCopy page
+Copy pageCopy page
+1. Product introduction
+As a one-stop cloud service platform integrating top-tier large language models, SiliconFlow is committed to providing developers with faster, more comprehensive, and seamlessly integrated model APIs. Our platform empowers developers and enterprises to focus on product innovation while eliminating concerns about exorbitant computational costs associated with scaling their solutions.
+2. Product features
+Ready-to-use large model APIs: pay-as-you-go pricing to facilitate easy application development.
+A wide range of open-source large language models, image generation models, code generation models, vector and reranking models, as well as multimodal models are available, including DeepSeek-R1, DeepSeek-V3, Qwen3-Coder, GLM-4.6V, Kimi-K2, Step3, MiniMax-M1-80k, gpt-oss-120b, Wan2.2, QwQ32B, Llama 3.3 70B Instruct, Qwen2.5 72B Instruct, Qwen2.5 Coder 32B Instruct, FLUX.1 Kontext, FLUX 1.1 Pro, CosyVoice2-0.5B, and Fish-Speech-1.5—covering diverse scenarios across text, speech, image, and video.
+High-performance large model inference acceleration service: enhances the user experience of GenAI applications.
+3. Product characteristics
+High-Speed inference
+Self-developed efficient operators and optimization frameworks, with a globally leading inference acceleration engine.
+Maximizes throughput capabilities, fully supporting high-throughput business scenarios.
+Significantly optimizes computational latency, providing exceptional performance for low-latency scenarios.
+High scalability
+Dynamic scaling supports elastic business models, seamlessly adapting to various complex scenarios.
+One-click deployment of custom models, easily tackling scaling challenges.
+Flexible architecture design, meeting diverse task requirements and supporting hybrid cloud deployment.
+High cost-effectiveness
+End-to-end optimization significantly reduces inference and deployment costs.
+Offers flexible pay-as-you-go pricing, minimizing resource waste and enabling precise budget control.
+Supports heterogeneous GPU deployment, leveraging existing enterprise investments to save costs.
+High stability
+Developer-verified to ensure highly reliable and stable operation.
+Provides comprehensive monitoring and fault tolerance mechanisms to guarantee service capabilities.
+Offers professional technical support, meeting enterprise-level scenario requirements and ensuring high service availability.
+High intelligence
+Delivers a variety of advanced model services, including large language models and multimodal models for audio, video, and more.
+Intelligent scaling features, flexibly adapting to business scale and meeting diverse service needs.
+Smart cost analysis, supporting business optimization and enhancing cost control and efficiency.
+High security
+Supports BYOC (Bring Your Own Cloud) deployment, fully protecting data privacy and business security.
+Ensures data security through computational isolation, network isolation, and storage isolation.
+Complies with industry standards and regulatory requirements, fully meeting the security needs of enterprise users.
+Quick Start
+SiliconFlow home page[img:light logo] [img:dark logo] 
+xlinkedindiscord
+Models
+ImagesVideoLLMAudio
+Products
+InferenceFine-tuningReserved GPUs
+Pages
+BlogsAboutContact
+xlinkedindiscord
+Powered byThis documentation is built and hosted on Mintlify, a developer documentation platform

@@ -1,0 +1,15 @@
+HTTP/2 200 
+date: Fri, 25 Dec 2026 22:27:52 GMT
+content-type: application/json
+via: 1.1 Caddy
+x-request-id: 
+x-trace-id: 85bcd8a5e9531666674b9dc8152bc586
+cf-cache-status: DYNAMIC
+set-cookie: __cf_bm=zX7OGJsjrbcJJiaiOFEVaw9XhcIQpKOlaPOkZBlHO5Y-1798237671.900104-1.0.1.1-c3RH5i69hpysnK5pGkADKnJ9UUmX.z4acBonD0Bw7mZ41mmQ415.BqD1EO9MRYryRZO.rdwHOXXN93u8dZAQlpqJ8h2HbVoyU4maiAVVY_bkwNdpI4VtPDAYp4Qgoc5I; HttpOnly; SameSite=None; Partitioned; Secure; Path=/; Domain=novita.ai; Expires=Fri, 25 Dec 2026 22:57:52 GMT
+server-timing: cfCacheStatus;desc="DYNAMIC"
+server-timing: cfEdge;dur=151,cfOrigin;dur=10
+access-control-allow-origin: *
+server: cloudflare
+cf-ray: a6fb46895844cf44-PRG
+alt-svc: h3=":443"; ma=86400
+

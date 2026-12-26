@@ -1,0 +1,274 @@
+Subscription · Token Harbor
+LoadingRudder.chatPowered by Token Harbor
+PlaygroundModelsPricingRudder.chat
+Token Harbor
+Chat
+ModelsModelsPricingPricing
+Connect
+DocsDocs
+Sign inSign inTry free
+SubscriptionOpen docs menu
+Overview
+Introduction
+Getting started
+Quickstart
+Universal Key
+Billing
+Subscription
+Credits & top-ups
+Rewards
+Referrals
+API
+Chat APIs
+Models
+Prompt caching on Claude
+How we measure speed
+Rate limits
+Check your allowance
+Compare
+OpenRouter alternative: Token Harbor vs OpenRouter
+Connect
+Connect CLI
+Halyard
+Integrations
+Manual setup (all agents)
+Claude Code
+OpenAI Codex
+Use Claude Code with DeepSeek
+Cursor
+Cline
+opencode
+Aider
+Continue
+Windsurf / Devin Desktop (unsupported)
+Zed
+Cherry Studio
+pi
+OpenClaw
+AlphaCode
+omp (Oh My Pi)
+Qwen Code
+Kilo Code
+Open WebUI
+Hermes (Nous Research)
+Goose
+Crush (Charm)
+n8n
+Dify
+OpenHands
+Langflow
+ChatBox
+LobeHub
+Mini apps
+Overview
+What you can build
+App folder
+SDK reference
+Server code
+API
+Design kit
+Web chat
+Limits
+Billing
+Subscription
+Copy page
+Token Harbor Passes — what each one includes, how the allowance works, and how it sits alongside your wallet and free access.
+Subscription
+Token Harbor Passes include subsidized usage for selected paid models. Choose a monthly or yearly Pass, keep your existing free-model access, and optionally continue with discounted pay-as-you-go usage after the included allowance runs out. A Pass renews automatically by card until you cancel, unless you choose to pay once when you buy it.
+See the current plans and buy a Pass at Plans.
+Choose a Pass
+Token Harbor currently offers three paid Passes. Each Pass includes a monthly usage allowance, subsidized by Token Harbor, released in four equal 7-day windows.
+Pass
+Monthly price
+Included usage (per month)
+With Model Boost
+PAYG discount
+Best for
+Agent Pass
+$0.99 for the first month, then $1.99/month
+$10 ($2.50 every 7 days)
+Up to $20 of usage value
+5% off
+Agents, scripts, and light API usage
+Office Pass
+$9.99/month
+$35 ($8.75 every 7 days)
+Up to $70 of usage value
+10% off
+Everyday writing, research, coding, and desktop-agent work
+Frontier Pass
+$99/month
+$180 ($45 every 7 days)
+Up to $360 of usage value
+15% off
+Heavy usage, frontier models, and professional workflows
+The Agent Pass first-month price is for accounts that have not bought the Agent Pass in the last three months. After that it is $1.99 a month: when it renews, or when you buy it again. Office Pass and Frontier Pass cost the same amount every month, including the first.
+Yearly is also available: twelve months of the Pass, paid for in one go. When selected, the Plans page shows the total and the effective monthly price before checkout. Pass allowances continue to refresh every four weeks, including on a yearly Pass.
+The Plans page and checkout always show the amount charged today, and whether and at what price the Pass renews, before payment.
+Auto-renew
+Every Pass, monthly or yearly, is bought one of two ways. The main button on the Plans page subscribes with auto-renew on; Pay once (no auto-renew), under it, buys a single period (card or Alipay).
+Auto-renew on (default)
+Pay once
+Payment
+A card subscription, charged every month or year until you cancel. Card only
+One payment for one period: a month, or a year if you chose yearly. Card or Alipay
+Renews?
+Yes, at the renewal price shown under the button
+No. Nothing is charged again
+Stopping it
+Cancel anytime in Dashboard → Billing; the Pass stays active until the end of the period you paid for
+Nothing to cancel. The Pass ends on the date shown in Dashboard → Billing and the account moves to the free tier
+Keeping it
+It continues on its own
+Buy it again after it ends. We email you three days before
+A Pass that does not renew cannot be switched to auto-renew while it runs: buy it again with auto-renew once it ends, or move to a bigger Pass now (the unused value of the current one is credited).
+Black Friday 2026 (November 22–27, Pacific). The Black Friday Agent Pass is monthly with auto-renew on; Pay once does not include it. You pay $0.99 for the first month and get 11 more months free (12 months in total), then it renews at $1.99/month until you cancel. It is for new accounts registered during the offer window only, one per person and card; a card that has paid on Token Harbor before does not get the free months. Full rules are under Offer terms on the Plans page.
+What the subsidy means
+The subsidy is included usage value, not wallet credit.
+The allowance is consumed automatically when you use an eligible paid model.
+It cannot be withdrawn, transferred, or used as wallet credit.
+The same allowance is shared across all models covered by the Pass; models do not receive separate balances.
+Usage value is measured using the published per-token price that applies to Pass usage. A discount marked as wallet-only lowers what the wallet pays, not what the Pass draws. More expensive models consume the allowance faster than lower-cost models, so the ceiling is in dollars rather than in requests.
+Model Boost
+Selected models receive a Model Boost. A boosted model is billed against the same Pass allowance at a reduced rate, which lets that allowance go further on it.
+For example, an Agent Pass has one shared allowance of $10. Spent entirely on a model with a 2× Boost, it covers up to $20 of that model's standard usage value. The Boost does not create a second balance and does not add cash to the wallet.
+Model Boost applies only to Pass usage. It does not lower wallet charges, and it does not make the free allowance go further.
+A Boost leaves the model's listed price unchanged and reduces how much the Pass draws. When the Plans page marks a discount as already included, the Pass uses that listed price once. The With Model Boost figure above applies to boosted models only.
+For DeepSeek V4.1 Flash 1017, the listed discount applies only to wallet payments. Agent, Office and Frontier Passes use the standard rate for input, output and cached input. Off-peak rates still apply.
+A higher Pass keeps every Boost the Passes below it carry and may add more, so moving up never makes a model you already use worse value.
+Which models are boosted, and by how much, is marked on the Plans page beside each Pass. Model eligibility and Boost rates may change as the catalog is updated.
+Off-peak pricing
+Some models cost less at certain hours. The off-peak price applies however you pay: from your wallet, from your Pass allowance, or from the free allowance on a :free model. There is nothing to turn on. The time your request is made decides the price.
+Model
+Off-peak hours
+Off-peak price
+DeepSeek V4.1 Flash (deepseek-v4.1-flash)
+outside Mon–Fri 01:00–04:00 and 06:00–10:00 UTC
+Half price for input and output. Cached input costs the same all day
+DeepSeek V4.1 Flash 1214 (deepseek-v4.1-flash-1214)
+14:00–00:00 UTC
+Half price for input, output and cached input
+DeepSeek V4.1 Flash 1017 (deepseek-v4.1-flash-1017)
+14:00–00:00 UTC
+Half price for input, output and cached input
+DeepSeek V4 Pro (deepseek-v4-pro)
+14:00–00:00 UTC
+Half price for input, output and cached input
+DeepSeek V4 Flash (deepseek-v4-flash)
+14:00–00:00 UTC
+Half price for input, output and cached input
+Weekends are off-peak all day for DeepSeek V4.1 Flash. The other models keep the same hours every day. Models not in this table, including the Fast and Ultrafast versions, have no off-peak price. Current prices are on each model's page under Models.
+What off-peak means for each way to pay:
+Wallet: you are charged the off-peak price.
+Pass: the request uses less of your Pass allowance, because usage is measured at the off-peak price.
+Free allowance: the request uses less of your free allowance, for the same reason. This applies to the models above that are available with a :free ID. Free models never charge your balance.
+Cached input on the free allowance. For DeepSeek V4.1 Flash, the free allowance counts cached input at its own fixed rate. That rate is the same all day and is higher than the cache-hit price paid usage gets. On accounts created before August 16, 2026, cached input does not count toward the free allowance.
+Models included with each Pass
+Which models a Pass's allowance pays for is decided by price, plus a short list of models included by name — the same rule the billing applies to every call. Each paid Pass includes everything in the tiers below it.
+The Plans page lists every model each Pass reaches today, worked out from this rule against the live catalogue. The summary below is the rule itself, so it does not go out of date when a model is added or replaced.
+Free
+The models on free routes: their ids end in :free, they draw on the free allowance, and they never charge your balance. The current set is under Free on the Models page.
+One OpenAI-compatible API
+Agent Pass
+Everything in Free, plus:
+Every model priced at or under $0.20 per 1M input tokens and $1 per 1M output tokens
+Also, by name, even when priced above that: gpt-5.6-luna and mimo-v2.5-pro
+Office Pass
+Everything in Agent Pass, plus:
+Every model priced at or under $1 per 1M input tokens and $4 per 1M output tokens
+Also, by name, even when priced above that: muse-spark-1-3, claude-sonnet-5.5, claude-sonnet-5, gpt-5.6-terra, deepseek-v4-pro, qwen3.8-max, glm-5.4, glm-5.3, grok-4.7 and grok-4.6
+Frontier Pass
+Everything in Office Pass, plus every other model with a per-token price.
+A model's previous generation is covered by whichever Pass covers its current one. Some models are served by more than one route at different prices; the Plans page ticks a model only when every route that serves it is covered, so a tick there holds whichever route answers your call. Model eligibility may change as the catalog is updated.
+How included usage refreshes
+Each Pass allowance covers a four-week cycle and is divided into four 7-day windows:
+Each 7-day window contains one quarter of the four-week allowance.
+Unused usage does not carry into the next 7-day window.
+Buying a Pass, or upgrading to a bigger one, starts a new 7-day window at that moment, with a full window of the Pass you now hold. See Upgrade to a bigger Pass.
+For a Pass that renews by card, each paid renewal also starts a new 7-day window at that moment.
+Pass usage is not added to the Token Harbor wallet balance.
+Current usage and remaining allowance are shown in the dashboard, and can be read with an API key: see Check your allowance.
+Free access remains available
+Your existing free-model allowance remains active alongside your paid Pass. A Pass does not replace or increase the free allowance; the two are separate, but they share one usage window.
+Buying a Pass, or upgrading to a bigger one, restarts that window at that moment, and the free allowance restarts with it: it is available again in full, including any part you had already used. A Pass that renews by card also restarts the window each time a renewal is paid, and the free allowance restarts with it. Buying more time on a one-time Pass you already hold does not restart the window.
+Free models continue to use their :free model IDs. Pass usage applies to eligible paid routes.
+Keep working after the allowance runs out
+After the included allowance is exhausted, you can continue through pay-as-you-go billing at your Pass's discounted rate — 5% off on Agent Pass, 10% off on Office Pass, 15% off on Frontier Pass.
+Pay-as-you-go usage is charged to your Token Harbor wallet balance. Add funds before using this option. Your available wallet balance and hard spending cap still apply.
+In Dashboard → Billing, use Keep working after my Pass allowance runs out to control what happens when the allowance is exhausted.
+When enabled
+Eligible calls continue while sufficient wallet balance is available.
+Additional usage is billed at the discounted pay-as-you-go rate for the active Pass.
+Charges are deducted from the Token Harbor wallet balance.
+The account's hard spending cap continues to apply.
+When disabled
+The Pass acts as a hard usage limit.
+Covered calls stop when the current allowance is exhausted.
+Usage resumes when the next allowance window begins, or after pay-as-you-go continuation is enabled and the wallet has sufficient funds.
+Upgrade to a bigger Pass
+You can move from Agent Pass to Office Pass, or to Frontier Pass, at any time from the Plans page. You do not have to wait for the current Pass, its period or its 7-day window to end.
+It takes effect immediately. As soon as the payment goes through, the bigger Pass is active and its models are available.
+Your usage window restarts. A new 7-day window starts at the moment of the upgrade, with a full window of the new Pass's allowance (one quarter of its four-week allowance). What was used or left in the old window does not carry over, so a window you had already used up before upgrading does not hold the new Pass back.
+The unused value of your current Pass is credited. Before you pay, checkout shows the new Pass's price, the credit for your current Pass, and the amount you pay now.
+How the credit works depends on how you bought the current Pass:
+Current Pass doesn't renew
+Current Pass renews by card
+What you pay now
+The new Pass's price, minus the unused value of the current Pass: the share of its period still to run, valued at what a first purchase of that Pass costs
+The difference between the two Passes for the rest of the current billing period
+How long the new Pass runs
+A full month (or a year, if you chose yearly) from the moment you upgrade
+Until your current renewal date, when it renews at the new Pass's price
+Renews?
+Yes, unless you choose Pay once when you upgrade
+Yes, as before
+For example, an Agent Pass with 12 of its 30 days still to run is credited 12/30 of its price against the Office Pass.
+Moving to a smaller Pass is not done from the Plans page, because buying it would end the bigger Pass early, days and all. Let the current Pass run to the end of the period you have already paid for; if it renews by card, cancel it first in the billing portal so no further charge is taken. Once it ends you can buy the smaller Pass. Your wallet balance, free allowance and API keys are unaffected either way.
+Manage or cancel your Pass
+Your active Pass appears next to your account name and in Dashboard → Billing, which says whether it renews.
+If it says Doesn't renew, you bought it once. Nothing will be charged again and there is nothing to cancel; it ends on the date shown.
+If it renews by card, select Open billing portal to manage it through Stripe. You can:
+View the current plan, price, renewal date, and cancellation date.
+Update or add a payment method.
+View payment history and invoices.
+Cancel the Pass.
+When canceled, the Pass remains active until the end of the paid billing period shown in the billing portal.
+Pass payments and wallet balance
+Pass payments and wallet funds are separate:
+The Pass payment pays for the Pass and its included subsidized usage.
+Wallet balance pays for usage beyond the included allowance when pay-as-you-go continuation is enabled.
+Model Boost changes how quickly eligible models consume the Pass allowance; it does not change the wallet balance.
+Auto-reload and the hard spending cap are managed separately in Dashboard → Billing.
+Data and privacy
+Pass traffic uses Token Harbor's paid per-token routes. Token Harbor does not use paid-route prompts or responses to train models, and does not store them, apart from a cache of up to five minutes and short excerpts kept when an automated safety check flags a request. The providers that serve your request process them under their own terms.
+Free-model traffic is separate. Free routes follow the free-model setting selected in the dashboard. Buying a Pass does not automatically change that setting or count as consent for free-route data sharing.
+What changed on November 10, 2026
+Last updated November 10, 2026.
+Paid routes: we removed the statement that paid routes are never used for training. Token Harbor does not use them to train models; the providers that serve your request process them under their own terms.
+What changed on October 29, 2026
+Paid routes: the statement now says they are not stored, apart from a cache of up to five minutes and short excerpts kept when an automated safety check flags a request.
+Free routes: buying a Pass still does not count as consent for free-route data sharing.
+Next →
+Credits & top-ups
+On this page
+Choose a Pass
+Auto-renew
+What the subsidy means
+Model Boost
+Off-peak pricing
+Models included with each Pass
+Free
+Agent Pass
+Office Pass
+Frontier Pass
+How included usage refreshes
+Free access remains available
+Keep working after the allowance runs out
+When enabled
+When disabled
+Upgrade to a bigger Pass
+Manage or cancel your Pass
+Pass payments and wallet balance
+Data and privacy
+What changed on November 10, 2026
+What changed on October 29, 2026

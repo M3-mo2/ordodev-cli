@@ -1,0 +1,6 @@
+requested_url: https://targon.com/pricing
+final_url: https://targon.com/sign-in?redirect=%2Fpricing
+http_status: 200
+content_type: text/html; charset=utf-8
+size_bytes: 18939
+fetched_at_utc: 2026-12-25T22:21:22Z

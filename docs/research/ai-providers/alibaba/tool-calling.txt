@@ -1,0 +1,3665 @@
+How to implement tool calling with Function Calling - Alibaba Cloud Model Studio - Alibaba Cloud Documentation Center
+Document Center
+All Products
+Search
+Document Center
+Alibaba Cloud Model Studio
+Models
+Model calls
+Text
+Tool calling
+Function Calling
+all-products-head 
+This Product
+This Product
+All Products
+Alibaba Cloud Model Studio:Function Calling
+Document Center
+Alibaba Cloud Model Studio:Function Calling
+Last Updated:Dec 15, 2026
+Large models cannot access real-time data or external systems. Function Calling allows models to call external tools (APIs, databases, custom functions, etc.) to obtain information or perform actions, breaking through the limitations of the model's own capabilities.
+How it works 
+Function Calling works through multi-step interactions between your application and the model:
+Initiate the first model call
+The application sends the user's question and the list of available tools to the model.
+Receive the model's tool call instruction (tool name and parameters)
+If the model determines that an external tool needs to be called, it returns a JSON-formatted instruction specifying the function name and parameters.
+If the model determines that no tool call is needed, it returns a natural language response.
+Run the tool on the application side
+The application executes the specified tool and obtains the output result.
+Initiate the second model call
+Add the tool output to the messages array (messages) and call the model again.
+Receive the final response from the model
+The model synthesizes the tool output and the user's question to generate a natural language response.
+Workflow diagram:
+[img:image] 
+Supported models 
+Qwen
+Text generation models
+Qwen Max: Qwen4-Max series, Qwen3.8-Max series, Qwen3.7-Max series, Qwen3.6-Max series, Qwen3-Max series, Qwen-Max series
+Qwen Plus: Qwen3.7-Plus series, Qwen3.6-Plus series, Qwen3.5-Plus series, Qwen-Plus series
+Qwen Flash: Qwen3.8-Flash series, Qwen3.7-Flash series, Qwen3.6-Flash series, Qwen3.5-Flash series, Qwen-Flash series
+Qwen Coder: Qwen3-Coder series, Qwen2.5-Coder series, Qwen-Coder series
+Qwen Turbo: Qwen-Turbo series
+Qwen3.6 open-source series
+Qwen3.5 open-source series
+Qwen3 open-source series
+Qwen2.5 open-source series
+Qwen3.8 open-source series
+Multimodal models
+Qwen VL: Qwen3-VL-Plus series, Qwen3-VL-Flash series
+Qwen Omni: Qwen3.8-Omni-Flash, Qwen3.5-Omni-Plus series, Qwen3.5-Omni-Flash series, Qwen3-Omni-Flash series
+Qwen Omni-Realtime: Qwen3.8-Omni-Flash-Realtime, Qwen3.5-Omni-Plus-Realtime series, Qwen3.5-Omni-Flash-Realtime series
+qwen4-35b-a3b
+Qwen3-VL open-source series
+Voice conversation models
+Qwen-Audio-Realtime: Qwen-Audio-3.1-Realtime-Plus, Qwen-Audio-3.1-Realtime-Flash, Qwen-Audio-3.0-Realtime-Plus series, Qwen-Audio-3.0-Realtime-Flash series
+Qwen-Audio-Live: Declare functions in the Realtime API session and return their results.
+DeepSeek
+deepseek-v4-pro
+deepseek-v4.1-flash-1017
+deepseek-v4.1-flash-1214
+GLM
+ImportantWhen calling Function Calling on GLM series models, you must pass extra_body={"tool_stream": True} in the request; otherwise the model will not return tool_calls and tool calling will not take effect. For glm-5.3, tool_stream defaults to true, so you do not need to pass it explicitly.
+glm-5.3
+glm-5.2
+glm-5.1
+glm-5
+Kimi
+kimi-k3.1-pro
+kimi-k3
+kimi-k2.7-code
+kimi-k2.6
+kimi-k2.5
+MiniMax
+MiniMax-M2.5
+QuickStart 
+You must have already obtained and configured an API Key and configured the API Key in environment variables. If you call via the OpenAI SDK or DashScope SDK, you also need to install the SDK.
+The following example demonstrates the complete Function Calling workflow for a weather query scenario.
+OpenAI compatible
+python
+from openai import OpenAI
+from datetime import datetime
+import json
+import os
+import random
+client = OpenAI(
+ # API keys differ by region. Get an API key: https://www.alibabacloud.com/help/model-studio/get-api-key
+ # If the environment variable is unset, replace the next line with your Model Studio API key: api_key="sk-xxx",
+ api_key=os.getenv("DASHSCOPE_API_KEY"),
+ # Singapore region. Replace {WorkspaceId} with your actual Workspace ID. URLs vary by region.
+ base_url="https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1",
+)
+# Simulate a user question
+USER_QUESTION = "What's the weather like in Singapore?"
+# Define the tool list
+tools = [
+ {
+ "type": "function",
+ "function": {
+ "name": "get_current_weather",
+ "description": "Useful when you want to query the weather of a specified city.",
+ "parameters": {
+ "type": "object",
+ "properties": {
+ "location": {
+ "type": "string",
+ "description": "City or county-level district, such as Singapore or New York.",
+ }
+ },
+ "required": ["location"],
+ },
+ },
+ },
+]
+# Simulate a weather query tool
+def get_current_weather(arguments):
+ weather_conditions = ["Sunny", "Cloudy", "Rainy"]
+ random_weather = random.choice(weather_conditions)
+ location = arguments["location"]
+ return f"It's {random_weather} in {location} today."
+# Encapsulate the model response function
+def get_response(messages):
+ completion = client.chat.completions.create(
+ model="qwen4-max",
+ extra_body={"enable_thinking": False},
+ messages=messages,
+ tools=tools,
+ )
+ return completion
+messages = [{"role": "user", "content": USER_QUESTION}]
+response = get_response(messages)
+assistant_output = response.choices[0].message
+if assistant_output.content is None:
+ assistant_output.content = ""
+messages.append(assistant_output)
+# If no tool call is needed, print the content directly
+if assistant_output.tool_calls is None:
+ print(f"No need to call the weather tool, replying directly: {assistant_output.content}")
+else:
+ # Enter the tool calling loop
+ while assistant_output.tool_calls is not None:
+ # Process all tool calls in this turn to avoid omitting results from calls after the first
+ for tool_call in assistant_output.tool_calls:
+ tool_call_id = tool_call.id
+ func_name = tool_call.function.name
+ arguments = json.loads(tool_call.function.arguments)
+ print(f"Calling tool [{func_name}], arguments: {arguments}")
+ # Run the tool
+ tool_result = get_current_weather(arguments)
+ # Construct the tool return message
+ tool_message = {
+ "role": "tool",
+ "tool_call_id": tool_call_id,
+ "content": tool_result, # Keep the original tool output
+ }
+ print(f"Tool returned: {tool_message['content']}")
+ messages.append(tool_message)
+ # Call the model again to get a summarized natural language response
+ response = get_response(messages)
+ assistant_output = response.choices[0].message
+ if assistant_output.content is None:
+ assistant_output.content = ""
+ messages.append(assistant_output)
+ print(f"Assistant's final reply: {assistant_output.content}")
+javascript
+import OpenAI from 'openai';
+// Initialize the client
+const openai = new OpenAI({
+ apiKey: process.env.DASHSCOPE_API_KEY,
+ // Singapore region. Replace {WorkspaceId} with your actual Workspace ID. URLs vary by region.
+ baseURL: "https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1",
+});
+// Define the tool list
+const tools = [
+ {
+ type: "function",
+ function: {
+ name: "get_current_weather",
+ description: "Useful when you want to query the weather of a specified city.",
+ parameters: {
+ type: "object",
+ properties: {
+ location: {
+ type: "string",
+ description: "City or county-level district, such as Singapore or New York.",
+ },
+ },
+ required: ["location"],
+ },
+ },
+ },
+];
+// Simulate a weather query tool
+const getCurrentWeather = (args) => {
+ const weatherConditions = ["Sunny", "Cloudy", "Rainy"];
+ const randomWeather = weatherConditions[Math.floor(Math.random() * weatherConditions.length)];
+ const location = args.location;
+ return `It's ${randomWeather} in ${location} today.`;
+};
+// Encapsulate the model response function
+const getResponse = async (messages) => {
+ const response = await openai.chat.completions.create({
+ model: "qwen4-max",
+ enable_thinking: false,
+ messages: messages,
+ tools: tools,
+ });
+ return response;
+};
+const main = async () => {
+ const input = "What's the weather like in Singapore?";
+ let messages = [
+ {
+ role: "user",
+ content: input,
+ }
+ ];
+ let response = await getResponse(messages);
+ let assistantOutput = response.choices[0].message;
+ // Make sure content is not null
+ if (!assistantOutput.content) assistantOutput.content = "";
+ messages.push(assistantOutput);
+ // Determine if a tool call is needed
+ if (!assistantOutput.tool_calls) {
+ console.log(`No need to call the weather tool, replying directly: ${assistantOutput.content}`);
+ } else {
+ // Enter the tool calling loop
+ while (assistantOutput.tool_calls) {
+ // Process all tool calls in this turn to avoid omitting results from calls after the first
+ for (const toolCall of assistantOutput.tool_calls) {
+ const toolCallId = toolCall.id;
+ const funcName = toolCall.function.name;
+ const funcArgs = JSON.parse(toolCall.function.arguments);
+ console.log(`Calling tool [${funcName}], arguments:`, funcArgs);
+ // Run the tool
+ const toolResult = getCurrentWeather(funcArgs);
+ // Construct the tool return message
+ const toolMessage = {
+ role: "tool",
+ tool_call_id: toolCallId,
+ content: toolResult,
+ };
+ console.log(`Tool returned: ${toolMessage.content}`);
+ messages.push(toolMessage);
+ }
+ // Call the model again to get a natural language summary
+ response = await getResponse(messages);
+ assistantOutput = response.choices[0].message;
+ if (!assistantOutput.content) assistantOutput.content = "";
+ messages.push(assistantOutput);
+ }
+ console.log(`Assistant's final reply: ${assistantOutput.content}`);
+ }
+};
+// Start the program
+main().catch(console.error);
+DashScope
+python
+import os
+import json
+import random
+import dashscope
+# The following configuration is for the Singapore region. Replace {WorkspaceId} with your actual workspace ID. The region value varies by region.
+client = dashscope.Client(
+ # If you have not set an environment variable, replace the following line with your Model Studio API key: api_key="sk-xxx"
+ # API keys are region-specific. To get an API key, see https://www.alibabacloud.com/help/model-studio/get-api-key
+ api_key=os.getenv("DASHSCOPE_API_KEY"),
+ workspace="{WorkspaceId}",
+ region="ap-southeast-1",
+)
+# 1. Define the tool list
+tools = [
+ {
+ "type": "function",
+ "function": {
+ "name": "get_current_weather",
+ "description": "Useful when you want to query the weather of a specified city.",
+ "parameters": {
+ "type": "object",
+ "properties": {
+ "location": {
+ "type": "string",
+ "description": "City or county-level district, such as Singapore or New York.",
+ }
+ },
+ "required": ["location"],
+ },
+ },
+ }
+]
+# 2. Simulate the weather query tool
+def get_current_weather(arguments):
+ weather_conditions = ["Sunny", "Cloudy", "Rainy"]
+ random_weather = random.choice(weather_conditions)
+ location = arguments["location"]
+ return f"It's {random_weather} in {location} today."
+# 3. Wrap the model response function
+def get_response(messages):
+ response = client.multimodal.chat.create(
+ # This example uses the multimodal model qwen4-max. To call text-only models such as qwen-plus, use the text model API; see https://www.alibabacloud.com/help/model-studio/qwen-api-via-dashscope
+ model="qwen4-max",
+ enable_thinking=False,
+ messages=messages,
+ tools=tools,
+ )
+ return response
+# 4. Initialize the conversation history
+messages = [
+ {
+ "role": "user",
+ "content": [{"text": "What's the weather like in Singapore?"}]
+ }
+]
+# 5. First model call
+response = get_response(messages)
+assistant_output = response.choices[0].message
+messages.append(assistant_output.model_dump(exclude_none=True))
+# 6. Determine whether a tool call is needed
+if assistant_output.tool_calls is None:
+ print(f"No tool call needed, replying directly: {assistant_output.content}")
+else:
+ # 7. Enter the tool call loop
+ # Loop condition: as long as the latest model response contains tool call requests
+ while assistant_output.tool_calls:
+ tool_call = assistant_output.tool_calls[0]
+ # Parse the tool call information
+ func_name = tool_call.function.name
+ arguments = json.loads(tool_call.function.arguments)
+ tool_call_id = tool_call.id # Get tool_call_id
+ print(f"Calling tool [{func_name}], arguments: {arguments}")
+ # Execute the corresponding tool function
+ tool_result = get_current_weather(arguments)
+ # Build the tool response message
+ tool_message = {
+ "role": "tool",
+ "content": tool_result,
+ "tool_call_id": tool_call_id
+ }
+ print(f"Tool returned: {tool_message['content']}")
+ messages.append(tool_message)
+ # Call the model again so that it responds based on the tool result
+ response = get_response(messages)
+ assistant_output = response.choices[0].message
+ messages.append(assistant_output.model_dump(exclude_none=True))
+ # 8. Output the final natural language response
+ content = assistant_output.content
+ if isinstance(content, list) and content:
+ content = content[0].get("text", "") if isinstance(content[0], dict) else str(content[0])
+ print(f"Assistant's final reply: {content}")
+java
+import com.alibaba.dashscope.aigc.multimodalconversation.MultiModalConversation;
+import com.alibaba.dashscope.aigc.multimodalconversation.MultiModalConversationParam;
+import com.alibaba.dashscope.aigc.multimodalconversation.MultiModalConversationResult;
+import com.alibaba.dashscope.common.MultiModalMessage;
+import com.alibaba.dashscope.common.Role;
+import com.alibaba.dashscope.protocol.Protocol;
+import com.alibaba.dashscope.exception.UploadFileException;
+import com.alibaba.dashscope.exception.NoApiKeyException;
+import com.alibaba.dashscope.tools.FunctionDefinition;
+import com.alibaba.dashscope.tools.ToolCallBase;
+import com.alibaba.dashscope.tools.ToolCallFunction;
+import com.alibaba.dashscope.tools.ToolFunction;
+import com.alibaba.dashscope.utils.JsonUtils;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+public class Main {
+ /**
+ * Extracts plain text from the content of a MultiModalMessage.
+ * The content format is List<Map<String, String>>, for example: [{text=The weather is sunny}]
+ */
+ @SuppressWarnings("unchecked")
+ public static String getTextContent(Object content) {
+ if (content instanceof List) {
+ for (Object item : (List<?>) content) {
+ if (item instanceof Map) {
+ Object text = ((Map<String, Object>) item).get("text");
+ if (text != null) return text.toString();
+ }
+ }
+ }
+ return content != null ? content.toString() : "";
+ }
+ /**
+ * Defines the local implementation of the tool.
+ * @param arguments A JSON string from the model containing the required parameters for the tool.
+ * @return A string with the result of the tool's execution.
+ */
+ public static String getCurrentWeather(String arguments) {
+ try {
+ // The parameters provided by the model are in JSON format and need to be parsed manually.
+ ObjectMapper objectMapper = new ObjectMapper();
+ JsonNode argsNode = objectMapper.readTree(arguments);
+ String location = argsNode.get("location").asText();
+ // Simulates a real API call or business logic with a random result.
+ List<String> weatherConditions = Arrays.asList("Sunny", "Cloudy", "Rainy");
+ String randomWeather = weatherConditions.get(new Random().nextInt(weatherConditions.size()));
+ return "It's " + randomWeather + " in " + location + " today.";
+ } catch (Exception e) {
+ // Exception handling to ensure program robustness.
+ return "Unable to parse the location parameter.";
+ }
+ }
+ public static void main(String[] args) {
+ try {
+ // Describe (register) our tools to the model.
+ String weatherParamsSchema =
+ "{\"type\":\"object\",\"properties\":{\"location\":{\"type\":\"string\",\"description\":\"City or county-level district, such as Singapore or New York.\"}},\"required\":[\"location\"]}";
+ FunctionDefinition weatherFunction = FunctionDefinition.builder()
+ .name("get_current_weather") // The unique name of the tool, which must correspond to the local implementation.
+ .description("Useful when you want to query the weather of a specified city.") // A clear description helps the model better decide when to use the tool.
+ .parameters(JsonUtils.parseString(weatherParamsSchema).getAsJsonObject())
+ .build();
+ // The following URL is for the Singapore region. Replace {WorkspaceId} with your actual workspace ID. URLs differ by region.
+ MultiModalConversation conv = new MultiModalConversation(Protocol.HTTP.getValue(), "https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/api/v1");
+ String userInput = "What's the weather like in Singapore?";
+ List<MultiModalMessage> messages = new ArrayList<>();
+ messages.add(MultiModalMessage.builder().role(Role.USER.getValue())
+ .content(Arrays.asList(Collections.singletonMap("text", userInput))).build());
+ // First call to the model. Send the user's request and the defined tool list to the model.
+ MultiModalConversationParam param = MultiModalConversationParam.builder()
+ .model("qwen4-max") //This example uses the multimodal model qwen4-max. To call a text-only model such as qwen-plus, use the text-only model API. For more information, see https://www.alibabacloud.com/help/model-studio/qwen-api-via-dashscope
+ .enableThinking(false)
+ .apiKey(System.getenv("DASHSCOPE_API_KEY")) // Get the API key from the environment variable. API keys differ by region. Get an API key: https://www.alibabacloud.com/help/model-studio/get-api-key
+ .messages(messages) // Pass the current conversation history.
+ .tools(Arrays.asList(ToolFunction.builder().function(weatherFunction).build())) // Pass the list of available tools.
+ .build();
+ MultiModalConversationResult result = conv.call(param);
+ MultiModalMessage assistantOutput = result.getOutput().getChoices().get(0).getMessage();
+ messages.add(assistantOutput); // Add the model's first response to the conversation history.
+ // Check the model's response to determine if it requests a tool call.
+ if (assistantOutput.getToolCalls() == null || assistantOutput.getToolCalls().isEmpty()) {
+ // Case A: The model does not call a tool and provides a direct answer.
+ System.out.println("No need to call the weather tool, replying directly: " + getTextContent(assistantOutput.getContent()));
+ } else {
+ // Case B: The model decides to call a tool.
+ // Use a while loop to handle scenarios where the model calls tools multiple times in a row.
+ while (assistantOutput.getToolCalls() != null && !assistantOutput.getToolCalls().isEmpty()) {
+ ToolCallBase toolCall = assistantOutput.getToolCalls().get(0);
+ // Parse the specific information of the tool call (function name, parameters) from the model's response.
+ ToolCallFunction functionCall = (ToolCallFunction) toolCall;
+ String funcName = functionCall.getFunction().getName();
+ String arguments = functionCall.getFunction().getArguments();
+ System.out.println("Calling tool [" + funcName + "], arguments: " + arguments);
+ // Run the corresponding Java method locally based on the tool name.
+ String toolResult = getCurrentWeather(arguments);
+ // Construct a message with the role "tool" that contains the tool's execution result.
+ MultiModalMessage toolMessage = MultiModalMessage.builder()
+ .role("tool")
+ .toolCallId(toolCall.getId())
+ .content(Arrays.asList(Collections.singletonMap("text", toolResult)))
+ .build();
+ System.out.println("Tool returned: " + toolResult);
+ messages.add(toolMessage); // Add the tool's return result to the conversation history.
+ // Call the model again.
+ param.setMessages((List) messages);
+ result = conv.call(param);
+ assistantOutput = result.getOutput().getChoices().get(0).getMessage();
+ messages.add(assistantOutput);
+ }
+ // Print the final response generated by the model after summarization.
+ System.out.println("Assistant's final reply: " + getTextContent(assistantOutput.getContent()));
+ }
+ } catch (NoApiKeyException | UploadFileException e) {
+ System.err.println("Error: " + e.getMessage());
+ } catch (Exception e) {
+ e.printStackTrace();
+ }
+ }
+}
+After running, you get the following output:
+Calling tool [get_current_weather], arguments: {'location': 'Singapore'}
+Tool returned: It's cloudy in Singapore today.
+Assistant's final reply: It's cloudy in Singapore today.
+How to use 
+Function Calling supports two ways to pass in tool information:
+Method 1: Pass in via the tools parameter (recommended)
+See How to use and follow the steps: define tools, create the messages array, initiate Function Calling, run tool functions, and have the model summarize the tool function output.
+Method 2: Pass in via a System Message
+Passing tools in through the tools parameter works best; the server automatically adapts the optimal prompt template. If you use a Qwen model and do not expect to use the tools parameter, see Passing tool information via a System Message.
+The following uses the OpenAI-compatible API as an example to introduce the detailed usage of Function Calling step by step through the tools parameter.
+Assume that the business scenario receives two types of questions: weather queries and time queries.
+1. Define tools 
+Tools connect large models with external services, so you need to define the tools first.
+1.1. Create tool functions 
+Create two tool functions: a weather query tool and a time query tool.
+Weather query tool
+It accepts an arguments parameter, where arguments is in the format {"location": "Location to query"}. The output of the tool is a string in the format: "{Location} today is {weather}".
+For demonstration purposes, the weather query tool defined here does not actually query the weather; it randomly selects from sunny, cloudy, or rainy. In actual business, you can replace it with tools such as the Amap Weather Query API.
+Time query tool
+The time query tool does not require input parameters. The output of the tool is a string in the format: "Current time: {queried time}.".
+If you use Node.js, run npm install date-fns to install date-fns, a package for obtaining the time:
+python
+## Step 1.1: Define tool functions
+# Add the import for the random module
+import random
+from datetime import datetime
+# Simulate a weather query tool. Example output: "The weather in Beijing today is rainy."
+def get_current_weather(arguments):
+ # Define a list of alternative weather conditions
+ weather_conditions = ["Sunny", "Cloudy", "Rainy"]
+ # Randomly select a weather condition
+ random_weather = random.choice(weather_conditions)
+ # Extract location information from JSON
+ location = arguments["location"]
+ # Return the formatted weather information
+ return f"It's {random_weather} in {location} today."
+# A tool to query the current time. Example output: "Current time: 2024-04-15 17:15:18."
+def get_current_time():
+ # Get the current date and time
+ current_datetime = datetime.now()
+ # Format the current date and time
+ formatted_time = current_datetime.strftime('%Y-%m-%d %H:%M:%S')
+ # Return the formatted current time
+ return f"Current time: {formatted_time}."
+# Test the tool functions and print the results. You can remove the following four lines of test code when running the subsequent steps.
+print("Test tool output:")
+print(get_current_weather({"location": "Shanghai"}))
+print(get_current_time())
+print("\n")
+javascript
+// Step 1.1: Define tool functions
+// Import the time query tool
+import { format } from 'date-fns';
+function getCurrentWeather(args) {
+ // Define a list of alternative weather conditions
+ const weatherConditions = ["Sunny", "Cloudy", "Rainy"];
+ // Randomly select a weather condition
+ const randomWeather = weatherConditions[Math.floor(Math.random() * weatherConditions.length)];
+ // Extract location information from JSON
+ const location = args.location;
+ // Return the formatted weather information
+ return `It's ${randomWeather} in ${location} today.`;
+}
+function getCurrentTime() {
+ // Get the current date and time
+ const currentDatetime = new Date();
+ // Format the current date and time
+ const formattedTime = format(currentDatetime, 'yyyy-MM-dd HH:mm:ss');
+ // Return the formatted current time
+ return `Current time: ${formattedTime}.`;
+}
+// Test the tool functions and print the results. You can remove the following four lines of test code when running the subsequent steps.
+console.log("Test tool output:")
+console.log(getCurrentWeather({location:"Shanghai"}));
+console.log(getCurrentTime());
+console.log("\n")
+After running the tool, you get the output:
+Test tool output:
+It's cloudy in Shanghai today.
+Current time: 2025-01-08 20:21:45.
+1.2 Create the tools array 
+Before selecting a tool, humans need to understand the tool's function, use cases, and input parameters. The same applies to large models—the model selects the appropriate tool based on this information. Provide tool information in the following JSON format.
+The type field is fixed to "function";
+The function field is of Object type;
+The name field is the custom name of the tool function; it is recommended to use the same name as the function, such as get_current_weather or get_current_time;
+The description field describes the function of the tool function; the large model refers to this field to decide whether to use the tool function.
+The parameters field describes the input parameters of the tool function and is of Object type; the large model refers to this field to extract input parameters. If the tool function does not require input parameters, you do not need to specify the parameters parameter.
+The type field is fixed to "object";
+The properties field describes the name, data type, and description of the input parameters; it is of Object type, where the Key is the name of an input parameter and the Value is the data type and description of the input parameter;
+The required field specifies which parameters are required and is of Array type.
+For the weather query tool, the tool description information is in the following format:
+{
+ "type": "function",
+ "function": {
+ "name": "get_current_weather",
+ "description": "Useful when you want to query the weather of a specified city.",
+ "parameters": {
+ "type": "object",
+ "properties": {
+ "location": {
+ "type": "string",
+ "description": "City or county-level district, such as Beijing, Hangzhou, or Yuhang District."
+ }
+ },
+ "required": ["location"]
+ }
+ }
+}
+Before initiating Function Calling, define a tool information array (tools) in the code, which contains the function name, description, and parameter definitions of each tool. This array is passed in as a parameter in subsequent requests.
+python
+# Paste the following code after the code in Step 1.1
+## Step 1.2: Create the tools array
+tools = [
+ {
+ "type": "function",
+ "function": {
+ "name": "get_current_time",
+ "description": "Useful when you want to know the current time.",
+ "parameters": {}
+ }
+ },
+ {
+ "type": "function",
+ "function": {
+ "name": "get_current_weather",
+ "description": "Useful when you want to query the weather of a specified city.",
+ "parameters": {
+ "type": "object",
+ "properties": {
+ "location": {
+ "type": "string",
+ "description": "City or county-level district, such as Beijing, Hangzhou, or Yuhang District.",
+ }
+ },
+ "required": ["location"]
+ }
+ }
+ }
+]
+tool_name = [tool["function"]["name"] for tool in tools]
+print(f"Created {len(tools)} tools: {tool_name}\n")
+javascript
+// Paste the following code after the code in Step 1.1
+// Step 1.2: Create the tools array
+const tools = [
+ {
+ type: "function",
+ function: {
+ name: "get_current_time",
+ description: "Useful when you want to know the current time.",
+ parameters: {}
+ }
+ },
+ {
+ type: "function",
+ function: {
+ name: "get_current_weather",
+ description: "Useful when you want to query the weather of a specified city.",
+ parameters: {
+ type: "object",
+ properties: {
+ location: {
+ type: "string",
+ description: "City or county-level district, such as Beijing, Hangzhou, or Yuhang District.",
+ }
+ },
+ required: ["location"]
+ }
+ }
+ }
+ ];
+const toolNames = tools.map(tool => tool.function.name);
+console.log(`Created ${tools.length} tools: ${toolNames.join(', ')}\n`);
+2. Create the messages array 
+Function Calling passes instructions and context to the large model through the messages array. Before initiating the call, the messages array must contain a System Message and a User Message.
+System Message 
+Although the tool functions and use cases have already been described when creating the tools array, further emphasizing in the System Message when to call tools usually improves the accuracy of tool calling. In this scenario, you can set the System Prompt to:
+You are a helpful assistant. If the user asks about the weather, call the 'get_current_weather' function;
+if the user asks about the time, call the 'get_current_time' function.
+Please answer the questions in a friendly tone.
+User Message 
+The User Message is used to pass in the user's question. Assume the user asks "What's the weather in Shanghai"; the messages array at this point is:
+python
+# Step 2: Create the messages array
+# Paste the following code after the code in Step 1.2
+# Example User Message for a text generation model
+messages = [
+ {
+ "role": "system",
+ "content": """You are a helpful assistant. If the user asks about the weather, call the 'get_current_weather' function;
+ if the user asks about the time, call the 'get_current_time' function.
+ Please answer the questions in a friendly tone.""",
+ },
+ {
+ "role": "user",
+ "content": "What's the weather in Shanghai"
+ }
+]
+# Example User Message for a multimodal model
+# messages=[
+# {
+# "role": "system",
+# "content": """You are a helpful assistant. If the user asks about the weather, call the 'get_current_weather' function;
+# if the user asks about the time, call the 'get_current_time' function.
+# Please answer the questions in a friendly tone.""",
+# },
+# {"role": "user",
+# "content": [{"type": "image_url","image_url": {"url": "https://img.alicdn.com/imgextra/i2/O1CN01FbTJon1ErXVGMRdsN_!!6000000000405-0-tps-1024-683.jpg"}},
+# {"type": "text", "text": "Query the current weather for the location in the image"}]},
+# ]
+print("Messages array created\n")
+javascript
+// Step 2: Create the messages array
+// Paste the following code after the code in Step 1.2
+const messages = [
+ {
+ role: "system",
+ content: "You are a helpful assistant. If the user asks about the weather, call the 'get_current_weather' function; if the user asks about the time, call the 'get_current_time' function. Please answer the questions in a friendly tone.",
+ },
+ {
+ role: "user",
+ content: "What's the weather in Shanghai"
+ }
+];
+// Example User Message for a multimodal model,
+// const messages: [{
+// role: "user",
+// content: [{type: "image_url", image_url: {"url": "https://help-static-aliyun-doc.aliyuncs.com/file-manage-files/zh-CN/20241022/emyrja/dog_and_girl.jpeg"}},
+// {type: "text", text: "What is depicted in the image?"}]
+// }];
+console.log("Messages array created\n");
+Since the available tools include weather query and time query, you can also ask questions about the current time.
+3. Initiate Function Calling 
+Pass the created tools and messages to the large model to initiate a Function Calling. The large model determines whether to call a tool. If a tool is called, it returns the function name and parameters of that tool.
+For supported models, see Supported models.
+python
+# Step 3: Make the function calling request
+# Paste the following code after the code in Step 2
+from openai import OpenAI
+import os
+client = OpenAI(
+ # API keys differ by region. Get an API key: https://www.alibabacloud.com/help/model-studio/get-api-key
+ # If the environment variable is unset, replace the next line with your Model Studio API key: api_key="sk-xxx",
+ api_key=os.getenv("DASHSCOPE_API_KEY"),
+ # Singapore region. Replace {WorkspaceId} with your actual Workspace ID. URLs vary by region.
+ base_url="https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1",
+)
+def function_calling():
+ completion = client.chat.completions.create(
+ # This example uses qwen4-max. You can change the model name as needed. For a list of models, see https://www.alibabacloud.com/help/model-studio/getting-started/models
+ model="qwen4-max",
+ extra_body={"enable_thinking": False},
+ messages=messages,
+ tools=tools
+ )
+ print("Returned object:")
+ print(completion.choices[0].message.model_dump_json())
+ print("\n")
+ return completion
+print("Initiating function calling...")
+completion = function_calling()
+javascript
+// Step 3: Make the function calling request
+// Paste the following code after the code in Step 2
+import OpenAI from "openai";
+const openai = new OpenAI(
+ {
+ // API keys differ by region. Get an API key: https://www.alibabacloud.com/help/model-studio/get-api-key
+ // If you have not configured the environment variable, replace the following line with your Model Studio API key: apiKey: "sk-xxx",
+ apiKey: process.env.DASHSCOPE_API_KEY,
+ // Singapore region. Replace {WorkspaceId} with your actual Workspace ID. URLs vary by region.
+ baseURL: "https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1"
+ }
+);
+async function functionCalling() {
+ const completion = await openai.chat.completions.create({
+ model: "qwen4-max", // This example uses qwen4-max. You can change the model name as needed. For a list of models, see https://www.alibabacloud.com/help/model-studio/getting-started/models
+ enable_thinking: false,
+ messages: messages,
+ tools: tools
+ });
+ console.log("Returned object:");
+ console.log(JSON.stringify(completion.choices[0].message));
+ console.log("\n");
+ return completion;
+}
+const completion = await functionCalling();
+Since the user's question is about the weather in Shanghai, the large model specifies the name of the tool function to use as: "get_current_weather", and the input parameter of the function as: "{\"location\": \"Shanghai\"}".
+{
+ "content": "",
+ "refusal": null,
+ "role": "assistant",
+ "audio": null,
+ "function_call": null,
+ "tool_calls": [
+ {
+ "id": "call_6596dafa2a6a46f7a217da",
+ "function": {
+ "arguments": "{\"location\": \"Shanghai\"}",
+ "name": "get_current_weather"
+ },
+ "type": "function",
+ "index": 0
+ }
+ ]
+}
+Note that if the large model determines that the question does not require a tool, it replies directly through the content parameter. When the input is "Hello", the tool_calls parameter is empty, and the returned object is in the format:
+{
+ "content": "Hello! How can I help you? I'm especially good at answering questions about weather or time.",
+ "refusal": null,
+ "role": "assistant",
+ "audio": null,
+ "function_call": null,
+ "tool_calls": null
+}
+If the tool_calls parameter is empty, you can have the program directly return content without running the following steps.
+If you want the model to be able to select a specified tool each time after initiating Function Calling, see Force tool calling .
+4. Run the tool function 
+Running the tool function turns the model's decision into an actual operation.
+The process of running the tool function is performed by your computing environment, not the model.
+The model only outputs a string format. Before running the tool function, you need to parse the tool function name and input parameters separately.
+Tool function
+Create a mapping from tool function name to tool function entity via function_mapper, which maps the returned tool function string to the actual tool function entity;
+Input parameters
+The input parameters returned by Function Calling are a JSON string. Use a tool to parse it into a JSON object and extract the input parameter information.
+After parsing, pass the parameters to the tool function and execute it to obtain the output result.
+python
+# Step 4: Run the tool function
+# Paste the following code after the code in Step 3
+import json
+print("Executing the tool function...")
+# Get the function name and input parameters from the returned result
+function_name = completion.choices[0].message.tool_calls[0].function.name
+arguments_string = completion.choices[0].message.tool_calls[0].function.arguments
+# Use the json module to parse the parameter string
+arguments = json.loads(arguments_string)
+# Create a function mapping table
+function_mapper = {
+ "get_current_weather": get_current_weather,
+ "get_current_time": get_current_time
+}
+# Get the function entity
+function = function_mapper[function_name]
+# If the input parameter is empty, call the function directly
+if arguments == {}:
+ function_output = function()
+# Otherwise, pass the parameters and then call the function
+else:
+ function_output = function(arguments)
+# Print the tool's output
+print(f"Tool function output: {function_output}\n")
+javascript
+// Step 4: Run the tool function
+// Paste the following code after the code in Step 3
+console.log("Executing the tool function...");
+const function_name = completion.choices[0].message.tool_calls[0].function.name;
+const arguments_string = completion.choices[0].message.tool_calls[0].function.arguments;
+// Use the JSON module to parse the parameter string
+const args = JSON.parse(arguments_string);
+// Create a function mapping table
+const functionMapper = {
+ "get_current_weather": getCurrentWeather,
+ "get_current_time": getCurrentTime
+};
+// Get the function entity
+const func = functionMapper[function_name];
+// If the input parameter is empty, call the function directly
+let functionOutput;
+if (Object.keys(args).length === 0) {
+ functionOutput = func();
+} else {
+ // Otherwise, pass the parameters and then call the function
+ functionOutput = func(args);
+}
+// Print the tool's output
+console.log(`Tool function output: ${functionOutput}\n`);
+After running, you get the following output:
+It's cloudy in Shanghai today.
+NoteIn actual business, many tools perform specific operations (such as email sending or file upload) rather than data queries and do not output strings. It is recommended to add status description information for such tools (such as "Email sent" or "Operation failed") to help the model understand the execution status.
+5. The model summarizes the tool function output 
+The output format of a tool function is relatively fixed, and directly returning it to the user may sound stiff. By submitting the tool output to the model context and calling the model again, you can generate a reply in natural language style.
+Add the Assistant Message
+After initiating Function Calling, use completion.choices[0].message to get the Assistant Message, and first add it to the messages array;
+Add the Tool Message
+Add the tool output to the messages array in the form of {"role": "tool", "content": "tool output","tool_call_id": completion.choices[0].message.tool_calls[0].id}.
+Note
+The output of a tool is usually a string. When the model needs to understand images produced by the tool, content can accept a content array, for example [{"type": "text", "text": "Image generated successfully."}, {"type": "image_url", "image_url": {"url": "https://example.com/image.png"}}], where url supports public-network URLs or Base64 Data URIs. When an image URL is passed as a string, it is treated as plain text and not parsed as an image.
+tool_call_id is a unique identifier generated by the system for each tool call request. The model may request calling multiple tools at once; when returning multiple tool results to the model, tool_call_id ensures that each tool's output can be matched to its calling intent.
+python
+# Step 5.1: Submit the tool output to the LLM
+# Paste the following code after the code in Step 4
+messages.append(completion.choices[0].message)
+print("Assistant message added")
+messages.append({"role": "tool", "content": function_output, "tool_call_id": completion.choices[0].message.tool_calls[0].id})
+print("Tool message added\n")
+javascript
+// Step 5.1: Submit the tool output to the LLM
+// Paste the following code after the code in Step 4
+messages.push(completion.choices[0].message);
+console.log("Assistant message added")
+messages.push({
+ "role": "tool",
+ "content": functionOutput,
+ "tool_call_id": completion.choices[0].message.tool_calls[0].id
+});
+console.log("Tool message added\n");
+At this point, the messages array is:
+[
+ System Message -- the strategy that guides the model to call tools
+ User Message -- the user's question
+ Assistant Message -- the tool call information returned by the model
+ Tool Message -- the tool output information (if the parallel tool calling described below is used, there may be multiple Tool Messages)
+]
+After updating the messages array, run the following code.
+python
+# Step 5.2: Have the LLM summarize the tool output
+# Paste the following code after the code in Step 5.1
+print("Summarizing tool output...")
+completion = function_calling()
+javascript
+// Step 5.2: Have the LLM summarize the tool output
+// Paste the following code after the code in Step 5.1
+console.log("Summarizing tool output...");
+const completion_1 = await functionCalling();
+You can get the reply content from content: "The weather in Shanghai is cloudy today. If you have other questions, feel free to keep asking."
+{
+ "content": "It's cloudy in Shanghai today. If you have any other questions, feel free to ask.",
+ "refusal": null,
+ "role": "assistant",
+ "audio": null,
+ "function_call": null,
+ "tool_calls": null
+}
+At this point, you have completed a complete Function Calling process.
+Advanced usage 
+Specify the tool calling mode 
+Parallel tool calling 
+kimi-k3 does not support controlling the parallelism of tool calling through parallel_tool_calls: even when set to false, it may still return multiple tool_calls in one round. The caller needs to traverse and handle all the tool calls actually returned.
+A single-city weather query requires only one tool call. If a question requires multiple tool calls, such as "What is the weather in Beijing and Shanghai" or "Weather in Hangzhou, and what time is it now", since parallel_tool_calls defaults to true, after initiating Function Calling, the model can include multiple tool call messages in a single response. Taking the question "What is the weather in Beijing and Shanghai" as an example, the tool_calls array in the returned object contains the input parameter information for Beijing and Shanghai:
+{
+ "content": "",
+ "role": "assistant",
+ "tool_calls": [
+ {
+ "function": {
+ "name": "get_current_weather",
+ "arguments": "{\"location\": \"Beijing\"}"
+ },
+ "index": 0,
+ "id": "call_c2d8a3a24c4d4929b26ae2",
+ "type": "function"
+ },
+ {
+ "function": {
+ "name": "get_current_weather",
+ "arguments": "{\"location\": \"Shanghai\"}"
+ },
+ "index": 1,
+ "id": "call_dc7f2f678f1944da9194cd",
+ "type": "function"
+ }
+ ]
+}
+If you want the model to return only one tool call at a time, set the request parameter parallel_tool_calls to false when initiating Function Calling:
+python
+def function_calling():
+ completion = client.chat.completions.create(
+ model="qwen4-max", # This example uses qwen4-max. You can change the model name as needed.
+ extra_body={"enable_thinking": False},
+ messages=messages,
+ tools=tools,
+ # When set to False, only one tool call is returned at a time
+ parallel_tool_calls=False
+ )
+ print("Returned object:")
+ print(completion.choices[0].message.model_dump_json())
+ print("\n")
+ return completion
+print("Initiating function calling...")
+completion = function_calling()
+javascript
+async function functionCalling() {
+ const completion = await openai.chat.completions.create({
+ model: "qwen4-max", // This example uses qwen4-max. You can change the model name as needed.
+ enable_thinking: false,
+ messages: messages,
+ tools: tools,
+ parallel_tool_calls: false
+ });
+ console.log("Returned object:");
+ console.log(JSON.stringify(completion.choices[0].message));
+ console.log("\n");
+ return completion;
+}
+const completion = await functionCalling();
+The returned result only contains the input parameter information of Beijing:
+{
+ "content": "",
+ "refusal": null,
+ "role": "assistant",
+ "audio": null,
+ "function_call": null,
+ "tool_calls": [
+ {
+ "id": "call_61a2bbd82a8042289f1ff2",
+ "function": {
+ "arguments": "{\"location\": \"Beijing\"}",
+ "name": "get_current_weather"
+ },
+ "type": "function",
+ "index": 0
+ }
+ ]
+}
+NoteParallel tool calling is suitable for cases where tasks have no dependencies on each other. If tasks are dependent (the input of tool A is related to the output of tool B), see QuickStart to implement serial tool calling (calling one tool at a time) with a while loop.
+Force tool calling 
+The content generated by LLMs is non-deterministic and may select the wrong tool. To force the use of or disable a specific tool for a certain type of question, modify the tool_choice parameter. The default value of the tool_choice parameter is "auto", which means the LLM autonomously decides how to perform tool calling.
+When the LLM summarizes tool function output, remove the tool_choice parameter; otherwise, the API will still return tool call information.
+Force the use of a specific tool
+If you want Function Calling to force the invocation of a specific tool for a certain type of question, set the tool_choice parameter to {"type": "function", "function": {"name": "the_function_to_call"}}. The LLM will not participate in tool selection and will only output parameter information.
+Assume the current scenario only involves weather query questions. You can modify the function_calling code as follows:
+def function_calling():
+ completion = client.chat.completions.create(
+ model="qwen4-max",
+ extra_body={"enable_thinking": False},
+ messages=messages,
+ tools=tools,
+ tool_choice={"type": "function", "function": {"name": "get_current_weather"}}
+ )
+ print(completion.model_dump_json())
+function_calling()
+async function functionCalling() {
+ const response = await openai.chat.completions.create({
+ model: "qwen4-max",
+ enable_thinking: false,
+ messages: messages,
+ tools: tools,
+ tool_choice: {"type": "function", "function": {"name": "get_current_weather"}}
+ });
+ console.log("Returned object:");
+ console.log(JSON.stringify(response.choices[0].message));
+ console.log("\n");
+ return response;
+}
+const response = await functionCalling();
+Regardless of the input question, the tool function in the returned object will always be get_current_weather.
+Before using this strategy, make sure the questions are relevant to the selected tool; otherwise, unexpected results may be returned.
+Force the use of at least one tool
+For some questions that require tools, the LLM may judge that no tool call is needed. To force Function Calling to always perform tool calling (the tool_calls parameter in the returned object is not empty), set the tool_choice parameter to "required", and Function Calling will always return tool and parameter information.
+Qwen series models do not currently support setting tool_choice to "required": in non-thinking mode, required cannot guarantee that a tool will be called, and in thinking mode, "required" is currently not supported.
+Assume the questions in the current scenario all require tool calls. You can modify the function_calling code as follows:
+python
+def function_calling():
+ completion = client.chat.completions.create(
+ model="kimi/kimi-k3",
+ messages=messages,
+ tools=tools,
+ tool_choice="required"
+ )
+ print(completion.model_dump_json())
+function_calling()
+javascript
+async function functionCalling() {
+ const completion = await openai.chat.completions.create({
+ model: "kimi/kimi-k3",
+ messages: messages,
+ tools: tools,
+ tool_choice: "required"
+ });
+ console.log("Returned object:");
+ console.log(JSON.stringify(completion.choices[0].message));
+ console.log("\n");
+ return completion;
+}
+const completion = await functionCalling();
+Regardless of the input question, the tool_calls parameter in the returned object will never be empty.
+Before using this strategy, make sure the questions are relevant to the tool; otherwise, unexpected results may be returned.
+Force no tool usage
+If you want Function Calling to never perform tool calls (the returned object contains the response content content while the tool_calls parameter is empty), set the tool_choice parameter to "none", or do not pass in the tools parameter. The tool_calls parameter returned by Function Calling will always be empty.
+Assume the questions in the current scenario do not require any tool calls. You can modify the function_calling code as follows:
+def function_calling():
+ completion = client.chat.completions.create(
+ model="qwen4-max",
+ extra_body={"enable_thinking": False},
+ messages=messages,
+ tools=tools,
+ tool_choice="none"
+ )
+ print(completion.model_dump_json())
+function_calling()
+async function functionCalling() {
+ const completion = await openai.chat.completions.create({
+ model: "qwen4-max",
+ enable_thinking: false,
+ messages: messages,
+ tools: tools,
+ tool_choice: "none"
+ });
+ console.log("Returned object:");
+ console.log(JSON.stringify(completion.choices[0].message));
+ console.log("\n");
+ return completion;
+}
+const completion = await functionCalling();
+Multi-turn conversations 
+A user may ask about the "weather in Beijing" in the first turn and "what about Shanghai?" in the second. If the model context lacks the information from the first turn, the model cannot determine which tool to call. In multi-turn scenarios, keep the messages array intact after each turn, add the User Message on that basis, and then initiate Function Calling and the subsequent steps. The messages structure is as follows:
+[
+ System Message -- the strategy that guides the model to call tools
+ User Message -- the user's question
+ Assistant Message -- the tool call information returned by the model
+ Tool Message -- the tool output information
+ Assistant Message -- the tool call information summarized by the model
+ User Message -- the user's second-round question
+]
+Streaming output 
+Streaming output lets you obtain tool function names and parameter information in real time, improving user experience. Specifically:
+Parameter information of tool calls: returned in chunks as a data stream.
+Tool function names: returned in the first data chunk of the streaming response.
+python
+from openai import OpenAI
+import os
+client = OpenAI(
+ api_key=os.getenv("DASHSCOPE_API_KEY"),
+ # Singapore region. Replace {WorkspaceId} with your actual Workspace ID. URLs vary by region.
+ base_url="https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1",
+)
+tools = [
+ {
+ "type": "function",
+ "function": {
+ "name": "get_current_weather",
+ "description": "Useful when you want to query the weather of a specified city.",
+ "parameters": {
+ "type": "object",
+ "properties": {
+ "location": {
+ "type": "string",
+ "description": "City or county-level district, such as Singapore, Hangzhou, or Yuhang District.",
+ }
+ },
+ "required": ["location"],
+ },
+ },
+ },
+]
+stream = client.chat.completions.create(
+ model="qwen4-max",
+ extra_body={"enable_thinking": False},
+ messages=[{"role": "user", "content": "What's the weather in Hangzhou?"}],
+ tools=tools,
+ stream=True
+)
+for chunk in stream:
+ delta = chunk.choices[0].delta
+ print(delta.tool_calls)
+javascript
+import { OpenAI } from "openai";
+const openai = new OpenAI(
+ {
+ // API keys differ by region. Get an API key: https://www.alibabacloud.com/help/model-studio/get-api-key
+ // If you have not configured the environment variable, replace the following line with your Model Studio API key: apiKey: "sk-xxx",
+ apiKey: process.env.DASHSCOPE_API_KEY,
+ // The following URL is for the Singapore region. Replace {WorkspaceId} with your actual workspace ID. URLs differ by region.
+ baseURL: "https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1"
+ }
+);
+const tools = [
+ {
+ "type": "function",
+ "function": {
+ "name": "getCurrentWeather",
+ "description": "Useful when you want to query the weather of a specified city.",
+ "parameters": {
+ "type": "object",
+ "properties": {
+ "location": {
+ "type": "string",
+ "description": "City or county-level district, such as Singapore, Hangzhou, or Yuhang District."
+ }
+ },
+ "required": ["location"]
+ }
+ }
+ }
+];
+const stream = await openai.chat.completions.create({
+ model: "qwen4-max",
+ enable_thinking: false,
+ messages: [{ role: "user", content: "What's the weather in Singapore" }],
+ tools: tools,
+ stream: true,
+});
+for await (const chunk of stream) {
+ const delta = chunk.choices[0].delta;
+ console.log(delta.tool_calls);
+}
+After running, you get the following output:
+[ChoiceDeltaToolCall(index=0, id='call_8f08d2b0fc0c4d8fab7123', function=ChoiceDeltaToolCallFunction(arguments='{"location":', name='get_current_weather'), type='function')]
+[ChoiceDeltaToolCall(index=0, id='', function=ChoiceDeltaToolCallFunction(arguments=' "Hangzhou"}', name=None), type='function')]
+None
+Run the following code to assemble the parameter information (arguments):
+python
+tool_calls = {}
+for response_chunk in stream:
+ delta_tool_calls = response_chunk.choices[0].delta.tool_calls
+ if delta_tool_calls:
+ for tool_call_chunk in delta_tool_calls:
+ call_index = tool_call_chunk.index
+ tool_call_chunk.function.arguments = tool_call_chunk.function.arguments or ""
+ if call_index not in tool_calls:
+ tool_calls[call_index] = tool_call_chunk
+ else:
+ tool_calls[call_index].function.arguments += tool_call_chunk.function.arguments
+print(tool_calls[0].model_dump_json())
+javascript
+const toolCalls = {};
+for await (const responseChunk of stream) {
+ const deltaToolCalls = responseChunk.choices[0]?.delta?.tool_calls;
+ if (deltaToolCalls) {
+ for (const toolCallChunk of deltaToolCalls) {
+ const index = toolCallChunk.index;
+ toolCallChunk.function.arguments = toolCallChunk.function.arguments || "";
+ if (!toolCalls[index]) {
+ toolCalls[index] = { ...toolCallChunk };
+ if (!toolCalls[index].function) {
+ toolCalls[index].function = { name: '', arguments: '' };
+ }
+ }
+ else if (toolCallChunk.function?.arguments) {
+ toolCalls[index].function.arguments += toolCallChunk.function.arguments;
+ }
+ }
+ }
+}
+console.log(JSON.stringify(toolCalls[0]));
+The following output is obtained:
+{"index":0,"id":"call_16c72bef988a4c6c8cc662","function":{"arguments":"{\"location\": \"Hangzhou\"}","name":"get_current_weather"},"type":"function"}
+In the step where the LLM summarizes tool function output, the added Assistant Message must follow the format below. Simply replace the elements in tool_calls below with the above content.
+{
+ "content": "",
+ "refusal": None,
+ "role": "assistant",
+ "audio": None,
+ "function_call": None,
+ "tool_calls": [
+ {
+ "id": "call_xxx",
+ "function": {
+ "arguments": '{"location": "xx"}',
+ "name": "get_current_weather",
+ },
+ "type": "function",
+ "index": 0,
+ }
+ ],
+}
+Tool calling with the Responses API 
+The above examples are based on the OpenAI Chat Completions and DashScope APIs. If you use the OpenAI Responses API, the overall process is the same, but the API formats differ as follows:
+Dimension
+Chat Completions
+Responses API
+Tool definition format
+{
+ "type": "function",
+ "function": {
+ "name":...,
+ "parameters":...
+ }
+}
+{
+ "type": "function",
+ "name":...,
+ "parameters":...
+}
+Tool call output
+response.choices[0].message.tool_calls
+The item in response.output whose type is function_call
+Returning tool results
+{
+ "role": "tool",
+ "tool_call_id":...,
+ "content":...
+}
+{
+ "type": "function_call_output",
+ "call_id":...,
+ "output":...
+}
+Final response
+response.choices[0].message.content
+response.output_text
+Both APIs support two forms for tool results: string and content array. In the Responses API, the element types of the output array are input_text and input_image; image_url takes a URL or Base64 Data URI directly, without nested objects. For field descriptions, see Create a response.
+python
+from openai import OpenAI
+import json
+import os
+import random
+# Initialize the client
+client = OpenAI(
+ # If the environment variable is unset, replace the next line with your Model Studio API key: api_key="sk-xxx",
+ # API keys differ by region. Get an API key: https://www.alibabacloud.com/help/model-studio/get-api-key
+ api_key=os.getenv("DASHSCOPE_API_KEY"),
+ base_url="https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1",
+)
+# Simulate a user question
+USER_QUESTION = "What's the weather like in Singapore?"
+# Define the tool list
+tools = [
+ {
+ "type": "function",
+ "name": "get_current_weather",
+ "description": "Useful when you want to query the weather of a specified city.",
+ "parameters": {
+ "type": "object",
+ "properties": {
+ "location": {
+ "type": "string",
+ "description": "City or county-level district, such as Singapore or London.",
+ }
+ },
+ "required": ["location"],
+ },
+ }
+]
+# Simulate a weather query tool
+def get_current_weather(arguments):
+ weather_conditions = ["Sunny", "Cloudy", "Rainy"]
+ random_weather = random.choice(weather_conditions)
+ location = arguments["location"]
+ return f"It's {random_weather} in {location} today."
+# Encapsulate the model response function
+def get_response(input_data):
+ response = client.responses.create(
+ model="qwen4-max",
+ extra_body={"enable_thinking": False},
+ input=input_data,
+ tools=tools,
+ )
+ return response
+# Maintain the conversation context
+conversation = [{"role": "user", "content": USER_QUESTION}]
+response = get_response(conversation)
+function_calls = [item for item in response.output if item.type == "function_call"]
+# If no tool call is needed, print the content directly
+if not function_calls:
+ print(f"Assistant's final reply: {response.output_text}")
+else:
+ # Enter the tool calling loop
+ while function_calls:
+ for fc in function_calls:
+ func_name = fc.name
+ arguments = json.loads(fc.arguments)
+ print(f"Calling tool [{func_name}], arguments: {arguments}")
+ # Run the tool
+ tool_result = get_current_weather(arguments)
+ print(f"Tool returned: {tool_result}")
+ # Append the tool call and result as a pair to the context
+ conversation.append(
+ {
+ "type": "function_call",
+ "name": fc.name,
+ "arguments": fc.arguments,
+ "call_id": fc.call_id,
+ }
+ )
+ conversation.append(
+ {
+ "type": "function_call_output",
+ "call_id": fc.call_id,
+ "output": tool_result,
+ }
+ )
+ # Call the model again with the full context
+ response = get_response(conversation)
+ function_calls = [
+ item for item in response.output if item.type == "function_call"
+ ]
+ print(f"Assistant's final reply: {response.output_text}")
+javascript
+import OpenAI from "openai";
+// Initialize the client
+const openai = new OpenAI({
+ // API keys differ by region. Get an API key: https://www.alibabacloud.com/help/model-studio/get-api-key
+ // If you have not configured the environment variable, replace the following line with your Model Studio API key: apiKey: "sk-xxx",
+ apiKey: process.env.DASHSCOPE_API_KEY,
+ baseURL:
+ "https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1",
+});
+// Define the tool list
+const tools = [
+ {
+ type: "function",
+ name: "get_current_weather",
+ description: "Useful when you want to query the weather of a specified city.",
+ parameters: {
+ type: "object",
+ properties: {
+ location: {
+ type: "string",
+ description: "City or county-level district, such as Singapore or London.",
+ },
+ },
+ required: ["location"],
+ },
+ },
+];
+// Simulate a weather query tool
+const getCurrentWeather = (args) => {
+ const weatherConditions = ["Sunny", "Cloudy", "Rainy"];
+ const randomWeather =
+ weatherConditions[Math.floor(Math.random() * weatherConditions.length)];
+ const location = args.location;
+ return `It's ${randomWeather} in ${location} today.`;
+};
+// Encapsulate the model response function
+const getResponse = async (inputData) => {
+ const response = await openai.responses.create({
+ model: "qwen4-max",
+ enable_thinking: false,
+ input: inputData,
+ tools: tools,
+ });
+ return response;
+};
+const main = async () => {
+ const userQuestion = "What's the weather in Singapore";
+ // Maintain the conversation context
+ const conversation = [{ role: "user", content: userQuestion }];
+ let response = await getResponse(conversation);
+ let functionCalls = response.output.filter(
+ (item) => item.type === "function_call"
+ );
+ // If no tool call is needed, print the content directly
+ if (functionCalls.length === 0) {
+ console.log(`Assistant's final reply: ${response.output_text}`);
+ } else {
+ // Enter the tool calling loop
+ while (functionCalls.length > 0) {
+ for (const fc of functionCalls) {
+ const funcName = fc.name;
+ const args = JSON.parse(fc.arguments);
+ console.log(`Calling tool [${funcName}], arguments:`, args);
+ // Run the tool
+ const toolResult = getCurrentWeather(args);
+ console.log(`Tool returned: ${toolResult}`);
+ // Append the tool call and result as a pair to the context
+ conversation.push({
+ type: "function_call",
+ name: fc.name,
+ arguments: fc.arguments,
+ call_id: fc.call_id,
+ });
+ conversation.push({
+ type: "function_call_output",
+ call_id: fc.call_id,
+ output: toolResult,
+ });
+ }
+ // Call the model again with the full context
+ response = await getResponse(conversation);
+ functionCalls = response.output.filter(
+ (item) => item.type === "function_call"
+ );
+ }
+ console.log(`Assistant's final reply: ${response.output_text}`);
+ }
+};
+// Start the program
+main().catch(console.error);
+Tool calling for omni models 
+Omni models support tool calling. The Qwen-Omni series and the Qwen-Omni-Realtime series are called in different ways.
+Qwen-Omni series 
+For text tool calling, use qwen3.8-omni-flash, which can be accessed through Chat Completions or Responses. The following Python and JavaScript examples use Chat Completions, with thinking disabled and text and tool call increments read in streaming mode. For audio and video input, see Qwen3.8-Omni-Flash.
+The example sets reasoning_effort="none" to disable thinking. To perform tool calling with thinking, you can omit this parameter, use the default xhigh, and read reasoning_content, content, and tool_calls separately. In this case, multi-turn requests must add the thinking content, response, and tool calls of the assistant message from the previous turn to the history before passing in tool results; preserve_thinking is enabled by default. For more information, see Passing the thinking process.
+First, install the OpenAI SDK, configure DASHSCOPE_API_KEY, and set DASHSCOPE_BASE_URL to the Chat Completions endpoint of your workspace. The API Key and the endpoint must use the same region.
+python
+from openai import OpenAI
+import os
+client = OpenAI(
+ # API keys differ by region. Get an API key: https://www.alibabacloud.com/help/model-studio/get-api-key
+ api_key=os.getenv("DASHSCOPE_API_KEY"),
+ base_url=os.environ["DASHSCOPE_BASE_URL"],
+)
+tools = [
+ {
+ "type": "function",
+ "function": {
+ "name": "get_current_weather",
+ "description": "Useful when you want to query the weather of a specified city.",
+ "parameters": {
+ "type": "object",
+ "properties": {
+ "location": {
+ "type": "string",
+ "description": "City or county-level district, such as Beijing, Hangzhou, or Yuhang District.",
+ }
+ },
+ "required": ["location"],
+ },
+ },
+ },
+]
+completion = client.chat.completions.create(
+ model="qwen3.8-omni-flash",
+ reasoning_effort="none",
+ messages=[{"role": "user", "content": "What's the weather in Hangzhou?"}],
+ stream=True,
+ tools=tools
+)
+for chunk in completion:
+ if not chunk.choices:
+ continue
+ delta = chunk.choices[0].delta
+ if delta.content:
+ print("Text:", delta.content)
+ if delta.tool_calls:
+ print(delta.tool_calls)
+javascript
+import { OpenAI } from "openai";
+const openai = new OpenAI(
+ {
+ // API keys differ by region. Get an API key: https://www.alibabacloud.com/help/model-studio/get-api-key
+ // If you have not configured the environment variable, replace the following line with your Model Studio API key: apiKey: "sk-xxx",
+ apiKey: process.env.DASHSCOPE_API_KEY,
+ baseURL: process.env.DASHSCOPE_BASE_URL
+ }
+);
+const tools = [
+ {
+ "type": "function",
+ "function": {
+ "name": "getCurrentWeather",
+ "description": "Useful when you want to query the weather of a specified city.",
+ "parameters": {
+ "type": "object",
+ "properties": {
+ "location": {
+ "type": "string",
+ "description": "City or county-level district, such as Beijing, Hangzhou, or Yuhang District."
+ }
+ },
+ "required": ["location"]
+ }
+ }
+ }
+];
+const stream = await openai.chat.completions.create({
+ model: "qwen3.8-omni-flash",
+ reasoning_effort: "none",
+ messages: [
+ {
+ "role": "user",
+ "content": "What's the weather in Hangzhou?"
+ }],
+ stream: true,
+ tools:tools
+});
+for await (const chunk of stream) {
+ const delta = chunk.choices?.[0]?.delta;
+ if (!delta) continue;
+ if (delta.content) console.log("Text:", delta.content);
+ if (delta.tool_calls) console.log(delta.tool_calls);
+}
+The format of Python tool call increments is illustrated below; the actual content is returned by the model, and the function name and arguments may arrive in multiple data chunks:
+[ChoiceDeltaToolCall(index=0, id='call_391c8e5787bc4972a388aa', function=ChoiceDeltaToolCallFunction(arguments=None, name='get_current_weather'), type='function')]
+[ChoiceDeltaToolCall(index=0, id='call_391c8e5787bc4972a388aa', function=ChoiceDeltaToolCallFunction(arguments=' {"location": "Hangzhou"}', name=None), type='function')]
+For the code that assembles the input parameter information (arguments), see Streaming output.
+Existing calls to Qwen3.5-Omni-Plus, Qwen3.5-Omni-Flash, and Qwen3-Omni-Flash must set stream=True. You can use modalities=["text"] to obtain tool information; when Qwen3.5-Omni also outputs audio, you need to skip the audio data chunks.
+Qwen-Omni-Realtime series 
+Qwen3.8-Omni-Flash-Realtime, Qwen3.5-Omni-Plus-Realtime, and Qwen3.5-Omni-Flash-Realtime support custom Function Calling, suitable for voice conversation scenarios. The following flows are invoked through the DashScope SDK or the native WebSocket protocol. For access methods and SDK configuration, see the Realtime calling guide.
+For the server-side MCP tool calling and approval flows of Qwen3.8-Omni-Flash-Realtime, see MCP interaction flow.
+Workflow:
+After a WebSocket connection is established, pass in tool definitions via session.update to enter the following interaction flow:
+Phase 1: Voice input and tool calling
+The user initiates a voice question, and the client captures the audio and sends it to the server (corresponding to the append_audio() method). After the server-side VAD detects the end of the speech, the model performs inference and determines that a tool needs to be called.
+The server returns the tool call information to the client (corresponding to the response.function_call_arguments.done event), including the function name (name), function input parameters (arguments), and the call identifier (call_id). An example is as follows:
+{
+ "type": "response.function_call_arguments.done",
+ "response_id": "resp_JnTOsWXlFhKcFohZbtfz6",
+ "item_id": "item_Rhcms7CauTNsQprV5S4Hr",
+ "output_index": 0,
+ "name": "get_current_weather",
+ "call_id": "call_2be200f4cafe419b9530dd",
+ "arguments": "{\"location\": \"Hangzhou\"}"
+}
+Based on the function name and input parameters, the client executes the corresponding tool function locally and obtains the execution result.
+Phase 2: The client returns tool results and triggers the final response
+The client sends the tool execution result back to the server (corresponding to the conversation.item.create event), including the call identifier (call_id) and the execution result (output). An example is as follows:
+{
+ "type": "conversation.item.create",
+ "item": {
+ "type": "function_call_output",
+ "call_id": "call_2be200f4cafe419b9530dd",
+ "output": "It's sunny in Hangzhou today, temperature 25°C, light breeze"
+ }
+}
+The client then sends the response.create event, triggering the server to generate the final voice response based on the tool execution result.
+The client receives the voice and text returned by the server (corresponding to the response.audio.delta and response.audio_transcript.delta events) and plays the voice response to the user.
+The Qwen-Omni-Realtime series does not support the tool_choice and parallel_tool_calls parameters.
+For more information about Qwen-Omni-Realtime, see Realtime (Qwen-Omni-Realtime), Client events, and Server events.
+DashScope Python SDK
+# DashScope Python SDK v1.25.17
+import os
+import uuid
+import threading
+import traceback
+import json
+import base64
+import signal
+import sys
+import time
+from typing import Dict, Any, Optional, List
+import pyaudio
+import queue
+import contextlib
+import dashscope
+from dashscope.audio.qwen_omni import *
+# ==================== Constant Definitions ====================
+VOICE = 'Tina'
+MODEL = "qwen3.5-omni-plus-realtime"
+# To access the Beijing region, replace WS_URL with: wss://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api-ws/v1/realtime
+WS_URL = "wss://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/api-ws/v1/realtime"
+# Configure the API key. If the environment variable is unset, replace the next line with dashscope.api_key = "sk-xxx"
+dashscope.api_key = os.getenv('DASHSCOPE_API_KEY')
+AUDIO_SAMPLE_RATE = 16000
+AUDIO_CHUNK_SIZE = 3200
+OUTPUT_AUDIO_SAMPLE_RATE = 24000
+# ==================== Tool Definitions ====================
+def get_train_price(src: str, dst: str) -> str:
+ """Query the train ticket price"""
+ return f"The train ticket price from {src} to {dst} is 100~200 CNY."
+def get_flight_price(src: str, dst: str) -> str:
+ """Query the flight ticket price"""
+ return f"The flight ticket price from {src} to {dst} is 200~300 USD."
+def get_current_weather(location: str) -> str:
+ """Query the weather of a specified city"""
+ return f"It's hazy turning sunny in {location} today, temperature 4/-4°C, light breeze"
+# Unified OpenAI format tool definitions
+TOOLS = [
+ {
+ "type": "function",
+ "function": {
+ "name": "get_current_weather",
+ "description": "Useful when you want to query the weather of a specified city.",
+ "parameters": {
+ "type": "object",
+ "properties": {
+ "location": {
+ "type": "string",
+ "description": "City or county-level district, such as Beijing, Hangzhou, or Yuhang District.",
+ }
+ },
+ "required": ["location"],
+ },
+ },
+ },
+ {
+ "type": "function",
+ "function": {
+ "name": "get_flight_price",
+ "description": "Useful when you want to query flight ticket prices.",
+ "parameters": {
+ "type": "object",
+ "properties": {
+ "src": {
+ "type": "string",
+ "description": "City of departure, such as Beijing or Hangzhou.",
+ },
+ "dst": {
+ "type": "string",
+ "description": "City of arrival, such as Beijing or Hangzhou.",
+ },
+ },
+ "required": ["src", "dst"],
+ },
+ },
+ },
+ {
+ "type": "function",
+ "function": {
+ "name": "get_train_price",
+ "description": "Useful when you want to query train ticket prices.",
+ "parameters": {
+ "type": "object",
+ "properties": {
+ "src": {
+ "type": "string",
+ "description": "City of departure, such as Beijing or Hangzhou.",
+ },
+ "dst": {
+ "type": "string",
+ "description": "City of arrival, such as Beijing or Hangzhou.",
+ },
+ },
+ "required": ["src", "dst"],
+ },
+ },
+ },
+]
+# Mapping of tool names to functions
+TOOL_FUNCTIONS = {
+ "get_current_weather": get_current_weather,
+ "get_flight_price": get_flight_price,
+ "get_train_price": get_train_price,
+}
+# ==================== Tool Call Handling ====================
+def handle_tool_call(tool_call_response: Dict[str, Any]) -> Dict[str, Any]:
+ """
+ Process the tool call request
+ Args:
+ tool_call_response: tool call information containing name, arguments, call_id
+ Returns:
+ The updated tool call response, containing the output field
+ """
+ try:
+ function_name = tool_call_response['name']
+ tool_call_arguments = json.loads(tool_call_response['arguments'])
+ print(f'[Tool Call] Start processing: name={function_name}, args={tool_call_arguments}')
+ # Find the corresponding function
+ if function_name not in TOOL_FUNCTIONS:
+ tool_call_response['output'] = f"Tool not found on the client: {function_name}"
+ print(f'[Tool Call] Error: tool {function_name} not found')
+ return tool_call_response
+ # Call the function
+ func = TOOL_FUNCTIONS[function_name]
+ result = func(**tool_call_arguments)
+ tool_call_response['output'] = result
+ print(f'[Tool Call] Done: {result}')
+ return tool_call_response
+ except Exception as e:
+ error_msg = f"Tool call failed: {str(e)}"
+ tool_call_response['output'] = error_msg
+ print(f'[Tool Call] Exception: {error_msg}')
+ traceback.print_exc()
+ return tool_call_response
+def send_tool_call_response(conversation: OmniRealtimeConversation, response: Dict[str, Any]) -> None:
+ """Send the tool call results to the server"""
+ conversation.create_item({
+ "id": 'item_' + uuid.uuid4().hex,
+ "type": "function_call_output",
+ "call_id": response['call_id'],
+ "output": response["output"],
+ })
+# ==================== PCM Audio Player ====================
+class PCMPlayer:
+ """
+ PCM audio player
+ Real-time audio playback using a dual-thread architecture:
+ - Decoder thread: decodes base64-encoded audio data into raw PCM data
+ - Player thread: writes PCM data to the audio output device
+ Supports dynamically adding audio data, canceling playback, saving audio files, and more.
+ """
+ def __init__(self, pya: pyaudio.PyAudio, sample_rate=24000, chunk_size_ms=100, save_file=False):
+ """
+ Initialize the PCM player
+ Args:
+ pya: pyaudio.PyAudio instance
+ sample_rate: audio sample rate (Hz), default 24000
+ chunk_size_ms: audio chunk size in milliseconds, affects the latency of canceling playback, default 100ms
+ save_file: whether to save the played audio to a file (result.pcm), default False
+ """
+ self.pya = pya
+ self.sample_rate = sample_rate
+ self.chunk_size_bytes = chunk_size_ms * sample_rate * 2 // 1000
+ self.player_stream = pya.open(format=pyaudio.paInt16,
+ channels=1,
+ rate=sample_rate,
+ output=True)
+ self.raw_audio_buffer: queue.Queue = queue.Queue()
+ self.b64_audio_buffer: queue.Queue = queue.Queue()
+ self.status_lock = threading.Lock()
+ self.status = 'playing'
+ self.decoder_thread = threading.Thread(target=self.decoder_loop)
+ self.player_thread = threading.Thread(target=self.player_loop)
+ self.decoder_thread.start()
+ self.player_thread.start()
+ self.complete_event: threading.Event = None
+ self.save_file = save_file
+ if self.save_file:
+ self.out_file = open('result.pcm', 'wb')
+ def decoder_loop(self):
+ """Decoder thread: decodes base64 audio data into raw PCM data"""
+ while self.status != 'stop':
+ recv_audio_b64 = None
+ with contextlib.suppress(queue.Empty):
+ recv_audio_b64 = self.b64_audio_buffer.get(timeout=0.1)
+ if recv_audio_b64 is None:
+ continue
+ recv_audio_raw = base64.b64decode(recv_audio_b64)
+ # push raw audio data into queue by chunk
+ for i in range(0, len(recv_audio_raw), self.chunk_size_bytes):
+ chunk = recv_audio_raw[i:i + self.chunk_size_bytes]
+ self.raw_audio_buffer.put(chunk)
+ if self.save_file:
+ self.out_file.write(chunk)
+ def player_loop(self):
+ """Player thread: writes PCM data to the audio output device"""
+ while self.status != 'stop':
+ recv_audio_raw = None
+ with contextlib.suppress(queue.Empty):
+ recv_audio_raw = self.raw_audio_buffer.get(timeout=0.1)
+ if recv_audio_raw is None:
+ if self.complete_event:
+ self.complete_event.set()
+ continue
+ # write chunk to pyaudio audio player, wait until finish playing this chunk.
+ self.player_stream.write(recv_audio_raw)
+ def cancel_playing(self):
+ """Cancel playback: clear all buffer queues"""
+ self.b64_audio_buffer.queue.clear()
+ self.raw_audio_buffer.queue.clear()
+ def add_data(self, data):
+ """Add base64-encoded audio data to the playback queue"""
+ self.b64_audio_buffer.put(data)
+ def wait_for_complete(self):
+ """Wait for playback to complete"""
+ self.complete_event = threading.Event()
+ self.complete_event.wait()
+ self.complete_event = None
+ def shutdown(self):
+ """Close the player and release resources"""
+ self.status = 'stop'
+ self.decoder_thread.join()
+ self.player_thread.join()
+ self.player_stream.close()
+ if self.save_file:
+ self.out_file.close()
+# ==================== Audio Manager ====================
+class AudioManager:
+ """Manage audio input and output resources"""
+ def __init__(self):
+ self.pya: Optional[pyaudio.PyAudio] = None
+ self.mic_stream: Optional[pyaudio.Stream] = None
+ self.player: Optional[PCMPlayer] = None
+ def initialize(self) -> None:
+ """Initialize the audio device"""
+ print('Initializing the audio device...')
+ self.pya = pyaudio.PyAudio()
+ self.mic_stream = self.pya.open(
+ format=pyaudio.paInt16,
+ channels=1,
+ rate=AUDIO_SAMPLE_RATE,
+ input=True
+ )
+ self.player = PCMPlayer(self.pya, sample_rate=OUTPUT_AUDIO_SAMPLE_RATE)
+ print('Audio device initialized')
+ def read_audio_chunk(self) -> Optional[bytes]:
+ """Read a chunk of audio data"""
+ if not self.mic_stream:
+ return None
+ try:
+ return self.mic_stream.read(AUDIO_CHUNK_SIZE, exception_on_overflow=False)
+ except Exception as e:
+ print(f'[Error] Failed to read audio data: {e}')
+ return None
+ def cleanup(self) -> None:
+ """Clean up audio resources"""
+ print('Cleaning up audio resources...')
+ if self.player:
+ self.player.shutdown()
+ if self.mic_stream:
+ self.mic_stream.close()
+ if self.pya:
+ self.pya.terminate()
+ print('Audio resources cleaned up')
+# ==================== Callback Handler ====================
+class OmniCallback(OmniRealtimeCallback):
+ """Omni realtime conversation callback handler"""
+ def __init__(self, audio_manager: AudioManager):
+ self.audio_manager = audio_manager
+ self.tool_calls: Dict[str, Dict[str, Any]] = {}
+ self.all_response_text: str = ''
+ self.last_package_time: float = 0
+ self.is_first_text: bool = True
+ self.is_first_audio: bool = True
+ self.conversation: Optional[OmniRealtimeConversation] = None
+ def set_conversation(self, conversation: OmniRealtimeConversation) -> None:
+ """Set the conversation instance reference"""
+ self.conversation = conversation
+ def on_open(self) -> None:
+ """Callback when the connection is established"""
+ print('Connection established')
+ self.audio_manager.initialize()
+ self.last_package_time = time.time() * 1000
+ self.is_first_text = True
+ self.is_first_audio = True
+ self.tool_calls = {}
+ self.all_response_text = ''
+ def on_close(self, close_status_code: int, close_msg: str) -> None:
+ """Callback when the connection is closed"""
+ print(f'Connection closed: code={close_status_code}, msg={close_msg}')
+ self.audio_manager.cleanup()
+ sys.exit(0)
+ def on_event(self, response: Dict[str, Any]) -> None:
+ """Handle event callbacks"""
+ try:
+ event_type = response.get('type', '')
+ # Session created
+ if event_type == 'session.created':
+ print(f'Session started: {response["session"]["id"]}')
+ # Speech-to-text completed
+ elif event_type == 'conversation.item.input_audio_transcription.completed':
+ print(f'User question: {response.get("transcript", "")}')
+ # Incremental text response
+ elif event_type in ('response.audio_transcript.delta', 'response.text.delta'):
+ if self.is_first_text:
+ self.is_first_text = False
+ latency = time.time() * 1000 - self.last_package_time
+ print(f'First text latency (VAD end): {latency:.0f} ms')
+ text = response.get('delta', '')
+ self.all_response_text += text
+ # Incremental audio response
+ elif event_type == 'response.audio.delta':
+ if self.is_first_audio:
+ self.is_first_audio = False
+ latency = time.time() * 1000 - self.last_package_time
+ print(f'First audio latency (VAD end): {latency:.0f} ms')
+ audio_interval = time.time() * 1000 - self.last_package_time
+ print(f'Audio interval: {audio_interval:.0f} ms')
+ self.last_package_time = time.time() * 1000
+ recv_audio_b64 = response.get('delta', '')
+ if self.audio_manager.player:
+ self.audio_manager.player.add_data(recv_audio_b64)
+ # VAD detected speech start
+ elif event_type == 'input_audio_buffer.speech_started':
+ print('====== VAD detected speech start ======')
+ if self.audio_manager.player:
+ self.audio_manager.player.cancel_playing()
+ # VAD detected speech end
+ elif event_type == 'input_audio_buffer.speech_stopped':
+ print('====== VAD detected speech end ======')
+ self.last_package_time = time.time() * 1000
+ self.is_first_text = True
+ self.is_first_audio = True
+ self.tool_calls = {}
+ # Function call arguments completed
+ elif event_type == 'response.function_call_arguments.done':
+ print('====== Tool call request received ======')
+ call_id = response.get('call_id', '')
+ self.tool_calls[call_id] = response.copy()
+ self.tool_calls[call_id]['processed'] = False
+ # Response completed
+ elif event_type == 'response.done':
+ print('====== Response completed ======')
+ print(f'Full reply: {self.all_response_text}')
+ if self.conversation:
+ response_id = self.conversation.get_last_response_id()
+ text_delay = self.conversation.get_last_first_text_delay()
+ audio_delay = self.conversation.get_last_first_audio_delay()
+ # Print detailed metrics only when all are available
+ if response_id is not None and text_delay is not None and audio_delay is not None:
+ print(f'[Metric] Response ID: {response_id}, '
+ f'first text latency: {text_delay:.0f}ms, '
+ f'first audio latency: {audio_delay:.0f}ms')
+ else:
+ print('[Metric] Metric information temporarily unavailable (possibly a response after a tool call)')
+ self.all_response_text = ''
+ except Exception as e:
+ print(f'[Error] Event handling exception: {e}')
+ traceback.print_exc()
+ def process_pending_tool_calls(self) -> bool:
+ """
+ Process pending tool calls
+ Returns:
+ Whether there are new tool calls to respond to
+ """
+ has_pending = False
+ for call_id, tool_call in self.tool_calls.items():
+ if not tool_call.get('processed', False):
+ has_pending = True
+ tool_call['processed'] = True
+ # Handle the tool call
+ result = handle_tool_call(tool_call)
+ # Send the result to the server
+ if self.conversation:
+ send_tool_call_response(self.conversation, result)
+ return has_pending
+# ==================== Main Program ====================
+def main():
+ """Main function"""
+ print('Initializing the Omni realtime conversation...')
+ # Create an audio manager
+ audio_manager = AudioManager()
+ # Create a callback handler
+ callback = OmniCallback(audio_manager)
+ # Create a conversation instance
+ conversation = OmniRealtimeConversation(
+ api_key=dashscope.api_key,
+ url=WS_URL,
+ model=MODEL,
+ callback=callback,
+ )
+ # Set the conversation reference in the callback
+ callback.set_conversation(conversation)
+ # Establish connection
+ conversation.connect()
+ # Configure session parameters
+ omni_output_modalities = [MultiModality.AUDIO, MultiModality.TEXT]
+ conversation.update_session(
+ output_modalities=omni_output_modalities,
+ voice=VOICE,
+ input_audio_format=AudioFormat.PCM_16000HZ_MONO_16BIT,
+ output_audio_format=AudioFormat.PCM_24000HZ_MONO_16BIT,
+ enable_input_audio_transcription=True,
+ enable_turn_detection=True,
+ turn_detection_type='server_vad',
+ tools=TOOLS,
+ )
+ # Set up signal handling
+ def signal_handler(sig, frame):
+ print('\nCtrl+C received, stopping...')
+ conversation.close()
+ audio_manager.cleanup()
+ print('Omni realtime conversation stopped')
+ sys.exit(0)
+ signal.signal(signal.SIGINT, signal_handler)
+ print("Press Ctrl+C to stop the conversation...\n")
+ # Main loop: continuously send audio and check for tool calls
+ try:
+ while True:
+ # Process pending tool calls
+ has_tool_calls = callback.process_pending_tool_calls()
+ if has_tool_calls:
+ print("*** Tool call completed, creating a new response ***")
+ conversation.create_response(
+ instructions=None,
+ output_modalities=omni_output_modalities
+ )
+ print('====== Tool call handling completed ======\n')
+ # Read and send audio data
+ audio_data = audio_manager.read_audio_chunk()
+ if audio_data:
+ audio_b64 = base64.b64encode(audio_data).decode('ascii')
+ conversation.append_audio(audio_b64)
+ else:
+ break
+ except KeyboardInterrupt:
+ signal_handler(signal.SIGINT, None)
+ except Exception as e:
+ print(f'[Error] Main loop exception: {e}')
+ traceback.print_exc()
+ finally:
+ conversation.close()
+ audio_manager.cleanup()
+if __name__ == '__main__':
+ main()
+DashScope Java SDK
+import com.alibaba.dashscope.audio.omni.*;
+import com.alibaba.dashscope.exception.NoApiKeyException;
+import com.google.gson.Gson;
+import com.google.gson.JsonObject;
+import javax.sound.sampled.*;
+import java.nio.ByteBuffer;
+import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Function;
+public class Main {
+ public static void main(String[] args) {
+ try {
+ // Initialize components
+ AudioPlayer audioPlayer = new AudioPlayer();
+ ToolRegistry toolRegistry = new ToolRegistry();
+ ConversationHandler handler = new ConversationHandler(audioPlayer, toolRegistry);
+ // Create and configure the session
+ OmniRealtimeParam param = OmniRealtimeParam.builder()
+ .model("qwen3.5-omni-plus-realtime")
+ .apikey(System.getenv("DASHSCOPE_API_KEY"))
+ // To access the Beijing region, replace the url with: wss://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api-ws/v1/realtime
+ .url("wss://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/api-ws/v1/realtime")
+ .build();
+ OmniRealtimeConversation conversation = new OmniRealtimeConversation(param, handler);
+ conversation.connect();
+ // Configure session parameters
+ configureSession(conversation, toolRegistry);
+ // Start audio capture
+ startAudioCapture(conversation, handler);
+ // Clean up resources
+ cleanup(conversation, audioPlayer);
+ } catch (NoApiKeyException e) {
+ System.err.println("API key not found: please set the environment variable DASHSCOPE_API_KEY");
+ } catch (Exception e) {
+ e.printStackTrace();
+ }
+ }
+ private static void configureSession(OmniRealtimeConversation conversation, ToolRegistry toolRegistry) {
+ HashMap<String, Object> additionalConfig = new HashMap<>();
+ additionalConfig.put("tools", toolRegistry.buildToolsDefinition());
+ conversation.updateSession(OmniRealtimeConfig.builder()
+ .modalities(Arrays.asList(OmniRealtimeModality.AUDIO, OmniRealtimeModality.TEXT))
+ .voice("Tina")
+ .enableTurnDetection(true)
+ .enableInputAudioTranscription(true)
+ .parameters(additionalConfig)
+ .build());
+ System.out.println("Tool calling enabled, please start speaking (press Ctrl+C to exit)...");
+ }
+ private static void startAudioCapture(OmniRealtimeConversation conversation, ConversationHandler handler)
+ throws LineUnavailableException {
+ AudioFormat format = new AudioFormat(16000, 16, 1, true, false);
+ TargetDataLine mic = AudioSystem.getTargetDataLine(format);
+ mic.open(format);
+ mic.start();
+ ByteBuffer buffer = ByteBuffer.allocate(3200);
+ while (!handler.getShouldStop().get()) {
+ int bytesRead = mic.read(buffer.array(), 0, buffer.capacity());
+ if (bytesRead > 0) {
+ conversation.appendAudio(Base64.getEncoder().encodeToString(buffer.array()));
+ // Check and process pending tool calls
+ if (handler.hasPendingToolCalls()) {
+ System.out.println("*** create response after call tools");
+ handler.processPendingToolCalls(conversation);
+ conversation.createResponse(null, Arrays.asList(OmniRealtimeModality.AUDIO, OmniRealtimeModality.TEXT));
+ System.out.println("======TOOL CALL END======");
+ }
+ }
+ try {
+ Thread.sleep(20);
+ } catch (InterruptedException ignored) {}
+ }
+ mic.close();
+ }
+ private static void cleanup(OmniRealtimeConversation conversation, AudioPlayer audioPlayer) {
+ try {
+ conversation.close(1000, "Normal closure");
+ audioPlayer.close();
+ } catch (Exception e) {
+ e.printStackTrace();
+ }
+ }
+ /**
+ * Audio Player - Responsible for sequential playback of audio data
+ */
+ static class AudioPlayer {
+ private final SourceDataLine line;
+ private final Queue<byte[]> audioQueue = new ConcurrentLinkedQueue<>();
+ private final Thread playerThread;
+ private final AtomicBoolean shouldStop = new AtomicBoolean(false);
+ public AudioPlayer() throws LineUnavailableException {
+ AudioFormat format = new AudioFormat(24000, 16, 1, true, false);
+ line = AudioSystem.getSourceDataLine(format);
+ line.open(format);
+ line.start();
+ playerThread = new Thread(this::playLoop, "AudioPlayer");
+ playerThread.start();
+ }
+ private void playLoop() {
+ while (!shouldStop.get()) {
+ byte[] audio = audioQueue.poll();
+ if (audio != null) {
+ line.write(audio, 0, audio.length);
+ } else {
+ try {
+ Thread.sleep(10);
+ } catch (InterruptedException ignored) {}
+ }
+ }
+ }
+ public void play(String base64Audio) {
+ audioQueue.add(Base64.getDecoder().decode(base64Audio));
+ }
+ public void close() {
+ shouldStop.set(true);
+ try {
+ playerThread.join(1000);
+ } catch (InterruptedException ignored) {}
+ line.drain();
+ line.close();
+ }
+ }
+ /**
+ * Tool Registry - Manages available tools and their implementations
+ */
+ static class ToolRegistry {
+ private final Map<String, Function<JsonObject, String>> tools = new ConcurrentHashMap<>();
+ private final Map<String, JsonObject> pendingToolCalls = new ConcurrentHashMap<>();
+ public ToolRegistry() {
+ registerDefaultTools();
+ }
+ private void registerDefaultTools() {
+ registerTool("get_current_weather", this::getCurrentWeather);
+ registerTool("get_flight_price", this::getFlightPrice);
+ registerTool("get_train_price", this::getTrainPrice);
+ }
+ public void registerTool(String name, Function<JsonObject, String> handler) {
+ tools.put(name, handler);
+ }
+ /**
+ * Build tool definitions (OpenAI format)
+ */
+ public List<Map<String, Object>> buildToolsDefinition() {
+ List<Map<String, Object>> definitions = new ArrayList<>();
+ definitions.add(createFunctionDefinition(
+ "get_current_weather",
+ "Useful when you want to query the weather of a specified city.",
+ createParamsSchema(
+ Collections.singletonMap("location",
+ createProperty("string", "City or county-level district, such as Beijing, Hangzhou, or Yuhang District.")),
+ Collections.singletonList("location")
+ )
+ ));
+ Map<String, Object> flightProps = new HashMap<>();
+ flightProps.put("src", createProperty("string", "City of departure, such as Beijing or Hangzhou."));
+ flightProps.put("dst", createProperty("string", "City of arrival, such as Beijing or Hangzhou."));
+ definitions.add(createFunctionDefinition(
+ "get_flight_price",
+ "Useful when you want to query flight ticket prices.",
+ createParamsSchema(flightProps, Arrays.asList("src", "dst"))
+ ));
+ Map<String, Object> trainProps = new HashMap<>();
+ trainProps.put("src", createProperty("string", "City of departure, such as Beijing or Hangzhou."));
+ trainProps.put("dst", createProperty("string", "City of arrival, such as Beijing or Hangzhou."));
+ definitions.add(createFunctionDefinition(
+ "get_train_price",
+ "Useful when you want to query train ticket prices.",
+ createParamsSchema(trainProps, Arrays.asList("src", "dst"))
+ ));
+ return definitions;
+ }
+ private Map<String, Object> createFunctionDefinition(String name, String description, Map<String, Object> parameters) {
+ Map<String, Object> function = new HashMap<>();
+ function.put("name", name);
+ function.put("description", description);
+ function.put("parameters", parameters);
+ Map<String, Object> tool = new HashMap<>();
+ tool.put("type", "function");
+ tool.put("function", function);
+ return tool;
+ }
+ private Map<String, Object> createParamsSchema(Map<String, Object> properties, List<String> required) {
+ Map<String, Object> schema = new HashMap<>();
+ schema.put("type", "object");
+ schema.put("properties", properties);
+ schema.put("required", required);
+ return schema;
+ }
+ private Map<String, Object> createProperty(String type, String description) {
+ Map<String, Object> prop = new HashMap<>();
+ prop.put("type", type);
+ prop.put("description", description);
+ return prop;
+ }
+ /**
+ * Add a tool call to the pending queue
+ */
+ public void addPendingToolCall(String callId, JsonObject toolCall) {
+ pendingToolCalls.put(callId, toolCall);
+ }
+ /**
+ * Check if there are pending tool calls
+ */
+ public boolean hasPendingToolCalls() {
+ return !pendingToolCalls.isEmpty();
+ }
+ /**
+ * Process all pending tool calls
+ */
+ public void processPendingToolCalls(OmniRealtimeConversation conversation) {
+ if (pendingToolCalls.isEmpty()) {
+ return;
+ }
+ for (Map.Entry<String, JsonObject> entry : pendingToolCalls.entrySet()) {
+ String callId = entry.getKey();
+ JsonObject toolCall = entry.getValue();
+ String result = executeTool(toolCall);
+ sendToolResult(conversation, callId, result);
+ }
+ pendingToolCalls.clear();
+ }
+ private String executeTool(JsonObject toolCall) {
+ String functionName = toolCall.get("name").getAsString();
+ JsonObject arguments = new Gson().fromJson(
+ toolCall.get("arguments").getAsString(),
+ JsonObject.class
+ );
+ System.out.println("[Tool Call] start handling: " + functionName + ", args: " + arguments);
+ Function<JsonObject, String> handler = tools.get(functionName);
+ if (handler == null) {
+ return "The client did not find this tool, call failed.";
+ }
+ String result = handler.apply(arguments);
+ System.out.println("[Tool Call] response: " + result);
+ return result;
+ }
+ private void sendToolResult(OmniRealtimeConversation conversation, String callId, String output) {
+ JsonObject item = new JsonObject();
+ item.addProperty("id", "item_" + UUID.randomUUID().toString().replace("-", ""));
+ item.addProperty("type", "function_call_output");
+ item.addProperty("call_id", callId);
+ item.addProperty("output", output);
+ conversation.createItem(item);
+ }
+ // ===== Tool Implementations =====
+ private String getCurrentWeather(JsonObject args) {
+ String location = args.get("location").getAsString();
+ return "It's hazy turning sunny in " + location + " today, temperature 4/-4°C, light breeze";
+ }
+ private String getFlightPrice(JsonObject args) {
+ String src = args.get("src").getAsString();
+ String dst = args.get("dst").getAsString();
+ return "The flight ticket price from " + src + " to " + dst + " is 200~300 USD.";
+ }
+ private String getTrainPrice(JsonObject args) {
+ String src = args.get("src").getAsString();
+ String dst = args.get("dst").getAsString();
+ return "invalid apikey error";
+ }
+ }
+ /**
+ * Conversation Handler - Handles WebSocket events
+ */
+ static class ConversationHandler extends OmniRealtimeCallback {
+ private final AudioPlayer audioPlayer;
+ private final ToolRegistry toolRegistry;
+ private final AtomicBoolean shouldStop = new AtomicBoolean(false);
+ private final AtomicReference<StringBuilder> responseTextRef = new AtomicReference<>(new StringBuilder());
+ private long lastPackageTime = 0;
+ private boolean isFirstText = true;
+ private boolean isFirstAudio = true;
+ public ConversationHandler(AudioPlayer audioPlayer, ToolRegistry toolRegistry) {
+ this.audioPlayer = audioPlayer;
+ this.toolRegistry = toolRegistry;
+ }
+ public AtomicBoolean getShouldStop() {
+ return shouldStop;
+ }
+ @Override
+ public void onOpen() {
+ System.out.println("Connection established");
+ }
+ @Override
+ public void onClose(int code, String reason) {
+ System.out.println("Connection closed");
+ shouldStop.set(true);
+ }
+ @Override
+ public void onEvent(JsonObject message) {
+ String type = message.get("type").getAsString();
+ switch (type) {
+ case "session.created":
+ handleSessionCreated(message);
+ break;
+ case "conversation.item.input_audio_transcription.completed":
+ handleTranscriptionCompleted(message);
+ break;
+ case "response.audio_transcript.delta":
+ case "response.text.delta":
+ handleTextDelta(message);
+ break;
+ case "response.audio.delta":
+ handleAudioDelta(message);
+ break;
+ case "input_audio_buffer.speech_started":
+ handleSpeechStarted();
+ break;
+ case "input_audio_buffer.speech_stopped":
+ handleSpeechStopped();
+ break;
+ case "response.function_call_arguments.done":
+ handleFunctionCall(message);
+ break;
+ case "response.done":
+ handleResponseDone();
+ break;
+ default:
+ break;
+ }
+ }
+ private void handleSessionCreated(JsonObject message) {
+ String sessionId = message.get("session").getAsJsonObject().get("id").getAsString();
+ System.out.println("start session: " + sessionId);
+ }
+ private void handleTranscriptionCompleted(JsonObject message) {
+ System.out.println("question: " + message.get("transcript").getAsString());
+ }
+ private void handleTextDelta(JsonObject message) {
+ if (isFirstText) {
+ isFirstText = false;
+ System.out.println("first text latency from vad end: " +
+ (System.currentTimeMillis() - lastPackageTime) + " ms");
+ }
+ String text = message.get("delta").getAsString();
+ responseTextRef.get().append(text);
+ }
+ private void handleAudioDelta(JsonObject message) {
+ if (isFirstAudio) {
+ isFirstAudio = false;
+ System.out.println("first audio latency from vad end: " +
+ (System.currentTimeMillis() - lastPackageTime) + " ms");
+ }
+ System.out.println("audio interval: " + (System.currentTimeMillis() - lastPackageTime) + " ms");
+ lastPackageTime = System.currentTimeMillis();
+ audioPlayer.play(message.get("delta").getAsString());
+ }
+ private void handleSpeechStarted() {
+ System.out.println("======VAD Speech Start======");
+ }
+ private void handleSpeechStopped() {
+ System.out.println("======VAD Speech End======");
+ lastPackageTime = System.currentTimeMillis();
+ isFirstText = true;
+ isFirstAudio = true;
+ }
+ private void handleFunctionCall(JsonObject message) {
+ System.out.println("======TOOL CALL======");
+ String callId = message.get("call_id").getAsString();
+ toolRegistry.addPendingToolCall(callId, message);
+ }
+ private void handleResponseDone() {
+ System.out.println("======RESPONSE DONE======");
+ System.out.println("all response text: " + responseTextRef.get());
+ responseTextRef.set(new StringBuilder());
+ }
+ /**
+ * Check if there are pending tool calls
+ */
+ public boolean hasPendingToolCalls() {
+ return toolRegistry.hasPendingToolCalls();
+ }
+ /**
+ * Process all pending tool calls
+ */
+ public void processPendingToolCalls(OmniRealtimeConversation conversation) {
+ toolRegistry.processPendingToolCalls(conversation);
+ }
+ }
+}
+WebSocket(Python)
+import asyncio
+import json
+import base64
+import os
+import pyaudio
+import websockets
+# ==================== Constant Definitions ====================
+API_KEY = os.getenv("DASHSCOPE_API_KEY")
+# To access the Beijing region, replace with:
+# wss://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api-ws/v1/realtime
+URL = "wss://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/api-ws/v1/realtime"
+MODEL = "qwen3.5-omni-plus-realtime"
+VOICE = "Ethan"
+# ==================== Tool Definitions ====================
+def get_current_weather(location):
+ """Query the weather of a specified city"""
+ return f"It's hazy turning sunny in {location} today, temperature 4/-4°C, light breeze"
+def get_flight_price(src, dst):
+ """Query the flight ticket price"""
+ return f"The flight ticket price from {src} to {dst} is 200~300 USD."
+def get_train_price(src, dst):
+ """Query the train ticket price"""
+ return f"The train ticket price from {src} to {dst} is 100~200 CNY."
+# Mapping of tool names to functions
+TOOL_FUNCTIONS = {
+ "get_current_weather": get_current_weather,
+ "get_flight_price": get_flight_price,
+ "get_train_price": get_train_price,
+}
+TOOLS = [
+ {
+ "type": "function",
+ "function": {
+ "name": "get_current_weather",
+ "description": "Useful when you want to query the weather of a specified city.",
+ "parameters": {
+ "type": "object",
+ "properties": {
+ "location": {
+ "type": "string",
+ "description": "City or county-level district, such as Beijing, Hangzhou, or Yuhang District.",
+ }
+ },
+ "required": ["location"],
+ },
+ },
+ },
+ {
+ "type": "function",
+ "function": {
+ "name": "get_flight_price",
+ "description": "Useful when you want to query flight ticket prices.",
+ "parameters": {
+ "type": "object",
+ "properties": {
+ "src": {
+ "type": "string",
+ "description": "City of departure, such as Beijing or Hangzhou.",
+ },
+ "dst": {
+ "type": "string",
+ "description": "City of arrival, such as Beijing or Hangzhou.",
+ },
+ },
+ "required": ["src", "dst"],
+ },
+ },
+ },
+ {
+ "type": "function",
+ "function": {
+ "name": "get_train_price",
+ "description": "Useful when you want to query train ticket prices.",
+ "parameters": {
+ "type": "object",
+ "properties": {
+ "src": {
+ "type": "string",
+ "description": "City of departure, such as Beijing or Hangzhou.",
+ },
+ "dst": {
+ "type": "string",
+ "description": "City of arrival, such as Beijing or Hangzhou.",
+ },
+ },
+ "required": ["src", "dst"],
+ },
+ },
+ },
+]
+# ==================== Tool Call Handling ====================
+def handle_tool_call(name, arguments_str):
+ """
+ Process the tool call request
+ Args:
+ name: tool function name
+ arguments_str: input arguments string in JSON format
+ Returns:
+ The tool execution result string
+ """
+ try:
+ arguments = json.loads(arguments_str)
+ print(f'[Tool Call] Start processing: name={name}, args={arguments}')
+ func = TOOL_FUNCTIONS.get(name)
+ if func is None:
+ result = f"Tool not found on the client: {name}"
+ print(f'[Tool Call] Error: {result}')
+ return result
+ result = func(**arguments)
+ print(f'[Tool Call] Done: {result}')
+ return result
+ except Exception as e:
+ error_msg = f"Tool call failed: {str(e)}"
+ print(f'[Tool Call] Exception: {error_msg}')
+ return error_msg
+# ==================== Main Program ====================
+async def main():
+ """Main function: establish a WebSocket connection and have a voice conversation"""
+ pya = pyaudio.PyAudio()
+ speaker = pya.open(format=pyaudio.paInt16, channels=1, rate=24000, output=True)
+ # Establish the WebSocket connection
+ headers = {
+ "Authorization": f"bearer {API_KEY}",
+ "X-DashScope-OmniRealtime": "true",
+ }
+ async with websockets.connect(
+ f"{URL}?model={MODEL}", additional_headers=headers,
+ ) as ws:
+ await ws.recv()
+ # Configure session parameters
+ await ws.send(json.dumps({
+ "type": "session.update",
+ "session": {
+ "modalities": ["text", "audio"],
+ "voice": VOICE,
+ "input_audio_format": "pcm16",
+ "output_audio_format": "pcm16",
+ "instructions": "You are a personal assistant named Xiaoyun.",
+ "turn_detection": {"type": "server_vad"},
+ "input_audio_transcription": {"model": "qwen3-asr-flash-realtime"},
+ "tools": TOOLS,
+ },
+ }))
+ await ws.recv()
+ # Audio capture coroutine
+ async def send_audio():
+ mic = pya.open(format=pyaudio.paInt16, channels=1, rate=16000, input=True)
+ try:
+ while True:
+ data = mic.read(3200, exception_on_overflow=False)
+ await ws.send(json.dumps({
+ "type": "input_audio_buffer.append",
+ "audio": base64.b64encode(data).decode(),
+ }))
+ await asyncio.sleep(0.01)
+ except asyncio.CancelledError:
+ mic.close()
+ pending = {}
+ all_response_text = ""
+ send_task = asyncio.create_task(send_audio())
+ print("Tool calling enabled, speak into the microphone (press Ctrl+C to exit)...")
+ # Event handling loop
+ async for raw in ws:
+ msg = json.loads(raw)
+ t = msg["type"]
+ # Session created
+ if t == "session.created":
+ print(f"Session started: {msg['session']['id']}")
+ # Play audio
+ elif t == "response.audio.delta":
+ speaker.write(base64.b64decode(msg["delta"]))
+ # Incremental text response
+ elif t in ("response.audio_transcript.delta", "response.text.delta"):
+ all_response_text += msg.get("delta", "")
+ # User speech-to-text
+ elif t == "conversation.item.input_audio_transcription.completed":
+ print(f"[User] {msg['transcript']}")
+ # VAD detected speech start
+ elif t == "input_audio_buffer.speech_started":
+ print("====== VAD detected speech start ======")
+ # VAD detected speech end
+ elif t == "input_audio_buffer.speech_stopped":
+ print("====== VAD detected speech end ======")
+ # Received tool call request
+ elif t == "response.function_call_arguments.done":
+ print("====== Tool call request received ======")
+ pending[msg["call_id"]] = {
+ "name": msg["name"],
+ "arguments": msg["arguments"],
+ }
+ # Response completed
+ elif t == "response.done":
+ if pending:
+ # Run pending tool calls
+ for cid, info in pending.items():
+ result = handle_tool_call(info["name"], info["arguments"])
+ # Send tool execution result
+ await ws.send(json.dumps({
+ "type": "conversation.item.create",
+ "item": {
+ "type": "function_call_output",
+ "call_id": cid,
+ "output": result,
+ },
+ }))
+ pending.clear()
+ # Trigger the server to continue generating a response
+ await ws.send(json.dumps({
+ "type": "response.create",
+ "response": {"modalities": ["text", "audio"]},
+ }))
+ print("====== Tool call handling completed ======")
+ else:
+ # Normal response completed, print the full response
+ if all_response_text:
+ print(f"[Model] {all_response_text}")
+ all_response_text = ""
+ send_task.cancel()
+ speaker.close()
+ pya.terminate()
+asyncio.run(main())
+Tool calling for deep thinking models 
+Deep thinking models perform reasoning before outputting tool call information, improving the interpretability and reliability of decisions.
+Thinking Process
+The model analyzes the user intent step by step, identifies the required tools, verifies parameter validity, and plans the calling strategy;
+Tool calling
+The model outputs one or more function call requests in a structured format.
+Parallel tool calling is supported.
+The following shows an example of streaming tool calls with a deep thinking model.
+For text generation thinking models, see Deep thinking ; for multimodal thinking models, see Image and video understanding and Non-real-time (Qwen-Omni) .
+When thinking mode is enabled (enable_thinking=True), tool_choice does not support being set to "required" or the object form; setting both at the same time causes an error (The tool_choice parameter does not support being set to required or object in thinking mode), and the two are incompatible. To perform tool calls (such as MCP calls) reliably in thinking mode, it is recommended to use the Responses API to access MCP instead; see MCP.
+OpenAI compatible
+Python
+Sample Code 
+import os
+from openai import OpenAI
+# Initialize the OpenAI client and configure the Alibaba Cloud DashScope service
+client = OpenAI(
+ # API keys differ by region. Get an API key: https://www.alibabacloud.com/help/model-studio/get-api-key
+ # If the environment variable is unset, replace the next line with your Model Studio API key: api_key="sk-xxx",
+ api_key=os.getenv("DASHSCOPE_API_KEY"), # Read the API key from the environment variable
+ base_url="https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1",
+)
+# Define the list of available tools
+tools = [
+ # Tool 1: Get the current time
+ {
+ "type": "function",
+ "function": {
+ "name": "get_current_time",
+ "description": "Useful when you want to know the current time.",
+ "parameters": {} # No parameters required
+ }
+ },
+ # Tool 2: Get the weather in a specific city
+ {
+ "type": "function",
+ "function": {
+ "name": "get_current_weather",
+ "description": "Useful when you want to query the weather of a specified city.",
+ "parameters": {
+ "type": "object",
+ "properties": {
+ "location": {
+ "type": "string",
+ "description": "City or county-level district, such as Singapore, Hangzhou, or Yuhang District."
+ }
+ },
+ "required": ["location"] # Required parameter
+ }
+ }
+ }
+]
+messages = [{"role": "user", "content": input("Enter your question: ")}]
+# Example message for a multimodal model
+# messages = [{
+# "role": "user",
+# "content": [
+# {"type": "image_url","image_url": {"url": "https://img.alicdn.com/imgextra/i4/O1CN014CJhzi20NOzo7atOC_!!6000000006837-2-tps-2048-1365.png"}},
+# {"type": "text", "text": "Based on the location in the image, what is the current weather there?"}]
+# }]
+completion = client.chat.completions.create(
+ # This example uses qwen4-max. You can replace it with other deep thinking models.
+ model="qwen4-max",
+ messages=messages,
+ extra_body={
+ # Enable deep thinking.
+ "enable_thinking": True
+ },
+ tools=tools,
+ parallel_tool_calls=True,
+ stream=True,
+ # Uncomment to get token consumption information
+ # stream_options={
+ # "include_usage": True
+ # }
+)
+reasoning_content = "" # Define the complete thinking process
+answer_content = "" # Define the complete response
+tool_info = [] # Store tool call information
+is_answering = False # Determine if the thinking process has ended and the response has begun
+print("="*20+"Thinking process"+"="*20)
+for chunk in completion:
+ if not chunk.choices:
+ # Process usage statistics information
+ print("\n"+"="*20+"Usage"+"="*20)
+ print(chunk.usage)
+ else:
+ delta = chunk.choices[0].delta
+ # Process the AI's thinking process (chain of thought)
+ if hasattr(delta, 'reasoning_content') and delta.reasoning_content is not None:
+ reasoning_content += delta.reasoning_content
+ print(delta.reasoning_content,end="",flush=True) # Output the thinking process in real time
+ # Process the final response content
+ else:
+ if not is_answering: # Print the title when entering the response phase for the first time
+ is_answering = True
+ print("\n"+"="*20+"Response content"+"="*20)
+ if delta.content is not None:
+ answer_content += delta.content
+ print(delta.content,end="",flush=True) # Stream the response content
+ # Process tool call information (supports parallel tool calling)
+ if delta.tool_calls is not None:
+ for tool_call in delta.tool_calls:
+ index = tool_call.index # Tool call index, for parallel calling
+ # Dynamically expand the tool information storage list
+ while len(tool_info) <= index:
+ tool_info.append({})
+ # Collect the tool call ID (for subsequent function calls)
+ if tool_call.id:
+ tool_info[index]['id'] = tool_info[index].get('id', '') + tool_call.id
+ # Collect the function name (for subsequent routing to specific functions)
+ if tool_call.function and tool_call.function.name:
+ tool_info[index]['name'] = tool_info[index].get('name', '') + tool_call.function.name
+ # Collect function parameters (JSON string format, requires subsequent parsing)
+ if tool_call.function and tool_call.function.arguments:
+ tool_info[index]['arguments'] = tool_info[index].get('arguments', '') + tool_call.function.arguments
+print(f"\n"+"="*19+"Tool call info"+"="*19)
+if not tool_info:
+ print("No tool calls")
+else:
+ print(tool_info)
+Response 
+Enter "What is the weather in the four municipalities" and you will get the following response:
+====================Thinking process====================
+OK, the user is asking about "the weather of the four municipalities". First, I need to identify which four municipalities they are. According to China's administrative divisions, the municipalities include Beijing, Shanghai, Tianjin, and Chongqing. So the user wants to know the weather in these four cities.
+Next, I need to check the available tools. Among the provided tools there is a get_current_weather function with the parameter location of type string. Each city must be queried separately, because the function can only query one location at a time. Therefore, I need to call this function once for each municipality.
+Then, I need to consider how to generate the correct tool calls. Each call should include the city name as the parameter. For example, the first call is Beijing, the second is Shanghai, and so on. Make sure the parameter name is location and the value is the correct city name.
+In addition, the user probably wants weather information for each city, so I need to make sure each function call is correct. It may require four consecutive calls, one for each city. However, depending on the tool usage rules, it may need to be processed in multiple rounds, or multiple calls may be generated at once. But based on the example, only one function may be called at a time, so it may need to proceed step by step.
+Finally, confirm whether there are other factors to consider, such as whether the parameters are correct, whether the city names are accurate, and whether possible error cases need to be handled, such as a city not existing or the API being unavailable. But for now, the four municipalities are all clear, so there should be no problem.
+====================Response content====================
+===================Tool call info===================
+[{'id': 'call_767af2834c12488a8fe6e3', 'name': 'get_current_weather', 'arguments': '{"location": "Beijing"}'}, {'id': 'call_2cb05a349c89437a947ada', 'name': 'get_current_weather', 'arguments': '{"location": "Shanghai"}'}, {'id': 'call_988dd180b2ca4b0a864ea7', 'name': 'get_current_weather', 'arguments': '{"location": "Tianjin"}'}, {'id': 'call_4e98c57ea96a40dba26d12', 'name': 'get_current_weather', 'arguments': '{"location": "Chongqing"}'}]
+Node.js
+Sample Code 
+import OpenAI from "openai";
+import readline from 'node:readline/promises';
+import { stdin as input, stdout as output } from 'node:process';
+const openai = new OpenAI({
+ // API keys differ by region. Get an API key: https://www.alibabacloud.com/help/model-studio/get-api-key
+ apiKey: process.env.DASHSCOPE_API_KEY,
+ // Singapore region. Replace {WorkspaceId} with your actual Workspace ID. URLs vary by region.
+ baseURL: "https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1"
+});
+const tools = [
+ {
+ type: "function",
+ function: {
+ name: "get_current_time",
+ description: "Useful when you want to know the current time.",
+ parameters: {}
+ }
+ },
+ {
+ type: "function",
+ function: {
+ name: "get_current_weather",
+ description: "Useful when you want to query the weather of a specified city.",
+ parameters: {
+ type: "object",
+ properties: {
+ location: {
+ type: "string",
+ description: "City or county-level district, such as Singapore, Hangzhou, or Yuhang District."
+ }
+ },
+ required: ["location"]
+ }
+ }
+ }
+];
+async function main() {
+ const rl = readline.createInterface({ input, output });
+ const question = await rl.question("Please enter your question: ");
+ rl.close();
+ const messages = [{ role: "user", content: question }];
+ // Example message for a multimodal model
+ // const messages= [{
+ // role: "user",
+ // content: [{type: "image_url", image_url: {url: "https://img.alicdn.com/imgextra/i2/O1CN01FbTJon1ErXVGMRdsN_!!6000000000405-0-tps-1024-683.jpg"}},
+ // {type: "text", text: "What's the weather like in the location shown in the image?"}]
+ // }];
+ let reasoningContent = "";
+ let answerContent = "";
+ const toolInfo = [];
+ let isAnswering = false;
+ console.log("=".repeat(20) + "Thinking process" + "=".repeat(20));
+ try {
+ const stream = await openai.chat.completions.create({
+ // This example uses qwen4-max. You can replace it with other deep thinking models.
+ model: "qwen4-max",
+ messages,
+ // Enable deep thinking.
+ enable_thinking: true,
+ tools,
+ stream: true,
+ parallel_tool_calls: true
+ });
+ for await (const chunk of stream) {
+ if (!chunk.choices?.length) {
+ console.log("\n" + "=".repeat(20) + "Usage" + "=".repeat(20));
+ console.log(chunk.usage);
+ continue;
+ }
+ const delta = chunk.choices[0]?.delta;
+ if (!delta) continue;
+ // Process the thinking process
+ if (delta.reasoning_content) {
+ reasoningContent += delta.reasoning_content;
+ process.stdout.write(delta.reasoning_content);
+ }
+ // Process the response content
+ else {
+ if (!isAnswering) {
+ isAnswering = true;
+ console.log("\n" + "=".repeat(20) + "Response content" + "=".repeat(20));
+ }
+ if (delta.content) {
+ answerContent += delta.content;
+ process.stdout.write(delta.content);
+ }
+ // Handle the tool call
+ if (delta.tool_calls) {
+ for (const toolCall of delta.tool_calls) {
+ const index = toolCall.index;
+ // Make sure the array is long enough
+ while (toolInfo.length <= index) {
+ toolInfo.push({});
+ }
+ // Update the tool ID
+ if (toolCall.id) {
+ toolInfo[index].id = (toolInfo[index].id || "") + toolCall.id;
+ }
+ // Update the function name
+ if (toolCall.function?.name) {
+ toolInfo[index].name = (toolInfo[index].name || "") + toolCall.function.name;
+ }
+ // Update the parameters
+ if (toolCall.function?.arguments) {
+ toolInfo[index].arguments = (toolInfo[index].arguments || "") + toolCall.function.arguments;
+ }
+ }
+ }
+ }
+ }
+ console.log("\n" + "=".repeat(19) + "Tool call info" + "=".repeat(19));
+ console.log(toolInfo.length ? toolInfo : "No tool calls");
+ } catch (error) {
+ console.error("Error occurred:", error);
+ }
+}
+main();
+Response 
+Enter "What is the weather in the four municipalities" and you will get the following response:
+Please enter your question: weather of the four municipalities
+====================Thinking process====================
+OK, the user is asking about the weather of the four municipalities. First, I need to identify China's four municipalities. Beijing, Shanghai, Tianjin, and Chongqing, right? Next, I need to call the weather query function for each city.
+But the user's question may require me to fetch the weather of these four cities separately. Each city needs one call to the get_current_weather function, with its own city name as the parameter. I need to make sure the parameters are correct, such as the full names of the municipalities, like "Beijing", "Shanghai", "Tianjin", and "Chongqing".
+Then, I need to call the weather API for these four cities in order. Each call requires a separate tool_call. The user probably wants the current weather for each city, so I need to make sure every call is correct. I may need to pay attention to the correct spelling and naming of each city to avoid errors. For example, Chongqing is sometimes written as "Chongqing City", so the full name should be used in the parameter.
+Now, I need to generate four tool_calls, one for each municipality. Check that each parameter is correct, then arrange them in order. This way the user can get the weather data for the four municipalities.
+====================Response content====================
+===================Tool call info===================
+[
+ {
+ id: 'call_21dc802e717f491298d1b2',
+ name: 'get_current_weather',
+ arguments: '{"location": "Beijing"}'
+ },
+ {
+ id: 'call_2cd3be1d2f694c4eafd4e5',
+ name: 'get_current_weather',
+ arguments: '{"location": "Shanghai"}'
+ },
+ {
+ id: 'call_48cf3f78e02940bd9085e4',
+ name: 'get_current_weather',
+ arguments: '{"location": "Tianjin"}'
+ },
+ {
+ id: 'call_e230a2b4c64f4e658d223e',
+ name: 'get_current_weather',
+ arguments: '{"location": "Chongqing"}'
+ }
+]
+HTTP
+Sample Code 
+curl
+# Singapore region. Replace {WorkspaceId} with your actual Workspace ID. URLs vary by region.
+curl -X POST https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1/chat/completions \
+-H "Authorization: Bearer $DASHSCOPE_API_KEY" \
+-H "Content-Type: application/json" \
+-d '{
+ "model": "qwen4-max",
+ "messages": [
+ {
+ "role": "user",
+ "content": "What's the weather like in Hangzhou?"
+ }
+ ],
+ "tools": [
+ {
+ "type": "function",
+ "function": {
+ "name": "get_current_time",
+ "description": "Useful when you want to know the current time.",
+ "parameters": {}
+ }
+ },
+ {
+ "type": "function",
+ "function": {
+ "name": "get_current_weather",
+ "description": "Useful when you want to query the weather of a specified city.",
+ "parameters": {
+ "type": "object",
+ "properties": {
+ "location":{
+ "type": "string",
+ "description": "City or county-level district, such as Singapore, Hangzhou, or Yuhang District."
+ }
+ },
+ "required": ["location"]
+ }
+ }
+ }
+ ],
+ "enable_thinking": true,
+ "stream": true
+}'
+DashScope
+Python
+Sample Code 
+import os
+import dashscope
+# The following configuration is for the Singapore (ap-southeast-1) region. Replace {WorkspaceId} with your actual workspace ID. The region value varies by region.
+client = dashscope.Client(
+ # If you have not set an environment variable, replace the following line with your Model Studio API key: api_key="sk-xxx"
+ # API keys are region-specific. To get an API key, see https://www.alibabacloud.com/help/model-studio/get-api-key
+ api_key=os.getenv("DASHSCOPE_API_KEY"),
+ workspace="{WorkspaceId}",
+ region="ap-southeast-1",
+)
+tools = [
+ # Tool 1: get the current time
+ {
+ "type": "function",
+ "function": {
+ "name": "get_current_time",
+ "description": "Useful when you want to know the current time.",
+ "parameters": {} # Getting the current time requires no input parameters, so parameters is an empty dict
+ }
+ },
+ # Tool 2: get the weather of a specified city
+ {
+ "type": "function",
+ "function": {
+ "name": "get_current_weather",
+ "description": "Useful when you want to query the weather of a specified city.",
+ "parameters": {
+ "type": "object",
+ "properties": {
+ # Weather queries require a location, so the parameter is set to location
+ "location": {
+ "type": "string",
+ "description": "City or county-level district, such as Singapore, Hangzhou, or Yuhang District."
+ }
+ },
+ "required": ["location"]
+ }
+ }
+ }
+]
+# Define the question
+messages = [{"role": "user", "content": [{"text": input("Enter your question: ")}]}]
+# Example message for a multimodal model
+# messages = [
+# {
+# "role": "user",
+# "content": [
+# {"image": "https://img.alicdn.com/imgextra/i2/O1CN01FbTJon1ErXVGMRdsN_!!6000000000405-0-tps-1024-683.jpg"},
+# {"text": "What's the weather like in the location shown in the image?"}]
+# }]
+stream = client.multimodal.chat.create(
+ # This example uses qwen4-max; you can replace it with other deep thinking models
+ model="qwen4-max",
+ messages=messages,
+ enable_thinking=True,
+ tools=tools,
+ parallel_tool_calls=True,
+ stream=True, # Streaming output is incremental by default
+)
+reasoning_content = ""
+answer_content = ""
+tool_info = []
+is_answering = False
+print("="*20+"Thinking process"+"="*20)
+for chunk in stream:
+ delta = chunk.choices[0].delta
+ # Process the thinking process
+ if delta.reasoning_content:
+ reasoning_content += delta.reasoning_content
+ print(delta.reasoning_content, end="", flush=True)
+ # Process the response content
+ if delta.content:
+ if not is_answering:
+ is_answering = True
+ print("\n"+"="*20+"Response content"+"="*20)
+ answer_content += delta.content
+ print(delta.content, end="", flush=True)
+ # Process tool calls
+ if delta.tool_calls:
+ for tool_call in delta.tool_calls:
+ index = tool_call.index
+ while len(tool_info) <= index:
+ tool_info.append({'id': '', 'name': '', 'arguments': ''}) # Initialize all fields
+ # Incrementally update the tool ID
+ if tool_call.id:
+ tool_info[index]['id'] += tool_call.id
+ # Incrementally update the function information
+ if tool_call.function:
+ # Incrementally update the function name
+ if tool_call.function.name:
+ tool_info[index]['name'] += tool_call.function.name
+ # Incrementally update the arguments
+ if tool_call.function.arguments:
+ tool_info[index]['arguments'] += tool_call.function.arguments
+print(f"\n"+"="*19+"Tool call info"+"="*19)
+if not tool_info:
+ print("No tool calls")
+else:
+ print(tool_info)
+Response 
+Enter "What is the weather in the four municipalities" and you will get the following response:
+Enter your question: weather of the four municipalities
+====================Thinking process====================
+OK, the user is asking about the weather of the four municipalities. First, I need to confirm which are China's four municipalities. Beijing, Shanghai, Tianjin, and Chongqing, right? Next, the user wants the weather for each city, so I need to call the weather query function.
+However, here's the issue: the user did not specify concrete city names, just said "four municipalities". I may need to identify each municipality's name and then query them separately. For example, the four municipalities Beijing, Shanghai, Tianjin, and Chongqing. I need to make sure each city is correct.
+Then, I need to check the available tools. The function provided by the user is get_current_weather, with the parameter location. Therefore, I need to call this function for each municipality, passing the corresponding city name as the parameter. For example, the first call has location Beijing, the second Shanghai, the third Tianjin, and the fourth Chongqing.
+However, note that for municipalities like Chongqing, a more specific district may sometimes be needed, but the user probably only needs city-level weather. So using the municipality names directly should be fine. Next, I need to generate four independent function calls, one for each municipality. This way the user can get the weather for the four cities.
+Finally, make sure each call's parameters are correct and nothing is missing. This way the user's question can be fully answered.
+===================Tool call info===================
+[{'id': 'call_2f774ed97b0e4b24ab10ec', 'name': 'get_current_weather', 'arguments': '{"location": "Beijing"}'}, {'id': 'call_dc3b05b88baa48c58bc33a', 'name': 'get_current_weather', 'arguments': '{"location": "Shanghai"}}'}, {'id': 'call_249b2de2f73340cdb46cbc', 'name': 'get_current_weather', 'arguments': '{"location": "Tianjin"}'}, {'id': 'call_833333634fda49d1b39e87', 'name': 'get_current_weather', 'arguments': '{"location": "Chongqing"}}'}]
+Java
+Sample Code 
+// dashscope SDK version >= 2.19.4
+import java.util.Arrays;
+import com.alibaba.dashscope.exception.UploadFileException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import com.alibaba.dashscope.aigc.multimodalconversation.MultiModalConversation;
+import com.alibaba.dashscope.aigc.multimodalconversation.MultiModalConversationParam;
+import com.alibaba.dashscope.aigc.multimodalconversation.MultiModalConversationResult;
+import com.alibaba.dashscope.common.MultiModalMessage;
+import com.alibaba.dashscope.aigc.generation.Generation;
+import com.alibaba.dashscope.aigc.generation.GenerationParam;
+import com.alibaba.dashscope.aigc.generation.GenerationResult;
+import com.alibaba.dashscope.common.Message;
+import com.alibaba.dashscope.common.Role;
+import com.alibaba.dashscope.exception.ApiException;
+import com.alibaba.dashscope.exception.InputRequiredException;
+import com.alibaba.dashscope.exception.NoApiKeyException;
+import com.alibaba.dashscope.utils.Constants;
+import com.alibaba.dashscope.utils.JsonUtils;
+import com.alibaba.dashscope.tools.ToolFunction;
+import com.alibaba.dashscope.tools.FunctionDefinition;
+import io.reactivex.Flowable;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.lang.System;
+import com.github.victools.jsonschema.generator.Option;
+import com.github.victools.jsonschema.generator.OptionPreset;
+import com.github.victools.jsonschema.generator.SchemaGenerator;
+import com.github.victools.jsonschema.generator.SchemaGeneratorConfig;
+import com.github.victools.jsonschema.generator.SchemaGeneratorConfigBuilder;
+import com.github.victools.jsonschema.generator.SchemaVersion;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.Collections;
+public class Main {
+ private static final Logger logger = LoggerFactory.getLogger(Main.class);
+ private static ObjectNode jsonSchemaWeather;
+ private static ObjectNode jsonSchemaTime;
+ static {Constants.baseHttpApiUrl="https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/api/v1";}
+ static class TimeTool {
+ public String call() {
+ LocalDateTime now = LocalDateTime.now();
+ DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+ return "Current time: " + now.format(formatter) + ".";
+ }
+ }
+ static class WeatherTool {
+ private String location;
+ public WeatherTool(String location) {
+ this.location = location;
+ }
+ public String call() {
+ return "It's sunny in " + location + " today";
+ }
+ }
+ static {
+ SchemaGeneratorConfigBuilder configBuilder = new SchemaGeneratorConfigBuilder(
+ SchemaVersion.DRAFT_2020_12, OptionPreset.PLAIN_JSON);
+ SchemaGeneratorConfig config = configBuilder
+ .with(Option.EXTRA_OPEN_API_FORMAT_VALUES)
+ .without(Option.FLATTENED_ENUMS_FROM_TOSTRING)
+ .build();
+ SchemaGenerator generator = new SchemaGenerator(config);
+ jsonSchemaWeather = generator.generateSchema(WeatherTool.class);
+ jsonSchemaTime = generator.generateSchema(TimeTool.class);
+ }
+ private static void handleGenerationResult(GenerationResult message) {
+ System.out.println(JsonUtils.toJson(message));
+ }
+ // Create a tool calling method for the text generation model
+ public static void streamCallWithMessage(Generation gen, Message userMsg)
+ throws NoApiKeyException, ApiException, InputRequiredException {
+ GenerationParam param = buildGenerationParam(userMsg);
+ Flowable<GenerationResult> result = gen.streamCall(param);
+ result.blockingForEach(message -> handleGenerationResult(message));
+ }
+ // Build text generation model parameters that support tool calling
+ private static GenerationParam buildGenerationParam(Message userMsg) {
+ FunctionDefinition fdWeather = buildFunctionDefinition(
+ "get_current_weather", "Get the weather of a specified region", jsonSchemaWeather);
+ FunctionDefinition fdTime = buildFunctionDefinition(
+ "get_current_time", "Get the current time", jsonSchemaTime);
+ return GenerationParam.builder()
+ .apiKey(System.getenv("DASHSCOPE_API_KEY"))
+ .model("qwen4-max")
+ .enableThinking(true)
+ .messages(Arrays.asList(userMsg))
+ .resultFormat(GenerationParam.ResultFormat.MESSAGE)
+ .incrementalOutput(true)
+ .tools(Arrays.asList(
+ ToolFunction.builder().function(fdWeather).build(),
+ ToolFunction.builder().function(fdTime).build()))
+ .build();
+ }
+ // Create a tool calling method for the multimodal model
+ public static void streamCallWithMultiModalMessage(MultiModalConversation conv, MultiModalMessage userMsg)
+ throws NoApiKeyException, ApiException, UploadFileException {
+ MultiModalConversationParam param = buildMultiModalConversationParam(userMsg);
+ Flowable<MultiModalConversationResult> result = conv.streamCall(param);
+ result.blockingForEach(message -> System.out.println(JsonUtils.toJson(message)));
+ }
+ // Build multimodal model parameters that support tool calling
+ private static MultiModalConversationParam buildMultiModalConversationParam(MultiModalMessage userMsg) {
+ FunctionDefinition fdWeather = buildFunctionDefinition(
+ "get_current_weather", "Get the weather of a specified region", jsonSchemaWeather);
+ FunctionDefinition fdTime = buildFunctionDefinition(
+ "get_current_time", "Get the current time", jsonSchemaTime);
+ return MultiModalConversationParam.builder()
+ .apiKey(System.getenv("DASHSCOPE_API_KEY"))
+ .model("qwen3-vl-plus") // Use the multimodal model Qwen3-VL
+ .enableThinking(true)
+ .messages(Arrays.asList(userMsg))
+ .tools(Arrays.asList( // Configure the tool list
+ ToolFunction.builder().function(fdWeather).build(),
+ ToolFunction.builder().function(fdTime).build()))
+ .build();
+ }
+ private static FunctionDefinition buildFunctionDefinition(
+ String name, String description, ObjectNode schema) {
+ return FunctionDefinition.builder()
+ .name(name)
+ .description(description)
+ .parameters(JsonUtils.parseString(schema.toString()).getAsJsonObject())
+ .build();
+ }
+ public static void main(String[] args) {
+ try {
+ MultiModalConversation conv = new MultiModalConversation();
+ MultiModalMessage userMsg = MultiModalMessage.builder().role(Role.USER.getValue())
+ .content(Arrays.asList(Collections.singletonMap("text", "Please tell me the weather in Hangzhou"))).build();
+ try {
+ streamCallWithMultiModalMessage(conv, userMsg);
+ } catch (UploadFileException e) {
+ throw new RuntimeException(e);
+ }
+// Uncomment the following lines when using a text generation model for tool calling
+// Generation gen = new Generation();
+// Message userMessage = Message.builder()
+// .role(Role.USER.getValue())
+// .content("Please tell me the weather in Hangzhou")
+// .build();
+// try {
+// streamCallWithMessage(gen, userMessage);
+// } catch (InputRequiredException e) {
+// throw new RuntimeException(e);
+// }
+ } catch (ApiException | NoApiKeyException e) {
+ logger.error("An exception occurred: {}", e.getMessage());
+ }
+ System.exit(0);
+ }
+}
+Response 
+{"requestId":"4edb81cd-4647-9d5d-88f9-a4f30bc6d8dd","usage":{"input_tokens":238,"output_tokens":6,"total_tokens":244},"output":{"choices":[{"finish_reason":"null","message":{"role":"assistant","content":"","reasoning_content":"OK, the user asked me"}}]}}
+{"requestId":"4edb81cd-4647-9d5d-88f9-a4f30bc6d8dd","usage":{"input_tokens":238,"output_tokens":12,"total_tokens":250},"output":{"choices":[{"finish_reason":"null","message":{"role":"assistant","content":"","reasoning_content":" about the weather in Hangzhou. I"}}]}}
+{"requestId":"4edb81cd-4647-9d5d-88f9-a4f30bc6d8dd","usage":{"input_tokens":238,"output_tokens":16,"total_tokens":254},"output":{"choices":[{"finish_reason":"null","message":{"role":"assistant","content":"","reasoning_content":" need to first determine whether"}}]}}
+{"requestId":"4edb81cd-4647-9d5d-88f9-a4f30bc6d8dd","usage":{"input_tokens":238,"output_tokens":22,"total_tokens":260},"output":{"choices":[{"finish_reason":"null","message":{"role":"assistant","content":"","reasoning_content":" any relevant tools are available. Checking the provided"}}]}}
+{"requestId":"4edb81cd-4647-9d5d-88f9-a4f30bc6d8dd","usage":{"input_tokens":238,"output_tokens":28,"total_tokens":266},"output":{"choices":[{"finish_reason":"null","message":{"role":"assistant","content":"","reasoning_content":" tools, I found a get_current"}}]}}
+{"requestId":"4edb81cd-4647-9d5d-88f9-a4f30bc6d8dd","usage":{"input_tokens":238,"output_tokens":34,"total_tokens":272},"output":{"choices":[{"finish_reason":"null","message":{"role":"assistant","content":"","reasoning_content":"_weather function whose parameter is location"}}]}}
+{"requestId":"4edb81cd-4647-9d5d-88f9-a4f30bc6d8dd","usage":{"input_tokens":238,"output_tokens":38,"total_tokens":276},"output":{"choices":[{"finish_reason":"null","message":{"role":"assistant","content":"","reasoning_content":". So I should call"}}]}}
+{"requestId":"4edb81cd-4647-9d5d-88f9-a4f30bc6d8dd","usage":{"input_tokens":238,"output_tokens":43,"total_tokens":281},"output":{"choices":[{"finish_reason":"null","message":{"role":"assistant","content":"","reasoning_content":" this function with the parameter"}}]}}
+{"requestId":"4edb81cd-4647-9d5d-88f9-a4f30bc6d8dd","usage":{"input_tokens":238,"output_tokens":48,"total_tokens":286},"output":{"choices":[{"finish_reason":"null","message":{"role":"assistant","content":"","reasoning_content":" set to Hangzhou. No"}}]}}
+{"requestId":"4edb81cd-4647-9d5d-88f9-a4f30bc6d8dd","usage":{"input_tokens":238,"output_tokens":52,"total_tokens":290},"output":{"choices":[{"finish_reason":"null","message":{"role":"assistant","content":"","reasoning_content":" other tools are needed, because"}}]}}
+{"requestId":"4edb81cd-4647-9d5d-88f9-a4f30bc6d8dd","usage":{"input_tokens":238,"output_tokens":56,"total_tokens":294},"output":{"choices":[{"finish_reason":"null","message":{"role":"assistant","content":"","reasoning_content":" the user only asked"}}]}}
+{"requestId":"4edb81cd-4647-9d5d-88f9-a4f30bc6d8dd","usage":{"input_tokens":238,"output_tokens":60,"total_tokens":298},"output":{"choices":[{"finish_reason":"null","message":{"role":"assistant","content":"","reasoning_content":" about the weather. Next, construct"}}]}}
+{"requestId":"4edb81cd-4647-9d5d-88f9-a4f30bc6d8dd","usage":{"input_tokens":238,"output_tokens":64,"total_tokens":302},"output":{"choices":[{"finish_reason":"null","message":{"role":"assistant","content":"","reasoning_content":" a tool_call and fill"}}]}}
+{"requestId":"4edb81cd-4647-9d5d-88f9-a4f30bc6d8dd","usage":{"input_tokens":238,"output_tokens":68,"total_tokens":306},"output":{"choices":[{"finish_reason":"null","message":{"role":"assistant","content":"","reasoning_content":" in the name and arguments"}}]}}
+{"requestId":"4edb81cd-4647-9d5d-88f9-a4f30bc6d8dd","usage":{"input_tokens":238,"output_tokens":73,"total_tokens":311},"output":{"choices":[{"finish_reason":"null","message":{"role":"assistant","content":"","reasoning_content":". Make sure the arguments are"}}]}}
+{"requestId":"4edb81cd-4647-9d5d-88f9-a4f30bc6d8dd","usage":{"input_tokens":238,"output_tokens":78,"total_tokens":316},"output":{"choices":[{"finish_reason":"null","message":{"role":"assistant","content":"","reasoning_content":" a JSON object and location is"}}]}}
+{"requestId":"4edb81cd-4647-9d5d-88f9-a4f30bc6d8dd","usage":{"input_tokens":238,"output_tokens":82,"total_tokens":320},"output":{"choices":[{"finish_reason":"null","message":{"role":"assistant","content":"","reasoning_content":" a string. After checking"}}]}}
+{"requestId":"4edb81cd-4647-9d5d-88f9-a4f30bc6d8dd","usage":{"input_tokens":238,"output_tokens":88,"total_tokens":326},"output":{"choices":[{"finish_reason":"null","message":{"role":"assistant","content":"","reasoning_content":" for errors, return."}}]}}
+{"requestId":"4edb81cd-4647-9d5d-88f9-a4f30bc6d8dd","usage":{"input_tokens":238,"output_tokens":106,"total_tokens":344},"output":{"choices":[{"finish_reason":"null","message":{"role":"assistant","content":"","reasoning_content":"","tool_calls":[{"type":"function","id":"call_ecc41296dccc47baa01567","function":{"name":"get_current_weather","arguments":"{\"location\": \"Hangzhou"}}]}}]}}
+{"requestId":"4edb81cd-4647-9d5d-88f9-a4f30bc6d8dd","usage":{"input_tokens":238,"output_tokens":108,"total_tokens":346},"output":{"choices":[{"finish_reason":"tool_calls","message":{"role":"assistant","content":"","reasoning_content":"","tool_calls":[{"type":"function","id":"","function":{"arguments":"\"}"}}]}}]}}
+HTTP
+Sample Code 
+curl
+# ======= Important notes =======
+# If you use a text-only generation model, replace the url with https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/api/v1/services/aigc/text-generation/generation
+# API keys differ by region. Get an API key: https://www.alibabacloud.com/help/model-studio/get-api-key
+# Singapore region. Replace {WorkspaceId} with your actual Workspace ID. URLs vary by region.
+# === Delete this comment before running ===
+curl -X POST "https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation" \
+-H "Authorization: Bearer $DASHSCOPE_API_KEY" \
+-H "Content-Type: application/json" \
+-H "X-DashScope-SSE: enable" \
+-d '{
+ "model": "qwen4-max",
+ "input":{
+ "messages":[
+ {
+ "role": "user",
+ "content": [{"text": "What's the weather in Hangzhou?"}]
+ }
+ ]
+ },
+ "parameters": {
+ "enable_thinking": true,
+ "incremental_output": true,
+ "result_format": "message",
+ "tools": [{
+ "type": "function",
+ "function": {
+ "name": "get_current_time",
+ "description": "Useful when you want to know the current time.",
+ "parameters": {}
+ }
+ },{
+ "type": "function",
+ "function": {
+ "name": "get_current_weather",
+ "description": "Useful when you want to query the weather of a specified city.",
+ "parameters": {
+ "type": "object",
+ "properties": {
+ "location": {
+ "type": "string",
+ "description": "City or county-level district, such as Singapore, Hangzhou, or Yuhang District."
+ }
+ },
+ "required": ["location"]
+ }
+ }
+ }]
+ }
+}'
+Going live 
+Test tool calling accuracy 
+Build an evaluation system:
+Build test datasets that closely reflect real business scenarios, and define clear evaluation metrics such as tool selection accuracy, parameter extraction accuracy, and end-to-end success rate.
+Optimize prompts
+Based on the specific problems exposed by testing (wrong tool selection, parameter errors), optimize the system prompt, tool descriptions, and parameter descriptions in a targeted way.
+Upgrade the model
+When prompt tuning cannot improve performance, upgrading to a more capable model version (such as qwen3.6-plus) is the most direct and effective approach.
+Dynamically control the number of tools 
+When the number of tools integrated in your application reaches dozens or even hundreds, providing all of them to the model causes the following problems:
+Performance degradation: the difficulty of the model selecting the correct tool from a huge tool set increases dramatically;
+Cost and latency: a large amount of tool descriptions consumes a huge number of input tokens, leading to higher costs and slower responses;
+Solution: add a tool routing/retrieval layer before calling the model, which filters out a small and relevant subset of tools from the tool library based on the user query, and then provides it to the model.
+Several mainstream approaches to implementing tool routing:
+Semantic retrieval
+Convert tool description information (description) into vectors via an Embedding model and store them in a vector database. When a user query arrives, use vector similarity search on the query vector to recall the most relevant Top-K tools.
+Hybrid retrieval
+Combine the "fuzzy match" capability of semantic retrieval with the "exact match" capability of traditional keywords or metadata tags. Add tags or keywords fields to tools, and perform vector search and keyword filtering simultaneously during retrieval, which can significantly improve recall precision in high-frequency or specific scenarios.
+Lightweight LLM router
+For more complex routing logic, you can use a smaller, faster, and cheaper model (such as Qwen-Flash) as a front-end "routing model". Its task is to output a list of relevant tool names based on the user's question.
+Best practices
+Keep the candidate set lean: Regardless of the method used, the number of tools ultimately provided to the main model should be no more than 20. This is the optimal balance point among model cognitive load, cost, latency, and accuracy.
+Layered filtering strategy: You can build a funnel-style routing strategy. For example, first use extremely low-cost keyword/rule matching for the first round of screening to filter out obviously irrelevant tools, and then perform semantic retrieval on the remaining tools, improving both efficiency and quality.
+Tool Security Principles 
+When exposing tool execution capabilities to a large model, security is the primary consideration. Core principles: "least privilege" and "human confirmation".
+Principle of least privilege: The tool set provided to the model should strictly follow the principle of least privilege. By default, tools should be read-only (such as querying the weather or searching documents), and you should avoid directly providing any "write" permissions that involve state changes or resource operations.
+Isolate dangerous tools: Do not directly provide dangerous tools to the large model, such as executing arbitrary code (code interpreter), manipulating the file system (fs.delete), performing database deletion or update operations (db.drop_table), or tools involving fund transfers (payment.transfer).
+Human in the loop: For all high-privilege or irreversible operations, a manual review and confirmation step must be introduced. The model can generate operation requests, but the final execution "button" must be clicked by a human user. For example, the model can prepare an email, but the send operation requires user confirmation.
+User Experience Optimization 
+The Function Calling pipeline is long, and a problem in any stage can affect the user experience.
+Handling Tool Execution Failures 
+Tool execution failures are common. You can adopt the following strategies:
+Maximum retries: Set a reasonable retry limit (for example, 3 times) to prevent consecutive failures from keeping users waiting for a long time or wasting system resources.
+Provide fallback messages: When retries are exhausted or an unsolvable error occurs, return a clear, friendly message to the user, for example: "Sorry, I cannot find the relevant information right now. The service may be busy. Please try again later."
+Handling Processing Latency 
+High latency reduces user satisfaction and should be optimized from both the frontend interaction and backend perspectives.
+Set timeout periods: Set an independent and reasonable timeout for each step of Function Calling. Once a timeout occurs, immediately interrupt the operation and provide feedback.
+Provide instant feedback: When Function Calling starts executing, it is recommended to show a prompt in the interface, such as "Querying the weather for you..." or "Searching for relevant information...", to give users real-time feedback on the processing progress.
+Billing Details 
+In addition to the tokens in the messages array, tool descriptions are also billed as input tokens.
+Pass tool information through the System Message
+We recommend that you refer to the How to use section and pass tool information to the large model through the tools parameter. If you need to pass tool information through the System Message, for the best model performance, refer to the prompt template in the following code:
+OpenAI compatible
+Python
+Sample Code 
+import os
+from openai import OpenAI
+import json
+client = OpenAI(
+ # API keys differ by region. Get an API key: https://www.alibabacloud.com/help/model-studio/get-api-key
+ # If the environment variable is unset, replace the next line with your Model Studio API key: api_key="sk-xxx",
+ api_key=os.getenv("DASHSCOPE_API_KEY"),
+ # Singapore region. Replace {WorkspaceId} with your actual Workspace ID. URLs vary by region.
+ base_url="https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1",
+)
+# Custom System prompt, which can be modified according to your needs
+custom_prompt = "You are an intelligent assistant dedicated to calling various tools to help users solve problems. You can choose the appropriate tool based on the user's needs and call it correctly."
+tools = [
+ # Tool 1: Get the current time
+ {
+ "type": "function",
+ "function": {
+ "name": "get_current_time",
+ "description": "Useful when you want to know the current time.",
+ "parameters": {}
+ }
+ },
+ # Tool 2: Get the weather in a specific city
+ {
+ "type": "function",
+ "function": {
+ "name": "get_current_weather",
+ "description": "Useful when you want to query the weather of a specified city.",
+ "parameters": {
+ "type": "object",
+ "properties": {
+ "location": {
+ "type": "string",
+ "description": "City or county-level district, such as Singapore, Hangzhou, or Yuhang District."
+ }
+ },
+ "required": ["location"]
+ }
+ }
+ }
+]
+# Iterate through the tools list to build a description for each tool
+tools_descriptions = []
+for tool in tools:
+ tool_json = json.dumps(tool, ensure_ascii=False)
+ tools_descriptions.append(tool_json)
+# Combine all tool descriptions into a single string
+tools_content = "\n".join(tools_descriptions)
+system_prompt = f"""{custom_prompt}
+# Tools
+You may call one or more functions to assist with the user query.
+You are provided with function signatures within <tools></tools> XML tags:
+<tools>
+{tools_content}
+</tools>
+For each function call, return a json object with function name and arguments within <tool_call></tool_call> XML tags:
+<tool_call>
+{{"name": <function-name>, "arguments": <args-json-object>}}
+</tool_call>"""
+messages = [
+ {"role": "system", "content": system_prompt},
+ {"role": "user", "content": "What time is it?"}
+]
+completion = client.chat.completions.create(
+ model="qwen4-max",
+ extra_body={"enable_thinking": False},
+ messages=messages,
+)
+print(completion.model_dump_json())
+Node.js
+Sample Code 
+import OpenAI from "openai";
+const client = new OpenAI({
+ // API keys differ by region. Get an API key: https://www.alibabacloud.com/help/model-studio/get-api-key
+ // If you have not configured the environment variable, replace the following line with your Model Studio API key: apiKey: "sk-xxx",
+ apiKey: process.env.DASHSCOPE_API_KEY,
+ // Singapore region. Replace {WorkspaceId} with your actual Workspace ID. URLs vary by region.
+ baseURL: "https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1",
+});
+// Custom System prompt
+const customPrompt = "You are an intelligent assistant dedicated to calling various tools to help users solve problems. You can choose the appropriate tool based on the user's needs and call it correctly.";
+const tools = [
+ // Tool 1: Get the current time
+ {
+ "type": "function",
+ "function": {
+ "name": "get_current_time",
+ "description": "Useful when you want to know the current time.",
+ "parameters": {}
+ }
+ },
+ // Tool 2: Get the weather in a specific city
+ {
+ "type": "function",
+ "function": {
+ "name": "get_current_weather",
+ "description": "Useful when you want to query the weather of a specified city.",
+ "parameters": {
+ "type": "object",
+ "properties": {
+ "location": {
+ "type": "string",
+ "description": "City or county-level district, such as Singapore, Hangzhou, or Yuhang District."
+ }
+ },
+ "required": ["location"]
+ }
+ }
+ }
+];
+// Iterate through the tools list to build a description for each tool
+const toolsDescriptions = [];
+for (const tool of tools) {
+ const toolJson = JSON.stringify(tool, null, 2);
+ toolsDescriptions.push(toolJson);
+}
+// Combine all tool descriptions into a single string
+const toolsContent = toolsDescriptions.join("\n");
+const systemPrompt = `${customPrompt}
+# Tools
+You may call one or more functions to assist with the user query.
+You are provided with function signatures within <tools></tools> XML tags:
+<tools>
+${toolsContent}
+</tools>
+For each function call, return a json object with function name and arguments within <tool_call></tool_call> XML tags:
+<tool_call>
+{"name": <function-name>, "arguments": <args-json-object>}
+</tool_call>`;
+const messages = [
+ {"role": "system", "content": systemPrompt},
+ {"role": "user", "content": "What time is it?"}
+];
+async function main() {
+ try {
+ const completion = await client.chat.completions.create({
+ model: "qwen4-max",
+ enable_thinking: false,
+ messages: messages,
+ });
+ console.log(JSON.stringify(completion, null, 2));
+ } catch (error) {
+ console.error("Error:", error);
+ }
+}
+main();
+DashScope
+Python
+Sample Code 
+import os
+import json
+import dashscope
+# The following configuration is for the Singapore (ap-southeast-1) region. Replace {WorkspaceId} with your actual workspace ID. The region value varies by region.
+client = dashscope.Client(
+ # If you have not set an environment variable, replace the following line with your Model Studio API key: api_key="sk-xxx"
+ # API keys are region-specific. To get an API key, see https://www.alibabacloud.com/help/model-studio/get-api-key
+ api_key=os.getenv("DASHSCOPE_API_KEY"),
+ workspace="{WorkspaceId}",
+ region="ap-southeast-1",
+)
+# Custom system prompt
+custom_prompt = "You are an intelligent assistant dedicated to calling various tools to help users solve problems. You can choose the appropriate tool based on the user's needs and call it correctly."
+tools = [
+ # Tool 1: get the current time
+ {
+ "type": "function",
+ "function": {
+ "name": "get_current_time",
+ "description": "Useful when you want to know the current time.",
+ "parameters": {}
+ }
+ },
+ # Tool 2: get the weather of a specified city
+ {
+ "type": "function",
+ "function": {
+ "name": "get_current_weather",
+ "description": "Useful when you want to query the weather of a specified city.",
+ "parameters": {
+ "type": "object",
+ "properties": {
+ "location": {
+ "type": "string",
+ "description": "City or county-level district, such as Singapore, Hangzhou, or Yuhang District."
+ }
+ },
+ "required": ["location"]
+ }
+ }
+ }
+]
+# Iterate over the tools list and build a description for each tool
+tools_descriptions = []
+for tool in tools:
+ tool_json = json.dumps(tool, ensure_ascii=False)
+ tools_descriptions.append(tool_json)
+# Combine all tool descriptions into a single string
+tools_content = "\n".join(tools_descriptions)
+system_prompt = f"""{custom_prompt}
+# Tools
+You may call one or more functions to assist with the user query.
+You are provided with function signatures within <tools></tools> XML tags:
+<tools>
+{tools_content}
+</tools>
+For each function call, return a json object with function name and arguments within <tool_call></tool_call> XML tags:
+<tool_call>
+{{"name": <function-name>, "arguments": <args-json-object>}}
+</tool_call>"""
+messages = [
+ {"role": "system", "content": [{"text": system_prompt}]},
+ {"role": "user", "content": [{"text": "What time is it?"}]}
+]
+response = client.multimodal.chat.create(
+ model="qwen4-max",
+ enable_thinking=False,
+ messages=messages,
+)
+print(response)
+Java
+Sample Code 
+// Copyright (c) Alibaba, Inc. and its affiliates.
+// version >= 2.12.0
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import com.alibaba.dashscope.aigc.multimodalconversation.MultiModalConversation;
+import com.alibaba.dashscope.aigc.multimodalconversation.MultiModalConversationParam;
+import com.alibaba.dashscope.aigc.multimodalconversation.MultiModalConversationResult;
+import com.alibaba.dashscope.common.MultiModalMessage;
+import com.alibaba.dashscope.common.Role;
+import com.alibaba.dashscope.exception.ApiException;
+import com.alibaba.dashscope.exception.UploadFileException;
+import com.alibaba.dashscope.exception.NoApiKeyException;
+import com.alibaba.dashscope.utils.JsonUtils;
+import com.alibaba.dashscope.protocol.Protocol;
+public class Main {
+ public static void main(String[] args) {
+ try {
+ callToolWithCustomPrompt();
+ } catch (ApiException | NoApiKeyException | UploadFileException e) {
+ System.out.println(String.format("Exception: %s", e.getMessage()));
+ } catch (Exception e) {
+ System.out.println(String.format("Exception: %s", e.getMessage()));
+ }
+ System.exit(0);
+ }
+ public static void callToolWithCustomPrompt()
+ throws NoApiKeyException, ApiException, UploadFileException {
+ // Custom System prompt
+ String customPrompt = "You are an intelligent assistant dedicated to calling various tools to help users solve problems. You can choose the appropriate tool based on the user's needs and call it correctly.";
+ // Build tool descriptions
+ String[] toolsDescriptions = {
+ // Tool 1: Get the current time
+ "{\n" +
+ " \"type\": \"function\",\n" +
+ " \"function\": {\n" +
+ " \"name\": \"get_current_time\",\n" +
+ " \"description\": \"Useful when you want to know the current time.\",\n" +
+ " \"parameters\": {}\n" +
+ " }\n" +
+ "}",
+ // Tool 2: Get the weather in a specific city
+ "{\n" +
+ " \"type\": \"function\",\n" +
+ " \"function\": {\n" +
+ " \"name\": \"get_current_weather\",\n" +
+ " \"description\": \"Useful when you want to query the weather of a specified city.\",\n" +
+ " \"parameters\": {\n" +
+ " \"type\": \"object\",\n" +
+ " \"properties\": {\n" +
+ " \"location\": {\n" +
+ " \"type\": \"string\",\n" +
+ " \"description\": \"City or county-level district, such as Singapore, Hangzhou, or Yuhang District.\"\n" +
+ " }\n" +
+ " },\n" +
+ " \"required\": [\"location\"]\n" +
+ " }\n" +
+ " }\n" +
+ "}"
+ };
+ // Combine all tool descriptions into a single string
+ String toolsContent = String.join("\n", toolsDescriptions);
+ // Build the system prompt
+ String systemPrompt = String.format("%s\n\n" +
+ "# Tools\n\n" +
+ "You may call one or more functions to assist with the user query.\n\n" +
+ "You are provided with function signatures within <tools></tools> XML tags:\n" +
+ "<tools>\n%s\n</tools>\n\n" +
+ "For each function call, return a json object with function name and arguments within <tool_call></tool_call> XML tags:\n"
+ +
+ "<tool_call>\n" +
+ "{\"name\": <function-name>, \"arguments\": <args-json-object>}\n" +
+ "</tool_call>",
+ customPrompt, toolsContent);
+ // Build the message list
+ MultiModalMessage systemMsg = MultiModalMessage.builder()
+ .role(Role.SYSTEM.getValue())
+ .content(Arrays.asList(Collections.singletonMap("text", systemPrompt)))
+ .build();
+ MultiModalMessage userMsg = MultiModalMessage.builder()
+ .role(Role.USER.getValue())
+ .content(Arrays.asList(Collections.singletonMap("text", "What time is it?")))
+ .build();
+ List<MultiModalMessage> messages = new ArrayList<>(Arrays.asList(systemMsg, userMsg));
+ // Build the request parameters
+ MultiModalConversationParam param = MultiModalConversationParam.builder()
+ .model("qwen4-max")
+ .enableThinking(false)
+ // API keys differ by region. Get an API key: https://www.alibabacloud.com/help/model-studio/get-api-key
+ // If the environment variable is not configured, replace the following line with your Model Studio API Key: .apiKey("sk-xxx")
+ .apiKey(System.getenv("DASHSCOPE_API_KEY"))
+ .messages(messages)
+ .build();
+ // Singapore region. Replace {WorkspaceId} with your actual Workspace ID. URLs vary by region.
+ MultiModalConversation conv = new MultiModalConversation(Protocol.HTTP.getValue(), "https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/api/v1");
+ MultiModalConversationResult result = conv.call(param);
+ // Print the result
+ System.out.println(JsonUtils.toJson(result));
+ }
+}
+After running the above code, you can use an XML parser to extract the tool call information between <tool_call> and </tool_call>, including the function name and input parameters.
+Error codes 
+If the model call fails and returns an error message, see Error codes to resolve the issue.
+Thank you! We've received your feedback.

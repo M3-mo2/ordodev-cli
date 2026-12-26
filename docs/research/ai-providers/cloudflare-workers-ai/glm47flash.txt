@@ -1,0 +1,294 @@
+glm-4.7-flash (Z.ai) · Cloudflare AI docs · Cloudflare Workers AI docsSkip to contentDocumentation Index
+Fetch the complete documentation index at: https://developers.cloudflare.com/llms.txt
+Use this file to discover all available pages before exploring further.
+DocsDirectoryAPISDKsChangelog
+SearchCtrlK
+Log inDashboard
+Home
+/Workers AI
+/Models
+[img:Z.ai logo] [img:Z.ai logo] 
+glm-4.7-flash
+Text Generation • Z.ai
+Copy as Markdown|View as Markdown|Agent setup
+Model ID
+@cf/zai-org/glm-4.7-flashCopy
+Cloudflare-hosted
+Function calling
+Reasoning
+Zero data retention
+GLM-4.7-Flash is a fast and efficient multilingual text generation model with a 131,072 token context window. Optimized for dialogue, instruction-following, and multi-turn tool calling across 100+ languages.
+Model Info
+Context Window ↗
+131,072 tokens
+Function calling ↗
+Yes
+Reasoning
+Yes
+Zero data retention
+Yes
+Unit Pricing
+$0.0605 per M input tokens, $0.40 per M output tokens
+Playground
+Try out this model with Workers AI LLM Playground. It does not require any setup or authentication and is an instant way to preview and test a model directly in the browser.
+ Launch the LLM Playground
+Usage
+export interface Env {
+ AI: Ai;
+}
+export default {
+ async fetch(request, env): Promise<Response> {
+ const messages = [
+ { role: "system", content: "You are a friendly assistant" },
+ {
+ role: "user",
+ content: "What is the origin of the phrase Hello, World",
+ },
+ ];
+ const stream = await env.AI.run("@cf/zai-org/glm-4.7-flash", {
+ messages,
+ stream: true,
+ });
+ return new Response(stream, {
+ headers: { "content-type": "text/event-stream" },
+ });
+ },
+} satisfies ExportedHandler<Env>;
+export interface Env {
+ AI: Ai;
+}
+export default {
+ async fetch(request, env): Promise<Response> {
+ const messages = [
+ { role: "system", content: "You are a friendly assistant" },
+ {
+ role: "user",
+ content: "What is the origin of the phrase Hello, World",
+ },
+ ];
+ const response = await env.AI.run("@cf/zai-org/glm-4.7-flash", { messages });
+ return Response.json(response);
+ },
+} satisfies ExportedHandler<Env>;
+import os
+import requests
+ACCOUNT_ID = "your-account-id"
+AUTH_TOKEN = os.environ.get("CLOUDFLARE_AUTH_TOKEN")
+prompt = "Tell me all about PEP-8"
+response = requests.post(
+ f"https://api.cloudflare.com/client/v4/accounts/{ACCOUNT_ID}/ai/run/@cf/zai-org/glm-4.7-flash",
+ headers={"Authorization": f"Bearer {AUTH_TOKEN}"},
+ json={
+ "messages": [
+ {"role": "system", "content": "You are a friendly assistant"},
+ {"role": "user", "content": prompt}
+ ]
+ }
+)
+result = response.json()
+print(result)
+curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/run/@cf/zai-org/glm-4.7-flash \
+ -X POST \
+ -H "Authorization: Bearer $CLOUDFLARE_AUTH_TOKEN" \
+ -d '{ "messages": [{ "role": "system", "content": "You are a friendly assistant" }, { "role": "user", "content": "Why is pizza so good" }]}'
+OpenAI compatible endpoints
+ Workers AI also supports OpenAI compatible API endpoints for /v1/chat/completions and /v1/embeddings. For
+ more details, refer to Configurations
+ .
+Parameters
+Input
+prompt
+stringrequiredminLength: 1The input text prompt for the model to generate a response.
+model
+stringID of the model to use (e.g. '@cf/zai-org/glm-4.7-flash, etc').
+▶audio{}
+objectParameters for audio output. Required when modalities includes 'audio'.
+frequency_penalty
+number | nullPenalizes new tokens based on their existing frequency in the text so far.
+logit_bias
+object | nullModify the likelihood of specified tokens appearing in the completion. Maps token IDs to bias values from -100 to 100.
+logprobs
+boolean | nullWhether to return log probabilities of the output tokens.
+top_logprobs
+integer | nullHow many top log probabilities to return at each token position (0-20). Requires logprobs=true.
+max_tokens
+integer | nullDeprecated in favor of max_completion_tokens. The maximum number of tokens to generate.
+max_completion_tokens
+integer | nullAn upper bound for the number of tokens that can be generated for a completion.
+metadata
+object | nullSet of 16 key-value pairs that can be attached to the object.
+modalities
+array | nullOutput types requested from the model (e.g. ['text'] or ['text', 'audio']).
+n
+integer | nullHow many chat completion choices to generate for each input message.
+parallel_tool_calls
+booleandefault: trueWhether to enable parallel function calling during tool use.
+▶prediction{}
+object
+presence_penalty
+number | nullPenalizes new tokens based on whether they appear in the text so far.
+▶chat_template_kwargs{}
+object
+▶response_format
+one ofSpecifies the format the model must output.
+seed
+integer | nullIf specified, the system will make a best effort to sample deterministically.
+▶stop
+one of
+store
+boolean | nullWhether to store the output for model distillation / evals.
+stream
+boolean | nullIf true, partial message deltas will be sent as server-sent events.
+▶stream_options{}
+object
+temperature
+number | nullSampling temperature between 0 and 2.
+▶tool_choice
+one ofControls which (if any) tool is called by the model. 'none' = no tools, 'auto' = model decides, 'required' = must call a tool.
+▶tools[]
+arrayA list of tools the model may call.
+top_p
+number | nullNucleus sampling: considers the results of the tokens with top_p probability mass.
+user
+stringA unique identifier representing your end-user, for abuse monitoring.
+▶web_search_options{}
+objectOptions for the web search tool (when using built-in web search).
+▶function_call
+one of
+▶functions[]
+arrayminItems: 1maxItems: 128
+Output
+Synchronous — Send a request and receive a complete response
+id
+stringA unique identifier for the chat completion.
+object
+string
+created
+integerUnix timestamp (seconds) of when the completion was created.
+model
+stringThe model used for the chat completion.
+▶choices[]
+arrayminItems: 1
+▶usage{}
+object
+system_fingerprint
+string | null
+Streaming — Send a request with `stream: true` and receive server-sent events
+type
+string
+contentType
+text/event-stream
+format
+binary
+API Schemas (Raw)
+SynchronousInput
+SynchronousOutput
+StreamingInput
+StreamingOutput
+Was this helpful?
+YesNo
+Report issue
+On this page
+Overview
+Playground
+Usage
+Parameters
+API Schemas (Raw)
+Report issue
+Workers AI
+/
+Overview
+Getting started
+Overview
+Workers Bindings
+REST API
+Dashboard
+Concepts
+Extraction models
+Decision models
+Models
+Configuration
+Workers Bindings
+OpenAI compatible API endpoints
+Pi AI
+Vercel AI SDK
+Hugging Face Chat UI
+Features
+Asynchronous Batch APIBeta
+Overview
+Workers Binding
+REST API
+Function callingBeta
+Overview
+EmbeddedBeta
+Overview
+Get Started
+Examples
+Use fetch() handler
+Tools based on OpenAPI Spec
+Use KV API
+API Reference
+Troubleshooting
+TraditionalBeta
+JSON Mode
+Fine-tunes
+Overview
+Using LoRA adaptersBeta
+Public LoRA adapters
+Prompt caching
+Prompting
+Reject busy requests
+Markdown ConversionBeta
+Overview
+Usage
+Workers Binding
+REST API
+Supported Formats
+How it works
+Conversion Options
+Guides
+Demos and architectures
+Tutorials
+Agents ↗︎
+Platform
+Pricing
+Data usage
+Limits
+Glossary
+AI Gateway ↗︎
+Errors
+Choose a data or storage product ↗︎
+Event subscriptions
+Agents ↗︎
+Playground
+Changelog
+REST API reference ↗︎API
+Agent resources
+Agent setup ↗︎
+Cloudflare Skills ↗︎
+Code Mode MCP Server ↗︎
+Domain-specific MCP Servers ↗︎MCP
+Workers AI llms.txt ↗︎
+Workers AI llms-full.txt ↗︎
+Cloudflare Docs llms.txt ↗︎
+Cloudflare Docs llms-full.txt ↗︎
+Getting started
+PlansContact salesPartnersFind a partnerStartupsUnder attack?Domain name search
+Company
+AboutCareersInvestorsPressPress kitGlobal network
+Public interest
+Project GalileoAthenian ProjectCloudflare for CampaignsProject FairshotImpact/ESG
+Compliance
+Compliance resourcesTrust HubData ProtectionResponsible AITransparency reportReport abuse
+Resources
+App innovation reportCloudflare RadarCase studiesStatusSupportEventsBlog
+Developers
+DocumentationLearning centerCommunity
+Solutions
+SSE and SASE platformCloudflare AI CloudAI SecurityFrontend Development PlatformMulti-Tenant Platform DevelopmentWeb Security Platform
+Start BuildingLog In
+© 2026 Cloudflare, Inc.
+Privacy policy| Report security issues| Terms of use| Trademark
+|
+[img:privacy options] Your privacy choices
+Docs

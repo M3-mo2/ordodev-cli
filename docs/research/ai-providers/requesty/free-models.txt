@@ -1,0 +1,219 @@
+Free Models - Requesty Docs
+Documentation Index
+Fetch the complete documentation index at: /llms.txt
+Use this file to discover all available pages before exploring further.
+Skip to main content
+Assistant
+Responses are generated using AI and may contain mistakes.
+Contact support
+Requesty Docs home page[img:light logo] [img:dark logo] 
+Search...
+⌘KAsk Assistant⌘I
+Models
+OpenAPI
+Discord
+Get Started
+Get Started
+Search...
+Navigation
+Getting Started
+Free Models
+Gateway
+Integrations
+Inference API
+Management API
+Changelog
+Getting Started
+Quickstart
+Supported Models
+Free Models
+Error Codes
+Docs MCP Server
+Routing
+EU Routing
+Fallback Policies
+Load Balancing Policies
+Latency-Based Routing
+Advanced Routing
+Auto Routing
+Managed Policies
+Caching
+Auto Caching
+Manual Caching for Anthropic Models
+Messages API Caching
+Limits & Budgets
+Spend Limits & Rate Limits
+Budgets
+In-Flight Rate Limits
+Request Size Limits
+Service Tiers (:flex, :priority)
+Gateway Configuration
+Batch Processing
+Bring Your Own Keys
+Prompt Library
+Model Capabilities
+Streaming Responses
+Structured Outputs
+Decisions
+Reasoning
+Web Search
+Rerank
+Evals
+Media & Documents
+Image Understanding
+Image Generation
+Video Generation
+PDF Support
+Video Input
+Analytics & Exports
+Overview
+Usage Analytics
+Cost Tracking
+Tool Call Analytics
+Analytics Exports
+Telemetry Export
+Export Logs & Traces
+Request Monitoring
+Logs & Traces
+Performance Monitoring
+Analytics Headers
+Request Metadata
+Request Feedback
+Session Reconstruction
+Access Control
+Approved Models
+Access Lists
+Service Accounts
+Key Management API
+Organization
+User Management
+Groups Management
+RBAC (Role-Based Access Control)
+Single Sign-On (SSO)
+Platform Integrations
+Billing
+Spending Alerts
+Sample Requests
+Webhook Signatures
+Security & Compliance
+Trust Center
+Compliance
+Allowed IPs
+Data Privacy & Zero Data Retention
+API Key Format
+Guardrails
+Static Egress IPs
+MCP Gateway
+Overview
+MCP Server Management
+MCP Profiles
+User Key Management
+MCP Analytics
+AI Tool Integration
+On this page
+Back to top
+Available free models
+Find free models
+Request limits
+Usage
+Route to free models automatically
+Resources
+Getting Started
+Free Models
+Copy pageCopy page
+Models available at no cost through the Requesty gateway, with daily request limits per organization
+Copy pageCopy page
+Requesty offers a selection of models that are free to use. They run through the same gateway as every other model, so you get the same OpenAI-compatible API, routing policies, logging, and analytics with no token charges.
+These models are free for now. Pricing may change in the future, and any change will be announced in the changelog ahead of time.
+Available free models
+Last checked against the live catalog on December 17, 2026. Each model below is priced at $0 for input and output and returned a successful response when tested.
+Model
+Context window
+Max output
+Vision
+Tool calling
+google/gemma-4-31b-it
+262,144
+8,192
+Yes
+Yes
+nvidia/nemotron-3-ultra-550b-a55b
+1,048,576
+65,536
+No
+Yes
+nvidia/nemotron-3.5-lightning-30b-a3b
+1,048,576
+65,536
+No
+Yes
+nvidia/nemotron-3-nano-omni-30b-a3b-reasoning
+131,072
+20,480
+No
+Yes
+The free model lineup changes. A model that has been removed returns a 404 with the message “The requested model is no longer available”. Use the live sources in Find free models instead of hardcoding this table.
+Free models can have different data policies from paid ones. Some providers retain prompts or use them for training in exchange for free access. Check the data policy columns in the Model Library or the data_retention and data_used_for_training fields in the models API before sending sensitive data.
+Find free models
+ Model Library
+ API
+Open the Model Library and turn on Free models only. The filter is stored in the URL as free=1, so you can bookmark or share the filtered view.
+The models endpoint needs no API key and returns prices per token. A model is free when both input_price and output_price are 0:
+curl -s https://router.requesty.ai/v1/models \
+ | jq -r '.data[] | select(.input_price == 0 and .output_price == 0) | .id'
+Request limits
+Free model usage is limited per organization:
+Organization
+Requests per day
+Requests per minute
+New organizations
+200
+20
+Paying organizations
+1,000
+60
+The limits apply across all free models combined. The daily limit resets daily. Once you hit a limit, requests to free models return a rate limit error until the window resets. Paid models are not affected.
+Usage
+Call a free model exactly like any other model on the gateway:
+import openai
+client = openai.OpenAI(
+ api_key="YOUR_REQUESTY_API_KEY",
+ base_url="https://router.requesty.ai/v1",
+)
+response = client.chat.completions.create(
+ model="google/gemma-4-31b-it",
+ messages=[{"role": "user", "content": "Hello!"}],
+)
+print(response.choices[0].message.content)
+Free models work with a zero balance and without a payment method. Only paid models require a positive balance.
+Route to free models automatically
+Requesty has no :free model suffix and no setting that restricts routing to free models only. There are two things you can do today:
+Pin a free model. Set model to one of the IDs above. The request costs nothing, whatever your balance is.
+Combine free and paid models in a fallback policy. Create a policy in Routing Policies and call it as policy/your-policy-name.
+A fallback policy moves between free and paid models in both directions:
+Policy order
+What happens
+Free model first, paid model second
+Requests use the free model. When you hit the free model rate limit, the request falls back to the paid model, which needs a positive balance.
+Paid model first, free model second
+Requests use the paid model. When your balance runs out, the request falls back to the free model instead of failing with a 402.
+To let members of your organization use free models only, an admin can restrict the organization to an allowlist in Approved Models.
+Resources
+Free model catalog to browse free models without signing in
+Model Library (Free Models) to browse all free models in the Requesty dashboard
+Supported Models for the full model catalog
+API Limits for gateway rate limiting in general
+Fallback Policies to fall back to a paid model when the daily limit is reached
+Last modified on December 22, 2026
+Was this page helpful?
+YesNo
+Supported Models
+Error Codes
+Requesty Docs home page[img:light logo] [img:dark logo] 
+xlinkedin
+Requesty
+ModelsPricingFree ModelsEU Routing
+OpenAPI
+Inference API specManagement API specCombined OpenAPI JSON
+xlinkedin
+Powered byThis documentation is built and hosted on Mintlify, a developer documentation platform

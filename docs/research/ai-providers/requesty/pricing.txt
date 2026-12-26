@@ -1,0 +1,278 @@
+Pricing: Free Tier & Pay-As-You-Go LLM Gateway | Requesty
+[img:Requesty] 
+Product
+Solutions
+ModelsRankingsCustomersPricing
+Resources
+Docs
+Sign inGet started free
+Pricing
+How much does Requesty cost?
+No per-seat pricing, no minimum spend. You pay for what your application spends, plus 5%.
+Start freeSpeak to founders
+A model that costs $10 per 1M tokens from OpenAI costs $10.50 through Requesty. Routing, caching and EU data residency are included on every plan, and enterprise adds SSO, RBAC and custom SLAs on request.
+Free
+$0
+The full platform, on free models
+Start free
+Access to all free models
+200 requests per day
+Routing, caching & fallbacks
+Spend tracking & analytics
+EU data residency
+No credit card required
+Most popular
+Pay as you go
+5% markup
+Only pay for what you use
+Get started
+All 600+ models
+1,000 free-model requests per day
+Bring your own keys
+Management API
+Routing policies, caching & fallbacks
+Spend limits per key & user
+Approved models
+Guardrails & PII detection
+MCP Gateway
+EU data residency
+Advanced observability
+Email support
+Enterprise
+Custom
+For teams with advanced needs
+Speak to foundersEmail sales
+SSO: Okta, Azure AD, Google Workspace, custom OIDC
+Full RBAC + audit logs
+Teams, groups & spend controls
+Guardrails & PII detection included
+Custom model hosting
+EU data residency
+Dedicated support & custom SLAs
+Compare plans
+See exactly what's included in each tier. Weighing us against another gateway? Read the gateway price comparison or the buyer's guide.
+Features
+Free
+PAYGPay as you go
+Ent.Enterprise
+Models & Providers
+Free
+PAYG
+Ent.
+600+ AI models
+Not included
+Included
+Included
+Free models
+Included
+Included
+Included
+Free-model daily limit
+200 / day
+1,000 / day
+1,000 / day
+35+ providers
+Included
+Included
+Included
+Bring your own keys
+Not included
+Included
+Included
+Approved models whitelist
+Included
+Included
+Included
+Custom model hosting
+Not included
+Not included
+Included
+Routing & Reliability
+Free
+PAYG
+Ent.
+Routing policies
+Included
+Included
+Included
+Automatic fallbacks
+Included
+Included
+Included
+Load balancing
+Included
+Included
+Included
+Latency routing
+Included
+Included
+Included
+Prompt caching
+Included
+Included
+Included
+Auto & advanced routing
+Included
+Included
+Included
+Security & Compliance
+Free
+PAYG
+Ent.
+Guardrails
+Not included
+Included
+Included
+PII detection
+Not included
+Included
+Included
+EU data residency
+Included
+Included
+Included
+SSO (Okta, Azure AD, Google Workspace, custom OIDC)
+Not included
+Not included
+Included
+Full RBAC
+Not included
+Not included
+Included
+Audit logs
+Not included
+Not included
+Included
+Compliance review support (DPA, SOC 2 status)
+Not included
+Not included
+Included
+Teams & Access
+Free
+PAYG
+Ent.
+Spend limits per key & user
+Included
+Included
+Included
+Service accounts for CI/CD
+Included
+Included
+Included
+User management
+Included
+Included
+Included
+Groups & team budgets
+Not included
+Not included
+Included
+Management API
+Included
+Included
+Included
+Analytics & Monitoring
+Free
+PAYG
+Ent.
+Real-time analytics
+Included
+Included
+Included
+Cost tracking
+Included
+Included
+Included
+Advanced observability
+Included
+Included
+Included
+Tool call analytics
+Included
+Included
+Included
+Session reconstruction
+Included
+Included
+Included
+Spending alerts (Slack + webhooks)
+Included
+Included
+Included
+Custom dashboards
+Included
+Included
+Included
+Data exports
+Included
+Included
+Included
+Developer Tooling
+Free
+PAYG
+Ent.
+MCP Gateway
+Included
+Included
+Included
+Prompt library
+Included
+Included
+Included
+Structured outputs
+Included
+Included
+Included
+Reasoning / extended thinking
+Included
+Included
+Included
+Support
+Free
+PAYG
+Ent.
+Community support
+Included
+Included
+Included
+Email support
+Included
+Included
+Included
+Dedicated support
+Not included
+Not included
+Included
+Custom SLAs
+Not included
+Not included
+Included
+Frequently asked questions
+Everything you need to know about pricing
+Is there a free tier?
+How does the 5% markup work?
+Can I bring my own API keys?
+Where is my data stored?
+Do you offer annual billing?
+What payment methods do you accept?
+Is there a minimum commitment?
+Ready to get started?
+Start free with 200 requests a day, or pay as you go for 5% on model cost.
+Get started freeSpeak to founders
+[img:Requesty] 
+The AI gateway for production. 600+ models behind one OpenAI-compatible endpoint, with routing, caching and governance included.
+All systems operational
+Product
+Routing & failoverObservabilitySpend managementIntegrationsGovernancePrompt libraryMCP GatewayPricingFree modelsDocs
+Solutions
+AI gatewayEnterpriseEU AI GatewayAI coding agentsStartupsSecurity
+Compare
+vs OpenRoutervs LiteLLMvs Portkeyvs Helicone
+Agents
+Claude CodeOpenCodeHermes AgentPiKilo CodeGitHub CopilotOpenClaw
+Company
+GuidesBlogRankingsCareersSupportContact
+Community
+DiscordTwitter / XLinkedInYouTube
+© 2026 Requesty Ltd. All rights reserved.
+PrivacyTermsDPA

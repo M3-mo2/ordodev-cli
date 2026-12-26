@@ -1,0 +1,30 @@
+HTTP/2 200 
+date: Fri, 25 Dec 2026 23:33:36 GMT
+content-type: text/html; charset=utf-8
+age: 306
+cache-control: public, max-age=0, must-revalidate
+content-security-policy: default-src 'self' blob:; script-src 'self' 'unsafe-eval' 'unsafe-inline' https://checkout.stripe.com https://js.stripe.com https://maps.googleapis.com https://va.vercel-scripts.com https://cdn.segment.com https://api-iam.intercom.io https://www.google-analytics.com https://web.stytch.com https://js.intercomcdn.com https://vercel.live https://www.googletagmanager.com https://widget.intercom.io https://elements.stytch.com https://api.stytchb2b.groq.com https://telemetry.stytch.com https://js.hsforms.net https://challenges.cloudflare.com/ https://*.posthog.com https://static.cloudflareinsights.com https://api.consentjs.datagrail.io https://googleads.g.doubleclick.net https://google.com https://*.datagrail.io https://*.googlesyndication.com https://connect.facebook.net https://static.ads-twitter.com https://ads-twitter.com https://ads-api.twitter.com https://analytics.twitter.com https://chat.cdn-plain.com https://www.redditstatic.com https://snap.licdn.com; style-src 'self' 'unsafe-inline' https://static.intercomassets.com https://fonts.googleapis.com https://*.posthog.com; img-src 'self' https://*.stripe.com https: data: *.groq.com *.googleusercontent.com avatars.githubusercontent.com https://*.posthog.com https://static.ads-twitter.com https://ads-twitter.com https://ads-api.twitter.com https://analytics.twitter.com https://snap.licdn.com https://px.ads.linkedin.com https://px.ads.linkedin.com/wa https://px4.ads.linkedin.com https://p.adsymptotic.com https://cdn.linkedin.oribi.io https://gw.linkedin.oribi.io https://dc.ads.linkedin.com https://sjs.bizographics.com https://prod-uk-services-workspac-workspacefilespublicbuck-vs4gjqpqjkh6.s3.amazonaws.com https://prod-uk-services-attachm-attachmentsbucket28b3ccf-uwfssb4vt2us.s3.eu-west-2.amazonaws.com https://i0.wp.com *; connect-src 'self' https://api.groq.com https://api.us.groqcloud.com https://api.me-central-1.groqcloud.com https://api.eu.groqcloud.com https://api.ca.groqcloud.com https://api.au.groqcloud.com https://api.stytch.com https://api.stytch.groq.com https://checkout.stripe.com https://api.stripe.com https://maps.googleapis.com http://localhost:8080 https://widget.intercom.io https://www.googletagmanager.com https://api.segment.io https://accounts.google.com https://test.stytch.com https://api.stytch.groqcloud.net https://api.stytchb2b.groqcloud.net https://api.stytchb2b.groq.com https://lh3.googleusercontent.com https://downloads.intercomcdn.com https://va.vercel-scripts.com https://api.segment.io https://api-iam.intercom.io https://*.intercom-messenger.com wss://*.intercom-messenger.com wss://widget.intercom.io https://www.google-analytics.com https://api.groqcloud.com https://api.groq.com https://api.groqcloud.net https://api.groqcloud.dev http://localhost:8000 https://vercel.live wss://nexus-websocket-a.intercom.io https://web.stytch.com https://elements.stytch.com https://telemetry.stytch.com https://rawcdn.githack.com https://js.hsforms.net https://gste.groq.io https://forms.hsforms.com https://challenges.cloudflare.com/ https://fonts.googleapis.com https://*.posthog.com https://*.algolia.net https://*.algolianet.com https://*.algolia.io https://*.datagrail.io https://www.facebook.com https://static.ads-twitter.com https://ads-twitter.com https://ads-api.twitter.com https://analytics.twitter.com https://snap.licdn.com https://px.ads.linkedin.com https://px.ads.linkedin.com/wa https://px4.ads.linkedin.com https://p.adsymptotic.com https://cdn.linkedin.oribi.io https://gw.linkedin.oribi.io https://dc.ads.linkedin.com https://sjs.bizographics.com https://groqstatus.com https://pixel-config.reddit.com https://chat.uk.plain.com https://prod-uk-services-attachm-attachmentsuploadbucket2-1l2e4906o2asm.s3.eu-west-2.amazonaws.com; font-src 'self' https: data: https://*.posthog.com; frame-src 'self' https://www.youtube.com https://checkout.stripe.com https://js.stripe.com https://hooks.stripe.com https://intercom-sheets.com https://forms.hsforms.com/ https://www.google.com https://challenges.cloudflare.com/ https://www.googletagmanager.com; object-src 'self' data:; base-uri 'none'; form-action 'self' https://groq.instatus.com https://forms.hsforms.com https://test.stytch.com https://api.stytch.groqcloud.net https://api.stytch.com https://api.stytch.groq.com https://api.stytchb2b.groqcloud.net https://api.stytchb2b.groq.com https://community.groq.com; worker-src 'self' blob: data:; media-src 'self' blob: https://*.posthog.com; frame-ancestors 'none';
+cross-origin-opener-policy: same-origin
+nel: {"report_to":"cf-nel","success_fraction":0.01,"max_age":604800}
+permissions-policy: camera=(), geolocation=(), microphone=(self), payment=(), usb=(), fullscreen=(self), clipboard-write=(self)
+referrer-policy: strict-origin-when-cross-origin
+server: cloudflare
+strict-transport-security: max-age=15552000
+vary: rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch
+vary: accept-encoding
+x-content-type-options: nosniff
+x-current-path: /docs/your-data
+x-dns-prefetch-control: on
+x-frame-options: DENY
+x-matched-path: /docs/your-data
+x-nextjs-prerender: 1
+x-nextjs-stale-time: 300
+x-powered-by: Next.js
+x-vercel-cache: STALE
+x-vercel-id: fra1::sfo1::vnpc5-1798241616735-876724a560c2
+cf-cache-status: DYNAMIC
+set-cookie: __cf_bm=MsGFnbC28zg5zpQMU62iguPEhBsPmziLcfECwOzsluA-1798241616.7273598-1.0.1.1-dMoqHiI1zw71_M8ffPmd99NmzFNpurK9zYckcgeR.IZjX.3r50pf9vaHlpXsq9EpZg2OIFcI6CzB1D2uEbRM2IkNUuJlGQAxb2FqyMg06VVJtoLQ5ZuNdVnPWuvJSxtz; HttpOnly; SameSite=None; Partitioned; Secure; Path=/; Domain=groq.com; Expires=Sat, 26 Dec 2026 00:03:36 GMT
+report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=3tuOrfJNe6k6WdDMaO1Rk0UDCWUitQr8EtjNx9yarNTcIw4spNBTxtpKnBgi1pTMFzjNLyoGxtqBDVvWyxKoV6zXsV2IpoY%2FsHL1OQKpqkekBWQDiLijbYmnVGn%2B1lAH90c%3D"}]}
+cf-ray: a6fba6d888b21517-PRG
+alt-svc: h3=":443"; ma=86400
+

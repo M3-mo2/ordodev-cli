@@ -1,0 +1,6 @@
+requested_url: https://ai.google.dev/gemini-api/docs/pricing?hl=en
+final_url: https://aistudio.google.com/docs/pricing?hl=en&auto_signin=false
+http_status: 200
+content_type: text/html; charset=utf-8
+size_bytes: 227731
+fetched_at_utc: 2026-12-25T22:31:03Z

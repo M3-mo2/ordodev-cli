@@ -1,0 +1,105 @@
+Quickstart · Token Harbor
+LoadingRudder.chatPowered by Token Harbor
+PlaygroundModelsPricingRudder.chat
+Token Harbor
+Chat
+ModelsModelsPricingPricing
+Connect
+DocsDocs
+Sign inSign inTry free
+QuickstartOpen docs menu
+Overview
+Introduction
+Getting started
+Quickstart
+Universal Key
+Billing
+Subscription
+Credits & top-ups
+Rewards
+Referrals
+API
+Chat APIs
+Models
+Prompt caching on Claude
+How we measure speed
+Rate limits
+Check your allowance
+Compare
+OpenRouter alternative: Token Harbor vs OpenRouter
+Connect
+Connect CLI
+Halyard
+Integrations
+Manual setup (all agents)
+Claude Code
+OpenAI Codex
+Use Claude Code with DeepSeek
+Cursor
+Cline
+opencode
+Aider
+Continue
+Windsurf / Devin Desktop (unsupported)
+Zed
+Cherry Studio
+pi
+OpenClaw
+AlphaCode
+omp (Oh My Pi)
+Qwen Code
+Kilo Code
+Open WebUI
+Hermes (Nous Research)
+Goose
+Crush (Charm)
+n8n
+Dify
+OpenHands
+Langflow
+ChatBox
+LobeHub
+Mini apps
+Overview
+What you can build
+App folder
+SDK reference
+Server code
+API
+Design kit
+Web chat
+Limits
+Getting started
+Quickstart
+Copy page
+From sign-in to first streamed reply in under two minutes.
+Quickstart
+Under two minutes from zero to a working setup.
+1. Sign in
+Head to tokenharbor.ai and sign in. The account is free and no card is needed; the wallet starts at $0. You can send real requests straight away on the free tier — model IDs ending in :free never charge your balance — and top up whenever you want the full paid catalog.
+Verify your email before you call the API: until you open the link we email at sign-up, every key answers 403 email_verification_required. Resend it from the dashboard. Signing in with Google or GitHub counts as verified.
+2. Create your Universal Key
+Open API keys, choose + New key, then Create key, and copy it. The format is thk_live_…. You can see it again later: choose Show next to the key on the same page.
+3. Point any OpenAI-compatible client at the gateway
+Three values:
+Field
+Value
+Base URL
+https://tokenharbor.ai/v1
+API key
+The thk_live_… you just copied
+Model
+Any id from /models. E.g. claude-opus-5.5, deepseek-v4.1-flash
+Works with any OpenAI-compatible client — Cherry Studio, Cursor, ChatGPT
+Desktop, Continue, and the rest. Point the client's Base URL and API key
+at the two values above.
+Or hit it directly — see Chat APIs for Python, TypeScript, and shell.
+4. How you save
+There's no per-call cashback — you pay passthrough per-token cost plus an optional markup (0% by default). Savings come from the platform caches: repeated identical prompts within 5 minutes are billed $0 thanks to the exact cache, and long repeated prefixes get up to 90% off via the vendor's prompt cache. New accounts also get a first top-up match and other rewards. Hit a friction → Support → Submit a ticket (screenshots welcome).
+Next →
+Universal Key
+On this page
+1. Sign in
+2. Create your Universal Key
+3. Point any OpenAI-compatible client at the gateway
+4. How you save

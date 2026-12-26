@@ -1,0 +1,128 @@
+Model Catalog - Cerebras Inference
+Documentation Index
+Fetch the complete documentation index at: /llms.txt
+Use this file to discover all available pages before exploring further.
+Skip to main content
+Assistant
+Responses are generated using AI and may contain mistakes.
+Cerebras Inference home page[img:light logo] [img:dark logo] 
+Docs
+API Reference
+Integrations
+Cookbook
+Community
+Blog
+Cloud Console
+Cloud Console
+Search...
+Navigation
+Model Catalog
+Model Catalog
+Search...
+⌘K
+Python SDK
+Node.js SDK
+Get Started
+Quickstart
+Pricing
+Rate Limits
+Models
+Model Catalog
+Inkling 2 Small
+Preview
+Qwen 3.8 27B
+OpenAI GPT OSS
+Choose a Model
+Capabilities
+Reasoning
+Streaming Responses
+Structured Outputs
+Tool Calling
+Prompt Caching
+Image Inputs
+Preview
+Payload Optimization
+Dedicated Inference
+Overview
+Features
+Batch
+Preview
+Predicted Outputs
+Management API
+Preview
+Service Tiers
+Preview
+Metrics
+Compatibility
+OpenAI Compatibility
+Cloud Console
+Overview
+Projects
+API Keys
+Playground
+Usage & Monitoring
+Account & Billing
+Resources
+Designing for Cerebras
+Support
+Service Status
+Error Codes
+Change Log
+Deprecations
+Policies
+Preview Releases
+Models
+Model Catalog
+Model Catalog
+Browse all models available with Cerebras Shared Inference.
+You can use models available with Cerebras Shared Inference on the Free Trial and Pay as You Go tiers, subject to rate limits and pricing. For additional model families, reserved capacity, higher throughput, and production SLAs, see Dedicated Inference.
+New here? Follow the Quickstart to make your first API call. To pick a model by use case, see the model selection guide. Select any model name below for full specs, capabilities, and per-tier limits.
+Available Models
+Model Name
+Model ID
+Parameters
+Context (free / paid)
+Speed (tokens/s)
+Inkling 2 Small Preview
+inkling-2-small
+594 billion (17 billion active)
+64K / 262K
+~1,500
+OpenAI GPT OSS
+gpt-oss-120b
+120 billion
+65k / 131k
+~3000
+Qwen 3.8 27B
+qwen-3.8-27b
+27 billion
+64k / 128k
+~1850
+Looking for more models? Many additional model families are available through Dedicated Inference.
+Model Compression
+This section provides transparency about the compression state of each model available on our platform.
+We host a variety of open-source models from the community. We do not currently host pruned models with Shared Inference. All models served through Shared Inference are the original, unpruned versions.
+We research pruning techniques like REAP (Router-weighted Expert Activation Pruning) and share these pruned models with the research community on Hugging Face. These pruned models are not available through Shared Inference. You can read more about REAP in our research blog. All Shared Inference models are unpruned.
+Cerebras uses selective weight-only quantization only during storage to preserve maximal quality. This means that the weights are stored in partial 16-bit / 8-bit / 4-bit, in line with industry standards. For quality, sensitive layers are stored at full precision with dequantization on the fly, so operations are done in high precision. The activations, attention, and KV cache remain in full precision and unquantized.
+Frequently Asked Questions
+Will you change a model's architecture without notice?
+No. We are committed to serving the original weights for existing model IDs without modification. We do not alter model architectures via pruning on our hosted portfolio. If we explore additional compression techniques like pruning in the future, we will offer them as separate model variants with distinct model IDs. This keeps the difference transparent and lets you choose the variant that best fits your needs.
+Where can I find your REAP pruned models?
+Our REAP pruned models are available on Hugging Face for research and experimentation purposes: Cerebras REAP Collection. These models demonstrate our pruning research but are not served through our production API.
+What are compression, quantization, and pruning?
+Compression is an umbrella term for techniques that reduce model size or computational requirements. Common compression techniques include:
+Quantization: Reducing the precision of numbers used to represent model weights (e.g., converting from FP16 to FP8). This reduces memory usage without changing the model’s architecture.
+Pruning: Permanently removing parts of a model, like layers or experts, to reduce model size. This changes the model’s architecture and creates a different model.
+Was this page helpful?
+YesNo
+Rate Limits
+Previous
+Inkling 2 Small
+Next
+⌘I
+On this page
+Back to top
+Available Models
+Model Compression
+Frequently Asked Questions
+Copy pageCopy MCP ServerView as Markdown

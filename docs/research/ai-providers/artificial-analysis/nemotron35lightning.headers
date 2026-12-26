@@ -1,0 +1,20 @@
+HTTP/2 404 
+age: 20116
+cache-control: public, max-age=0, must-revalidate
+content-security-policy: frame-ancestors 'self' https://us.posthog.com
+content-type: text/html; charset=utf-8
+date: Fri, 25 Dec 2026 17:04:20 GMT
+etag: "2i8juke5r01y2t"
+referrer-policy: strict-origin-when-cross-origin
+server: Vercel
+strict-transport-security: max-age=63072000
+vary: rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch
+x-content-type-options: nosniff
+x-frame-options: SAMEORIGIN
+x-matched-path: /[locale]/models/[release_slug]
+x-nextjs-prerender: 1
+x-nextjs-stale-time: 300
+x-vercel-cache: HIT
+x-vercel-id: fra1::sfo1::kjpzw-1798238377294-b5de9fec0644
+content-length: 90847
+

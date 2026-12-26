@@ -1,0 +1,19 @@
+HTTP/1.1 200 OK
+Date: Fri, 25 Dec 2026 23:33:30 GMT
+Content-Type: text/html; charset=utf-8
+Content-Length: 175869
+Connection: keep-alive
+Vary: Accept-Encoding
+Set-Cookie: acw_tc=0a0f6cc717982416107214025e494091c56ef5662ca6f57f6bf2c4e6693e16;path=/;HttpOnly;Max-Age=1800
+Vary: Accept-Encoding
+set-cookie: NEXT_LOCALE=en; Path=/; SameSite=lax
+x-middleware-rewrite: /en/model-api
+Vary: rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch, Accept-Encoding
+x-nextjs-cache: HIT
+x-nextjs-prerender: 1
+x-nextjs-prerender: 1
+x-nextjs-stale-time: 300
+X-Powered-By: Next.js
+Cache-Control: s-maxage=31536000
+ETag: "tqxooe85033qth"
+
