@@ -1,9 +1,9 @@
 HTTP/2 200 
-date: Fri, 25 Dec 2026 22:27:51 GMT
+date: Fri, 25 Dec 2026 23:35:41 GMT
 content-type: text/html; charset=utf-8
-cf-ray: a6fb4684bebaf96c-PRG
+cf-ray: a6fba9e5fa22b37a-PRG
 cf-cache-status: DYNAMIC
-age: 17676
+age: 21747
 cache-control: public, max-age=0, must-revalidate
 etag: W/"1qq3xba4miewfr"
 link: <https://docs.aimlapi.com/llms.txt>; rel="describedby"
@@ -20,6 +20,6 @@ x-matched-path: /sites/static/[mode]/[siteURL]/[siteData]/[pagePath]
 x-nextjs-prerender: 1
 x-nextjs-stale-time: 300
 x-vercel-cache: HIT
-x-vercel-id: fra1::cle1::qqq9g-1798237671168-90cf67c70854
+x-vercel-id: fra1::cle1::xjcb8-1798241741774-d74dd7368ff5
 alt-svc: h3=":443"; ma=86400
 

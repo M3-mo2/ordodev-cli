@@ -1,12 +1,12 @@
 HTTP/2 200 
-age: 4309
+age: 8109
 cache-control: no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0
 cf-cache-status: HIT
-cf-ray: a6fb4a0eda970de3-FRA
+cf-ray: a6fba6d20c17b084-FRA
 content-disposition: inline
 content-security-policy: default-src 'none'
 content-type: text/markdown; charset=utf-8
-date: Fri, 25 Dec 2026 22:30:16 GMT
+date: Fri, 25 Dec 2026 23:33:35 GMT
 expires: 0
 last-modified: Fri, 25 Dec 2026 21:18:26 GMT
 link: </llms.txt>; rel="llms-txt", </llms-full.txt>; rel="llms-full-txt", </.well-known/api-catalog>; rel="api-catalog", </.well-known/mcp/server-card.json>; rel="mcp-server-card", </.well-known/agent-card.json>; rel="agent-card", </.well-known/agent-skills/index.json>; rel="agent-skills"
@@ -22,7 +22,7 @@ x-mintlify-client-version: 0.0.4616
 x-robots-tag: noindex
 x-served-version: dpl_FWAdMCowogPJkHdeXk6sf9MZRwSC
 x-vercel-cache: MISS
-x-vercel-id: fra1:fra1:iad1::iad1::8tfpg-1798237816108-550cc49fab20
+x-vercel-id: fra1:fra1:iad1::iad1::vnj8w-1798241615659-010c23c4e902
 x-vercel-project-id: prj_yXOeaGKuDidfrNqkveqTlVxPRlX9
 x-version: dpl_FWAdMCowogPJkHdeXk6sf9MZRwSC
 

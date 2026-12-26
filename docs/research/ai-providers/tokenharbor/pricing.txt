@@ -1,0 +1,105 @@
+Pricing — pay per token or a monthly Pass · Token Harbor
+LoadingRudder.chatPowered by Token Harbor
+PlaygroundModelsPricingRudder.chat
+Token Harbor
+Chat
+ModelsModelsPricingPricing
+Connect
+DocsDocs
+One API · Every model
+Choose how far
+ you want to build.
+Start free, save more with a pass, and move up as your monthly AI usage grows.
+Just want to chat? Try Rudder for free →
+MonthlyYearly
+Free
+$0/ month
+Try Token Harbor with a free allowance and a rotating model lineup.
+Free allowance
+Resets on a rolling 7-day period
+Includes
+DeepSeek V4.1 FlashMiMo V2.6 Flash
+Promotional models added over time
+One OpenAI-compatible API
+Start free
+No card required.
+Agent Pass
+First month
+$0.99$1.99/ month
+First month only · Then $1.99/month
+Built for agents and scripts that call the API around the clock.
+Included usage
+$10 included usage / month
+Released $2.50 every 7 days · plus your free allowance
+Model boostUp to $20 / month of usage on selected models
+Then 5% off pay-as-you-go
+Adds
+DeepSeek V4.1 Flash 1017 FastDeepSeek V4.1 Flash 1214 FastDeepSeek V4.1 Flash 1017
+and everything in lower passes
+Your free model allowance runs alongside it
+Card payments are temporarily unavailable. You have not been charged, and your current plan and balance keep working. Please try again later.
+Office Pass
+Popular
+$9.99/ month
+For desktop agents and everyday work — writing, research, coding.
+Included usage
+$35 included usage / month
+Released $8.75 every 7 days · plus your free allowance
+Model boostUp to $70 / month of usage on selected models
+Then 10% off pay-as-you-go
+Adds
+Gemini 3.8 FlashGrok 4.7Qwen4 Max
+and everything in lower passes
+Built for daily desktop and office use
+Card payments are temporarily unavailable. You have not been charged, and your current plan and balance keep working. Please try again later.
+Frontier Pass
+$99/ month
+Frontier model access for heavy usage and professional work.
+Included usage
+$180 included usage / month
+Released $45 every 7 days · plus your free allowance
+Model boostUp to $360 / month of usage on selected models
+Then 15% off pay-as-you-go
+Adds
+Claude Fable 5.2GPT-6.3 AstraClaude Opus 5.6
+and everything in lower passes
+Built for heavy professional use
+Card payments are temporarily unavailable. You have not been charged, and your current plan and balance keep working. Please try again later.
+Passes are paid at checkout by card, Apple Pay or Google Pay. Wallet balance pays for pay-as-you-go calls and can't be used to buy a pass.
+Some regions unavailable. See supported regions.
+Compare model usage
+See how far your Pass goes.
+One allowance, shared across every model. Boosted models bill at a reduced rate, so the same allowance reaches further on them — these are alternatives, not separate balances.
+Agent PassOffice PassFrontier Pass
+Agent Pass · estimated requests
+Based on a typical agent request of about 10K input (8K from cache) + 1K output
+New with Agent Pass
+Subq Savant 1.525.6k+
+Muse Ember 1.119.7k+
+GLM 5.3 Flash2×Listed at standard price. Counts at 50% against your Pass allowance.19.2k+
+Qwen4 35b A3b18.7k+
+Muse Ember13.6k+
+GPT-6 Luna12k+
+Claude Haiku 5.512k+
+DeepSeek V4.1 Flash 12142xListed price already includes the 2x discount. Counts at that price, not discounted again.10.8k+
+Qwen3.8 Flash10k+
+Minimax M3.1 Flash9.8k+
+DeepSeek V4.1 Flash 10175.4k+
+Already included in lower passes · separate scale
+MiMo V2.6 Flash17.1k+
+DeepSeek V4.1 Flash5.3k+
+GLM 5.3 Flash 2× — Listed at standard price. Counts at 50% against your Pass allowance.
+DeepSeek V4.1 Flash 1214 2x — Listed price already includes the 2x discount. Counts at that price, not discounted again.
+Usage value, not credit
+Measured at the published per-token price that applies to pass usage. A discount marked wallet-only lowers what the wallet pays, not what the pass draws. Not a wallet balance. A month here is 4 windows of 7 days: a quarter of the figure in each, and unused room does not carry forward.
+Your free allowance carries over
+Subscribing does not replace the free allowance you already have. It stays alongside the pass, with its own bar on your dashboard.
+You choose what happens at the limit
+When the pass’s allowance is used up, calls pause until it resets. Turn on “Keep working after my pass allowance runs out” in Billing to carry on from your balance at your pass’s discounted per-token rate.
+Data & privacy: A pass spends on the standard per-token routes. Token Harbor does not use paid-route prompts or responses to train models, and does not store them, apart from a cache of up to five minutes and short excerpts kept when an automated safety check flags a request. The providers that serve your request process them under their own terms. The free models are separate: they follow the free-model policy, you enable them yourself in your dashboard, and subscribing neither switches them on nor counts as consent. While they are enabled, Token Harbor may retain those prompts and responses for diagnostics, safety, optimisation and model or product improvement. Our staff may read free-route conversations and may use third-party AI tools to help analyze them, and the providers that serve free models may use them under their own terms, including to train their own models. We do not train models on them ourselves. Full privacy policy.Last updated October 29, 2026. What changed: paid routes now list the cache and safety-check excerpts they keep; free routes say staff may read conversations.
+© 2026 Token HarborLabLabFAQFAQCareersCareersPrivacyPrivacyTermsTermsRefundRefundSafetySafetyService levelService levelGDPRGDPR
+SubprocessorsSubprocessors
+Cookie settings
+Report bug
+Sign inSign in
+Try free

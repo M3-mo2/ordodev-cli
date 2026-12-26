@@ -1,0 +1,57 @@
+Token Harbor - One API for the world's leading AI models
+LoadingRudder.chatPowered by Token Harbor
+PlaygroundModelsPricingRudder.chat
+Token Harbor
+Chat
+ModelsModelsPricingPricing
+Connect
+DocsDocs
+Agent Pass is live · $0.99 for your first monthGet up to $20 on select models.
+Token Harbor
+One API for the world's leading AI models.
+Try any model
+Using Claude Code, Cursor or Codex? Connect your agent in one command →
+Token Harbor
+One API for the world's leading AI models.
+Product
+Models
+Pricing
+Halyard
+Integration
+Rudder.chat
+Docs
+Tharbor
+Support
+Careers
+Account
+Sign in
+Try free
+Dashboard
+Legal
+Privacy
+Terms
+Safety
+Service level
+GDPR
+Subprocessors
+Contact Us
+© 2026 TH TECHNOLOGY PTE. LTD.
+DocsStatusFAQCookie settings
+Product names, logos, and brands shown on this site are property of their respective owners. They are used here for identification purposes only and do not imply endorsement or affiliation.
+Sign inSign in
+Try free
+Promises
+What you get with Token Harbor.
+Model integrity
+You call what you see
+No silent model swaps. The model ID you pass is exactly what runs — no cheaper substitutions behind your back.
+Data Privacy
+Token Harbor doesn't train on paid routes
+Token Harbor does not use paid-route prompts or responses to train models, and does not store them, apart from a short-lived cache and safety-check excerpts. The providers that serve your request process them under their own terms. Free routes stay off until you opt in. You can delete web chat history anytime.
+Full transparency
+No hidden infrastructure
+We're upfront about how every call is routed and where it runs. No black boxes, no fine print — just clear, honest infrastructure you can rely on.
+Responsive support
+Help that actually helps
+When something goes wrong, you get a real answer — not a wall of FAQs. We take issues seriously and follow through.
+Last updated October 29, 2026. What changed on October 29, 2026: the data privacy promise now says paid routes keep a short-lived cache and safety-check excerpts, and that free routes stay off until you opt in. Full detail in the Privacy Policy.

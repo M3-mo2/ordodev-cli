@@ -1,20 +1,19 @@
 HTTP/2 200 
-date: Fri, 25 Dec 2026 22:26:18 GMT
+date: Fri, 25 Dec 2026 23:33:29 GMT
 content-type: text/html; charset=utf-8
-age: 10662
 cache-control: no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0
 cf-cache-status: DYNAMIC
 x-version: dpl_FWAdMCowogPJkHdeXk6sf9MZRwSC
 nel: {"report_to":"cf-nel","success_fraction":0.0,"max_age":604800}
 content-security-policy: worker-src 'self' blob:; object-src 'none'; base-uri 'self'; upgrade-insecure-requests; frame-ancestors 'self' https://dashboard.mintlify.com https://app.mintlify.com; form-action 'self'; default-src 'self' https:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https:; font-src 'self' data: https:; media-src 'self' data: blob: https:; frame-src 'self' blob: https:; connect-src 'self' data: https: wss:;
 expires: 0
-last-modified: Fri, 25 Dec 2026 20:05:43 GMT
+last-modified: Fri, 25 Dec 2026 23:33:29 GMT
 link: </_mintlify/assets/index-9QYkK08c.css?dpl=dpl_FWAdMCowogPJkHdeXk6sf9MZRwSC>; rel=preload; as=style; crossorigin, </_mintlify/assets/index-CmdyOlDM.js?dpl=dpl_FWAdMCowogPJkHdeXk6sf9MZRwSC>; rel=modulepreload; crossorigin; fetchpriority=low, </_mintlify/assets/fonts/inter/Inter-latin.woff2>; rel=preload; as=font; type=font/woff2; crossorigin, </llms.txt>; rel="llms-txt", </llms-full.txt>; rel="llms-full-txt", </.well-known/api-catalog>; rel="api-catalog", </.well-known/mcp/server-card.json>; rel="mcp-server-card", </.well-known/agent-card.json>; rel="agent-card", </.well-known/agent-skills/index.json>; rel="agent-skills", </features/data-privacy.md>; rel="alternate"; type="text/markdown"
 pragma: no-cache
 server: cloudflare
-server-timing: data;dur=43, mdx;dur=42, render;dur=16, total;dur=126
+server-timing: data;dur=43, mdx;dur=40, render;dur=18, total;dur=108
 server-timing: cfCacheStatus;desc="DYNAMIC"
-server-timing: cfEdge;dur=60,cfOrigin;dur=60
+server-timing: cfEdge;dur=19,cfOrigin;dur=182
 strict-transport-security: max-age=63072000
 vary: accept, accept-encoding, User-Agent
 x-content-type-options: nosniff
@@ -24,8 +23,8 @@ x-mint-proxy-version: 1.0.0-prod
 x-mintlify-client-version: 0.0.4616
 x-served-version: dpl_FWAdMCowogPJkHdeXk6sf9MZRwSC
 x-vercel-cache: BYPASS
-x-vercel-id: fra1:iad1::iad1::fwdn8-1798237578145-dda922f535f1
+x-vercel-id: fra1:iad1::iad1::g4hb8-1798241609149-98da69aa3b30
 x-vercel-project-id: prj_yXOeaGKuDidfrNqkveqTlVxPRlX9
-report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=rvHfP3I%2BT6OkcohvceXlZ8D15bQc3QyUACXQRWuCy%2FQA%2B6gsrp8L1JO%2Ba0PkBA3u%2F%2FYA7mgEMiL6nN88NugDG0yqTbbvt48f%2Fqm0nth%2F63mBudRQCQtk%2BmiY9n440aHvjzw%3D"}]}
-cf-ray: a6fb443f3d17b392-PRG
+report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=0RVr8QQcLYWVclVNnmiYLGXJBKV92vw3d4H1jJKNDtZbFxkDrR8T1AzCzxhvO2vi7YOYShxLjuidqCAObv5TZw32HSgaqQEdU2hUZdo6OFQaWj5urkxR2EyEer8ruuEvfDg%3D"}]}
+cf-ray: a6fba6a90e8c9a53-PRG
 

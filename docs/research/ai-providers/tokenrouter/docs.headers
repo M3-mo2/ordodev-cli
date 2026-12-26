@@ -1,33 +1,7 @@
-HTTP/2 301 
-date: Fri, 25 Dec 2026 22:26:46 GMT
-content-type: text/html; charset=UTF-8
-location: https://www.tokenrouter.com/docs
-server: cloudflare
-cf-ray: a6fb44f03fc98836-PRG
-
-HTTP/2 301 
-date: Fri, 25 Dec 2026 22:26:46 GMT
-content-type: text/plain;charset=UTF-8
-content-length: 47
-report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=3Vr1WXyMBiPHMGn7g0lgPUDxb%2Fmk%2BC2F5ZD0wb%2BfhuDXJheUYjIQt2nCqYKvAiNuRrEj3m%2BYuH%2BtrhzWBCLHSOBEppb3aeIy3rtr17NPQ1HinFNUHt1H%2F4M6pRvYxnfRGOPCKeru"}]}
-location: /docs/tokenrouter-feature-guide/
-nel: {"report_to":"cf-nel","success_fraction":0.0,"max_age":604800}
-access-control-allow-origin: *
-content-security-policy: frame-ancestors 'none';
-referrer-policy: strict-origin-when-cross-origin
-x-content-type-options: nosniff
-x-frame-options: DENY
-server: cloudflare
-cf-cache-status: DYNAMIC
-set-cookie: __cf_bm=zrdguo2PSi7jdNiDLCbelR7u95lkypeaMVk5gYOgYrc-1798237606.6589377-1.0.1.1-TuHbbm623IOcgwENHsF7eJA3GBJuI8hcArau03zYKz1Zz.5EpfOa6FtxKgeEpwuzLQDcTp2BRrcv_ITh668bTUaHOMEdK_aHfYtSW5d0DUODILQWhDYi09KWQrpsfkL2; HttpOnly; SameSite=None; Partitioned; Secure; Path=/; Domain=tokenrouter.com; Expires=Fri, 25 Dec 2026 22:56:46 GMT
-server-timing: cfCacheStatus;desc="DYNAMIC"
-server-timing: cfEdge;dur=5,cfOrigin;dur=8
-cf-ray: a6fb44f19b4808c1-PRG
-
 HTTP/2 200 
-date: Fri, 25 Dec 2026 22:26:46 GMT
+date: Fri, 25 Dec 2026 23:35:45 GMT
 content-type: text/html; charset=utf-8
-report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=OhFwkZyY15rXg3c6CpCwzt5f%2Bb5wyj40lJfiNdI4zH5H7OGJjtzGOymugCAswG1xV26nU5t01aea1Ifgb6ww%2BuV%2FduVNJ4BnEDZx81b3IdaC8Z%2F3y3289E1BtvaHXngjElX7eY%2F2"}]}
+report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=YxB6yTAMJyB6jPF4YzVx5RgilsZXiMSaMkCJECLu29aislHdFFeV9rd4TbHH2CO%2FbLzIN9%2BKRLpPBshgFgkQsnLUH4QQY7bDW8ZR5e%2ByLEj5jrM2OIy3Hg9o6QZxr5clDFa3XC%2FJ"}]}
 nel: {"report_to":"cf-nel","success_fraction":0.0,"max_age":604800}
 access-control-allow-origin: *
 cache-control: public, max-age=0, must-revalidate
@@ -37,8 +11,8 @@ referrer-policy: strict-origin-when-cross-origin
 x-content-type-options: nosniff
 server: cloudflare
 cf-cache-status: DYNAMIC
-set-cookie: __cf_bm=SrEgEqsy1rIw76xRpwbqSaI2WmCdsncLljT103fPgHQ-1798237606.6766064-1.0.1.1-y1lb2dNAH_abuJXBMOqSc7.WMLwp1zyl75Rf4PT.YIxC1Pi.T4SLwssebi.4q1L_HtBdLT6jgE6bnOCWlc2TpR_iF70ymOMFKkTLqJ_bJGsat89v63vuJlfshGFzPmx0; HttpOnly; SameSite=None; Partitioned; Secure; Path=/; Domain=tokenrouter.com; Expires=Fri, 25 Dec 2026 22:56:46 GMT
+set-cookie: __cf_bm=0cx01JUZReckxYaFwhHUMoLieBwkWAUffSoAEdcJ_18-1798241745.4556003-1.0.1.1-ETw6mNwFcNwQjluv4Ez0oFJsxFOGLFScSBmVOmnen51UEjY8QItWtHSTTkf2RaBkRPwTsldqWzRELETRrnrkXUybqgG0Z9jG6VjCkY_6lVV9B061QKONWYmQLfzlvKHk; HttpOnly; SameSite=None; Partitioned; Secure; Path=/; Domain=tokenrouter.com; Expires=Sat, 26 Dec 2026 00:05:45 GMT
 server-timing: cfCacheStatus;desc="DYNAMIC"
-server-timing: cfEdge;dur=4,cfOrigin;dur=20
-cf-ray: a6fb44f1bb6008c1-PRG
+server-timing: cfEdge;dur=4,cfOrigin;dur=17
+cf-ray: a6fba9fd188f0d46-PRG
 

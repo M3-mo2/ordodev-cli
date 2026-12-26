@@ -2,18 +2,18 @@ HTTP/2 200
 age: 0
 cache-control: private, no-cache, no-store, max-age=0, must-revalidate
 content-type: text/html; charset=utf-8
-date: Fri, 25 Dec 2026 22:27:53 GMT
+date: Fri, 25 Dec 2026 23:35:43 GMT
 link: </_next/static/media/0406c5bb8d448b23-s.p.otf>; rel=preload; as="font"; crossorigin=""; type="font/otf", </_next/static/media/21fd7c9991e3386f-s.p.otf>; rel=preload; as="font"; crossorigin=""; type="font/otf", </_next/static/media/4a63958725df8543-s.p.woff2>; rel=preload; as="font"; crossorigin=""; type="font/woff2", </_next/static/media/c77c8202436534cf-s.p.otf>; rel=preload; as="font"; crossorigin=""; type="font/otf", </_next/static/css/ab2811d83f431518.css>; rel=preload; as="style", </_next/static/css/7c65c0320b950efb.css>; rel=preload; as="style", </_next/static/css/968da898f7d3b865.css>; rel=preload; as="style", </_next/static/css/37894af42820f10e.css>; rel=preload; as="style", </_next/static/css/2c577c3704bb5b90.css>; rel=preload; as="style"
 server: Vercel
-set-cookie: cookiebot-enabled=1; Path=/; Expires=Sat, 26 Dec 2026 22:27:52 GMT; Max-Age=86400; SameSite=lax
-set-cookie: consent-jurisdiction=opt-in; Path=/; Expires=Sat, 26 Dec 2026 22:27:52 GMT; Max-Age=86400; SameSite=lax
-set-cookie: california-privacy=0; Path=/; Expires=Sat, 26 Dec 2026 22:27:52 GMT; Max-Age=86400; SameSite=lax
-set-cookie: gpc-detected=0; Path=/; Expires=Sat, 26 Dec 2026 22:27:52 GMT; Max-Age=86400; SameSite=lax
+set-cookie: cookiebot-enabled=1; Path=/; Expires=Sat, 26 Dec 2026 23:35:43 GMT; Max-Age=86400; SameSite=lax
+set-cookie: consent-jurisdiction=opt-in; Path=/; Expires=Sat, 26 Dec 2026 23:35:43 GMT; Max-Age=86400; SameSite=lax
+set-cookie: california-privacy=0; Path=/; Expires=Sat, 26 Dec 2026 23:35:43 GMT; Max-Age=86400; SameSite=lax
+set-cookie: gpc-detected=0; Path=/; Expires=Sat, 26 Dec 2026 23:35:43 GMT; Max-Age=86400; SameSite=lax
 strict-transport-security: max-age=63072000
 vary: rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch
 x-frame-options: SAMEORIGIN
 x-matched-path: /pricing
 x-powered-by: Next.js
 x-vercel-cache: MISS
-x-vercel-id: fra1::fra1::pvwbp-1798237672523-7552e138d5c7
+x-vercel-id: fra1::fra1::t8r29-1798241743105-7a9028ffb9b3
 

@@ -1,0 +1,159 @@
+Billing and Payments - Hyperbolic Labs
+Documentation Index
+Fetch the complete documentation index at: /docs/llms.txt
+Use this file to discover all available pages before exploring further.
+Skip to main content
+Assistant
+Responses are generated using AI and may contain mistakes.
+Hyperbolic Labs home page[img:light logo] [img:dark logo] 
+Search...
+⌘KAsk Assistant⌘I
+Support
+Dashboard
+Dashboard
+Search...
+Navigation
+Account & Billing
+Billing and Payments
+Blog
+Overview
+Platform Overview
+Getting Started
+CLI
+Platform Comparison
+Changelog
+GPUs
+Pricing
+Availability Alerts
+Managing Instances
+Resell
+Storage and Port Configuration
+Verifying Instance Performance
+GPU Monitoring
+Maintenance and Data Safety
+Troubleshooting
+On-Demand
+Overview
+Getting Started
+Guides
+Spot
+Overview
+Guides
+Reserved
+Overview
+Getting Started
+Private Cloud
+Overview
+Configuration
+Cluster Handover
+Managed Kubernetes
+Managed Kubernetes
+Choose a configuration
+Connect with kubectl
+Guides
+Rental Operator
+Overview
+Getting Started
+Inference
+Overview
+Quick start
+Chat completions
+Errors
+Account & Billing
+Account Management
+Organizations
+Billing and Payments
+Auto Top-Up
+API Reference
+OpenAPI
+Storage Volumes
+Bare Metal Rentals (Deprecated)
+Rentals
+Virtual Machine Rentals (Deprecated)
+Users
+API Keys
+Balances
+SSH Keys
+Kubernetes
+References
+Getting Support
+Security and Compliance
+Private Cloud security
+On this page
+Back to top
+Compute credits
+How credits are used
+Inference
+Fund your account
+Balance requirements
+Add funds to your account
+Transaction history
+Billing and balance troubleshooting
+Account & Billing
+Billing and Payments
+Copy pageCopy page
+Manage billing, payment methods, and credits, and learn how GPU instances, storage, and Inference are billed.
+Copy pageCopy page
+Compute credits
+You can purchase compute credits at any time (minimum $5). Credits are
+always 1:1 with the dollar amount purchased, sit in your account as a
+positive balance until used, and never expire.
+You can also earn credits by reselling a reserved instance you’re not using.
+How credits are used
+Your balance decreases as you use services:
+Service
+Billing basis
+GPU instances
+On-demand: hourly · Reserved: up-front
+Storage volumes
+Hourly, per GB of capacity
+Inference
+Per million tokens, deducted per request
+Private Cloud
+Custom contract — billed separately, not from credits
+Inference
+Inference requests are billed per token and deducted from your balance as each request completes. Your personal account needs a balance of at least $5 to use inference.
+Each model has its own prices, in USD per million tokens, and a request can be charged at up to three rates:
+Input tokens: the tokens in your prompt, including the system prompt and conversation history.
+Cached input tokens: input tokens served from the model’s prompt cache. When a model has a cached input price, these are billed at that lower rate instead of the input rate.
+Output tokens: the tokens the model generates, including any thinking.
+You aren’t charged for requests that return an error. Requests from the Model Playground use the same API and are billed the same way as API requests.
+Personal API keys bill your personal balance. Organization API keys and Playground requests made while you’re working in an Organization bill the Organization’s shared balance. See Organizations.
+The Models page shows the current price for every model. If you have custom pricing, it shows your price. For a full explanation of token billing and the current price list, see Models and pricing.
+Fund your account
+Balance requirements
+You must maintain a positive account balance to continue using eligible Hyperbolic services.
+If your balance reaches zero or becomes negative:
+You may be unable to launch new GPU instances.
+Running GPU instances may be terminated.
+Inference requests are denied until you add funds.
+Storage Volumes may be terminated after the applicable grace period.
+Workloads may be interrupted.
+Data stored directly on terminated instances may be permanently lost.
+Configure Auto Top-Up to help maintain a positive balance and reduce the risk of service interruption.
+Add funds to your account
+To purchase compute credits:
+Sign in to the Hyperbolic dashboard.
+Select Deposit in the upper-right corner.
+Enter the amount you want to add.
+Complete checkout.
+Your account balance updates after the payment is processed.
+Transaction history
+The Billing page lists every deposit, charge, and credit on your account, including pending charges for running instances that haven’t settled yet. Use it to reconcile spend or confirm a credit was applied.
+Billing and balance troubleshooting
+Why can't I launch a new instance?
+Check that your personal account has a balance of at least $5 before you launch a GPU instance.There is no minimum charge for on-demand instances, but you are required to have a balance high enough to cover at least one hour of instance runtime at instance creation. This one hour of instance runtime includes the hourly cost of all your pending and running instances plus the new instance you intend to create.
+Why were my instances terminated?
+Did your account balance run out? Make sure to always keep a comfortable balance in your account to avoid automatic resource termination.Did you enable Auto Top-Up? This feature helps keep your account balance positive and avoids automatic resource termination.
+Why are my inference requests being denied?
+If you’re using an Organization API key, an admin needs to add funds when the Organization’s balance runs out.If you’re using a personal API key, make sure your balance is at least $5. Select Deposit in the dashboard to add credits. See Who can use inference.For other causes, such as a rejected API key or a rate limit, see Inference errors.
+Why didn't Auto Top-Up complete?
+Make sure that your Auto Top-Up is actually enabled - it must both be configured and enabled in order to work.Make sure your primary card is active, valid, and not overdrafted or locked. Auto Top-Up always charges your primary card first. Add a backup card so Hyperbolic can still charge you if your primary card is declined.Are your settings appropriate for your account activity? If the top-up amount or the top-up threshold is too low, Auto Top-Up may not have been able to keep up with your account spend. Auto Top-Up re-evaluates your balance every 10 minutes at most. We recommend setting both the top-up threshold and the top-up amount equal to 24h of usage to prevent surprises and to give plenty of time to remedy any issues.Did a payment fail? Auto Top-Up is conservative and will avoid double-charging, overdrafting, or triggering account locks and fraud rules on your payment methods. If a payment fails, Auto Top-Up is probably backing off and retrying later. Keep an eye on your notifications! We will notify you when any charge fails.To retry a failed charge right away, add a new card or make a different saved card your primary or backup card. See Retrying a failed charge with a new card.
+Account Management
+Plans, API keys, and account settings.
+Inference models and pricing
+Current per-token prices and how tokens are counted.
+Organizations
+Auto Top-Up
+xgithublinkedin
+Powered byThis documentation is built and hosted on Mintlify, a developer documentation platform

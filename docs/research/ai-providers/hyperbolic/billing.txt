@@ -1,0 +1,179 @@
+Welcome to Hyperbolic - Hyperbolic Labs
+Documentation Index
+Fetch the complete documentation index at: /docs/llms.txt
+Use this file to discover all available pages before exploring further.
+Skip to main content
+Assistant
+Responses are generated using AI and may contain mistakes.
+Hyperbolic Labs home page[img:light logo] [img:dark logo] 
+Search...
+⌘KAsk Assistant⌘I
+Support
+Dashboard
+Dashboard
+Search...
+Navigation
+Overview
+Welcome to Hyperbolic
+Blog
+Overview
+Platform Overview
+Getting Started
+CLI
+Platform Comparison
+Changelog
+GPUs
+Pricing
+Availability Alerts
+Managing Instances
+Resell
+Storage and Port Configuration
+Verifying Instance Performance
+GPU Monitoring
+Maintenance and Data Safety
+Troubleshooting
+On-Demand
+Overview
+Getting Started
+Guides
+Spot
+Overview
+Guides
+Reserved
+Overview
+Getting Started
+Private Cloud
+Overview
+Configuration
+Cluster Handover
+Managed Kubernetes
+Managed Kubernetes
+Choose a configuration
+Connect with kubectl
+Guides
+Rental Operator
+Overview
+Getting Started
+Inference
+Overview
+Quick start
+Chat completions
+Errors
+Account & Billing
+Account Management
+Organizations
+Billing and Payments
+Auto Top-Up
+API Reference
+OpenAPI
+Storage Volumes
+Bare Metal Rentals (Deprecated)
+Rentals
+Virtual Machine Rentals (Deprecated)
+Users
+API Keys
+Balances
+SSH Keys
+Kubernetes
+References
+Getting Support
+Security and Compliance
+Private Cloud security
+On this page
+Back to top
+Choose Your Solution
+Quick Comparison
+Inference API at a glance
+Who Uses Hyperbolic?
+Overview
+Welcome to Hyperbolic
+Copy pageCopy page
+Compare Hyperbolic’s GPU compute, Kubernetes, and inference products and pick the right one for your workload.
+Copy pageCopy page
+Which API base URL to use
+Compute, rentals, storage, and account: https://api.hyperbolic.ai/v2
+Inference: https://api.hyperbolic.ai/inference/v1
+Never use api.hyperbolic.xyz or api.hyperbolic.ai/v1.
+Hyperbolic is an AI infrastructure platform for training, fine-tuning, and serving AI models at scale. Hyperbolic offers three ways to access high-performance GPUs: On-Demand, Reserved, and Private Cloud. Run your GPU workloads on Kubernetes with Managed Kubernetes or Rental Operator, or use the Inference API to access open-source language models without managing GPUs. That helps them move from experimentation to production without long procurement cycles or rigid upfront commitments.
+Choose Your Solution
+GPU compute
+Rent GPUs for training, fine-tuning, and other compute workloads.
+On-Demand →
+Spot →
+Reserved →
+Private Cloud →
+Kubernetes
+Run workloads on Kubernetes with Hyperbolic GPUs.
+Managed Kubernetes →
+Rental Operator →
+Inference
+Call models through an OpenAI-compatible API.
+Inference API →
+Quick Comparison
+Solution
+Best For
+Access Model
+Commitment
+Infrastructure Control
+On-Demand GPUs
+Experiments, training, fine-tuning, flexible compute
+Self-serve GPU instances
+None
+Full instance-level control
+Reserved
+Sustained, predictable workloads
+Reserve on-demand capacity, self-serve
+Fixed term, paid up front
+Same platform and control as on-demand
+Private Cloud
+Enterprise workloads, sensitive use cases, dedicated environments
+Private GPU infrastructure
+Custom
+Highest level of control and isolation
+Managed Kubernetes (beta)
+GPU Kubernetes clusters without running a control plane
+Launch a cluster in the dashboard, connect with kubectl
+No term; nodes are billed like the same instances rented directly, plus the hosted control plane
+Hyperbolic runs the control plane; you run everything scheduled on the cluster
+Rental Operator (beta)
+Renting GPUs from a Kubernetes cluster you already run
+helm install into your cluster, then apply GPURental resources
+None; on-demand rentals at the same hourly rates
+You run the cluster and the operator; rentals are on-demand VMs you reach over SSH
+Inference
+Calling open-source language models from your application
+OpenAI-compatible chat completions API
+None; pay per token from your credit balance
+No infrastructure to manage
+GPU availability noteHyperbolic provides access to high-performance GPU capacity, including H100, H200, B200, and B300 infrastructure. Availability may vary by product, supply, region, and configuration. Check the Hyperbolic console for current On-Demand and Reserved GPU options, or contact our team for Private Cloud requirements.
+Inference API at a glance
+Calling a model needs an API key and one HTTP request. Everything an OpenAI-compatible client needs is here; the full details are in the Inference quick start and Chat completions.
+Base URL
+https://api.hyperbolic.ai/inference/v1
+Endpoints
+POST /chat/completions, GET /models
+Request format
+OpenAI chat completions, with streaming
+Models
+Text and vision models. See Available models
+Authentication
+An sk_live_ API key, sent as a Bearer token. The examples in these docs read it from the HYPERBOLIC_API_KEY environment variable
+Billing
+Per million tokens, deducted from your credit balance
+Rate limit
+600 requests per minute per account, shared by all of the account’s API keys
+Time limit
+600 seconds for every model. See Time limits
+Who Uses Hyperbolic?
+AI-Natives
+For teams building AI products where compute access directly affects product velocity. Start on demand, test quickly, and move into reserved infrastructure as usage grows.
+Research Teams and AI Labs
+For teams running experiments, benchmarking models, fine-tuning workloads, and scaling research infrastructure without waiting through long procurement cycles.
+Infrastructure and Engineering Leaders
+For teams responsible for sourcing, validating, and scaling GPU infrastructure across training, fine-tuning, and production workloads.
+Enterprise AI Teams
+For organizations that need predictable capacity, dedicated environments, stronger isolation, and a path from pilot projects to production AI infrastructure.
+Need Help Choosing?Not sure which service is right for you? Check our detailed comparison guide or contact our team for personalized recommendations.
+Getting Started
+xgithublinkedin
+Powered byThis documentation is built and hosted on Mintlify, a developer documentation platform

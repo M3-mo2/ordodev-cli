@@ -1,11 +1,11 @@
 HTTP/2 200 
-age: 9810
+age: 13299
 cache-control: no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0
 cf-cache-status: HIT
-cf-ray: a6fb54cada33782d-FRA
+cf-ray: a6fba9f9af8109c6-FRA
 content-security-policy: worker-src 'self' blob:; object-src 'none'; base-uri 'self'; upgrade-insecure-requests; frame-ancestors 'self' https://dashboard.mintlify.com https://app.mintlify.com; form-action 'self'; default-src 'self' https:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https:; font-src 'self' data: https:; media-src 'self' data: blob: https:; frame-src 'self' blob: https:; connect-src 'self' data: https: wss:;
 content-type: text/html; charset=utf-8
-date: Fri, 25 Dec 2026 22:37:35 GMT
+date: Fri, 25 Dec 2026 23:35:44 GMT
 expires: 0
 last-modified: Fri, 25 Dec 2026 21:35:35 GMT
 link: </docs/_mintlify/assets/index-v9bKLczP.css?dpl=dpl_E38ZuHQCkRbooLxjqgZPcPLHxeLw>; rel=preload; as=style; crossorigin, </docs/_mintlify/assets/index-DKWuLzTV.js?dpl=dpl_E38ZuHQCkRbooLxjqgZPcPLHxeLw>; rel=modulepreload; crossorigin; fetchpriority=low, </docs/_mintlify/assets/fonts/inter/Inter-latin.woff2>; rel=preload; as=font; type=font/woff2; crossorigin, </docs/llms.txt>; rel="llms-txt", </docs/llms-full.txt>; rel="llms-full-txt", </docs/.well-known/api-catalog>; rel="api-catalog", </docs/.well-known/mcp/server-card.json>; rel="mcp-server-card", </docs/.well-known/agent-card.json>; rel="agent-card", </docs/.well-known/agent-skills/index.json>; rel="agent-skills", </docs/general/billing-payments.md>; rel="alternate"; type="text/markdown"
@@ -21,7 +21,7 @@ x-mint-proxy-version: 1.0.0-prod
 x-mintlify-client-version: 0.0.4616
 x-served-version: dpl_E38ZuHQCkRbooLxjqgZPcPLHxeLw
 x-vercel-cache: BYPASS
-x-vercel-id: fra1:fra1:iad1::iad1::t2mtt-1798238255769-8bbd0ab47710
+x-vercel-id: fra1:fra1:iad1::iad1::grwsh-1798241744866-3b6133bbe379
 x-vercel-project-id: prj_qLbcBKz7xH7FMLPokJgiafgACigN
 x-version: dpl_E38ZuHQCkRbooLxjqgZPcPLHxeLw
 

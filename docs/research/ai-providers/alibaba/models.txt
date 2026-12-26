@@ -1,0 +1,141 @@
+View supported models and feature overview - Model Studio -Alibaba Cloud_Model Studio - Alibaba Cloud Model Studio - Alibaba Cloud Documentation Center
+Document Center
+All Products
+Search
+Document Center
+Alibaba Cloud Model Studio
+Models
+Get Started
+Select Model
+all-products-head 
+This Product
+This Product
+All Products
+Alibaba Cloud Model Studio:Select Model
+Document Center
+Alibaba Cloud Model Studio:Select Model
+Last Updated:Dec 22, 2026
+Alibaba Cloud Model Studio provides Qwen and third-party model services, covering text, image, audio, video, and other modalities.
+Text 
+Text generation 
+qwen4-max
+Complex reasoning and coding
+qwen3.7-plus
+Balanced performance, speed, and cost
+qwen3.8-flash
+Fast and cost-effective
+deepseek-v4-pro-0813
+Text generation
+deepseek-v4.1-flash-1214
+Text generation
+glm-5.4
+Text generation
+ZHIPU/GLM-5.3
+Text generation
+kimi-k3.1-pro
+Text generation
+MiniMax-M2.5
+Text generation
+View more
+Visual understanding 
+Analyze image and video content and return text descriptions or structured results
+qwen4-max
+Visual understanding
+qwen3.7-plus
+Visual understanding
+qwen3.8-omni-flash
+Visual understanding
+kimi-k3.1-pro
+Visual understanding
+View more
+Decision models 
+Structured decision models for high-frequency business judgments: they complete classification, binary judgments, and scoring in a single forward pass, and return probability distributions with confidence scores.
+decision-model
+Structured decisions
+View more
+Vision 
+Image and video generation 
+Generate images and videos from text or images, with support for editing, reference-based generation, and high-resolution output
+qwen-image-3.0-pro
+Image Generation
+wan2.7-image-pro
+Image Generation
+happywan
+Video Generation
+happywan-prime
+Video Generation
+View more
+World models 
+Open-ended world models with real-time interaction, covering three modes: world exploration, real-time directing, and role-playing
+happyoyster-1.5-adventure
+Explore worlds and control scenes and characters in real time with text commands
+happyoyster-1.0-directing
+Real-time director
+happyoyster-1.0-acting
+Character roleplay Invite only
+View more
+Speech 
+Speech recognition 
+Converts speech to text, covering scenarios such as real-time speech input, continuous transcription, and audio file recognition
+qwen-audio-3.1-asr-flash-message
+Real-time speech recognition
+qwen-audio-3.1-asr-flash-streaming
+Real-time speech recognition
+qwen-audio-3.1-asr-flash
+Non-real-time speech recognition
+qwen-audio-3.1-asr-flash-filetrans
+Non-real-time speech recognition
+View more
+Speech synthesis 
+Suitable for scenarios such as audiobooks, voice broadcasting, and virtual humans
+qwen-audio-3.1-tts-plus
+Real-time and non-real-time
+qwen-audio-3.1-tts-flash
+Real-time and non-real-time
+View more
+Speech-to-speech 
+End-to-end voice conversation without separately calling ASR and TTS
+qwen-audio-3.1-live
+Real-time duplex voice conversation with support for delegating background tasks
+qwen-audio-3.1-realtime-plus
+Speech-to-speech
+qwen3.5-omni-plus
+Speech-to-speech
+qwen3.8-omni-flash-realtime
+Speech-to-speech
+qwen-audio-3.1-realtime-flash
+Speech-to-speech
+View more
+Audio understanding 
+Analyze speech, ambient sounds, and music content through prompts.
+qwen-audio-3.1-understanding
+Audio transcription, description, and Q&A
+View more
+Audio Generation 
+Generate audio content such as human voices, sound effects, and ambient sounds
+qwen-audio-3.1-tts-next
+Full-scene sound generation
+View more
+Embeddings 
+Embeddings and reranking 
+Embed text or text-and-image content, combined with reranking to improve retrieval accuracy
+text-embedding-v4
+Text embedding
+qwen3.7-text-embedding
+Text embedding
+tongyi-embedding-vision-plus
+Image-text embedding
+qwen3-rerank
+Rerank
+View more
+Omni-modal 
+Integrates understanding and generation capabilities across multiple modalities such as text, image, audio, and video. For audio-video analysis and text generation, select qwen3.8-omni-flash and call it via Chat Completions or Responses; for real-time audio-video conversation, select qwen3.8-omni-flash-realtime.
+NoteFor offline speech output, use qwen3.5-omni-plus.
+qwen3.8-omni-flash-realtime
+Omni-modal
+qwen3.8-omni-flash
+Omni-modal
+View more
+View all models 
+Go to Models to view all Qwen, third-party, domain-specific, and earlier-version models.
+Thank you! We've received your feedback.

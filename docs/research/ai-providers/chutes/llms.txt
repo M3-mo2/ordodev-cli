@@ -1,0 +1,214 @@
+# Chutes documentation
+Language-model API: https://llm.chutes.ai/v1
+Language-model catalogue: https://llm.chutes.ai/v1/models
+Full model catalogue (language, image, audio, video and other chutes): https://chutes.ai/models/
+Other chute invocation URLs and schemas are published on their model pages.
+## Documentation
+- [Audit records](https://chutes.ai/docs/api-reference/audit/): Read audit records and submit participant audit data.
+- [API keys](https://chutes.ai/docs/api-reference/authentication/): Create, list and revoke API keys for your account.
+- [Chutes](https://chutes.ai/docs/api-reference/chutes/): Find, deploy, update and share chutes.
+- [Model configuration](https://chutes.ai/docs/api-reference/configguesser/): Estimate vLLM configuration for a model.
+- [Encrypted requests](https://chutes.ai/docs/api-reference/e2e-encryption/): Send encrypted requests to a compatible TEE instance.
+- [Encrypted logs](https://chutes.ai/docs/api-reference/encrypted-logs/): Retrieve encrypted workload logs.
+- [Service status](https://chutes.ai/docs/api-reference/general/): Check API availability and service information.
+- [OAuth](https://chutes.ai/docs/api-reference/identity-provider/): Register applications, authorize users and manage OAuth tokens.
+- [Images](https://chutes.ai/docs/api-reference/images/): Build container images and read their build logs.
+- [Instances](https://chutes.ai/docs/api-reference/instances/): Manage running chute instances and their launch protocol.
+- [Invocations](https://chutes.ai/docs/api-reference/invocations/): Read invocation records and usage.
+- [Jobs](https://chutes.ai/docs/api-reference/job/): Start jobs, track progress and retrieve outputs.
+- [Logos](https://chutes.ai/docs/api-reference/logo/): Upload and retrieve logos.
+- [Logs](https://chutes.ai/docs/api-reference/logs/): Read workload logs.
+- [Miner operations](https://chutes.ai/docs/api-reference/miner/): Read participant inventory and manage miner resources.
+- [Usage and payments](https://chutes.ai/docs/api-reference/miscellaneous/): Read usage, revenue and payment summaries.
+- [Model aliases](https://chutes.ai/docs/api-reference/model-aliases/): Manage model aliases and routing preferences.
+- [Nodes](https://chutes.ai/docs/api-reference/nodes/): Register and manage compute nodes.
+- [Core API reference](https://chutes.ai/docs/api-reference/overview/): Endpoints for chutes, API keys, images and account resources.
+- [Pricing](https://chutes.ai/docs/api-reference/pricing/): Read compute rates and payment history.
+- [Secrets](https://chutes.ai/docs/api-reference/secret/): Store and manage secrets for your workloads.
+- [Servers](https://chutes.ai/docs/api-reference/servers/): Register servers and complete the boot attestation protocol.
+- [Accounts](https://chutes.ai/docs/api-reference/users/): Read account details, usage and limits. Admin operations require the roles listed below.
+- [CLI accounts](https://chutes.ai/docs/cli/account/): Configure a hotkey to build and deploy chutes from the command line.
+- [Build an image](https://chutes.ai/docs/cli/build/): Build a custom runtime image before deploying the chute that uses it.
+- [Deploy a chute](https://chutes.ai/docs/cli/deploy/): Upload a chute definition and start it with an existing runtime image.
+- [Deployment troubleshooting](https://chutes.ai/docs/cli/deployment-troubleshooting/): Use the failing stage—build, startup or request—to find the next check.
+- [Manage chutes and keys](https://chutes.ai/docs/cli/manage/): List resources, share a private chute and remove deployments you no longer need.
+- [CLI commands](https://chutes.ai/docs/cli/overview/): The Chutes SDK installs the chutes command for building, deploying and managing workloads.
+- [CLI troubleshooting](https://chutes.ai/docs/cli/troubleshooting/): Check installation, credentials and imports before troubleshooting a running deployment.
+- [Connect your account to the CLI](https://chutes.ai/docs/cli/website-account-update/): Link a Bittensor hotkey to your Chutes account to build and deploy from the command line.
+- [Chutes](https://chutes.ai/docs/core-concepts/chutes/): A chute is an application deployed with a runtime image and GPU requirements. Cords expose its endpoints; jobs run longer tasks.
+- [Cords](https://chutes.ai/docs/core-concepts/cords/): A cord turns a Python function into an endpoint. Its schema tells callers which inputs to send and which response to expect.
+- [Runtime images](https://chutes.ai/docs/core-concepts/images/): An image contains the packages, helper code and files your chute needs at runtime.
+- [Jobs](https://chutes.ai/docs/core-concepts/jobs/): Run longer tasks with @chute.job(), then collect their results and output files through the Job API.
+- [Choose GPU hardware](https://chutes.ai/docs/core-concepts/node-selection/): Use NodeSelector to choose which GPUs can run each instance of your chute.
+- [Encrypted inference and verification](https://chutes.ai/docs/core-concepts/security-architecture/): How Chutes Chat and the API clients encrypt requests to a model instance, and how to verify the evidence behind its key.
+- [Serving templates](https://chutes.ai/docs/core-concepts/templates/): Templates configure a model server, its startup hooks and its public endpoints. Supply a model, revision and GPU selector to deploy one.
+- [Create a custom endpoint](https://chutes.ai/docs/deploying-chutes/first-chute/): Build a GPU endpoint that returns the count, mean, minimum and maximum of a list of numbers.
+- [Install the SDK](https://chutes.ai/docs/deploying-chutes/installation/): Install the SDK to build and deploy your own chutes. To call an existing model, use the inference quickstart.
+- [Private deployments](https://chutes.ai/docs/deploying-chutes/private-deployments/): Deploy your own model or Python service and grant access to specific Chutes accounts.
+- [Deploy a model](https://chutes.ai/docs/deploying-chutes/quickstart/): Deploy a private language model with the vLLM template, then send it a chat request.
+- [Call a deployed chute](https://chutes.ai/docs/deploying-chutes/running-a-chute/): Call your chute at its published HTTPS endpoint using a Chutes API key.
+- [Process audio](https://chutes.ai/docs/examples/audio-processing/): Build an endpoint that accepts audio and returns a transcript, analysis or generated recording.
+- [Run a batch job](https://chutes.ai/docs/examples/batch-processing/): Run a job that counts words in a batch of texts and writes the results to report.json.
+- [Extend a text endpoint](https://chutes.ai/docs/examples/custom-chute-complete/): Add batches or model processing to the text endpoint example.
+- [Package application files](https://chutes.ai/docs/examples/custom-images/): Include helper modules, system packages and assets in the image used by your chute.
+- [Run training as a job](https://chutes.ai/docs/examples/custom-training/): Package your training code in a chute job and collect the resulting model files as artifacts.
+- [Store and use embeddings](https://chutes.ai/docs/examples/embeddings/): Turn text into vectors, store them in a database and use them to find related documents.
+- [Build an image endpoint](https://chutes.ai/docs/examples/image-generation/): Serve an image model with a diffusion template or a custom Python handler.
+- [Chat with your deployed model](https://chutes.ai/docs/examples/llm-chat/): Connect an application to a language model you deploy with vLLM or SGLang.
+- [Call several models](https://chutes.ai/docs/examples/multi-model-analysis/): Combine results from several Chutes endpoints in one application.
+- [Build a music endpoint](https://chutes.ai/docs/examples/music-generation/): Serve a music model with a custom image, request schema and audio response.
+- [Semantic search](https://chutes.ai/docs/examples/semantic-search/): Find relevant documents by comparing their embeddings with a question’s embedding.
+- [Create a text endpoint](https://chutes.ai/docs/examples/simple-text-analysis/): Deploy a typed endpoint that counts the characters and words in a string.
+- [Create a streaming endpoint](https://chutes.ai/docs/examples/streaming-responses/): Send text as server-sent events from a custom cord.
+- [Build a speech endpoint](https://chutes.ai/docs/examples/text-to-speech/): Turn text into audio with a speech model running in a custom chute.
+- [Build a video endpoint](https://chutes.ai/docs/examples/video-generation/): Run video generation as a job and return the completed video as an artifact.
+- [API keys and authentication](https://chutes.ai/docs/getting-started/authentication/): Choose an API key for your application or OAuth for user-authorized access.
+- [Quickstart](https://chutes.ai/docs/getting-started/first-api-request/): Create an API key and send your first model request.
+- [Deploy a tool-calling model](https://chutes.ai/docs/guides/agents-and-tools/): Configure a language model to return structured tool calls that your application can execute.
+- [Build an application](https://chutes.ai/docs/guides/best-practices/): Organize model calls, configuration, and monitoring for your application.
+- [Control costs](https://chutes.ai/docs/guides/cost-optimization/): Track usage and reduce unnecessary requests or runtime.
+- [Build a custom chute](https://chutes.ai/docs/guides/custom-chutes/): Use a custom Python chute for models or handlers that do not fit a built-in serving template.
+- [Build a custom image](https://chutes.ai/docs/guides/custom-images/): Add the libraries and files your chute needs beyond a template’s prebuilt runtime.
+- [Create a reusable template](https://chutes.ai/docs/guides/custom-templates/): Wrap a serving factory in a Python function to share settings across deployments.
+- [Errors and retries](https://chutes.ai/docs/guides/error-handling/): Understand error responses and decide when to retry.
+- [Deploy an audio model](https://chutes.ai/docs/guides/modern-audio/): Package an audio model, define its inputs and return a transcript or audio recording.
+- [Tune a deployment](https://chutes.ai/docs/guides/performance/): Measure the workload before changing GPU, concurrency or engine settings.
+- [Release checklist](https://chutes.ai/docs/guides/production-readiness/): Check reliability, permissions, costs, and recovery before launch.
+- [Build a RAG application](https://chutes.ai/docs/guides/rag-pipeline/): Retrieve passages from your documents and send them to a language model with the user’s question.
+- [Deploy a reasoning model](https://chutes.ai/docs/guides/reasoning-models/): Configure a serving engine for a model that can produce reasoning alongside its final answer.
+- [Validate request inputs](https://chutes.ai/docs/guides/schemas/): Use a Pydantic model to define and validate the JSON body of a custom cord.
+- [Application security](https://chutes.ai/docs/guides/security/): Protect keys, authorize users, and choose the right request protection.
+- [Stream from a custom chute](https://chutes.ai/docs/guides/streaming/): Yield output from a cord as it becomes available.
+- [Choose a serving template](https://chutes.ai/docs/guides/templates/): Use a template to deploy a model without writing the server startup and endpoint code yourself.
+- [FAQ](https://chutes.ai/docs/help/faq/): Answers about model requests, billing, deployments, and data protection.
+- [Troubleshooting](https://chutes.ai/docs/help/troubleshooting/): Find fixes for authentication, request, deployment, and runtime failures.
+- [Documentation](https://chutes.ai/docs/): Make your first API request, connect an app or deploy your own chute.
+- [Audio](https://chutes.ai/docs/inference/audio/): Generate speech or music and transcribe recordings.
+- [Chat completions](https://chutes.ai/docs/inference/chat-completions/): Send messages and continue a conversation with an OpenAI-compatible client.
+- [Custom endpoints](https://chutes.ai/docs/inference/custom-endpoints/): Call classification, extraction, and other chute operations.
+- [Embeddings](https://chutes.ai/docs/inference/embeddings/): Turn text into vectors for search and retrieval.
+- [Image generation and editing](https://chutes.ai/docs/inference/images/): Generate an image or edit one you supply.
+- [Reasoning](https://chutes.ai/docs/inference/reasoning/): Enable supported reasoning controls and read the final answer.
+- [Streaming](https://chutes.ai/docs/inference/streaming/): Display text as it arrives and handle interrupted responses.
+- [Structured output](https://chutes.ai/docs/inference/structured-output/): Request a JSON object and validate it in your application.
+- [Tool calling](https://chutes.ai/docs/inference/tool-calling/): Let a model request a function, then return its result.
+- [Video generation](https://chutes.ai/docs/inference/video/): Generate video from text, an image, or keyframes.
+- [Vision](https://chutes.ai/docs/inference/vision/): Send an image and a question to a vision-language model.
+- [Apps and libraries](https://chutes.ai/docs/integrations/index/): Connect Chutes to a coding agent, chat app or application framework.
+- [JanitorAI](https://chutes.ai/docs/integrations/janitorai/): Connect a character chat to a Chutes model.
+- [SillyTavern](https://chutes.ai/docs/integrations/sillytavern/): Connect through the built-in Chutes provider or a custom endpoint.
+- [Vercel AI SDK](https://chutes.ai/docs/integrations/vercel-ai-sdk/): Generate text, stream responses and call tools with the AI SDK.
+- [Set up the control plane](https://chutes.ai/docs/miner-resources/ansible/): Install the miner services with Ansible.
+- [Miner maintenance](https://chutes.ai/docs/miner-resources/miner-maintenance/): Check workers, update the control plane, and coordinate guest upgrades.
+- [Join the network](https://chutes.ai/docs/miner-resources/overview/): Set up a miner control plane and register confidential GPU workers.
+- [Miner scoring](https://chutes.ai/docs/miner-resources/scoring/): Understand compute units and inspect your miner’s score.
+- [Historical model guides](https://chutes.ai/docs/models/archive/): Previous Chutes references for language and media models.
+- [ArliAI QwQ 32B RpR v1 on Chutes](https://chutes.ai/docs/models/arliai-qwq-32b-rpr-v1/): Historical reference for the ArliAI QwQ 32B RpR v1 deployment.
+- [Using DeepSeek-V3.2 on Chutes](https://chutes.ai/docs/models/chutes-deepseek-ai-deepseek-v3-2-tee/): Historical Chutes reference for DeepSeek-V3.2.
+- [Using Gemma 4 31B Turbo on Chutes](https://chutes.ai/docs/models/chutes-google-gemma-4-31b-turbo-tee/): Historical Chutes reference for Gemma 4 31B Turbo.
+- [Using Kokoro on Chutes](https://chutes.ai/docs/models/chutes-kokoro/): Historical Chutes reference for Kokoro.
+- [Using MiniMax M2.5 on Chutes](https://chutes.ai/docs/models/chutes-minimaxai-minimax-m2-5-tee/): Historical Chutes reference for MiniMax M2.5.
+- [Using Kimi K2.6 on Chutes](https://chutes.ai/docs/models/chutes-moonshotai-kimi-k2-6-tee/): Historical Chutes reference for Kimi K2.6.
+- [Nemotron 3 Nano Omni 30B on Chutes](https://chutes.ai/docs/models/chutes-nemotron-3-nano-omni-30b-tee/): Historical reference for the Nemotron 3 Nano Omni 30B deployment.
+- [Using Qwen3-235B-A22B-Thinking-2507 on Chutes](https://chutes.ai/docs/models/chutes-qwen-qwen3-235b-a22b-thinking-2507-tee/): Historical Chutes reference for Qwen3-235B-A22B-Thinking-2507.
+- [Using Qwen3-32B on Chutes](https://chutes.ai/docs/models/chutes-qwen-qwen3-32b-tee/): Historical Chutes reference for Qwen3-32B.
+- [Using Qwen3.5-397B-A17B on Chutes](https://chutes.ai/docs/models/chutes-qwen-qwen3-5-397b-a17b-tee/): Historical Chutes reference for Qwen3.5-397B-A17B.
+- [Using Qwen3.6-27B on Chutes](https://chutes.ai/docs/models/chutes-qwen-qwen3-6-27b-tee/): Historical Chutes reference for Qwen3.6-27B.
+- [Using Qwen3-Embedding-8B on Chutes](https://chutes.ai/docs/models/chutes-qwen-qwen3-embedding-8b-tee/): Historical Chutes reference for Qwen3-Embedding-8B.
+- [Using Mistral-Nemo-Instruct-2407 on Chutes](https://chutes.ai/docs/models/chutes-unsloth-mistral-nemo-instruct-2407-tee/): Historical Chutes reference for Mistral-Nemo-Instruct-2407.
+- [Using GLM-5.1 on Chutes](https://chutes.ai/docs/models/chutes-zai-org-glm-5-1-tee/): Historical Chutes reference for GLM-5.1.
+- [Using GLM-5.2 on Chutes](https://chutes.ai/docs/models/chutes-zai-org-glm-5-2-tee/): Historical Chutes reference for GLM-5.2.
+- [Using GLM-5 on Chutes](https://chutes.ai/docs/models/chutes-zai-org-glm-5-tee/): Historical Chutes reference for GLM-5.
+- [DeepHermes 3 Mistral 24B Preview on Chutes](https://chutes.ai/docs/models/deephermes-3-mistral-24b-preview/): Historical reference for the DeepHermes 3 Mistral 24B Preview deployment.
+- [DeepSeek R1 0528 TEE on Chutes](https://chutes.ai/docs/models/deepseek-r1-0528-tee/): Historical reference for the DeepSeek R1 0528 TEE deployment.
+- [DeepSeek R1 0528 on Chutes](https://chutes.ai/docs/models/deepseek-r1-0528/): Historical reference for the DeepSeek R1 0528 deployment.
+- [DeepSeek R1 on Chutes](https://chutes.ai/docs/models/deepseek-r1/): Historical reference for the DeepSeek R1 deployment.
+- [DeepSeek R1T Chimera on Chutes](https://chutes.ai/docs/models/deepseek-r1t-chimera/): Historical reference for the DeepSeek R1T Chimera deployment.
+- [DeepSeek R1T2 Chimera on Chutes](https://chutes.ai/docs/models/deepseek-r1t2-chimera/): Historical reference for the DeepSeek R1T2 Chimera deployment.
+- [DeepSeek V3 0324 on Chutes](https://chutes.ai/docs/models/deepseek-v3-0324/): Historical reference for the DeepSeek V3 0324 deployment.
+- [DeepSeek V3.1 Base on Chutes](https://chutes.ai/docs/models/deepseek-v3-1-base/): Historical request and deployment source for DeepSeek V3.1 Base.
+- [DeepSeek V3.1 on Chutes](https://chutes.ai/docs/models/deepseek-v3-1/): Historical reference for the DeepSeek V3.1 deployment.
+- [DiffRhythm 1.2 on Chutes](https://chutes.ai/docs/models/diffrhythm-1-2/): Historical reference for the DiffRhythm 1.2 deployment.
+- [Dolphin 3.0 Mistral 24B on Chutes](https://chutes.ai/docs/models/dolphin-3-0-mistral-24b/): Historical reference for the Dolphin 3.0 Mistral 24B deployment.
+- [GLM-4.5 FP8 on Chutes](https://chutes.ai/docs/models/glm-4-5-fp8/): Historical reference for the GLM-4.5 FP8 deployment.
+- [GLM-4.6 on Chutes](https://chutes.ai/docs/models/glm-4-6/): Historical reference for the GLM-4.6 deployment.
+- [GLM-4.6V on Chutes](https://chutes.ai/docs/models/glm-4-6v/): Historical reference for the GLM-4.6V deployment.
+- [GLM 4.7 TEE on Chutes](https://chutes.ai/docs/models/glm-4-7-tee/): Historical reference for the GLM 4.7 TEE deployment.
+- [Hermes 4 14B on Chutes](https://chutes.ai/docs/models/hermes-4-14b/): Historical reference for the Hermes 4 14B deployment.
+- [Hermes 4 70B on Chutes](https://chutes.ai/docs/models/hermes-4-70b/): Historical reference for the Hermes 4 70B deployment.
+- [Kimi Dev 72B on Chutes](https://chutes.ai/docs/models/kimi-dev-72b/): Historical reference for the Kimi Dev 72B deployment.
+- [Kimi K2 Thinking on Chutes](https://chutes.ai/docs/models/kimi-k2-thinking/): Historical reference for the Kimi K2 Thinking deployment.
+- [MAI-DS-R1 FP8 on Chutes](https://chutes.ai/docs/models/mai-ds-r1-fp8/): Historical reference for the MAI-DS-R1 FP8 deployment.
+- [Meridian on Chutes](https://chutes.ai/docs/models/meridian/): Historical reference for the Meridian deployment.
+- [MiniMax M2.1 TEE on Chutes](https://chutes.ai/docs/models/minimax-m2-1-tee/): Historical reference for the MiniMax M2.1 TEE deployment.
+- [Proxima on Chutes](https://chutes.ai/docs/models/proxima/): Historical reference for the Proxima deployment.
+- [Qwen Image Edit on Chutes](https://chutes.ai/docs/models/qwen-image-edit/): Historical reference for the Qwen Image Edit deployment.
+- [Qwen3 14B on Chutes](https://chutes.ai/docs/models/qwen3-14b/): Historical reference for the Qwen3 14B deployment.
+- [Qwen3 235B Instruct 2507 TEE on Chutes](https://chutes.ai/docs/models/qwen3-235b-a22b-instruct-2507-tee/): Historical reference for the Qwen3 235B Instruct 2507 TEE deployment.
+- [Qwen3 235B Instruct 2507 on Chutes](https://chutes.ai/docs/models/qwen3-235b-a22b-instruct-2507/): Historical reference for the Qwen3 235B Instruct 2507 deployment.
+- [Qwen3 235B A22B on Chutes](https://chutes.ai/docs/models/qwen3-235b-a22b/): Historical reference for the Qwen3 235B A22B deployment.
+- [Qwen3 30B A3B on Chutes](https://chutes.ai/docs/models/qwen3-30b-a3b/): Historical reference for the Qwen3 30B A3B deployment.
+- [Qwen3 Coder 480B Instruct FP8 on Chutes](https://chutes.ai/docs/models/qwen3-coder-480b-a35b-instruct-fp8/): Historical reference for the Qwen3 Coder 480B Instruct FP8 deployment.
+- [Shisa V2 Llama 3.3 70B on Chutes](https://chutes.ai/docs/models/shisa-v2-llama3-3-70b/): Historical reference for the Shisa V2 Llama 3.3 70B deployment.
+- [Templar-I on Chutes](https://chutes.ai/docs/models/templar-i/): Historical reference for the Templar-I deployment.
+- [TNG R1T Chimera on Chutes](https://chutes.ai/docs/models/tng-r1t-chimera/): Historical reference for the TNG R1T Chimera deployment.
+- [Tongyi DeepResearch 30B on Chutes](https://chutes.ai/docs/models/tongyi-deepresearch-30b-a3b/): Historical reference for the Tongyi DeepResearch 30B deployment.
+- [Using ACE-Step 1.5 XL Music Generator on Chutes](https://chutes.ai/docs/models/vonkaiser-ace-step-15-music-generator/): Historical Chutes reference for ACE-Step 1.5 XL Music Generator.
+- [AudioDojo](https://chutes.ai/docs/models/vonkaiser-audiodojo/): Generate speech, transcribe audio and run audio-processing tools.
+- [Using DocuExtract on Chutes](https://chutes.ai/docs/models/vonkaiser-docuextract/): Historical Chutes reference for DocuExtract.
+- [GLM 4.7 Flash NVFP4 on Chutes](https://chutes.ai/docs/models/vonkaiser-glm-4-7-flash-nvfp4-tee/): Historical reference for the GLM 4.7 Flash NVFP4 deployment.
+- [imageclassic](https://chutes.ai/docs/models/vonkaiser-imageclassic/): Choose among Flux, DreamShaper, Ilustmix and Juggernaut in one image API.
+- [Using LTX 2.3 Video on Chutes](https://chutes.ai/docs/models/vonkaiser-ltx-23-video/): Historical Chutes reference for LTX 2.3 Video.
+- [LTX 2.5 Video on Chutes](https://chutes.ai/docs/models/vonkaiser-ltx-25-video/): Historical reference for the LTX 2.5 Video deployment.
+- [Using NSFW Classifier on Chutes](https://chutes.ai/docs/models/vonkaiser-nsfw-classifier/): Historical Chutes reference for NSFW Classifier.
+- [Using Qwen-Image-2512 on Chutes](https://chutes.ai/docs/models/vonkaiser-qwen-image-2512/): Historical Chutes reference for Qwen-Image-2512.
+- [Qwen Image Edit 2511](https://chutes.ai/docs/models/vonkaiser-qwen-image-edit-2511/): Edit existing images with a prompt and reference images.
+- [Using TurboWan2.2 I2V A14B on Chutes](https://chutes.ai/docs/models/vonkaiser-turbowani2v/): Historical Chutes reference for TurboWan2.2 I2V A14B.
+- [Z-Image Turbo](https://chutes.ai/docs/models/vonkaiser-z-image-turbo/): Generate a single image from a text prompt.
+- [Whisper Large V3 on Chutes](https://chutes.ai/docs/models/whisper-large-v3/): Historical reference for the Whisper Large V3 deployment.
+- [Zenith on Chutes](https://chutes.ai/docs/models/zenith/): Historical reference for the Zenith deployment.
+- [SDK reference](https://chutes.ai/docs/sdk-reference/README/): Classes and methods for defining, building and deploying a chute.
+- [Chute](https://chutes.ai/docs/sdk-reference/chute/): The application object holds its image, GPU requirements, hooks, endpoints and jobs. Import it from chutes.chute.
+- [Cord](https://chutes.ai/docs/sdk-reference/cord/): Expose a Python function as an HTTP endpoint with @chute.cord(...).
+- [Image](https://chutes.ai/docs/sdk-reference/image/): Define a runtime image with Image(username, name, tag, readme=""), imported from chutes.image.
+- [Job](https://chutes.ai/docs/sdk-reference/job/): Define background work with @chute.job(...), then submit a run through the Job API.
+- [NodeSelector](https://chutes.ai/docs/sdk-reference/node-selector/): Filter eligible GPUs with NodeSelector, imported from chutes.chute.
+- [Template factories](https://chutes.ai/docs/sdk-reference/templates/): Configure a serving engine with a built-in factory. Each returns a ChutePack containing the application at .chute and callable helpers.
+- [Chutes SDK](https://chutes.ai/docs/sdk/): Define and deploy your own model or Python endpoint with the Chutes SDK. To call an existing model, use the inference API.
+- [Next.js sign-in](https://chutes.ai/docs/sign-in-with-chutes/nextjs/): Add Chutes sign-in to a Next.js App Router application.
+- [Sign in with Chutes](https://chutes.ai/docs/sign-in-with-chutes/overview/): Let users sign in and authorize your application with their Chutes account.
+- [Diffusion template](https://chutes.ai/docs/templates/diffusion/): Deploy a Stable Diffusion or SDXL model with a prompt-to-image endpoint.
+- [SGLang template](https://chutes.ai/docs/templates/sglang/): Deploy your own language model with SGLang and an OpenAI-compatible endpoint.
+- [Embedding template](https://chutes.ai/docs/templates/tei/): Deploy an embedding model with build_embedding_chute. It uses vLLM and exposes /v1/embeddings.
+- [vLLM template](https://chutes.ai/docs/templates/vllm/): Deploy your own language model with vLLM and an OpenAI-compatible endpoint.
+## Agents & clients
+- [Agent instructions](https://chutes.ai/agents/any/): Copy these instructions into your project so an agent can make Chutes requests with the right endpoint and credentials.
+- [Aider](https://chutes.ai/agents/aider/): Aider includes a Chutes provider. Set your key and choose a chutes/ model.
+- [Claude Code](https://chutes.ai/agents/claude/): Run Claude Code on Chutes models. Claude Code sends Anthropic Messages requests, so point it at https://claude.chutes.ai, which accepts that format and answers with Chutes models. You can also run a local LiteLLM gateway instead.
+- [Cline](https://chutes.ai/agents/cline/): Cline includes a Chutes provider. Set your key and pass the provider and model.
+- [Codex](https://chutes.ai/agents/codex/): Run the Codex CLI on Chutes models. Codex custom providers speak only the OpenAI Responses API, so point Codex at https://responses.chutes.ai/v1, which accepts that format and answers with Chutes models. You can also run a local L
+- [Connect a client](https://chutes.ai/agents/connect/): Use these settings in an OpenAI-compatible client that supports Chat Completions.
+- [Credentials](https://chutes.ai/agents/credentials/): Create an API key in Access and give it to your client through its secret store or environment.
+- [Crush](https://chutes.ai/agents/crush/): Crush includes a Chutes provider. Set your key and choose a chutes/ model.
+- [Encrypted inference](https://chutes.ai/agents/private/): Encrypt model requests before they leave your client and decrypt responses locally.
+- [Gemini CLI](https://chutes.ai/agents/gemini-cli/): Gemini CLI speaks only the Gemini API. Run it on Chutes models through a local LiteLLM gateway, which accepts Gemini requests and sends them to Chutes.
+- [Goose](https://chutes.ai/agents/goose/): Use Goose's OpenAI-compatible provider with the Chutes endpoint.
+- [Hermes](https://chutes.ai/agents/hermes/): Run Hermes conversations on Chutes.
+- [Hermes recipes](https://chutes.ai/agents/hermes/recipes/): Set up the named chutes provider in Hermes before using these recipes. Replace CURRENT_MODEL_ID with your chosen model ID.
+- [Kilo Code](https://chutes.ai/agents/kilo-code/): Kilo includes a Chutes provider. Set your key and choose a chutes/ model.
+- [LangChain](https://chutes.ai/agents/langchain/): Call Chutes from LangChain with ChatOpenAI.
+- [LiteLLM](https://chutes.ai/agents/litellm/): Use LiteLLM’s Chutes provider from Python, behind a LiteLLM proxy, or as a local gateway for coding agents.
+- [Model routing](https://chutes.ai/agents/routing/): Route requests to one model, a pool of models, or an alias saved in your account.
+- [OAuth scopes](https://chutes.ai/agents/oauth/scopes/): Choose the permissions your application requests during sign-in.
+- [OpenClaw](https://chutes.ai/agents/openclaw/): Connect OpenClaw to Chutes with its provider plugin.
+- [OpenCode](https://chutes.ai/agents/opencode/): OpenCode includes a Chutes provider. Set your key and choose a chutes/ model.
+- [Qwen Code](https://chutes.ai/agents/qwen-code/): Use Qwen Code's OpenAI-compatible settings with the Chutes endpoint.
+- [Sign in with Chutes](https://chutes.ai/agents/oauth/): Let users sign in to your application and authorize Chutes requests from their own accounts.
+- [Vercel AI SDK](https://chutes.ai/agents/vercel-ai-sdk/): Generate and stream text from Chutes with the AI SDK’s OpenAI-compatible provider.
+## Exports and site information
+- [Full documentation](https://chutes.ai/llms-full.txt)
+- [Structured documentation index](https://chutes.ai/docs.json)
+- [Core OpenAPI schema](https://api.chutes.ai/openapi.json)
+- [Pricing](https://chutes.ai/pricing/)
+- [Privacy policy](https://chutes.ai/privacy/)
+- [Terms of service](https://chutes.ai/terms/)

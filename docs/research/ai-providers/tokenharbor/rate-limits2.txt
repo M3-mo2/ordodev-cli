@@ -1,0 +1,162 @@
+Rate limits · Token Harbor
+LoadingRudder.chatPowered by Token Harbor
+PlaygroundModelsPricingRudder.chat
+Token Harbor
+Chat
+ModelsModelsPricingPricing
+Connect
+DocsDocs
+Sign inSign inTry free
+Rate limitsOpen docs menu
+Overview
+Introduction
+Getting started
+Quickstart
+Universal Key
+Billing
+Subscription
+Credits & top-ups
+Rewards
+Referrals
+API
+Chat APIs
+Models
+Prompt caching on Claude
+How we measure speed
+Rate limits
+Check your allowance
+Compare
+OpenRouter alternative: Token Harbor vs OpenRouter
+Connect
+Connect CLI
+Halyard
+Integrations
+Manual setup (all agents)
+Claude Code
+OpenAI Codex
+Use Claude Code with DeepSeek
+Cursor
+Cline
+opencode
+Aider
+Continue
+Windsurf / Devin Desktop (unsupported)
+Zed
+Cherry Studio
+pi
+OpenClaw
+AlphaCode
+omp (Oh My Pi)
+Qwen Code
+Kilo Code
+Open WebUI
+Hermes (Nous Research)
+Goose
+Crush (Charm)
+n8n
+Dify
+OpenHands
+Langflow
+ChatBox
+LobeHub
+Mini apps
+Overview
+What you can build
+App folder
+SDK reference
+Server code
+API
+Design kit
+Web chat
+Limits
+API
+Rate limits
+Copy page
+How many requests you can send, per account and per IP — why paid accounts have no request-rate limit at all — and how large a single request can be.
+Rate limits
+These limits apply to the API: /v1/chat/completions, /v1/messages,
+/v1/responses and /v1/images/generations. Web chat has its own, listed on
+Web chat limits.
+Paid accounts
+An account with an active Pass, or any account that has topped up its
+wallet, has .
+← Previous
+How we measure speed
+Next →
+Check your allowance
+On this page
+Paid accounts
+Free accounts
+Concurrency
+What counts as a request
+When you go over
+Request size
+Key limits are spending caps
+Values we check
+no requests-per-minute or requests-per-hour limit
+An organization account with a credit limit has no requests-per-minute or
+requests-per-hour limit either, even if it has never topped up.
+An organization that has neither topped up nor been given a credit limit gets
+the free account limits below. All of the organization's API keys share them;
+other organizations' requests don't count against yours.
+Free accounts
+The default limits for a free account are:
+60 requests/minute and 1,800 requests/hour per account, shared across
+all your API keys and all models.
+100 requests/minute and 3,000 requests/hour per IP address.
+Image generation: 10 requests/minute and 150 requests/hour.
+The free promotional models have no extra per-model limit — only the
+account limits above.
+Some free accounts have lower limits than these — for example, accounts that
+share a network with many others, or that show unusual activity. If you get a
+429, the error message and the Retry-After header tell you how long to
+wait; go by those rather than the numbers above. Topping up or buying a Pass
+removes the per-minute and per-hour request limits, as described under Paid
+accounts.
+Concurrency
+There is no limit on concurrent requests, on any plan.
+What counts as a request
+Each API call is one request. In agent tools — Claude Code, Codex, Cursor,
+opencode and the rest — every tool-call round trip is its own call, so a
+single task can use several requests.
+When you go over
+You get HTTP 429 with a Retry-After header. Wait that many seconds and
+send the request again; the agent tools above do this for you.
+On some free accounts, the error message may also include an optional link,
+labelled Sponsored, to watch a short message in return for a temporary speed
+increase. The account holder has to sign in and watch it; automated viewing does
+not count. The status code and the Retry-After header stay the same, and you
+can always ignore the link and wait. Paid accounts do not see it.
+Request size
+How large one request can be depends on whether the account has ever paid:
+Free accounts: up to 4 MB (4,000,000 bytes).
+Accounts that have topped up their wallet or bought a Pass: up to 100 MB.
+Organization accounts with a credit limit get the same 100 MB.
+Only long agent sessions get anywhere near this — a conversation carrying
+screenshots, pasted files or earlier tool output. Smaller requests are not
+affected.
+A free account that sends more than 4 MB gets HTTP 413 with the error code
+request_too_large and a message that says so. To get past it, shorten the
+conversation, remove the screenshots and large files, or top up and send the
+same request again. A request over 100 MB is refused with HTTP 413 on any
+account.
+If a large request answers 503 ("Large requests are temporarily unavailable"),
+wait a few seconds and send it again; the agent tools above do this for you.
+If it answers 400 with the error code large_request_refused, that conversation
+was refused when we tried to store it, and sending it again unchanged will be
+refused again. Nothing reached a model and nothing was charged. Shorten the
+conversation (for example /compact, or a new session) or remove pasted logs,
+files and attachments from it, then send it again.
+Key limits are spending caps
+The limits you set on an API key in the dashboard are
+caps in USD, not request rates. They stop a key once it has spent that much.
+A limit has to be more than $0. Leave it empty for no limit; a limit of $0 would
+refuse every call, so it is rejected. To stop a key from working, revoke it. The
+monthly spending cap under Dashboard → Billing follows the same rule: it starts at
+$1, and Remove turns it off.
+Values we check
+temperature must be between 0 and 2 and top_p between 0 and 1. A number
+outside those ranges, or a value that is not a number, is refused with HTTP
+400 (invalid_request_error) naming the field, on every model. Leave a field
+out to use the model's default; some newer models ignore these settings, and
+the request still succeeds when the values are in range.

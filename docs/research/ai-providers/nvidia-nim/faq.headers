@@ -9,12 +9,12 @@ x-nextjs-stale-time: 300
 x-nextjs-postponed: 1
 x-powered-by: Next.js
 cache-control: private, no-cache, no-store, max-age=0, must-revalidate
-x-envoy-upstream-service-time: 6
+x-envoy-upstream-service-time: 7
 server: istio-envoy
 x-envoy-decorator-operation: api-catalog-web-ui.default.svc.cluster.local:3001/*
-x-edgeconnect-midmile-rtt: 6
-x-edgeconnect-origin-mex-latency: 147
-date: Fri, 25 Dec 2026 22:26:50 GMT
+x-edgeconnect-midmile-rtt: 7
+x-edgeconnect-origin-mex-latency: 149
+date: Fri, 25 Dec 2026 23:35:48 GMT
 content-length: 41672
 x-accept: text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8
 country_code: c_code=CZ; Domain=nvidia.com; Path=/; Secure

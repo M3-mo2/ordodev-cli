@@ -1,72 +1,11 @@
-HTTP/2 301 
-date: Fri, 25 Dec 2026 22:37:34 GMT
-content-type: text/html; charset=UTF-8
-location: https://docs.hyperbolic.ai/
-server: cloudflare
-cf-ray: a6fb54c4cbbbf98a-PRG
-
-HTTP/2 301 
-date: Fri, 25 Dec 2026 22:37:34 GMT
-content-type: text/html; charset=UTF-8
-location: https://hyperbolic.ai/docs/
-report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=NRn3yO28jIQNPbLeRa4fcKteWaxQrGgR7aH67VLnhaejwDnSLEYASfIZ1GkAgvS0BJXFr%2FSdW%2BsIE6CJjmhBysY3%2BJ8MOoJFk33M8f%2FuvfP5rkT%2FmadWj1Me4cu5oSG9XXJusg%3D%3D"}]}
-nel: {"report_to":"cf-nel","success_fraction":0.0,"max_age":604800}
-server: cloudflare
-cf-ray: a6fb54c54e2bc064-PRG
-
-HTTP/2 307 
-cache-control: public, max-age=0, must-revalidate
-content-type: application/json
-date: Fri, 25 Dec 2026 22:37:35 GMT
-location: https://www.hyperbolic.ai/docs/
-server: Vercel
-strict-transport-security: max-age=63072000
-x-vercel-id: fra1::gfzb6-1798238255108-7b3bf1565a14
-
-HTTP/2 308 
-cache-control: public, max-age=0, must-revalidate
-content-type: application/json
-date: Fri, 25 Dec 2026 22:37:35 GMT
-location: /docs
-refresh: 0;url=/docs
-server: Vercel
-strict-transport-security: max-age=63072000
-x-vercel-id: fra1::t2mtt-1798238255220-e1315c4960b2
-
-HTTP/2 308 
-cache-control: no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0
-cf-cache-status: EXPIRED
-cf-ray: a6fb54c77f4431eb-FRA
-content-security-policy: worker-src 'self' blob:; object-src 'none'; base-uri 'self'; upgrade-insecure-requests; frame-ancestors 'self' https://dashboard.mintlify.com https://app.mintlify.com; form-action 'self'; default-src 'self' https:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https:; font-src 'self' data: https:; media-src 'self' data: blob: https:; frame-src 'self' blob: https:; connect-src 'self' data: https: wss:;
-content-type: text/plain; charset=UTF-8
-date: Fri, 25 Dec 2026 22:37:35 GMT
-expires: 0
-link: </docs/llms.txt>; rel="llms-txt", </docs/llms-full.txt>; rel="llms-full-txt", </docs/.well-known/api-catalog>; rel="api-catalog", </docs/.well-known/mcp/server-card.json>; rel="mcp-server-card", </docs/.well-known/agent-card.json>; rel="agent-card", </docs/.well-known/agent-skills/index.json>; rel="agent-skills", </docs/index.md>; rel="alternate"; type="text/markdown"
-location: /docs/overview/about
-pragma: no-cache
-server: Vercel
-server-timing: data;dur=31, total;dur=31
-strict-transport-security: max-age=63072000
-vary: accept, accept-encoding, User-Agent
-x-content-type-options: nosniff
-x-frame-options: DENY
-x-llms-txt: /docs/llms.txt
-x-mint-proxy-version: 1.0.0-prod
-x-mintlify-client-version: 0.0.4616
-x-served-version: dpl_E38ZuHQCkRbooLxjqgZPcPLHxeLw
-x-vercel-cache: MISS
-x-vercel-id: fra1:fra1:fra1:fra1:iad1::iad1::x24w7-1798238255234-83d5e2c350b3
-x-vercel-project-id: prj_qLbcBKz7xH7FMLPokJgiafgACigN
-x-version: dpl_E38ZuHQCkRbooLxjqgZPcPLHxeLw
-
 HTTP/2 200 
-age: 9805
+age: 13294
 cache-control: no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0
 cf-cache-status: HIT
-cf-ray: a6fb54c9191b1daa-FRA
+cf-ray: a6fba9f6ce87249b-FRA
 content-security-policy: worker-src 'self' blob:; object-src 'none'; base-uri 'self'; upgrade-insecure-requests; frame-ancestors 'self' https://dashboard.mintlify.com https://app.mintlify.com; form-action 'self'; default-src 'self' https:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https:; font-src 'self' data: https:; media-src 'self' data: blob: https:; frame-src 'self' blob: https:; connect-src 'self' data: https: wss:;
 content-type: text/html; charset=utf-8
-date: Fri, 25 Dec 2026 22:37:35 GMT
+date: Fri, 25 Dec 2026 23:35:44 GMT
 expires: 0
 last-modified: Fri, 25 Dec 2026 19:55:20 GMT
 link: </docs/_mintlify/assets/index-v9bKLczP.css?dpl=dpl_E38ZuHQCkRbooLxjqgZPcPLHxeLw>; rel=preload; as=style; crossorigin, </docs/_mintlify/assets/index-DKWuLzTV.js?dpl=dpl_E38ZuHQCkRbooLxjqgZPcPLHxeLw>; rel=modulepreload; crossorigin; fetchpriority=low, </docs/_mintlify/assets/fonts/inter/Inter-latin.woff2>; rel=preload; as=font; type=font/woff2; crossorigin, </docs/llms.txt>; rel="llms-txt", </docs/llms-full.txt>; rel="llms-full-txt", </docs/.well-known/api-catalog>; rel="api-catalog", </docs/.well-known/mcp/server-card.json>; rel="mcp-server-card", </docs/.well-known/agent-card.json>; rel="agent-card", </docs/.well-known/agent-skills/index.json>; rel="agent-skills", </docs/overview/about.md>; rel="alternate"; type="text/markdown"
@@ -82,7 +21,7 @@ x-mint-proxy-version: 1.0.0-prod
 x-mintlify-client-version: 0.0.4616
 x-served-version: dpl_E38ZuHQCkRbooLxjqgZPcPLHxeLw
 x-vercel-cache: BYPASS
-x-vercel-id: fra1:fra1:iad1::iad1::t2mtt-1798238255485-283cd5e2b8dd
+x-vercel-id: fra1:fra1:iad1::iad1::2jwvb-1798241744387-3a1cfd8395cd
 x-vercel-project-id: prj_qLbcBKz7xH7FMLPokJgiafgACigN
 x-version: dpl_E38ZuHQCkRbooLxjqgZPcPLHxeLw
 
