@@ -6,6 +6,7 @@ import { formatBannerLines } from './banner.js';
 import { layoutComposer, type ComposerCell, type ComposerRow } from './composer.js';
 import {
   renderEntryLines,
+  renderTodoPanelLines,
   styledLineText,
   type EntryRenderOptions,
   type StyledLine,
@@ -177,6 +178,9 @@ function lineFromSegments(segments: StyledSegment[]): StyledLine {
       previous.dim === item.dim &&
       previous.bold === item.bold &&
       previous.italic === item.italic &&
+      previous.underline === item.underline &&
+      previous.strikethrough === item.strikethrough &&
+      previous.href === item.href &&
       previous.inverse === item.inverse
     ) {
       previous.text += item.text;
@@ -272,6 +276,8 @@ function renderLineAnsi(line: StyledLine, theme: Theme): string {
     if (seg.bold) codes.push('1');
     if (seg.dim) codes.push('2');
     if (seg.italic) codes.push('3');
+    if (seg.underline) codes.push('4');
+    if (seg.strikethrough) codes.push('9');
     if (seg.inverse) codes.push('7');
     const named = seg.color ? colorName(theme, seg.color) : undefined;
     if (named) {
@@ -1605,6 +1611,9 @@ export function buildFullscreenFrame(input: FullscreenFrameInput): FullscreenFra
       }),
     ]),
   );
+  const todoLines = renderTodoPanelLines(input.state.todos ?? [], contentWidth, theme, {
+    maxItems: 4,
+  });
 
   const activityText = input.state.activity
     ? input.state.activity
@@ -1684,6 +1693,8 @@ export function buildFullscreenFrame(input: FullscreenFrameInput): FullscreenFra
   extraBudget -= steeringAllowed.length;
   const queueAllowed = queueLines.slice(0, Math.min(queueLines.length, 3, extraBudget));
   extraBudget -= queueAllowed.length;
+  const todoAllowed = todoLines.slice(0, Math.min(todoLines.length, extraBudget));
+  extraBudget -= todoAllowed.length;
   const overlayAllowed = overlayLines.slice(0, Math.min(overlayLines.length, extraBudget));
   const viewportHeight = Math.max(
     0,
@@ -1692,6 +1703,7 @@ export function buildFullscreenFrame(input: FullscreenFrameInput): FullscreenFra
       activityAllowed.length -
       steeringAllowed.length -
       queueAllowed.length -
+      todoAllowed.length -
       overlayAllowed.length -
       composerLines.length -
       statusRowCount,
@@ -1779,6 +1791,7 @@ export function buildFullscreenFrame(input: FullscreenFrameInput): FullscreenFra
     ...middleLines,
     ...activityAllowed,
     ...steeringAllowed,
+    ...todoAllowed,
     ...overlayAllowed,
     ...queueAllowed,
   ].map((line) => placeInColumns(line, margin, columns, contentWidth));
@@ -2019,6 +2032,9 @@ export function buildStickyFooter(input: StickyFooterInput): StickyFooterResult 
       }),
     ]),
   );
+  const todoLines = renderTodoPanelLines(input.state.todos ?? [], contentWidth, theme, {
+    maxItems: 4,
+  });
 
   const activityText = input.state.activity
     ? input.state.activity
@@ -2055,6 +2071,8 @@ export function buildStickyFooter(input: StickyFooterInput): StickyFooterResult 
     ? []
     : activityLines.slice(0, Math.min(1, extraBudget));
   extraBudget -= activityAllowed.length;
+  const todoAllowed = todoLines.slice(0, Math.min(todoLines.length, extraBudget));
+  extraBudget -= todoAllowed.length;
   const steeringAllowed = steeringLines.slice(0, Math.min(1, extraBudget));
   extraBudget -= steeringAllowed.length;
   const queueAllowed = queueLines.slice(0, Math.min(3, extraBudget));
@@ -2081,6 +2099,7 @@ export function buildStickyFooter(input: StickyFooterInput): StickyFooterResult 
   const regularPlaced = [
     ...activityAllowed,
     ...steeringAllowed,
+    ...todoAllowed,
     ...overlayAllowed,
     ...queueAllowed,
   ].map((line) => placeInColumns(line, margin, columns, contentWidth));

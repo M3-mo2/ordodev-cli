@@ -4,10 +4,24 @@ import { spawn } from 'node:child_process';
 import { accessSync, constants } from 'node:fs';
 import { delimiter, join } from 'node:path';
 
+export type ClipboardEncoding = 'utf8' | 'utf16le';
+
 export interface ClipboardCommand {
   command: string;
   args: string[];
+  /** Encoding of the bytes written to stdin. Defaults to UTF-8. */
+  encoding?: ClipboardEncoding;
+  /** Prefix UTF-16LE input with a BOM (Windows clip.exe). */
+  bom?: boolean;
 }
+
+/**
+ * Reads raw UTF-8 bytes from stdin (Node always writes UTF-8), decodes them
+ * explicitly as UTF-8 and hands the Unicode string to Set-Clipboard. This
+ * avoids Windows' console codepage (CP437/CP1256) mangling Arabic text.
+ */
+export const WINDOWS_SET_CLIPBOARD_SCRIPT =
+  "$s=[Console]::OpenStandardInput();$m=New-Object System.IO.MemoryStream;$s.CopyTo($m);Set-Clipboard -Value ([System.Text.Encoding]::UTF8.GetString($m.ToArray()))";
 
 export type ClipboardMethod = 'command' | 'osc52' | 'unavailable';
 
@@ -48,7 +62,15 @@ export function clipboardCommandsFor(
   env: NodeJS.ProcessEnv = process.env,
   isAvailable: (name: string) => boolean = (name) => defaultIsAvailable(name, env),
 ): ClipboardCommand[] {
-  if (platform === 'win32') return [{ command: 'clip', args: [] }];
+  if (platform === 'win32') {
+    return [
+      {
+        command: 'powershell.exe',
+        args: ['-NoProfile', '-NonInteractive', '-Command', WINDOWS_SET_CLIPBOARD_SCRIPT],
+      },
+      { command: 'clip', args: [], encoding: 'utf16le', bom: true },
+    ];
+  }
   if (platform === 'darwin') return [{ command: 'pbcopy', args: [] }];
   const candidates: ClipboardCommand[] = [
     { command: 'wl-copy', args: [] },
@@ -73,6 +95,15 @@ export function buildOsc52Sequence(text: string, options: { tmux?: boolean } = {
   return `\x1bPtmux;${sequence.replace(/\x1b/g, '\x1b\x1b')}\x1b\\`;
 }
 
+/** Exact stdin bytes for a clipboard command (UTF-8 by default, never latin1/binary). */
+export function encodeClipboardInput(command: ClipboardCommand, text: string): Buffer {
+  if (command.encoding === 'utf16le') {
+    const body = Buffer.from(text, 'utf16le');
+    return command.bom ? Buffer.concat([Buffer.from([0xff, 0xfe]), body]) : body;
+  }
+  return Buffer.from(text, 'utf8');
+}
+
 export function runClipboardCommand(
   command: ClipboardCommand,
   text: string,
@@ -90,12 +121,15 @@ export function runClipboardCommand(
       resolve(ok);
     };
     try {
-      const child = spawnFn(command.command, command.args, { stdio: ['pipe', 'ignore', 'ignore'] });
+      const child = spawnFn(command.command, command.args, {
+        stdio: ['pipe', 'ignore', 'ignore'],
+        windowsHide: true,
+      });
       child.once('error', () => finish(false));
       child.once('close', (code) => finish(code === 0));
       if (child.stdin) {
         child.stdin.on('error', () => undefined);
-        child.stdin.end(text);
+        child.stdin.end(encodeClipboardInput(command, text));
       }
       timer = setTimeout(() => {
         try {

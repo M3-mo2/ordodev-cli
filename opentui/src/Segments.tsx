@@ -1,15 +1,8 @@
-import { TextAttributes } from '@opentui/core';
 import type { StyledLine, StyledSegment } from '../../src/ui/entryLines.js';
 import type { Theme } from '../../src/ui/theme.js';
+import { segmentAttributes } from './segmentAttributes.js';
 
-function segmentAttributes(seg: StyledSegment): number {
-  let attrs = 0;
-  if (seg.bold) attrs |= TextAttributes.BOLD;
-  if (seg.dim) attrs |= TextAttributes.DIM;
-  if (seg.italic) attrs |= TextAttributes.ITALIC;
-  if (seg.inverse) attrs |= TextAttributes.INVERSE;
-  return attrs;
-}
+export { segmentAttributes };
 
 function renderSegment(seg: StyledSegment, index: number, theme: Theme) {
   const fg = theme.color ? seg.color : undefined;

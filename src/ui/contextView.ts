@@ -365,6 +365,8 @@ function shapeLtrRow(segments: StyledSegment[], width: number): StyledSegment[] 
       ...(segment.dim !== undefined ? { dim: segment.dim } : {}),
       ...(segment.bold !== undefined ? { bold: segment.bold } : {}),
       ...(segment.italic !== undefined ? { italic: segment.italic } : {}),
+      ...(segment.underline !== undefined ? { underline: segment.underline } : {}),
+      ...(segment.strikethrough !== undefined ? { strikethrough: segment.strikethrough } : {}),
       ...(segment.inverse !== undefined ? { inverse: segment.inverse } : {}),
     },
   }));
